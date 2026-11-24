@@ -1,5 +1,14 @@
-import { ArrowRight, ChevronRight, Clock, Coins, Globe, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
-import type { AppTab, CityOption, MarketRates, NewsItem, PrayerTimesResponse } from '../types';
+import {
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  Coins,
+  Globe,
+  RefreshCw,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react';
+import type { AppTab, MarketRates, NewsItem, PrayerTimesResponse } from '../types';
 import {
   computePrayerCountdown,
   formatRelativeTimeTr,
@@ -12,65 +21,88 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface OverviewTabProps {
   europeNews: NewsItem[];
   countryNews: NewsItem[];
+  agencies: string[];
   newsLoading: boolean;
   markets: MarketRates | null;
   marketsLoading: boolean;
   prayer: PrayerTimesResponse | null;
   prayerLoading: boolean;
-  selectedCity: CityOption;
   now: Date;
+  autoUpdateEnabled: boolean;
+  lastUpdatedAt: string;
+  isScanning: boolean;
+  onToggleAutoUpdate: () => void;
   onNavigate: (tab: AppTab, newsRegion?: string) => void;
   onSelectNews: (item: NewsItem) => void;
-  onOpenCityPicker: () => void;
   onRefreshAll: () => void;
 }
 
 export function OverviewTab({
   europeNews,
   countryNews,
+  agencies,
   newsLoading,
   markets,
   marketsLoading,
   prayer,
   prayerLoading,
-  selectedCity,
   now,
+  autoUpdateEnabled,
+  lastUpdatedAt,
+  isScanning,
+  onToggleAutoUpdate,
   onNavigate,
   onSelectNews,
-  onOpenCityPicker,
   onRefreshAll,
 }: OverviewTabProps) {
   const leadNews = europeNews[0] ?? null;
-  const secondaryEurope = europeNews.slice(1, 5);
+  const secondaryEurope = europeNews.slice(1, 7);
   const prayerState = prayer ? computePrayerCountdown(prayer.timings, prayer.timezone, now) : null;
 
   return (
     <div className="space-y-6">
-      {/* Top welcome / date row */}
-      <div className="flex items-center justify-between gap-4">
+      {/* Top welcome / date & auto-update row */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            {prayerState ? prayerState.miladiDateTr : new Intl.DateTimeFormat('tr-TR', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-              weekday: 'long',
-            }).format(now)}
+            {prayerState
+              ? prayerState.miladiDateTr
+              : new Intl.DateTimeFormat('tr-TR', {
+                  day: 'numeric',
+                  month: 'long',
+                  year: 'numeric',
+                  weekday: 'long',
+                }).format(now)}
+            <span aria-hidden="true"> · </span>
+            <span className="font-mono tabular-nums">Son tarama: {formatTimeShort(lastUpdatedAt)}</span>
           </p>
           <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
             Günün Özeti
           </h1>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <PWAInstallButton />
           <button
             type="button"
-            onClick={onRefreshAll}
-            aria-label="Verileri yenile"
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+            onClick={onToggleAutoUpdate}
+            aria-pressed={autoUpdateEnabled}
+            className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+              autoUpdateEnabled
+                ? 'border-teal-700/30 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/50'
+                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+            }`}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span>Yenile</span>
+            Otomatik Güncelle: {autoUpdateEnabled ? 'Açık' : 'Kapalı'}
+          </button>
+          <button
+            type="button"
+            onClick={onRefreshAll}
+            disabled={isScanning}
+            aria-label="Haber akışını ve verileri şimdi tara"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
+            <span>{isScanning ? 'Taranıyor...' : 'Şimdi Tara'}</span>
           </button>
         </div>
       </div>
@@ -118,7 +150,7 @@ export function OverviewTab({
                   </div>
                 </div>
                 <div className="p-5 flex items-start justify-between gap-4">
-                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-2">
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4">
                     {leadNews.summary}
                   </p>
                   <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 mt-0.5 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors" />
@@ -130,11 +162,18 @@ export function OverviewTab({
           {/* Avrupa Haber Özetleri List */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
-              <div className="flex items-center gap-2.5">
-                <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                  Avrupa Haber Özetleri
-                </h2>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                    Avrupa Haber Özetleri
+                  </h2>
+                </div>
+                {agencies.length > 0 && (
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                    {agencies.length} ajanstan derlendi · {agencies.slice(0, 5).join(', ')}
+                  </p>
+                )}
               </div>
               <button
                 type="button"
@@ -159,7 +198,7 @@ export function OverviewTab({
                     onClick={() => onSelectNews(item)}
                     className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
                   >
-                    <div className="space-y-1 min-w-0">
+                    <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-medium text-slate-700 dark:text-slate-300">{item.source}</span>
                         <span aria-hidden="true">·</span>
@@ -168,7 +207,7 @@ export function OverviewTab({
                       <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                         {item.title}
                       </h3>
-                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                      <p className="text-[13px] text-slate-600 dark:text-slate-400 line-clamp-4 leading-relaxed">
                         {item.summary}
                       </p>
                     </div>
@@ -179,7 +218,7 @@ export function OverviewTab({
             </div>
           </section>
 
-          {/* Ülkelerden Kısa Özetler */}
+          {/* Ülkelerden Geniş Özetler */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
@@ -190,20 +229,20 @@ export function OverviewTab({
                 onClick={() => onNavigate('haberler', 'almanya')}
                 className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <span>Ülke Seç</span>
+                <span>Ülke Haberleri</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {countryNews.slice(0, 6).map((item) => (
+              {countryNews.slice(0, 8).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => onSelectNews(item)}
-                  className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                  className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-semibold text-teal-700 dark:text-teal-400">{item.regionLabel}</span>
                       <span aria-hidden="true">·</span>
@@ -211,11 +250,14 @@ export function OverviewTab({
                       <span aria-hidden="true">·</span>
                       <span>{formatRelativeTimeTr(item.publishedAt)}</span>
                     </div>
-                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 line-clamp-2 leading-snug">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                       {item.title}
                     </h3>
+                    <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
+                      {item.summary}
+                    </p>
                   </div>
-                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
                 </button>
               ))}
             </div>
@@ -376,10 +418,11 @@ export function OverviewTab({
               </div>
               <button
                 type="button"
-                onClick={onOpenCityPicker}
-                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline whitespace-nowrap shrink-0"
+                onClick={() => onNavigate('vakitler')}
+                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                {selectedCity.label} · Değiştir
+                <span>Detay</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
 

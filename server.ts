@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
-import fs from 'node:fs';
+import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -25,80 +25,212 @@ interface NewsItem {
 
 interface CacheEntry<T> {
   data: T;
+  fetchedAt: number;
   expiresAt: number;
 }
 
 const newsCache = new Map<string, CacheEntry<NewsItem[]>>();
+const detailCache = new Map<string, CacheEntry<string>>();
 let marketsCache: CacheEntry<Record<string, unknown>> | null = null;
 const prayerCache = new Map<string, CacheEntry<Record<string, unknown>>>();
 
 const NEWS_TTL_MS = 3 * 60 * 1000;
+const FORCE_COOLDOWN_MS = 12 * 1000;
 const MARKETS_TTL_MS = 60 * 1000;
 const PRAYER_TTL_MS = 30 * 60 * 1000;
+const DETAIL_TTL_MS = 15 * 60 * 1000;
 
-const REGION_FEEDS: Record<string, { label: string; urls: string[] }> = {
+const GENERAL_WORLD_AGENCY_FEEDS: string[] = [
+  'https://tr.euronews.com/rss?level=theme&name=europe',
+  'https://tr.euronews.com/rss',
+  'https://rss.dw.com/xml/rss-tur-all',
+  'https://feeds.bbci.co.uk/turkce/rss.xml',
+  'https://www.aa.com.tr/tr/rss/default?cat=dunya',
+  'https://www.trthaber.com/dunya_articles.rss',
+  'https://www.ntv.com.tr/dunya.rss',
+  'https://www.cnnturk.com/feed/rss/dunya/news',
+  'https://www.haberturk.com/rss/kategori/dunya.xml',
+  'https://www.hurriyet.com.tr/rss/dunya',
+  'https://www.cumhuriyet.com.tr/rss/dunya.xml',
+  'https://www.milliyet.com.tr/rss/rssnew/dunyarss.xml',
+  'https://www.sabah.com.tr/rss/dunya.xml',
+  'https://www.bloomberght.com/rss',
+  'https://www.ekonomim.com/export/rss',
+  'https://www.indyturk.com/rss.xml',
+];
+
+const REGION_FEEDS: Record<
+  string,
+  { label: string; urls: string[]; keywords?: string[]; includeGeneralMatch?: boolean }
+> = {
   avrupa: {
     label: 'Avrupa',
     urls: [
       'https://tr.euronews.com/rss?level=theme&name=europe',
+      'https://tr.euronews.com/rss?level=theme&name=business',
       'https://rss.dw.com/xml/rss-tur-all',
-      'https://www.bing.com/news/search?q=Avrupa+Birli%C4%9Fi+g%C3%BCndem&format=rss&mkt=tr-TR',
+      'https://feeds.bbci.co.uk/turkce/rss.xml',
+      'https://www.aa.com.tr/tr/rss/default?cat=dunya',
+      'https://www.trthaber.com/dunya_articles.rss',
+      'https://www.ntv.com.tr/dunya.rss',
+      'https://www.cnnturk.com/feed/rss/dunya/news',
+      'https://www.haberturk.com/rss/kategori/dunya.xml',
+      'https://www.hurriyet.com.tr/rss/dunya',
+      'https://www.cumhuriyet.com.tr/rss/dunya.xml',
+      'https://www.milliyet.com.tr/rss/rssnew/dunyarss.xml',
+      'https://www.sabah.com.tr/rss/dunya.xml',
+      'https://www.bing.com/news/search?q=Avrupa+Birli%C4%9Fi+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: [
+      'avrupa',
+      'ab ',
+      'ab\'',
+      'brüksel',
+      'almanya',
+      'berlin',
+      'fransa',
+      'paris',
+      'ingiltere',
+      'londra',
+      'britanya',
+      'hollanda',
+      'amsterdam',
+      'avusturya',
+      'viyana',
+      'belçika',
+      'isviçre',
+      'zürih',
+      'italya',
+      'roma',
+      'ispanya',
+      'madrid',
+      'yunanistan',
+      'atina',
+      'polonya',
+      'isveç',
+      'norveç',
+      'danimarka',
+      'finlandiya',
+      'ukrayna',
+      'macaristan',
+      'romanya',
+      'bulgaristan',
+      'sırbistan',
+      'portekiz',
+      'irlanda',
+      'euro',
+      'ecb',
+      'schengen',
+      'nato',
+      'strasbourg',
     ],
   },
   dunya: {
     label: 'Dünya',
     urls: [
-      'https://www.trthaber.com/dunya_articles.rss',
-      'https://www.aa.com.tr/tr/rss/default?cat=dunya',
-      'https://feeds.bbci.co.uk/turkce/rss.xml',
+      ...GENERAL_WORLD_AGENCY_FEEDS,
+      'https://bianet.org/biamag.rss',
     ],
   },
   turkiye: {
     label: 'Türkiye',
     urls: [
+      'https://www.aa.com.tr/tr/rss/default?cat=guncel',
+      'https://www.aa.com.tr/tr/rss/default?cat=ekonomi',
       'https://www.trthaber.com/gundem_articles.rss',
-      'https://www.aa.com.tr/tr/rss/default?cat=turkiye',
+      'https://www.trthaber.com/ekonomi_articles.rss',
+      'https://www.ntv.com.tr/turkiye.rss',
+      'https://www.cnnturk.com/feed/rss/turkiye/news',
+      'https://www.haberturk.com/rss/manset.xml',
+      'https://www.cumhuriyet.com.tr/rss/son_dakika.xml',
+      'https://www.sabah.com.tr/rss/gundem.xml',
+      'https://www.bloomberght.com/rss',
+      'https://www.ekonomim.com/export/rss',
+      'https://www.indyturk.com/rss.xml',
+      'https://feeds.bbci.co.uk/turkce/rss.xml',
     ],
   },
   almanya: {
     label: 'Almanya',
-    urls: ['https://www.bing.com/news/search?q=Almanya+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://rss.dw.com/xml/rss-tur-all',
+      'https://www.bing.com/news/search?q=Almanya+son+dakika+ekonomi+siyaset&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['almanya', 'berlin', 'münih', 'frankfurt', 'hamburg', 'köln', 'alman', 'bundestag', 'merz', 'scholz'],
+    includeGeneralMatch: true,
   },
   fransa: {
     label: 'Fransa',
-    urls: ['https://www.bing.com/news/search?q=Fransa+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=Fransa+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['fransa', 'paris', 'macron', 'fransız', 'lyon', 'marsilya'],
+    includeGeneralMatch: true,
   },
   ingiltere: {
     label: 'İngiltere',
-    urls: ['https://www.bing.com/news/search?q=%C4%B0ngiltere+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://feeds.bbci.co.uk/turkce/rss.xml',
+      'https://www.bing.com/news/search?q=%C4%B0ngiltere+Londra+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['ingiltere', 'londra', 'britanya', 'birleşik krallık', 'ingiliz', 'starmer'],
+    includeGeneralMatch: true,
   },
   hollanda: {
     label: 'Hollanda',
-    urls: ['https://www.bing.com/news/search?q=Hollanda+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=Hollanda+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['hollanda', 'amsterdam', 'lahey', 'rotterdam', 'hollandalı'],
+    includeGeneralMatch: true,
   },
   avusturya: {
     label: 'Avusturya',
-    urls: ['https://www.bing.com/news/search?q=Avusturya+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=Avusturya+Viyana+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['avusturya', 'viyana', 'avusturyalı'],
+    includeGeneralMatch: true,
   },
   belcika: {
     label: 'Belçika',
-    urls: ['https://www.bing.com/news/search?q=Bel%C3%A7ika+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=Bel%C3%A7ika+Br%C3%BCksel+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['belçika', 'brüksel', 'anvers', 'flaman'],
+    includeGeneralMatch: true,
   },
   isvicre: {
     label: 'İsviçre',
-    urls: ['https://www.bing.com/news/search?q=%C4%B0svi%C3%A7re+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=%C4%B0svi%C3%A7re+Z%C3%BCrih+Cenevre+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['isviçre', 'zürih', 'cenevre', 'bern', 'davos'],
+    includeGeneralMatch: true,
   },
   italya: {
     label: 'İtalya',
-    urls: ['https://www.bing.com/news/search?q=%C4%B0talya+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=%C4%B0talya+Roma+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['italya', 'roma', 'milano', 'meloni', 'italyan', 'vatikan'],
+    includeGeneralMatch: true,
   },
   ispanya: {
     label: 'İspanya',
-    urls: ['https://www.bing.com/news/search?q=%C4%B0spanya+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=%C4%B0spanya+Madrid+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['ispanya', 'madrid', 'barselona', 'sanchez', 'ispanyol'],
+    includeGeneralMatch: true,
   },
   abd: {
     label: 'ABD',
-    urls: ['https://www.bing.com/news/search?q=ABD+g%C3%BCndem+haberleri&format=rss&mkt=tr-TR'],
+    urls: [
+      'https://www.bing.com/news/search?q=ABD+Washington+son+dakika+haberleri&format=rss&mkt=tr-TR',
+    ],
+    keywords: ['abd', 'washington', 'new york', 'trump', 'beyaz saray', 'pentagon', 'fed', 'amerikan'],
+    includeGeneralMatch: true,
   },
 };
 
@@ -132,9 +264,10 @@ function decodeHtmlEntities(input: string): string {
     '&rdquo;': '”',
     '&mdash;': '—',
     '&ndash;': '–',
+    '&hellip;': '...',
   };
   let out = input.replace(
-    /&(amp|lt|gt|quot|#39|apos|nbsp|rsquo|lsquo|ldquo|rdquo|mdash|ndash);/gi,
+    /&(amp|lt|gt|quot|#39|apos|nbsp|rsquo|lsquo|ldquo|rdquo|mdash|ndash|hellip);/gi,
     (m) => named[m.toLowerCase()] ?? m
   );
   out = out.replace(/&#(\d+);/g, (_, num) => {
@@ -155,7 +288,7 @@ function stripCdata(raw: string): string {
 function cleanText(raw: string): string {
   const withoutCdata = stripCdata(raw);
   const decoded = decodeHtmlEntities(withoutCdata);
-  const withoutTags = decoded.replace(/<[^>]+>/g, ' ');
+  const withoutTags = decoded.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
   return decodeHtmlEntities(withoutTags).replace(/\s+/g, ' ').trim();
 }
 
@@ -164,6 +297,14 @@ function extractTag(block: string, tagName: string): string {
   const regex = new RegExp(`<${escaped}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${escaped}>`, 'i');
   const match = block.match(regex);
   return match ? match[1].trim() : '';
+}
+
+function extractAtomLink(block: string): string {
+  const relAlt = block.match(/<link[^>]+rel=["']alternate["'][^>]+href=["']([^"']+)["']/i);
+  if (relAlt) return relAlt[1].trim();
+  const anyHref = block.match(/<link[^>]+href=["']([^"']+)["']/i);
+  if (anyHref) return anyHref[1].trim();
+  return stripCdata(extractTag(block, 'link'));
 }
 
 function sanitizeHttpUrl(rawUrl: string): string {
@@ -188,10 +329,54 @@ function sanitizeHttpUrl(rawUrl: string): string {
   return '';
 }
 
+function isPublicSafeUrl(rawUrl: string): URL | null {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    if (parsed.port && parsed.port !== '80' && parsed.port !== '443') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal') ||
+      host === '0.0.0.0' ||
+      host === '::1'
+    ) {
+      return null;
+    }
+    const ipVersion = net.isIP(host);
+    if (ipVersion === 4) {
+      const parts = host.split('.').map(Number);
+      if (
+        parts[0] === 10 ||
+        parts[0] === 127 ||
+        parts[0] === 0 ||
+        (parts[0] === 169 && parts[1] === 254) ||
+        (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) ||
+        (parts[0] === 192 && parts[1] === 168)
+      ) {
+        return null;
+      }
+    } else if (ipVersion === 6) {
+      if (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80') || host === '::1') {
+        return null;
+      }
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 function extractImageFromItem(block: string): string | undefined {
   const mediaMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
   if (mediaMatch) {
     const valid = sanitizeHttpUrl(mediaMatch[1]);
+    if (valid) return valid;
+  }
+  const directImgTag = cleanText(extractTag(block, 'image'));
+  if (directImgTag && directImgTag.startsWith('http')) {
+    const valid = sanitizeHttpUrl(directImgTag);
     if (valid) return valid;
   }
   const newsImg = cleanText(extractTag(block, 'News:Image'));
@@ -199,7 +384,7 @@ function extractImageFromItem(block: string): string | undefined {
     const valid = sanitizeHttpUrl(newsImg.replace(/^http:\/\//i, 'https://'));
     if (valid) return valid;
   }
-  const desc = stripCdata(extractTag(block, 'description'));
+  const desc = stripCdata(extractTag(block, 'description') || extractTag(block, 'content:encoded'));
   const imgMatch = desc.match(/<img[^>]+src=["']([^"']+)["']/i);
   if (imgMatch) {
     const valid = sanitizeHttpUrl(imgMatch[1]);
@@ -208,21 +393,108 @@ function extractImageFromItem(block: string): string | undefined {
   return undefined;
 }
 
-function parseRssXml(xml: string, regionKey: string, regionLabel: string, fallbackSource: string): NewsItem[] {
-  const items: NewsItem[] = [];
-  const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+function isBoilerplateSummary(text: string): boolean {
+  const lower = text.toLocaleLowerCase('tr-TR');
+  return (
+    lower.includes('sitesi’nde yer almaktadır') ||
+    lower.includes('sitesinde yer almaktadır') ||
+    lower.includes('son dakika haberleri için tıklayın') ||
+    lower.includes('güncel haberler ve gelişmeler') ||
+    /haberleri,?\s*türkiye['’]de ve dünyada/i.test(lower)
+  );
+}
 
-  for (let i = 0; i < itemMatches.length && items.length < 20; i++) {
-    const block = itemMatches[i];
+function buildExpandedSummary(
+  title: string,
+  descRaw: string,
+  contentRaw: string,
+  regionLabel: string,
+  source: string
+): string {
+  const descClean = cleanText(descRaw);
+  const contentClean = cleanText(contentRaw);
+
+  let combined = '';
+  if (contentClean.length > descClean.length + 40) {
+    if (descClean.length > 35 && !contentClean.toLowerCase().startsWith(descClean.slice(0, 35).toLowerCase())) {
+      combined = `${descClean} ${contentClean}`;
+    } else {
+      combined = contentClean;
+    }
+  } else {
+    combined = descClean || contentClean;
+  }
+
+  // Remove repeated headline prefix if present
+  const normalizedTitle = title.toLowerCase();
+  if (combined.toLowerCase().startsWith(normalizedTitle)) {
+    combined = combined.slice(title.length).replace(/^[\s\-–·:|]+/, '').trim();
+  }
+
+  // Strip common "Devamı için..." / "Haberin devamı..." trailing noise
+  combined = combined
+    .replace(/\s*(?:Haberin devamı|Devamını oku|Devamı için tıklayın|Read more)[\s.…]*$/i, '')
+    .trim();
+
+  if (!combined || combined === source || combined.length < 24 || isBoilerplateSummary(combined)) {
+    return `${regionLabel} gündemine ilişkin öne çıkan gelişme ${source} kaynaklı akışta aktarıldı. Başlık kapsamındaki ayrıntıları incelemek için haberi açabilirsiniz.`;
+  }
+
+  const MAX_LEN = 720;
+  if (combined.length <= MAX_LEN) {
+    return combined;
+  }
+
+  // Trim cleanly at a sentence boundary if possible
+  const slice = combined.slice(0, MAX_LEN);
+  const lastSentenceEnd = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
+  if (lastSentenceEnd > 320) {
+    return slice.slice(0, lastSentenceEnd + 1).trim();
+  }
+  const lastSpace = slice.lastIndexOf(' ');
+  return `${lastSpace > 450 ? slice.slice(0, lastSpace) : slice}...`;
+}
+
+function inferFallbackSource(url: string): string {
+  if (url.includes('euronews')) return 'Euronews Türkçe';
+  if (url.includes('trthaber')) return 'TRT Haber';
+  if (url.includes('aa.com.tr')) return 'Anadolu Ajansı';
+  if (url.includes('dw.com')) return 'DW Türkçe';
+  if (url.includes('bbci.co.uk')) return 'BBC Türkçe';
+  if (url.includes('ntv.com.tr')) return 'NTV';
+  if (url.includes('cnnturk.com')) return 'CNN Türk';
+  if (url.includes('haberturk.com')) return 'Habertürk';
+  if (url.includes('hurriyet.com.tr')) return 'Hürriyet';
+  if (url.includes('cumhuriyet.com.tr')) return 'Cumhuriyet';
+  if (url.includes('milliyet.com.tr')) return 'Milliyet';
+  if (url.includes('sabah.com.tr')) return 'Sabah';
+  if (url.includes('bloomberght.com')) return 'Bloomberg HT';
+  if (url.includes('ekonomim.com')) return 'Ekonomim';
+  if (url.includes('indyturk.com')) return 'Independent Türkçe';
+  if (url.includes('bianet.org')) return 'Bianet';
+  return 'Gündem';
+}
+
+function parseFeedXml(xml: string, regionKey: string, regionLabel: string, fallbackSource: string): NewsItem[] {
+  const items: NewsItem[] = [];
+  const rssMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) || [];
+  const atomMatches = rssMatches.length === 0 ? xml.match(/<entry\b[\s\S]*?<\/entry>/gi) || [] : [];
+  const blocks = rssMatches.length > 0 ? rssMatches : atomMatches;
+  const isAtom = rssMatches.length === 0 && atomMatches.length > 0;
+
+  for (let i = 0; i < blocks.length && items.length < 25; i++) {
+    const block = blocks[i];
     const rawTitle = cleanText(extractTag(block, 'title'));
-    const rawLink = stripCdata(extractTag(block, 'link'));
+    const rawLink = isAtom ? extractAtomLink(block) : stripCdata(extractTag(block, 'link'));
     const link = sanitizeHttpUrl(rawLink);
     if (!rawTitle || !link) continue;
 
     // Skip generic category hub titles like "Almanya Haberleri"
+    const lowerTitle = rawTitle.toLocaleLowerCase('tr-TR');
     if (
       rawTitle.length < 20 ||
-      rawTitle.toLowerCase() === `${regionLabel.toLowerCase()} haberleri`
+      lowerTitle === `${regionLabel.toLocaleLowerCase('tr-TR')} haberleri` ||
+      lowerTitle.endsWith('haberleri - son dakika')
     ) {
       continue;
     }
@@ -243,22 +515,21 @@ function parseRssXml(xml: string, regionKey: string, regionLabel: string, fallba
       }
     }
 
-    const rawDesc = extractTag(block, 'description');
-    let summary = cleanText(rawDesc);
-
-    const normalizedTitle = title.toLowerCase();
-    if (summary.toLowerCase().startsWith(normalizedTitle)) {
-      summary = summary.slice(title.length).replace(/^[\s\-–·:]+/, '').trim();
-    }
-    if (summary === source || summary.length < 24) {
-      summary = `${regionLabel} gündeminden öne çıkan gelişme. ${source} tarafından aktarılan haberin detayları için kaynağı inceleyebilirsiniz.`;
-    } else if (summary.length > 260) {
-      const cut = summary.slice(0, 255);
-      const lastSpace = cut.lastIndexOf(' ');
-      summary = `${lastSpace > 180 ? cut.slice(0, lastSpace) : cut}...`;
+    source = source.replace(/\s+on MSN$/i, '').trim();
+    if (source.toUpperCase() === 'BLOOMBERG HT') {
+      source = 'Bloomberg HT';
     }
 
-    const rawPubDate = cleanText(extractTag(block, 'pubDate'));
+    const rawDesc = isAtom
+      ? extractTag(block, 'summary') || extractTag(block, 'description')
+      : extractTag(block, 'description');
+    const rawContent = extractTag(block, 'content:encoded') || extractTag(block, 'content');
+
+    const summary = buildExpandedSummary(title, rawDesc, rawContent, regionLabel, source);
+
+    const rawPubDate = cleanText(
+      extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published')
+    );
     const parsedDate = rawPubDate ? new Date(rawPubDate) : new Date();
     const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
 
@@ -281,63 +552,218 @@ function parseRssXml(xml: string, regionKey: string, regionLabel: string, fallba
   return items;
 }
 
-function inferFallbackSource(url: string): string {
-  if (url.includes('euronews')) return 'Euronews Türkçe';
-  if (url.includes('trthaber')) return 'TRT Haber';
-  if (url.includes('aa.com.tr')) return 'Anadolu Ajansı';
-  if (url.includes('dw.com')) return 'DW Türkçe';
-  if (url.includes('bbci.co.uk')) return 'BBC Türkçe';
-  return 'Gündem';
+function matchesKeywords(item: NewsItem, keywords: string[]): boolean {
+  const haystack = ` ${item.title} ${item.summary} `.toLocaleLowerCase('tr-TR');
+  return keywords.some((kw) => haystack.includes(kw));
 }
 
-async function fetchRegionNews(regionKey: string): Promise<NewsItem[]> {
+function interleaveByAgency(items: NewsItem[], limit: number): NewsItem[] {
+  // Sort newest first globally, then round-robin across distinct agencies so one outlet never dominates
+  const sorted = [...items].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+
+  const byAgency = new Map<string, NewsItem[]>();
+  for (const item of sorted) {
+    const key = item.source.trim().toLowerCase();
+    const list = byAgency.get(key) ?? [];
+    list.push(item);
+    byAgency.set(key, list);
+  }
+
+  const agencyQueues = Array.from(byAgency.values());
+  const result: NewsItem[] = [];
+  let round = 0;
+
+  while (result.length < limit) {
+    let addedInRound = false;
+    for (const queue of agencyQueues) {
+      if (round < queue.length) {
+        result.push(queue[round]);
+        addedInRound = true;
+        if (result.length >= limit) break;
+      }
+    }
+    if (!addedInRound) break;
+    round++;
+  }
+
+  return result;
+}
+
+async function fetchFeedUrl(feedUrl: string, regionKey: string, regionLabel: string): Promise<NewsItem[]> {
+  const resp = await fetch(feedUrl, {
+    headers: {
+      'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+      Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
+    },
+    signal: AbortSignal.timeout(5500),
+  });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const xml = await resp.text();
+  return parseFeedXml(xml, regionKey, regionLabel, inferFallbackSource(feedUrl));
+}
+
+async function fetchRegionNews(regionKey: string, forceRefresh = false): Promise<NewsItem[]> {
   const safeKey = Object.prototype.hasOwnProperty.call(REGION_FEEDS, regionKey) ? regionKey : 'avrupa';
   const cached = newsCache.get(safeKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return cached.data;
+  const now = Date.now();
+
+  if (cached) {
+    const cooldownActive = now - cached.fetchedAt < FORCE_COOLDOWN_MS;
+    if ((!forceRefresh && cached.expiresAt > now) || (forceRefresh && cooldownActive)) {
+      return cached.data;
+    }
   }
 
   const config = REGION_FEEDS[safeKey];
+  const urlsToFetch = config.includeGeneralMatch
+    ? Array.from(new Set([...config.urls, ...GENERAL_WORLD_AGENCY_FEEDS]))
+    : config.urls;
+
   const results = await Promise.allSettled(
-    config.urls.map(async (feedUrl) => {
-      const resp = await fetch(feedUrl, {
-        headers: {
-          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-          Accept: 'application/rss+xml, application/xml, text/xml',
-        },
-        signal: AbortSignal.timeout(5500),
-      });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const xml = await resp.text();
-      return parseRssXml(xml, safeKey, config.label, inferFallbackSource(feedUrl));
-    })
+    urlsToFetch.map((feedUrl) => fetchFeedUrl(feedUrl, safeKey, config.label))
   );
 
+  const primarySet = new Set(config.urls);
   const merged: NewsItem[] = [];
   const seenTitles = new Set<string>();
 
-  for (const r of results) {
-    if (r.status === 'fulfilled') {
+  urlsToFetch.forEach((url, idx) => {
+    const r = results[idx];
+    if (r.status !== 'fulfilled') return;
+    const isPrimaryFeed = primarySet.has(url);
+
+    for (const item of r.value) {
+      // For Avrupa or country tabs using general agency feeds, require keyword relevance unless it came from a dedicated feed (like Euronews Europe / Bing country query)
+      const isDedicatedEuropeFeed =
+        url.includes('name=europe') || url.includes('bing.com/news/search');
+
+      if (config.keywords && !isDedicatedEuropeFeed && (!isPrimaryFeed || safeKey === 'avrupa' || safeKey === 'almanya' || safeKey === 'ingiltere')) {
+        if (!matchesKeywords(item, config.keywords)) {
+          continue;
+        }
+      }
+
+      const normKey = item.title
+        .toLocaleLowerCase('tr-TR')
+        .replace(/[^\p{L}\p{N}\s]/gu, '')
+        .slice(0, 56);
+      if (!seenTitles.has(normKey)) {
+        seenTitles.add(normKey);
+        merged.push(item);
+      }
+    }
+  });
+
+  // Fallback if strict keyword filter left too few items on Europe/Country
+  if (merged.length < 6 && config.keywords) {
+    for (let idx = 0; idx < urlsToFetch.length; idx++) {
+      const r = results[idx];
+      if (r.status !== 'fulfilled') continue;
+      if (!primarySet.has(urlsToFetch[idx])) continue;
       for (const item of r.value) {
-        const key = item.title.toLowerCase().slice(0, 60);
-        if (!seenTitles.has(key)) {
-          seenTitles.add(key);
+        const normKey = item.title
+          .toLocaleLowerCase('tr-TR')
+          .replace(/[^\p{L}\p{N}\s]/gu, '')
+          .slice(0, 56);
+        if (!seenTitles.has(normKey)) {
+          seenTitles.add(normKey);
           merged.push(item);
         }
       }
     }
   }
 
-  merged.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
-  const sliced = merged.slice(0, 20);
+  const diversified = interleaveByAgency(merged, 32);
 
-  if (sliced.length > 0) {
-    newsCache.set(safeKey, { data: sliced, expiresAt: Date.now() + NEWS_TTL_MS });
-    return sliced;
+  if (diversified.length > 0) {
+    newsCache.set(safeKey, {
+      data: diversified,
+      fetchedAt: now,
+      expiresAt: now + NEWS_TTL_MS,
+    });
+    return diversified;
   }
 
   if (cached) return cached.data;
   return [];
+}
+
+async function fetchArticleExpandedText(rawUrl: string): Promise<string | null> {
+  const safeUrl = isPublicSafeUrl(rawUrl);
+  if (!safeUrl) return null;
+
+  const key = safeUrl.toString();
+  const cached = detailCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
+  try {
+    const resp = await fetch(key, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(4500),
+    });
+    if (!resp.ok) return null;
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
+      return null;
+    }
+
+    const html = await resp.text();
+    const cleanedHtml = html
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
+      .replace(/<header[\s\S]*?<\/header>/gi, ' ')
+      .replace(/<footer[\s\S]*?<\/footer>/gi, ' ');
+
+    const paragraphs: string[] = [];
+    const seen = new Set<string>();
+
+    // Prefer <article> content if present
+    const articleMatch = cleanedHtml.match(/<article\b[\s\S]*?<\/article>/i);
+    const scope = articleMatch ? articleMatch[0] : cleanedHtml;
+
+    const pMatches = scope.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) || [];
+    for (const p of pMatches) {
+      const text = cleanText(p);
+      if (text.length < 55) continue;
+      if (/çerez|cookie|abone|kvkk|gizlilik|tüm hakları|reklam|paylaş|yorum/i.test(text) && text.length < 130) {
+        continue;
+      }
+      const sig = text.slice(0, 45).toLowerCase();
+      if (!seen.has(sig)) {
+        seen.add(sig);
+        paragraphs.push(text);
+      }
+      if (paragraphs.length >= 4 || paragraphs.join(' ').length >= 1100) break;
+    }
+
+    if (paragraphs.length === 0) {
+      const ogMatch = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
+      if (ogMatch) {
+        const ogText = cleanText(ogMatch[1]);
+        if (ogText.length > 40) paragraphs.push(ogText);
+      }
+    }
+
+    const expanded = paragraphs.join('\n\n').trim();
+    if (!expanded) return null;
+
+    detailCache.set(key, {
+      data: expanded,
+      fetchedAt: Date.now(),
+      expiresAt: Date.now() + DETAIL_TTL_MS,
+    });
+    return expanded;
+  } catch {
+    return null;
+  }
 }
 
 interface BistQuote {
@@ -442,9 +868,13 @@ async function fetchCryptoUsd(): Promise<{
   return { btcUsd, btcChange24h: 0, ethUsd, ethChange24h: 0 };
 }
 
-async function fetchMarketsData() {
-  if (marketsCache && marketsCache.expiresAt > Date.now()) {
-    return marketsCache.data;
+async function fetchMarketsData(forceRefresh = false) {
+  const now = Date.now();
+  if (marketsCache) {
+    const cooldownActive = now - marketsCache.fetchedAt < FORCE_COOLDOWN_MS;
+    if ((!forceRefresh && marketsCache.expiresAt > now) || (forceRefresh && cooldownActive)) {
+      return marketsCache.data;
+    }
   }
 
   try {
@@ -517,7 +947,7 @@ async function fetchMarketsData() {
       source: 'ExchangeRate-API, Gold-API, CoinGecko & BIST',
     };
 
-    marketsCache = { data: payload, expiresAt: Date.now() + MARKETS_TTL_MS };
+    marketsCache = { data: payload, fetchedAt: now, expiresAt: now + MARKETS_TTL_MS };
     return payload;
   } catch (err) {
     if (marketsCache) {
@@ -598,9 +1028,12 @@ async function fetchPrayerTimes(params: {
   const hijriMonthTr = HIJRI_MONTHS_TR[date.hijri.month.number] || date.hijri.month.en;
   const hijriDateTr = `${Number(date.hijri.day)} ${hijriMonthTr} ${date.hijri.year}`;
 
+  const displayCity = hasCoords ? 'Mevcut Konum' : city === 'Istanbul' ? 'İstanbul' : city;
+  const displayCountry = hasCoords ? '' : country === 'Turkey' ? 'Türkiye' : country;
+
   const payload = {
-    city: hasCoords ? 'Mevcut Konum' : city,
-    country: hasCoords ? '' : country,
+    city: displayCity,
+    country: displayCountry,
     timezone: meta.timezone || 'Europe/Istanbul',
     methodName: 'Diyanet İşleri Başkanlığı',
     hijriDate: hijriDateTr,
@@ -614,7 +1047,11 @@ async function fetchPrayerTimes(params: {
     },
   };
 
-  prayerCache.set(cacheKey, { data: payload, expiresAt: Date.now() + PRAYER_TTL_MS });
+  prayerCache.set(cacheKey, {
+    data: payload,
+    fetchedAt: Date.now(),
+    expiresAt: Date.now() + PRAYER_TTL_MS,
+  });
   return payload;
 }
 
@@ -629,14 +1066,17 @@ async function startServer() {
   app.get('/api/news', async (req: Request, res: Response) => {
     try {
       const regionParam = typeof req.query.region === 'string' ? req.query.region.toLowerCase() : 'avrupa';
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
       const safeRegion = Object.prototype.hasOwnProperty.call(REGION_FEEDS, regionParam)
         ? regionParam
         : 'avrupa';
-      const items = await fetchRegionNews(safeRegion);
+      const items = await fetchRegionNews(safeRegion, force);
+      const agencies = Array.from(new Set(items.map((i) => i.source)));
       res.json({
         region: safeRegion,
         label: REGION_FEEDS[safeRegion].label,
         items,
+        agencies,
         updatedAt: new Date().toISOString(),
       });
     } catch {
@@ -644,14 +1084,15 @@ async function startServer() {
     }
   });
 
-  app.get('/api/news/overview', async (_req: Request, res: Response) => {
+  app.get('/api/news/overview', async (req: Request, res: Response) => {
     try {
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
       const featuredRegions = ['avrupa', 'turkiye', 'almanya', 'fransa', 'ingiltere', 'hollanda', 'italya'];
       const results = await Promise.all(
         featuredRegions.map(async (region) => ({
           region,
           label: REGION_FEEDS[region].label,
-          items: await fetchRegionNews(region),
+          items: await fetchRegionNews(region, force),
         }))
       );
 
@@ -660,9 +1101,14 @@ async function startServer() {
         .filter((r) => r.region !== 'avrupa')
         .flatMap((r) => r.items.slice(0, 2));
 
+      const allAgencies = Array.from(
+        new Set([...europeItems, ...countryHighlights].map((item) => item.source))
+      );
+
       res.json({
-        europeItems: europeItems.slice(0, 6),
+        europeItems: europeItems.slice(0, 8),
         countryHighlights,
+        agencies: allAgencies,
         updatedAt: new Date().toISOString(),
       });
     } catch {
@@ -670,9 +1116,24 @@ async function startServer() {
     }
   });
 
-  app.get('/api/markets', async (_req: Request, res: Response) => {
+  app.get('/api/news/detail', async (req: Request, res: Response) => {
     try {
-      const data = await fetchMarketsData();
+      const urlParam = typeof req.query.url === 'string' ? req.query.url : '';
+      if (!urlParam) {
+        res.status(400).json({ error: 'Geçersiz adres' });
+        return;
+      }
+      const expandedSummary = await fetchArticleExpandedText(urlParam);
+      res.json({ expandedSummary });
+    } catch {
+      res.json({ expandedSummary: null });
+    }
+  });
+
+  app.get('/api/markets', async (req: Request, res: Response) => {
+    try {
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
+      const data = await fetchMarketsData(force);
       res.json(data);
     } catch {
       res.status(502).json({ error: 'Piyasa verileri şu anda alınamıyor.' });

@@ -1,15 +1,13 @@
-import { LocateFixed, MapPin, Moon, Sun, Sunrise, Sunset } from 'lucide-react';
-import type { CityOption, PrayerTimesResponse } from '../types';
+import { LocateFixed, Moon, Sun, Sunrise, Sunset } from 'lucide-react';
+import type { PrayerTimesResponse } from '../types';
 import { computePrayerCountdown } from '../utils/formatters';
 
 interface PrayerTabProps {
   prayer: PrayerTimesResponse | null;
   loading: boolean;
   error: string | null;
-  selectedCity: CityOption;
   now: Date;
   geolocating: boolean;
-  onOpenCityPicker: () => void;
   onUseGeolocation: () => void;
   onRetry: () => void;
 }
@@ -18,10 +16,8 @@ export function PrayerTab({
   prayer,
   loading,
   error,
-  selectedCity,
   now,
   geolocating,
-  onOpenCityPicker,
   onUseGeolocation,
   onRetry,
 }: PrayerTabProps) {
@@ -43,7 +39,7 @@ export function PrayerTab({
 
   return (
     <div className="space-y-6">
-      {/* Header & City Controls */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -54,27 +50,16 @@ export function PrayerTab({
           </h1>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenCityPicker}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-          >
-            <MapPin className="w-4 h-4" />
-            <span>{selectedCity.label}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onUseGeolocation}
-            disabled={geolocating}
-            aria-label="Konumumu kullan"
-            className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            <LocateFixed className="w-4 h-4" />
-            <span className="hidden sm:inline">{geolocating ? 'Konum...' : 'Konumum'}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onUseGeolocation}
+          disabled={geolocating}
+          aria-label="Konumumu kullan"
+          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto disabled:opacity-60"
+        >
+          <LocateFixed className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+          <span>{geolocating ? 'Konum alınıyor...' : 'Konumuma Göre Güncelle'}</span>
+        </button>
       </div>
 
       {loading && !prayer ? (
@@ -101,7 +86,7 @@ export function PrayerTab({
               <div>
                 <p className="text-xs font-medium text-teal-700 dark:text-teal-400">
                   {prayer.city}
-                  {prayer.country ? ` · ${selectedCity.countryTr}` : ''}
+                  {prayer.country ? ` · ${prayer.country}` : ''}
                 </p>
                 <p className="text-sm font-medium text-slate-600 dark:text-slate-300 mt-1">
                   {state.miladiDateTr}
@@ -171,7 +156,7 @@ export function PrayerTab({
                 Günlük Vakit Çizelgesi
               </h2>
               <span className="text-xs text-slate-500 dark:text-slate-400">
-                {selectedCity.label}
+                {prayer.city}
               </span>
             </div>
 

@@ -59,16 +59,6 @@ export interface PrayerTimesResponse {
   timings: PrayerTimings;
 }
 
-export interface CityOption {
-  id: string;
-  label: string;
-  apiCity: string;
-  apiCountry: string;
-  countryTr: string;
-  lat?: number;
-  lng?: number;
-}
-
 export interface RegionOption {
   id: string;
   label: string;

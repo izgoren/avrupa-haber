@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { ExternalLink, X } from 'lucide-react';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
@@ -9,6 +9,9 @@ interface NewsDetailSheetProps {
 }
 
 export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
+  const [expandedText, setExpandedText] = useState<string | null>(null);
+  const [expanding, setExpanding] = useState<boolean>(false);
+
   useEffect(() => {
     if (!item) return;
     const handleKey = (e: KeyboardEvent) => {
@@ -18,9 +21,40 @@ export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [item, onClose]);
 
+  useEffect(() => {
+    setExpandedText(null);
+    if (!item || !isSafeHttpUrl(item.link)) return;
+    if (item.summary.length >= 480) return;
+
+    let cancelled = false;
+    setExpanding(true);
+    fetch(`/api/news/detail?url=${encodeURIComponent(item.link)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { expandedSummary?: string | null } | null) => {
+        if (!cancelled && data?.expandedSummary && data.expandedSummary.length > item.summary.length) {
+          setExpandedText(data.expandedSummary);
+        }
+      })
+      .catch(() => {
+        // fallback cleanly to existing summary
+      })
+      .finally(() => {
+        if (!cancelled) setExpanding(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item]);
+
   if (!item) return null;
 
   const safeLink = isSafeHttpUrl(item.link) ? item.link : '';
+  const displaySummary = expandedText || item.summary;
+  const paragraphs = displaySummary
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   return (
     <div
@@ -78,9 +112,21 @@ export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
             {item.title}
           </h2>
 
-          <p className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
-            {item.summary}
-          </p>
+          <div className="space-y-3">
+            {paragraphs.map((paragraph, idx) => (
+              <p
+                key={idx}
+                className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300"
+              >
+                {paragraph}
+              </p>
+            ))}
+            {expanding && (
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Özet genişletiliyor...
+              </p>
+            )}
+          </div>
         </div>
 
         <div className="p-5 pt-3 border-t border-slate-100 dark:border-slate-800 pb-safe flex items-center gap-3">
