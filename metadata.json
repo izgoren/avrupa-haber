@@ -1,0 +1,6 @@
+{
+  "name": "Avrupa Pusula",
+  "description": "Avrupa ve dünya ülkelerinden güncel haber özetleri, canlı altın ons, gram altın, döviz kurları ve şehir bazlı namaz vakitleri.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

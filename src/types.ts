@@ -1,0 +1,63 @@
+export type AppTab = 'ozet' | 'haberler' | 'piyasalar' | 'vakitler';
+
+export interface NewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  source: string;
+  region: string;
+  regionLabel: string;
+  link: string;
+  publishedAt: string;
+  imageUrl?: string;
+}
+
+export interface MarketRates {
+  onsAltinUsd: number;
+  gramAltinUsd: number;
+  gramAltinTry: number;
+  ceyrekAltinTry: number;
+  onsGumusUsd: number;
+  gramGumusTry: number;
+  usdTry: number;
+  eurTry: number;
+  gbpTry: number;
+  chfTry: number;
+  eurUsd: number;
+  updatedAt: string;
+  source: string;
+}
+
+export interface PrayerTimings {
+  Imsak: string;
+  Sunrise: string;
+  Dhuhr: string;
+  Asr: string;
+  Maghrib: string;
+  Isha: string;
+}
+
+export interface PrayerTimesResponse {
+  city: string;
+  country: string;
+  timezone: string;
+  methodName: string;
+  hijriDate: string;
+  timings: PrayerTimings;
+}
+
+export interface CityOption {
+  id: string;
+  label: string;
+  apiCity: string;
+  apiCountry: string;
+  countryTr: string;
+  lat?: number;
+  lng?: number;
+}
+
+export interface RegionOption {
+  id: string;
+  label: string;
+  group: 'genel' | 'avrupa' | 'dunya';
+}

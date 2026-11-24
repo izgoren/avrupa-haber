@@ -1,0 +1,109 @@
+import { useEffect } from 'react';
+import { ExternalLink, X } from 'lucide-react';
+import type { NewsItem } from '../types';
+import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
+
+interface NewsDetailSheetProps {
+  item: NewsItem | null;
+  onClose: () => void;
+}
+
+export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
+  useEffect(() => {
+    if (!item) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [item, onClose]);
+
+  if (!item) return null;
+
+  const safeLink = isSafeHttpUrl(item.link) ? item.link : '';
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="news-sheet-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full md:max-w-xl bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[88vh] flex flex-col"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="md:hidden pt-3 pb-1 flex justify-center">
+          <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+        </div>
+
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-teal-700 dark:text-teal-400">{item.regionLabel}</span>
+            <span aria-hidden="true">·</span>
+            <span>{item.source}</span>
+            <span aria-hidden="true">·</span>
+            <span>{formatRelativeTimeTr(item.publishedAt)}</span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Kapat"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto space-y-4">
+          {item.imageUrl && isSafeHttpUrl(item.imageUrl) && (
+            <div className="rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 aspect-video">
+              <img
+                src={item.imageUrl}
+                alt={item.title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
+                }}
+              />
+            </div>
+          )}
+
+          <h2
+            id="news-sheet-title"
+            className="font-display text-xl md:text-2xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]"
+          >
+            {item.title}
+          </h2>
+
+          <p className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300">
+            {item.summary}
+          </p>
+        </div>
+
+        <div className="p-5 pt-3 border-t border-slate-100 dark:border-slate-800 pb-safe flex items-center gap-3">
+          {safeLink ? (
+            <a
+              href={safeLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
+            >
+              <span>Haberi Kaynağında Oku</span>
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          ) : null}
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[48px] px-5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium text-sm transition-colors whitespace-nowrap"
+          >
+            Kapat
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
