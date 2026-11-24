@@ -29,8 +29,23 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
+interface ArticleReaderContent {
+  title: string;
+  lead: string;
+  imageUrl?: string;
+  siteName?: string;
+  publishedAt?: string;
+  paragraphs: string[];
+  domain: string;
+}
+
+interface ArticleDetailResult {
+  expandedSummary: string | null;
+  article: ArticleReaderContent | null;
+}
+
 const newsCache = new Map<string, CacheEntry<NewsItem[]>>();
-const detailCache = new Map<string, CacheEntry<string>>();
+const detailCache = new Map<string, CacheEntry<ArticleDetailResult>>();
 let marketsCache: CacheEntry<Record<string, unknown>> | null = null;
 const prayerCache = new Map<string, CacheEntry<Record<string, unknown>>>();
 
@@ -148,6 +163,59 @@ const REGION_FEEDS: Record<
       'https://www.ekonomim.com/export/rss',
       'https://www.indyturk.com/rss.xml',
       'https://feeds.bbci.co.uk/turkce/rss.xml',
+    ],
+  },
+  emlak: {
+    label: 'Emlak, Tapu & Ceza',
+    urls: [
+      'https://www.bing.com/news/search?q=tapu+harc%C4%B1+arsa+tarla+emlak+ceza&format=rss&mkt=tr-TR',
+      'https://www.bing.com/news/search?q=emlak+vergisi+imar+cezas%C4%B1+tapu+devir&format=rss&mkt=tr-TR',
+      'https://www.bing.com/news/search?q=tarla+arsa+konut+tapu+har%C3%A7+Resmi+Gazete&format=rss&mkt=tr-TR',
+      'https://www.bing.com/news/search?q=kira+emlak+arsa+tapu+para+cezas%C4%B1&format=rss&mkt=tr-TR',
+      'https://www.trthaber.com/ekonomi_articles.rss',
+      'https://www.aa.com.tr/tr/rss/default?cat=ekonomi',
+      'https://www.aa.com.tr/tr/rss/default?cat=guncel',
+      'https://www.ntv.com.tr/ekonomi.rss',
+      'https://www.cnnturk.com/feed/rss/ekonomi/news',
+      'https://www.haberturk.com/rss/ekonomi.xml',
+      'https://www.hurriyet.com.tr/rss/ekonomi',
+      'https://www.milliyet.com.tr/rss/rssnew/ekonomirss.xml',
+      'https://www.sabah.com.tr/rss/ekonomi.xml',
+      'https://www.cumhuriyet.com.tr/rss/ekonomi.xml',
+      'https://www.bloomberght.com/rss',
+      'https://www.ekonomim.com/export/rss',
+    ],
+    keywords: [
+      'emlak',
+      'tapu',
+      'arsa',
+      'tarla',
+      'konut',
+      'tapu harc',
+      'harç',
+      'imar cezası',
+      'para cezası',
+      'idari para cezası',
+      'vergi cezası',
+      'emlak vergisi',
+      'kira',
+      'kat mülkiyeti',
+      'rayiç',
+      'kadastro',
+      'tarım arazisi',
+      'kamulaştırma',
+      'toki',
+      'kentsel dönüşüm',
+      'gayrimenkul',
+      'ecrimisil',
+      'iskan',
+      'yapı ruhsat',
+      'ipotek',
+      'hisseli',
+      'resmi gazete',
+      'yapı kayıt',
+      'çevre temizlik',
+      'değer artış kazancı',
     ],
   },
   almanya: {
@@ -639,9 +707,15 @@ async function fetchRegionNews(regionKey: string, forceRefresh = false): Promise
       const isDedicatedEuropeFeed =
         url.includes('name=europe') || url.includes('bing.com/news/search');
 
-      if (config.keywords && !isDedicatedEuropeFeed && (!isPrimaryFeed || safeKey === 'avrupa' || safeKey === 'almanya' || safeKey === 'ingiltere')) {
+      if (config.keywords && !isDedicatedEuropeFeed && (!isPrimaryFeed || safeKey === 'avrupa' || safeKey === 'emlak' || safeKey === 'almanya' || safeKey === 'ingiltere')) {
         if (!matchesKeywords(item, config.keywords)) {
           continue;
+        }
+        if (safeKey === 'emlak') {
+          const lower = `${item.title} ${item.summary}`.toLocaleLowerCase('tr-TR');
+          if (/(süper lig|şampiyonlar ligi|uefa|ceza sahası|kırmızı kart|penaltı|maçını.*yönetecek|teknik direktör)/i.test(lower)) {
+            continue;
+          }
         }
       }
 
@@ -690,9 +764,21 @@ async function fetchRegionNews(regionKey: string, forceRefresh = false): Promise
   return [];
 }
 
-async function fetchArticleExpandedText(rawUrl: string): Promise<string | null> {
+function extractMetaContent(html: string, attrName: 'property' | 'name', attrVal: string): string {
+  const escaped = attrVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m1 = html.match(
+    new RegExp(`<meta[^>]+${attrName}=["']${escaped}["'][^>]+content=["']([^"']+)["']`, 'i')
+  );
+  if (m1) return cleanText(m1[1]);
+  const m2 = html.match(
+    new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+${attrName}=["']${escaped}["']`, 'i')
+  );
+  return m2 ? cleanText(m2[1]) : '';
+}
+
+async function fetchArticleExpandedText(rawUrl: string): Promise<ArticleDetailResult> {
   const safeUrl = isPublicSafeUrl(rawUrl);
-  if (!safeUrl) return null;
+  if (!safeUrl) return { expandedSummary: null, article: null };
 
   const key = safeUrl.toString();
   const cached = detailCache.get(key);
@@ -706,63 +792,94 @@ async function fetchArticleExpandedText(rawUrl: string): Promise<string | null> 
         'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
         Accept: 'text/html,application/xhtml+xml',
       },
-      signal: AbortSignal.timeout(4500),
+      signal: AbortSignal.timeout(5500),
     });
-    if (!resp.ok) return null;
+    if (!resp.ok) return { expandedSummary: null, article: null };
     const contentType = resp.headers.get('content-type') || '';
     if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
-      return null;
+      return { expandedSummary: null, article: null };
     }
 
     const html = await resp.text();
+    const ogTitle = extractMetaContent(html, 'property', 'og:title') || cleanText(extractTag(html, 'title'));
+    const ogDesc =
+      extractMetaContent(html, 'property', 'og:description') ||
+      extractMetaContent(html, 'name', 'description');
+    const ogImageRaw = extractMetaContent(html, 'property', 'og:image');
+    const imageUrl = ogImageRaw ? sanitizeHttpUrl(ogImageRaw) || undefined : undefined;
+    const siteName = extractMetaContent(html, 'property', 'og:site_name') || undefined;
+    const publishedAt =
+      extractMetaContent(html, 'property', 'article:published_time') || undefined;
+
     const cleanedHtml = html
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<noscript[\s\S]*?<\/noscript>/gi, ' ')
       .replace(/<nav[\s\S]*?<\/nav>/gi, ' ')
       .replace(/<header[\s\S]*?<\/header>/gi, ' ')
-      .replace(/<footer[\s\S]*?<\/footer>/gi, ' ');
+      .replace(/<footer[\s\S]*?<\/footer>/gi, ' ')
+      .replace(/<aside[\s\S]*?<\/aside>/gi, ' ')
+      .replace(/<form[\s\S]*?<\/form>/gi, ' ');
 
     const paragraphs: string[] = [];
     const seen = new Set<string>();
 
-    // Prefer <article> content if present
+    // Prefer <article> or <main> content if present
     const articleMatch = cleanedHtml.match(/<article\b[\s\S]*?<\/article>/i);
-    const scope = articleMatch ? articleMatch[0] : cleanedHtml;
+    const mainMatch = !articleMatch ? cleanedHtml.match(/<main\b[\s\S]*?<\/main>/i) : null;
+    const scope = articleMatch ? articleMatch[0] : mainMatch ? mainMatch[0] : cleanedHtml;
 
-    const pMatches = scope.match(/<p\b[^>]*>[\s\S]*?<\/p>/gi) || [];
-    for (const p of pMatches) {
-      const text = cleanText(p);
-      if (text.length < 55) continue;
-      if (/çerez|cookie|abone|kvkk|gizlilik|tüm hakları|reklam|paylaş|yorum/i.test(text) && text.length < 130) {
+    const blockMatches = scope.match(/<(?:p|h2|h3|blockquote)\b[^>]*>[\s\S]*?<\/(?:p|h2|h3|blockquote)>/gi) || [];
+    for (const block of blockMatches) {
+      const text = cleanText(block);
+      if (text.length < 40) continue;
+      if (
+        /çerez|cookie|abone ol|kvkk|gizlilik politikası|tüm hakları saklıdır|reklam|bizi takip edin|haberleri için tıklayın|google news/i.test(
+          text
+        ) &&
+        text.length < 180
+      ) {
         continue;
       }
-      const sig = text.slice(0, 45).toLowerCase();
+      const sig = text.slice(0, 50).toLowerCase();
       if (!seen.has(sig)) {
         seen.add(sig);
         paragraphs.push(text);
       }
-      if (paragraphs.length >= 4 || paragraphs.join(' ').length >= 1100) break;
+      if (paragraphs.length >= 30) break;
     }
 
-    if (paragraphs.length === 0) {
-      const ogMatch = html.match(/<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i);
-      if (ogMatch) {
-        const ogText = cleanText(ogMatch[1]);
-        if (ogText.length > 40) paragraphs.push(ogText);
-      }
+    if (paragraphs.length === 0 && ogDesc && ogDesc.length > 40) {
+      paragraphs.push(ogDesc);
     }
 
-    const expanded = paragraphs.join('\n\n').trim();
-    if (!expanded) return null;
+    const previewParagraphs = paragraphs.slice(0, 4);
+    const expandedSummary = previewParagraphs.join('\n\n').trim() || null;
+    const domain = safeUrl.hostname.replace(/^www\./, '');
+
+    const result: ArticleDetailResult = {
+      expandedSummary,
+      article: paragraphs.length > 0 || ogDesc
+        ? {
+            title: ogTitle,
+            lead: ogDesc,
+            imageUrl,
+            siteName,
+            publishedAt,
+            paragraphs,
+            domain,
+          }
+        : null,
+    };
 
     detailCache.set(key, {
-      data: expanded,
+      data: result,
       fetchedAt: Date.now(),
       expiresAt: Date.now() + DETAIL_TTL_MS,
     });
-    return expanded;
+    return result;
   } catch {
-    return null;
+    return { expandedSummary: null, article: null };
   }
 }
 
@@ -1087,7 +1204,7 @@ async function startServer() {
   app.get('/api/news/overview', async (req: Request, res: Response) => {
     try {
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
-      const featuredRegions = ['avrupa', 'turkiye', 'almanya', 'fransa', 'ingiltere', 'hollanda', 'italya'];
+      const featuredRegions = ['avrupa', 'emlak', 'turkiye', 'almanya', 'fransa', 'ingiltere', 'hollanda', 'italya'];
       const results = await Promise.all(
         featuredRegions.map(async (region) => ({
           region,
@@ -1097,16 +1214,18 @@ async function startServer() {
       );
 
       const europeItems = results.find((r) => r.region === 'avrupa')?.items ?? [];
+      const emlakItems = results.find((r) => r.region === 'emlak')?.items ?? [];
       const countryHighlights = results
-        .filter((r) => r.region !== 'avrupa')
+        .filter((r) => r.region !== 'avrupa' && r.region !== 'emlak')
         .flatMap((r) => r.items.slice(0, 2));
 
       const allAgencies = Array.from(
-        new Set([...europeItems, ...countryHighlights].map((item) => item.source))
+        new Set([...europeItems, ...emlakItems, ...countryHighlights].map((item) => item.source))
       );
 
       res.json({
         europeItems: europeItems.slice(0, 8),
+        emlakItems: emlakItems.slice(0, 6),
         countryHighlights,
         agencies: allAgencies,
         updatedAt: new Date().toISOString(),
@@ -1123,10 +1242,10 @@ async function startServer() {
         res.status(400).json({ error: 'Geçersiz adres' });
         return;
       }
-      const expandedSummary = await fetchArticleExpandedText(urlParam);
-      res.json({ expandedSummary });
+      const detail = await fetchArticleExpandedText(urlParam);
+      res.json(detail);
     } catch {
-      res.json({ expandedSummary: null });
+      res.json({ expandedSummary: null, article: null });
     }
   });
 

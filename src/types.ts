@@ -12,6 +12,16 @@ export interface NewsItem {
   imageUrl?: string;
 }
 
+export interface ArticleReaderContent {
+  title: string;
+  lead: string;
+  imageUrl?: string;
+  siteName?: string;
+  publishedAt?: string;
+  paragraphs: string[];
+  domain: string;
+}
+
 export interface BistQuote {
   symbol: string;
   name: string;

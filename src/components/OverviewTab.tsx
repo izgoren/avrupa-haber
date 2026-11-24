@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Building2,
   ChevronRight,
   Clock,
   Coins,
@@ -20,6 +21,7 @@ import { PWAInstallButton } from './PWAInstallButton';
 
 interface OverviewTabProps {
   europeNews: NewsItem[];
+  emlakNews: NewsItem[];
   countryNews: NewsItem[];
   agencies: string[];
   newsLoading: boolean;
@@ -39,6 +41,7 @@ interface OverviewTabProps {
 
 export function OverviewTab({
   europeNews,
+  emlakNews,
   countryNews,
   agencies,
   newsLoading,
@@ -56,7 +59,7 @@ export function OverviewTab({
   onRefreshAll,
 }: OverviewTabProps) {
   const leadNews = europeNews[0] ?? null;
-  const secondaryEurope = europeNews.slice(1, 7);
+  const secondaryEurope = europeNews.slice(1, 6);
   const prayerState = prayer ? computePrayerCountdown(prayer.timings, prayer.timezone, now) : null;
 
   return (
@@ -109,7 +112,7 @@ export function OverviewTab({
 
       {/* Main Responsive 12-col Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 7 cols: Lead European Headline & Country Summaries */}
+        {/* Left 7 cols: Lead European Headline, Emlak/Tapu/Ceza & Country Summaries */}
         <div className="lg:col-span-7 space-y-6">
           {/* Lead European Story Card */}
           <section aria-label="Avrupa Manşeti">
@@ -208,6 +211,65 @@ export function OverviewTab({
                         {item.title}
                       </h3>
                       <p className="text-[13px] text-slate-600 dark:text-slate-400 line-clamp-4 leading-relaxed">
+                        {item.summary}
+                      </p>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-400 shrink-0 mt-1" />
+                  </button>
+                ))
+              )}
+            </div>
+          </section>
+
+          {/* Emlak, Tarla, Arsa, Tapu, Harç & Ceza Gündemi */}
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2.5">
+                  <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                    Emlak, Tapu, Harç &amp; Ceza
+                  </h2>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
+                  Tarla, arsa, tapu harçları, imar, kira ve idari para cezaları
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => onNavigate('haberler', 'emlak')}
+                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
+              >
+                <span>Tüm Emlak</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+              {emlakNews.length === 0 && !newsLoading ? (
+                <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
+                  Emlak ve tapu haberleri şu anda yüklenemedi.
+                </p>
+              ) : (
+                emlakNews.slice(0, 5).map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onSelectNews(item)}
+                    className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
+                  >
+                    <div className="min-w-0 space-y-1.5">
+                      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                        <span className="font-semibold text-teal-700 dark:text-teal-400">Emlak &amp; Tapu</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{item.source}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatRelativeTimeTr(item.publishedAt)}</span>
+                      </div>
+                      <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 leading-snug">
+                        {item.title}
+                      </h3>
+                      <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
                         {item.summary}
                       </p>
                     </div>

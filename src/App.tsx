@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, Coins, LayoutGrid, Moon, Newspaper, RefreshCw, Sun } from 'lucide-react';
 import { MarketsTab } from './components/MarketsTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
+import { NewsReaderModal } from './components/NewsReaderModal';
 import { NewsTab } from './components/NewsTab';
 import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewTab } from './components/OverviewTab';
@@ -33,6 +34,7 @@ export default function App() {
 
   // Overview & region news state
   const [europeNews, setEuropeNews] = useState<NewsItem[]>([]);
+  const [emlakNews, setEmlakNews] = useState<NewsItem[]>([]);
   const [countryNews, setCountryNews] = useState<NewsItem[]>([]);
   const [overviewAgencies, setOverviewAgencies] = useState<string[]>([]);
   const [overviewLoading, setOverviewLoading] = useState<boolean>(true);
@@ -53,8 +55,9 @@ export default function App() {
   const [geolocating, setGeolocating] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
-  // News detail sheet
+  // News detail sheet & in-PWA source reader
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
 
   // Live second clock for countdown
   const [now, setNow] = useState<Date>(() => new Date());
@@ -111,10 +114,12 @@ export default function App() {
       if (!res.ok) throw new Error('Haber özeti alınamadı');
       const data = (await res.json()) as {
         europeItems: NewsItem[];
+        emlakItems?: NewsItem[];
         countryHighlights: NewsItem[];
         agencies?: string[];
       };
       setEuropeNews(data.europeItems || []);
+      setEmlakNews(data.emlakItems || []);
       setCountryNews(data.countryHighlights || []);
       setOverviewAgencies(data.agencies || []);
     } catch {
@@ -245,9 +250,14 @@ export default function App() {
     );
   };
 
+  const handleOpenInPwaReader = (item: NewsItem) => {
+    setSelectedNews(null);
+    setReaderNews(item);
+  };
+
   const navItems: { id: AppTab; label: string; desktopLabel: string; icon: typeof LayoutGrid }[] = [
     { id: 'ozet', label: 'Özet', desktopLabel: 'Özet', icon: LayoutGrid },
-    { id: 'haberler', label: 'Haberler', desktopLabel: 'Avrupa & Ülkeler', icon: Newspaper },
+    { id: 'haberler', label: 'Haberler', desktopLabel: 'Haberler & Emlak', icon: Newspaper },
     { id: 'piyasalar', label: 'Piyasalar', desktopLabel: 'Altın, BIST & Kripto', icon: Coins },
     { id: 'vakitler', label: 'Vakitler', desktopLabel: 'Namaz Vakitleri', icon: Clock },
   ];
@@ -347,6 +357,7 @@ export default function App() {
         {activeTab === 'ozet' && (
           <OverviewTab
             europeNews={europeNews}
+            emlakNews={emlakNews}
             countryNews={countryNews}
             agencies={overviewAgencies}
             newsLoading={overviewLoading}
@@ -413,7 +424,7 @@ export default function App() {
       <footer className="hidden md:block border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p>
-            Avrupa Pusula · Tüm ajanslardan haber özetleri, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
+            Avrupa Pusula · Haberler, emlak &amp; tapu, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
           </p>
           <div className="flex items-center gap-3">
             <PWAInstallButton />
@@ -459,8 +470,16 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Sheet */}
-      <NewsDetailSheet item={selectedNews} onClose={() => setSelectedNews(null)} />
+      {/* Sheet & In-PWA Fullscreen Source Reader */}
+      <NewsDetailSheet
+        item={selectedNews}
+        onClose={() => setSelectedNews(null)}
+        onOpenReader={handleOpenInPwaReader}
+      />
+      <NewsReaderModal
+        item={readerNews}
+        onClose={() => setReaderNews(null)}
+      />
     </div>
   );
 }

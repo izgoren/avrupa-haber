@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, X } from 'lucide-react';
+import { BookOpen, X } from 'lucide-react';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
 
 interface NewsDetailSheetProps {
   item: NewsItem | null;
   onClose: () => void;
+  onOpenReader: (item: NewsItem) => void;
 }
 
-export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
+export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheetProps) {
   const [expandedText, setExpandedText] = useState<string | null>(null);
   const [expanding, setExpanding] = useState<boolean>(false);
 
@@ -49,7 +50,7 @@ export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
 
   if (!item) return null;
 
-  const safeLink = isSafeHttpUrl(item.link) ? item.link : '';
+  const hasSafeLink = isSafeHttpUrl(item.link);
   const displaySummary = expandedText || item.summary;
   const paragraphs = displaySummary
     .split(/\n{2,}/)
@@ -130,16 +131,15 @@ export function NewsDetailSheet({ item, onClose }: NewsDetailSheetProps) {
         </div>
 
         <div className="p-5 pt-3 border-t border-slate-100 dark:border-slate-800 pb-safe flex items-center gap-3">
-          {safeLink ? (
-            <a
-              href={safeLink}
-              target="_blank"
-              rel="noopener noreferrer"
+          {hasSafeLink ? (
+            <button
+              type="button"
+              onClick={() => onOpenReader(item)}
               className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
-              <span>Haberi Kaynağında Oku</span>
-              <ExternalLink className="w-4 h-4" />
-            </a>
+              <BookOpen className="w-4 h-4" />
+              <span>Haberi Kaynağında Oku (PWA)</span>
+            </button>
           ) : null}
           <button
             type="button"

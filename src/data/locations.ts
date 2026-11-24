@@ -2,8 +2,9 @@ import type { RegionOption } from '../types';
 
 export const NEWS_REGIONS: RegionOption[] = [
   { id: 'avrupa', label: 'Avrupa', group: 'genel' },
-  { id: 'dunya', label: 'Dünya', group: 'genel' },
+  { id: 'emlak', label: 'Emlak, Tapu & Ceza', group: 'genel' },
   { id: 'turkiye', label: 'Türkiye', group: 'avrupa' },
+  { id: 'dunya', label: 'Dünya', group: 'genel' },
   { id: 'almanya', label: 'Almanya', group: 'avrupa' },
   { id: 'fransa', label: 'Fransa', group: 'avrupa' },
   { id: 'ingiltere', label: 'İngiltere', group: 'avrupa' },
