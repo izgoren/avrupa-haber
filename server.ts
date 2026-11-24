@@ -340,16 +340,120 @@ async function fetchRegionNews(regionKey: string): Promise<NewsItem[]> {
   return [];
 }
 
+interface BistQuote {
+  symbol: string;
+  name: string;
+  price: number;
+  changePercent: number;
+}
+
+const BIST_SYMBOLS: { ticker: string; symbol: string; name: string }[] = [
+  { ticker: 'XU100.IS', symbol: 'BIST 100', name: 'Borsa İstanbul 100 Endeksi' },
+  { ticker: 'THYAO.IS', symbol: 'THYAO', name: 'Türk Hava Yolları' },
+  { ticker: 'ASELS.IS', symbol: 'ASELS', name: 'Aselsan' },
+  { ticker: 'GARAN.IS', symbol: 'GARAN', name: 'Garanti BBVA' },
+  { ticker: 'AKBNK.IS', symbol: 'AKBNK', name: 'Akbank' },
+  { ticker: 'KCHOL.IS', symbol: 'KCHOL', name: 'Koç Holding' },
+  { ticker: 'TUPRS.IS', symbol: 'TUPRS', name: 'Tüpraş' },
+];
+
+async function fetchYahooQuote(ticker: string, symbol: string, name: string): Promise<BistQuote | null> {
+  try {
+    const resp = await fetch(
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(4500),
+      }
+    );
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as {
+      chart?: {
+        result?: Array<{
+          meta?: {
+            regularMarketPrice?: number;
+            chartPreviousClose?: number;
+            previousClose?: number;
+          };
+        }>;
+      };
+    };
+    const meta = json.chart?.result?.[0]?.meta;
+    const price = Number(meta?.regularMarketPrice);
+    const prev = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+    if (!Number.isFinite(price) || price <= 0) return null;
+    const changePercent =
+      Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : 0;
+    return { symbol, name, price, changePercent };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchCryptoUsd(): Promise<{
+  btcUsd: number;
+  btcChange24h: number;
+  ethUsd: number;
+  ethChange24h: number;
+}> {
+  try {
+    const cgRes = await fetch(
+      'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true',
+      { signal: AbortSignal.timeout(4500) }
+    );
+    if (cgRes.ok) {
+      const cg = (await cgRes.json()) as {
+        bitcoin?: { usd?: number; usd_24h_change?: number };
+        ethereum?: { usd?: number; usd_24h_change?: number };
+      };
+      const btcUsd = Number(cg.bitcoin?.usd) || 0;
+      const ethUsd = Number(cg.ethereum?.usd) || 0;
+      if (btcUsd > 0 && ethUsd > 0) {
+        return {
+          btcUsd,
+          btcChange24h: Number(cg.bitcoin?.usd_24h_change) || 0,
+          ethUsd,
+          ethChange24h: Number(cg.ethereum?.usd_24h_change) || 0,
+        };
+      }
+    }
+  } catch {
+    // fallback below
+  }
+
+  const [btcRes, ethRes] = await Promise.allSettled([
+    fetch('https://api.gold-api.com/price/BTC', { signal: AbortSignal.timeout(4000) }),
+    fetch('https://api.gold-api.com/price/ETH', { signal: AbortSignal.timeout(4000) }),
+  ]);
+
+  let btcUsd = 0;
+  let ethUsd = 0;
+  if (btcRes.status === 'fulfilled' && btcRes.value.ok) {
+    const j = (await btcRes.value.json()) as { price?: number };
+    btcUsd = Number(j.price) || 0;
+  }
+  if (ethRes.status === 'fulfilled' && ethRes.value.ok) {
+    const j = (await ethRes.value.json()) as { price?: number };
+    ethUsd = Number(j.price) || 0;
+  }
+  return { btcUsd, btcChange24h: 0, ethUsd, ethChange24h: 0 };
+}
+
 async function fetchMarketsData() {
   if (marketsCache && marketsCache.expiresAt > Date.now()) {
     return marketsCache.data;
   }
 
   try {
-    const [fxRes, xauRes, xagRes] = await Promise.all([
+    const [fxRes, xauRes, xagRes, cryptoData, ...bistResults] = await Promise.all([
       fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(5000) }),
       fetch('https://api.gold-api.com/price/XAU', { signal: AbortSignal.timeout(5000) }),
       fetch('https://api.gold-api.com/price/XAG', { signal: AbortSignal.timeout(5000) }),
+      fetchCryptoUsd(),
+      ...BIST_SYMBOLS.map((b) => fetchYahooQuote(b.ticker, b.symbol, b.name)),
     ]);
 
     if (!fxRes.ok || !xauRes.ok) {
@@ -387,6 +491,10 @@ async function fetchMarketsData() {
     const ceyrekAltinTry = gramAltinTry * 1.635;
     const gramGumusTry = onsGumusUsd > 0 ? (onsGumusUsd / GRAMS_PER_TROY_OUNCE) * usdTry : 0;
 
+    const validBist = bistResults.filter((item): item is BistQuote => item !== null);
+    const bist100 = validBist.find((b) => b.symbol === 'BIST 100') ?? null;
+    const bistStocks = validBist.filter((b) => b.symbol !== 'BIST 100');
+
     const payload = {
       onsAltinUsd,
       gramAltinUsd,
@@ -399,8 +507,14 @@ async function fetchMarketsData() {
       gbpTry,
       chfTry,
       eurUsd,
+      btcUsd: cryptoData.btcUsd,
+      btcChange24h: cryptoData.btcChange24h,
+      ethUsd: cryptoData.ethUsd,
+      ethChange24h: cryptoData.ethChange24h,
+      bist100,
+      bistStocks,
       updatedAt: xauJson.updatedAt || new Date().toISOString(),
-      source: 'ExchangeRate-API & Gold-API',
+      source: 'ExchangeRate-API, Gold-API, CoinGecko & BIST',
     };
 
     marketsCache = { data: payload, expiresAt: Date.now() + MARKETS_TTL_MS };

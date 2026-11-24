@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronRight, Clock, Coins, Globe, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronRight, Clock, Coins, Globe, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
 import type { AppTab, CityOption, MarketRates, NewsItem, PrayerTimesResponse } from '../types';
 import {
   computePrayerCountdown,
@@ -7,6 +7,7 @@ import {
   formatTry,
   formatUsd,
 } from '../utils/formatters';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface OverviewTabProps {
   europeNews: NewsItem[];
@@ -60,15 +61,18 @@ export function OverviewTab({
             Günün Özeti
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={onRefreshAll}
-          aria-label="Verileri yenile"
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
-        >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Yenile</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <PWAInstallButton />
+          <button
+            type="button"
+            onClick={onRefreshAll}
+            aria-label="Verileri yenile"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Yenile</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Responsive 12-col Grid */}
@@ -299,6 +303,54 @@ export function OverviewTab({
                       ₺{formatTry(markets.eurTry, 4)}
                     </span>
                   </button>
+
+                  {markets.bist100 && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('piyasalar')}
+                      className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+                        BIST 100 (TL)
+                      </span>
+                      <span className="font-mono tabular-nums text-base font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
+                        {formatTry(markets.bist100.price, 2)} ₺
+                      </span>
+                      <span
+                        className={`font-mono tabular-nums text-[11px] font-medium inline-flex items-center gap-1 mt-0.5 ${
+                          markets.bist100.changePercent >= 0
+                            ? 'text-emerald-700 dark:text-emerald-400'
+                            : 'text-rose-700 dark:text-rose-400'
+                        }`}
+                      >
+                        {markets.bist100.changePercent >= 0 ? (
+                          <TrendingUp className="w-3 h-3" />
+                        ) : (
+                          <TrendingDown className="w-3 h-3" />
+                        )}
+                        {markets.bist100.changePercent >= 0 ? '+' : ''}
+                        {formatTry(markets.bist100.changePercent, 2)}%
+                      </span>
+                    </button>
+                  )}
+
+                  {markets.btcUsd > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('piyasalar')}
+                      className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                    >
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
+                        Bitcoin &amp; ETH ($)
+                      </span>
+                      <span className="font-mono tabular-nums text-base font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
+                        ${formatUsd(markets.btcUsd, 0)}
+                      </span>
+                      <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                        ETH ${formatUsd(markets.ethUsd, 0)}
+                      </span>
+                    </button>
+                  )}
                 </div>
 
                 <div className="px-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">

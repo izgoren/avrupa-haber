@@ -4,8 +4,10 @@ import { CityPickerSheet } from './components/CityPickerSheet';
 import { MarketsTab } from './components/MarketsTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsTab } from './components/NewsTab';
+import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewTab } from './components/OverviewTab';
 import { PrayerTab } from './components/PrayerTab';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { PRAYER_CITIES } from './data/locations';
 import type {
   AppTab,
@@ -231,12 +233,13 @@ export default function App() {
   const navItems: { id: AppTab; label: string; desktopLabel: string; icon: typeof LayoutGrid }[] = [
     { id: 'ozet', label: 'Özet', desktopLabel: 'Özet', icon: LayoutGrid },
     { id: 'haberler', label: 'Haberler', desktopLabel: 'Avrupa & Ülkeler', icon: Newspaper },
-    { id: 'piyasalar', label: 'Piyasalar', desktopLabel: 'Altın & Döviz', icon: Coins },
+    { id: 'piyasalar', label: 'Piyasalar', desktopLabel: 'Altın, BIST & Kripto', icon: Coins },
     { id: 'vakitler', label: 'Vakitler', desktopLabel: 'Namaz Vakitleri', icon: Clock },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+      <OfflineBanner />
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
       <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
@@ -367,20 +370,23 @@ export default function App() {
         )}
       </main>
 
-      {/* Clean Footer with Theme Switch for Desktop & Info */}
+      {/* Clean Footer with Theme Switch & PWA Install for Desktop */}
       <footer className="hidden md:block border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p>
-            Avrupa Pusula · Haber özetleri, canlı altın &amp; döviz verileri ve Diyanet namaz vakitleri
+            Avrupa Pusula · Haber özetleri, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
           </p>
-          <button
-            type="button"
-            onClick={toggleTheme}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
-          >
-            {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
-          </button>
+          <div className="flex items-center gap-3">
+            <PWAInstallButton />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
+            >
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
+            </button>
+          </div>
         </div>
       </footer>
 

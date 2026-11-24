@@ -12,6 +12,13 @@ export interface NewsItem {
   imageUrl?: string;
 }
 
+export interface BistQuote {
+  symbol: string;
+  name: string;
+  price: number;
+  changePercent: number;
+}
+
 export interface MarketRates {
   onsAltinUsd: number;
   gramAltinUsd: number;
@@ -24,6 +31,12 @@ export interface MarketRates {
   gbpTry: number;
   chfTry: number;
   eurUsd: number;
+  btcUsd: number;
+  btcChange24h: number;
+  ethUsd: number;
+  ethChange24h: number;
+  bist100: BistQuote | null;
+  bistStocks: BistQuote[];
   updatedAt: string;
   source: string;
 }
