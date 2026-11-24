@@ -279,26 +279,21 @@ export function OverviewTab({
             </div>
           </section>
 
-          {/* Emlak, Tarla, Arsa, Tapu, Harç & Ceza Gündemi */}
+          {/* Emlak Haberleri */}
           <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2.5">
-                  <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                    Emlak, Tapu, Harç &amp; Ceza
-                  </h2>
-                </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 truncate">
-                  Tarla, arsa, tapu harçları, imar, kira ve idari para cezaları
-                </p>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Building2 className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                  Emlak Haberleri
+                </h2>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('haberler', 'emlak')}
                 className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
               >
-                <span>Tüm Emlak</span>
+                <span>Tümünü Gör</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
@@ -306,7 +301,7 @@ export function OverviewTab({
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {emlakNews.length === 0 && !newsLoading ? (
                 <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
-                  Emlak ve tapu haberleri yükleniyor...
+                  Emlak haberleri yükleniyor...
                 </p>
               ) : (
                 emlakNews.slice(0, 5).map((item) => (
@@ -318,7 +313,7 @@ export function OverviewTab({
                   >
                     <div className="min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                        <span className="font-semibold text-teal-700 dark:text-teal-400">Emlak &amp; Tapu</span>
+                        <span className="font-semibold text-teal-700 dark:text-teal-400">Emlak Haberleri</span>
                         <span aria-hidden="true">·</span>
                         <span>{item.source}</span>
                         <span aria-hidden="true">·</span>

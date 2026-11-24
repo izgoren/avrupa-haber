@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, Coins, LayoutGrid, Moon, Newspaper, Sun } from 'lucide-react';
+import { AboutSheet } from './components/AboutSheet';
 import { MarketsTab } from './components/MarketsTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -56,9 +57,10 @@ export default function App() {
   const [geolocating, setGeolocating] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
-  // News detail sheet & in-PWA source reader
+  // News detail sheet, about modal & in-PWA source reader
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
   const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
+  const [aboutOpen, setAboutOpen] = useState<boolean>(false);
 
   // Live second clock for countdown
   const [now, setNow] = useState<Date>(() => new Date());
@@ -326,7 +328,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-24 md:py-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8">
         {appUpdateReady && (
           <div className="mb-4 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-700/25 dark:border-teal-500/40 text-xs text-teal-900 dark:text-teal-100 flex items-center justify-between gap-3">
             <span>Uygulamanın yeni sürümü hazırlandı.</span>
@@ -416,14 +418,39 @@ export default function App() {
         )}
       </main>
 
-      {/* Clean Footer for Desktop */}
-      <footer className="hidden md:block border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
-        <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <p>
-            Avrupa Pusula · Haberler, emlak &amp; tapu, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
-          </p>
-          <div className="flex items-center gap-3">
-            <PWAInstallButton />
+      {/* Footer: Hakkımızda & İzgören Harita Copyright */}
+      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-24 md:pb-6">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4">
+          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                Hakkımızda
+              </h2>
+              <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini çoklu ajans akışlarından derleyen, canlı altın, döviz, BIST ve kripto piyasaları ile Diyanet namaz vakitlerini tek arayüzde sunan dijital bilgi platformudur.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={() => setAboutOpen(true)}
+                className="min-h-[40px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors whitespace-nowrap"
+              >
+                Hakkımızda Detayı
+              </button>
+              <div className="hidden md:block">
+                <PWAInstallButton />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p>
+              Avrupa Pusula · Haberler, Emlak Haberleri, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
+            </p>
+            <p className="font-medium text-slate-600 dark:text-slate-300">
+              © {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.
+            </p>
           </div>
         </div>
       </footer>
@@ -458,7 +485,7 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Sheet & In-App Fullscreen Source Reader */}
+      {/* Sheet, About & In-App Fullscreen Source Reader */}
       <NewsDetailSheet
         item={selectedNews}
         onClose={() => setSelectedNews(null)}
@@ -467,6 +494,10 @@ export default function App() {
       <NewsReaderModal
         item={readerNews}
         onClose={() => setReaderNews(null)}
+      />
+      <AboutSheet
+        open={aboutOpen}
+        onClose={() => setAboutOpen(false)}
       />
     </div>
   );

@@ -166,7 +166,7 @@ const REGION_FEEDS: Record<
     ],
   },
   emlak: {
-    label: 'Emlak, Tapu & Ceza',
+    label: 'Emlak Haberleri',
     urls: [
       'https://www.bing.com/news/search?q=tapu+harc%C4%B1+arsa+tarla+emlak+ceza&format=rss&mkt=tr-TR',
       'https://www.bing.com/news/search?q=emlak+vergisi+imar+cezas%C4%B1+tapu+devir&format=rss&mkt=tr-TR',

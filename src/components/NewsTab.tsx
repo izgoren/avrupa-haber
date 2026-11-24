@@ -97,7 +97,9 @@ export function NewsTab({
           <span className="font-mono tabular-nums">{formatTimeShort(lastUpdatedAt)}</span>
         </p>
         <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
-          {currentRegionLabel} Haber Özetleri
+          {currentRegionLabel.includes('Haber')
+            ? currentRegionLabel
+            : `${currentRegionLabel} Haber Özetleri`}
         </h1>
       </div>
 
