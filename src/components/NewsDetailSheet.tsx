@@ -138,7 +138,7 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
               className="flex-1 min-h-[48px] px-5 py-3 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
               <BookOpen className="w-4 h-4" />
-              <span>Haberi Kaynağında Oku (PWA)</span>
+              <span>Haberi Kaynağında Oku</span>
             </button>
           ) : null}
           <button

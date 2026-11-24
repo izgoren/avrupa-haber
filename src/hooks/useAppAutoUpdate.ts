@@ -1,21 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const STORAGE_AUTO_UPDATE_KEY = 'pusula_auto_update_v1';
-
 export const SW_UPDATE_EVENT = 'pusula-sw-update-available';
 
 export interface SwUpdateDetail {
   applyUpdate: () => Promise<void>;
-}
-
-function loadAutoUpdatePref(): boolean {
-  try {
-    const raw = localStorage.getItem(STORAGE_AUTO_UPDATE_KEY);
-    if (raw === 'false') return false;
-  } catch {
-    // ignore
-  }
-  return true;
 }
 
 interface UseAppAutoUpdateOptions {
@@ -29,9 +17,7 @@ export function useAppAutoUpdate({
   onRefreshMarkets,
   onRefreshPrayer,
 }: UseAppAutoUpdateOptions) {
-  const [autoUpdateEnabled, setAutoUpdateEnabled] = useState<boolean>(loadAutoUpdatePref);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string>(() => new Date().toISOString());
-  const [isScanning, setIsScanning] = useState<boolean>(false);
   const [appUpdateReady, setAppUpdateReady] = useState<boolean>(false);
 
   const applySwUpdateRef = useRef<(() => Promise<void>) | null>(null);
@@ -45,35 +31,8 @@ export function useAppAutoUpdate({
   prayerRef.current = onRefreshPrayer;
 
   const markUpdated = useCallback(() => {
-    const nowIso = new Date().toISOString();
-    setLastUpdatedAt(nowIso);
+    setLastUpdatedAt(new Date().toISOString());
     lastVisibilityScanRef.current = Date.now();
-  }, []);
-
-  const triggerManualScan = useCallback(async () => {
-    setIsScanning(true);
-    try {
-      await Promise.allSettled([
-        Promise.resolve(newsRef.current()),
-        Promise.resolve(marketsRef.current()),
-        Promise.resolve(prayerRef.current()),
-      ]);
-      markUpdated();
-    } finally {
-      setIsScanning(false);
-    }
-  }, [markUpdated]);
-
-  const toggleAutoUpdate = useCallback(() => {
-    setAutoUpdateEnabled((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem(STORAGE_AUTO_UPDATE_KEY, String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
   }, []);
 
   // Listen for Service Worker update events from main.tsx
@@ -97,46 +56,34 @@ export function useAppAutoUpdate({
     }
   }, []);
 
-  // Automatic periodic live data updates when enabled
+  // Always-on automatic background updates
   useEffect(() => {
-    if (!autoUpdateEnabled) return;
-
-    // Markets refresh every 60 seconds
+    // Markets refresh automatically every 60 seconds
     const marketsTimer = window.setInterval(async () => {
       await Promise.resolve(marketsRef.current());
       markUpdated();
     }, 60 * 1000);
 
-    // News feeds scan every 3 minutes
+    // News feeds refresh automatically every 90 seconds
     const newsTimer = window.setInterval(async () => {
-      setIsScanning(true);
-      try {
-        await Promise.resolve(newsRef.current());
-        markUpdated();
-      } finally {
-        setIsScanning(false);
-      }
-    }, 3 * 60 * 1000);
+      await Promise.resolve(newsRef.current());
+      markUpdated();
+    }, 90 * 1000);
 
-    // Prayer times check every 30 minutes
+    // Prayer times check automatically every 30 minutes
     const prayerTimer = window.setInterval(async () => {
       await Promise.resolve(prayerRef.current());
     }, 30 * 60 * 1000);
 
-    // Refresh automatically when user returns to tab after > 90s
+    // Refresh automatically when user returns to tab after > 60s
     const handleVisibility = async () => {
       if (document.visibilityState !== 'visible') return;
-      if (Date.now() - lastVisibilityScanRef.current < 90 * 1000) return;
-      setIsScanning(true);
-      try {
-        await Promise.allSettled([
-          Promise.resolve(newsRef.current()),
-          Promise.resolve(marketsRef.current()),
-        ]);
-        markUpdated();
-      } finally {
-        setIsScanning(false);
-      }
+      if (Date.now() - lastVisibilityScanRef.current < 60 * 1000) return;
+      await Promise.allSettled([
+        Promise.resolve(newsRef.current()),
+        Promise.resolve(marketsRef.current()),
+      ]);
+      markUpdated();
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -147,15 +94,11 @@ export function useAppAutoUpdate({
       window.clearInterval(prayerTimer);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [autoUpdateEnabled, markUpdated]);
+  }, [markUpdated]);
 
   return {
-    autoUpdateEnabled,
-    toggleAutoUpdate,
     lastUpdatedAt,
     markUpdated,
-    isScanning,
-    triggerManualScan,
     appUpdateReady,
     applyAppUpdate,
   };

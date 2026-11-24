@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Coins, LayoutGrid, Moon, Newspaper, RefreshCw, Sun } from 'lucide-react';
+import { Clock, Coins, LayoutGrid, Moon, Newspaper, Sun } from 'lucide-react';
 import { MarketsTab } from './components/MarketsTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -26,13 +26,14 @@ interface GeoCoords {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('ozet');
-  const [activeRegion, setActiveRegion] = useState<string>('avrupa');
+  const [activeRegion, setActiveRegion] = useState<string>('tumu');
   const [geoCoords, setGeoCoords] = useState<GeoCoords | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
   );
 
   // Overview & region news state
+  const [allNews, setAllNews] = useState<NewsItem[]>([]);
   const [europeNews, setEuropeNews] = useState<NewsItem[]>([]);
   const [emlakNews, setEmlakNews] = useState<NewsItem[]>([]);
   const [countryNews, setCountryNews] = useState<NewsItem[]>([]);
@@ -113,11 +114,13 @@ export default function App() {
       const res = await fetch(force ? '/api/news/overview?refresh=1' : '/api/news/overview');
       if (!res.ok) throw new Error('Haber özeti alınamadı');
       const data = (await res.json()) as {
+        allItems?: NewsItem[];
         europeItems: NewsItem[];
         emlakItems?: NewsItem[];
         countryHighlights: NewsItem[];
         agencies?: string[];
       };
+      setAllNews(data.allItems || data.europeItems || []);
       setEuropeNews(data.europeItems || []);
       setEmlakNews(data.emlakItems || []);
       setCountryNews(data.countryHighlights || []);
@@ -192,12 +195,8 @@ export default function App() {
   }, [fetchOverview, fetchRegionNews]);
 
   const {
-    autoUpdateEnabled,
-    toggleAutoUpdate,
     lastUpdatedAt,
     markUpdated,
-    isScanning,
-    triggerManualScan,
     appUpdateReady,
     applyAppUpdate,
   } = useAppAutoUpdate({
@@ -250,7 +249,7 @@ export default function App() {
     );
   };
 
-  const handleOpenInPwaReader = (item: NewsItem) => {
+  const handleOpenInReader = (item: NewsItem) => {
     setSelectedNews(null);
     setReaderNews(item);
   };
@@ -306,12 +305,12 @@ export default function App() {
           <div className="flex items-center shrink-0">
             <button
               type="button"
-              onClick={triggerManualScan}
-              disabled={isScanning}
-              className="hidden md:inline-flex min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
+              className="hidden md:inline-flex min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium items-center gap-2 transition-colors whitespace-nowrap shrink-0"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
-              <span>{isScanning ? 'Taranıyor...' : 'Şimdi Tara'}</span>
+              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+              <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
             </button>
 
             <button
@@ -356,6 +355,7 @@ export default function App() {
 
         {activeTab === 'ozet' && (
           <OverviewTab
+            allNews={allNews}
             europeNews={europeNews}
             emlakNews={emlakNews}
             countryNews={countryNews}
@@ -366,13 +366,9 @@ export default function App() {
             prayer={prayer}
             prayerLoading={prayerLoading}
             now={now}
-            autoUpdateEnabled={autoUpdateEnabled}
             lastUpdatedAt={lastUpdatedAt}
-            isScanning={isScanning}
-            onToggleAutoUpdate={toggleAutoUpdate}
             onNavigate={handleNavigate}
             onSelectNews={setSelectedNews}
-            onRefreshAll={triggerManualScan}
           />
         )}
 
@@ -420,7 +416,7 @@ export default function App() {
         )}
       </main>
 
-      {/* Clean Footer with Theme Switch & PWA Install for Desktop */}
+      {/* Clean Footer for Desktop */}
       <footer className="hidden md:block border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
           <p>
@@ -428,14 +424,6 @@ export default function App() {
           </p>
           <div className="flex items-center gap-3">
             <PWAInstallButton />
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium flex items-center gap-2 transition-colors whitespace-nowrap"
-            >
-              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
-            </button>
           </div>
         </div>
       </footer>
@@ -470,11 +458,11 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Sheet & In-PWA Fullscreen Source Reader */}
+      {/* Sheet & In-App Fullscreen Source Reader */}
       <NewsDetailSheet
         item={selectedNews}
         onClose={() => setSelectedNews(null)}
-        onOpenReader={handleOpenInPwaReader}
+        onOpenReader={handleOpenInReader}
       />
       <NewsReaderModal
         item={readerNews}

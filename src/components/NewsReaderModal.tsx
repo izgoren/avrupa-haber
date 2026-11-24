@@ -193,7 +193,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
       {/* Bottom Safe-Area Return Bar */}
       <div className="border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3 pb-safe flex items-center justify-between gap-3">
         <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
-          PWA Okuma Ekranı · {article?.domain || domainLabel}
+          {item.source} · {article?.domain || domainLabel}
         </span>
         <button
           type="button"

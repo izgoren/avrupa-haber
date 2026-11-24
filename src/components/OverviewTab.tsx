@@ -1,11 +1,12 @@
+import { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Building2,
+  ChevronLeft,
   ChevronRight,
   Clock,
   Coins,
   Globe,
-  RefreshCw,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
@@ -16,10 +17,12 @@ import {
   formatTimeShort,
   formatTry,
   formatUsd,
+  isSafeHttpUrl,
 } from '../utils/formatters';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface OverviewTabProps {
+  allNews: NewsItem[];
   europeNews: NewsItem[];
   emlakNews: NewsItem[];
   countryNews: NewsItem[];
@@ -30,16 +33,15 @@ interface OverviewTabProps {
   prayer: PrayerTimesResponse | null;
   prayerLoading: boolean;
   now: Date;
-  autoUpdateEnabled: boolean;
   lastUpdatedAt: string;
-  isScanning: boolean;
-  onToggleAutoUpdate: () => void;
   onNavigate: (tab: AppTab, newsRegion?: string) => void;
   onSelectNews: (item: NewsItem) => void;
-  onRefreshAll: () => void;
 }
 
+const FALLBACK_BANNER = '/src/assets/images/europe_editorial_banner_1795502800465.jpg';
+
 export function OverviewTab({
+  allNews,
   europeNews,
   emlakNews,
   countryNews,
@@ -50,21 +52,57 @@ export function OverviewTab({
   prayer,
   prayerLoading,
   now,
-  autoUpdateEnabled,
   lastUpdatedAt,
-  isScanning,
-  onToggleAutoUpdate,
   onNavigate,
   onSelectNews,
-  onRefreshAll,
 }: OverviewTabProps) {
-  const leadNews = europeNews[0] ?? null;
-  const secondaryEurope = europeNews.slice(1, 6);
+  const streamItems = allNews.length > 0 ? allNews : europeNews;
+  const [streamIndex, setStreamIndex] = useState<number>(0);
+  const [imgFailed, setImgFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (streamItems.length === 0) return;
+    if (streamIndex >= streamItems.length) {
+      setStreamIndex(0);
+    }
+  }, [streamItems.length, streamIndex]);
+
+  // 10 saniyede bir tüm haberlerden alınan veriler ile otomatik ilerle
+  useEffect(() => {
+    if (streamItems.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setStreamIndex((prev) => (prev + 1) % streamItems.length);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [streamItems.length, streamIndex]);
+
+  const currentStreamItem = streamItems[streamIndex] ?? null;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [currentStreamItem?.id]);
+
+  const handlePrevStream = () => {
+    if (streamItems.length <= 1) return;
+    setStreamIndex((prev) => (prev - 1 + streamItems.length) % streamItems.length);
+  };
+
+  const handleNextStream = () => {
+    if (streamItems.length <= 1) return;
+    setStreamIndex((prev) => (prev + 1) % streamItems.length);
+  };
+
+  const secondaryEurope = europeNews.slice(0, 6);
   const prayerState = prayer ? computePrayerCountdown(prayer.timings, prayer.timezone, now) : null;
+
+  const streamImage =
+    !imgFailed && currentStreamItem?.imageUrl && isSafeHttpUrl(currentStreamItem.imageUrl)
+      ? currentStreamItem.imageUrl
+      : FALLBACK_BANNER;
 
   return (
     <div className="space-y-6">
-      {/* Top welcome / date & auto-update row */}
+      {/* Top welcome / date row */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -77,88 +115,108 @@ export function OverviewTab({
                   weekday: 'long',
                 }).format(now)}
             <span aria-hidden="true"> · </span>
-            <span className="font-mono tabular-nums">Son tarama: {formatTimeShort(lastUpdatedAt)}</span>
+            <span className="font-mono tabular-nums">Otomatik güncelleme: {formatTimeShort(lastUpdatedAt)}</span>
           </p>
           <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
             Günün Özeti
           </h1>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <PWAInstallButton />
-          <button
-            type="button"
-            onClick={onToggleAutoUpdate}
-            aria-pressed={autoUpdateEnabled}
-            className={`min-h-[44px] px-3.5 py-2 rounded-xl border text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
-              autoUpdateEnabled
-                ? 'border-teal-700/30 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 hover:bg-teal-100/70 dark:hover:bg-teal-900/50'
-                : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-            }`}
-          >
-            Otomatik Güncelle: {autoUpdateEnabled ? 'Açık' : 'Kapalı'}
-          </button>
-          <button
-            type="button"
-            onClick={onRefreshAll}
-            disabled={isScanning}
-            aria-label="Haber akışını ve verileri şimdi tara"
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? 'Taranıyor...' : 'Şimdi Tara'}</span>
-          </button>
         </div>
       </div>
 
       {/* Main Responsive 12-col Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 7 cols: Lead European Headline, Emlak/Tapu/Ceza & Country Summaries */}
+        {/* Left 7 cols: 10s Auto-Updating News Stream, Europe, Emlak/Tapu/Ceza & Country Summaries */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Lead European Story Card */}
-          <section aria-label="Avrupa Manşeti">
-            {newsLoading && !leadNews ? (
+          {/* 10s Auto-Updating Live News Stream Card */}
+          <section aria-label="Canlı Haber Akış Ekranı">
+            {newsLoading && !currentStreamItem ? (
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden animate-pulse">
-                <div className="h-52 bg-slate-200 dark:bg-slate-800" />
+                <div className="h-56 bg-slate-200 dark:bg-slate-800" />
                 <div className="p-5 space-y-3">
                   <div className="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded" />
                   <div className="h-6 w-4/5 bg-slate-200 dark:bg-slate-800 rounded" />
                   <div className="h-4 w-full bg-slate-200 dark:bg-slate-800 rounded" />
                 </div>
               </div>
-            ) : leadNews ? (
-              <button
-                type="button"
-                onClick={() => onSelectNews(leadNews)}
-                className="group w-full text-left rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-              >
-                <div className="relative aspect-16/9 max-h-64 w-full overflow-hidden bg-slate-800">
-                  <img
-                    src="/src/assets/images/europe_editorial_banner_1795502800465.jpg"
-                    alt="Avrupa şehir görünümü"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/40 to-transparent" />
-                  <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-                    <div className="flex items-center gap-2 text-xs text-slate-200 mb-1.5">
-                      <span className="font-semibold text-teal-300">Avrupa Gündemi</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{leadNews.source}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatRelativeTimeTr(leadNews.publishedAt)}</span>
+            ) : currentStreamItem ? (
+              <article className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
+                <button
+                  type="button"
+                  onClick={() => onSelectNews(currentStreamItem)}
+                  className="group w-full text-left block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
+                >
+                  <div className="relative aspect-16/9 max-h-64 w-full overflow-hidden bg-slate-800">
+                    <img
+                      src={streamImage}
+                      alt={currentStreamItem.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgFailed(true)}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
+                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-200 mb-1.5">
+                        <span className="font-semibold text-teal-300">
+                          {currentStreamItem.regionLabel}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{currentStreamItem.source}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatRelativeTimeTr(currentStreamItem.publishedAt)}</span>
+                      </div>
+                      <h2 className="font-display text-lg md:text-2xl font-bold leading-snug [text-wrap:balance]">
+                        {currentStreamItem.title}
+                      </h2>
                     </div>
-                    <h2 className="font-display text-lg md:text-2xl font-bold leading-snug [text-wrap:balance]">
-                      {leadNews.title}
-                    </h2>
+                  </div>
+                  <div className="p-5 pb-4">
+                    <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4">
+                      {currentStreamItem.summary}
+                    </p>
+                  </div>
+                </button>
+
+                {/* Stream Controls: Geri / İleri & 10s indicator */}
+                <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span className="font-medium text-slate-700 dark:text-slate-200">
+                      Haber Akışı
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span className="font-mono tabular-nums">
+                      {streamIndex + 1} / {streamItems.length}
+                    </span>
+                    <span aria-hidden="true" className="hidden sm:inline">·</span>
+                    <span className="hidden sm:inline">10 sn otomatik</span>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handlePrevStream}
+                      disabled={streamItems.length <= 1}
+                      aria-label="Önceki haber"
+                      className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                      <span>Geri</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleNextStream}
+                      disabled={streamItems.length <= 1}
+                      aria-label="Sonraki haber"
+                      className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+                    >
+                      <span>İleri</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-                <div className="p-5 flex items-start justify-between gap-4">
-                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4">
-                    {leadNews.summary}
-                  </p>
-                  <ChevronRight className="w-5 h-5 text-slate-400 shrink-0 mt-0.5 group-hover:text-teal-700 dark:group-hover:text-teal-400 transition-colors" />
-                </div>
-              </button>
+              </article>
             ) : null}
           </section>
 
@@ -191,7 +249,7 @@ export function OverviewTab({
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {secondaryEurope.length === 0 && !newsLoading ? (
                 <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
-                  Avrupa haberleri yüklenemedi. Yenilemeyi deneyin.
+                  Avrupa haberleri yükleniyor...
                 </p>
               ) : (
                 secondaryEurope.map((item) => (
@@ -248,7 +306,7 @@ export function OverviewTab({
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
               {emlakNews.length === 0 && !newsLoading ? (
                 <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
-                  Emlak ve tapu haberleri şu anda yüklenemedi.
+                  Emlak ve tapu haberleri yükleniyor...
                 </p>
               ) : (
                 emlakNews.slice(0, 5).map((item) => (

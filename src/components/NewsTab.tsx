@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, RefreshCw, Search, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { NEWS_REGIONS } from '../data/locations';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, formatTimeShort } from '../utils/formatters';
@@ -27,9 +27,10 @@ export function NewsTab({
 }: NewsTabProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedAgency, setSelectedAgency] = useState<string>('ALL');
+  const [streamIndex, setStreamIndex] = useState<number>(0);
 
   const currentRegionLabel =
-    NEWS_REGIONS.find((r) => r.id === activeRegion)?.label ?? 'Avrupa';
+    NEWS_REGIONS.find((r) => r.id === activeRegion)?.label ?? 'Tüm Haberler';
 
   const availableAgencies = useMemo(() => {
     const set = new Set<string>();
@@ -41,6 +42,7 @@ export function NewsTab({
 
   useEffect(() => {
     setSelectedAgency('ALL');
+    setStreamIndex(0);
   }, [activeRegion]);
 
   const filteredItems = useMemo(() => {
@@ -58,28 +60,45 @@ export function NewsTab({
     });
   }, [items, searchQuery, selectedAgency]);
 
+  useEffect(() => {
+    if (filteredItems.length === 0) return;
+    if (streamIndex >= filteredItems.length) {
+      setStreamIndex(0);
+    }
+  }, [filteredItems.length, streamIndex]);
+
+  // 10 saniyede bir aktif akıştaki haberlerden otomatik ilerle
+  useEffect(() => {
+    if (filteredItems.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setStreamIndex((prev) => (prev + 1) % filteredItems.length);
+    }, 10_000);
+    return () => window.clearInterval(timer);
+  }, [filteredItems.length, streamIndex]);
+
+  const currentSpotlight = filteredItems[streamIndex] ?? null;
+
+  const handlePrev = () => {
+    if (filteredItems.length <= 1) return;
+    setStreamIndex((prev) => (prev - 1 + filteredItems.length) % filteredItems.length);
+  };
+
+  const handleNext = () => {
+    if (filteredItems.length <= 1) return;
+    setStreamIndex((prev) => (prev + 1) % filteredItems.length);
+  };
+
   return (
     <div className="space-y-5">
       {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            Tüm Ajanslardan Genişletilmiş Akış · {availableAgencies.length} ajans ·{' '}
-            <span className="font-mono tabular-nums">{formatTimeShort(lastUpdatedAt)}</span>
-          </p>
-          <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
-            {currentRegionLabel} Haber Özetleri
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 disabled:opacity-60"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>{loading ? 'Taranıyor...' : 'Akışı Tara'}</span>
-        </button>
+      <div>
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+          Otomatik Güncel Akış · {availableAgencies.length} ajans ·{' '}
+          <span className="font-mono tabular-nums">{formatTimeShort(lastUpdatedAt)}</span>
+        </p>
+        <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
+          {currentRegionLabel} Haber Özetleri
+        </h1>
       </div>
 
       {/* Country & Region Filter Bar */}
@@ -148,6 +167,72 @@ export function NewsTab({
           </select>
         </div>
       </div>
+
+      {/* 10s Auto-Advancing Stream Spotlight with Geri / İleri Controls */}
+      {currentSpotlight && (
+        <article className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+          <button
+            type="button"
+            onClick={() => onSelectNews(currentSpotlight)}
+            className="group w-full text-left p-5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition-colors block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
+          >
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mb-2">
+              <span className="font-semibold text-teal-700 dark:text-teal-400">
+                {currentSpotlight.regionLabel}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-medium text-slate-700 dark:text-slate-300">
+                {currentSpotlight.source}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{formatRelativeTimeTr(currentSpotlight.publishedAt)}</span>
+            </div>
+            <h2 className="font-display text-lg md:text-xl font-bold leading-snug text-slate-900 dark:text-slate-50 group-hover:text-teal-700 dark:group-hover:text-teal-300 transition-colors [text-wrap:balance]">
+              {currentSpotlight.title}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300 line-clamp-4">
+              {currentSpotlight.summary}
+            </p>
+          </button>
+
+          <div className="px-5 py-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span className="font-medium text-slate-700 dark:text-slate-200">
+                Akış Ekranı
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {streamIndex + 1} / {filteredItems.length}
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline">·</span>
+              <span className="hidden sm:inline">10 sn otomatik</span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handlePrev}
+                disabled={filteredItems.length <= 1}
+                aria-label="Önceki haber"
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Geri</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                disabled={filteredItems.length <= 1}
+                aria-label="Sonraki haber"
+                className="min-h-[44px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
+              >
+                <span>İleri</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </article>
+      )}
 
       {/* Content */}
       {loading && items.length === 0 ? (

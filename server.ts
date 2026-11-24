@@ -49,8 +49,8 @@ const detailCache = new Map<string, CacheEntry<ArticleDetailResult>>();
 let marketsCache: CacheEntry<Record<string, unknown>> | null = null;
 const prayerCache = new Map<string, CacheEntry<Record<string, unknown>>>();
 
-const NEWS_TTL_MS = 3 * 60 * 1000;
-const FORCE_COOLDOWN_MS = 12 * 1000;
+const NEWS_TTL_MS = 90 * 1000;
+const FORCE_COOLDOWN_MS = 10 * 1000;
 const MARKETS_TTL_MS = 60 * 1000;
 const PRAYER_TTL_MS = 30 * 60 * 1000;
 const DETAIL_TTL_MS = 15 * 60 * 1000;
@@ -1184,6 +1184,33 @@ async function startServer() {
     try {
       const regionParam = typeof req.query.region === 'string' ? req.query.region.toLowerCase() : 'avrupa';
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
+
+      if (regionParam === 'tumu') {
+        const coreRegions = ['avrupa', 'emlak', 'turkiye', 'dunya'];
+        const lists = await Promise.all(coreRegions.map((r) => fetchRegionNews(r, force)));
+        const seen = new Set<string>();
+        const combined: NewsItem[] = [];
+        for (const list of lists) {
+          for (const item of list) {
+            const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 56);
+            if (!seen.has(key)) {
+              seen.add(key);
+              combined.push(item);
+            }
+          }
+        }
+        const items = interleaveByAgency(combined, 48);
+        const agencies = Array.from(new Set(items.map((i) => i.source)));
+        res.json({
+          region: 'tumu',
+          label: 'Tüm Haberler',
+          items,
+          agencies,
+          updatedAt: new Date().toISOString(),
+        });
+        return;
+      }
+
       const safeRegion = Object.prototype.hasOwnProperty.call(REGION_FEEDS, regionParam)
         ? regionParam
         : 'avrupa';
@@ -1204,7 +1231,17 @@ async function startServer() {
   app.get('/api/news/overview', async (req: Request, res: Response) => {
     try {
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
-      const featuredRegions = ['avrupa', 'emlak', 'turkiye', 'almanya', 'fransa', 'ingiltere', 'hollanda', 'italya'];
+      const featuredRegions = [
+        'avrupa',
+        'emlak',
+        'turkiye',
+        'dunya',
+        'almanya',
+        'fransa',
+        'ingiltere',
+        'hollanda',
+        'italya',
+      ];
       const results = await Promise.all(
         featuredRegions.map(async (region) => ({
           region,
@@ -1216,14 +1253,28 @@ async function startServer() {
       const europeItems = results.find((r) => r.region === 'avrupa')?.items ?? [];
       const emlakItems = results.find((r) => r.region === 'emlak')?.items ?? [];
       const countryHighlights = results
-        .filter((r) => r.region !== 'avrupa' && r.region !== 'emlak')
+        .filter((r) => r.region !== 'avrupa' && r.region !== 'emlak' && r.region !== 'dunya')
         .flatMap((r) => r.items.slice(0, 2));
 
+      const seenAll = new Set<string>();
+      const mergedAll: NewsItem[] = [];
+      for (const r of results) {
+        for (const item of r.items.slice(0, 8)) {
+          const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 56);
+          if (!seenAll.has(key)) {
+            seenAll.add(key);
+            mergedAll.push(item);
+          }
+        }
+      }
+      const allItems = interleaveByAgency(mergedAll, 40);
+
       const allAgencies = Array.from(
-        new Set([...europeItems, ...emlakItems, ...countryHighlights].map((item) => item.source))
+        new Set(allItems.map((item) => item.source))
       );
 
       res.json({
+        allItems,
         europeItems: europeItems.slice(0, 8),
         emlakItems: emlakItems.slice(0, 6),
         countryHighlights,
