@@ -1,18 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Coins, LayoutGrid, Moon, Newspaper, Sun } from 'lucide-react';
+import { Clock, Coins, GraduationCap, LayoutGrid, Moon, Newspaper, Sun, UtensilsCrossed } from 'lucide-react';
 import { AboutSheet } from './components/AboutSheet';
+import { DersTab } from './components/DersTab';
 import { MarketsTab } from './components/MarketsTab';
+import { MarketsTickerBar } from './components/MarketsTickerBar';
+import { MealPlannerTab } from './components/MealPlannerTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
 import { NewsTab } from './components/NewsTab';
 import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewTab } from './components/OverviewTab';
+import { PrayerAlertBanner } from './components/PrayerAlertBanner';
 import { PrayerTab } from './components/PrayerTab';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { RecipeDetailSheet } from './components/RecipeDetailSheet';
 import { TurkishFlagLogo } from './components/TurkishFlagLogo';
 import { useAppAutoUpdate } from './hooks/useAppAutoUpdate';
+import { usePrayerNotifications } from './hooks/usePrayerNotifications';
 import type {
   AppTab,
+  BursaPulseData,
+  DishRecipe,
   MarketRates,
   NewsItem,
   PrayerTimesResponse,
@@ -26,7 +34,12 @@ interface GeoCoords {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<AppTab>('ozet');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    if (typeof window === 'undefined') return 'ozet';
+    const param = new URLSearchParams(window.location.search).get('tab');
+    const valid: AppTab[] = ['ozet', 'haberler', 'piyasalar', 'vakitler', 'yemek', 'ders'];
+    return param && valid.includes(param as AppTab) ? (param as AppTab) : 'ozet';
+  });
   const [activeRegion, setActiveRegion] = useState<string>('tumu');
   const [geoCoords, setGeoCoords] = useState<GeoCoords | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() =>
@@ -45,6 +58,10 @@ export default function App() {
   const [regionLoading, setRegionLoading] = useState<boolean>(false);
   const [regionError, setRegionError] = useState<string | null>(null);
 
+  // Bursa live hub state
+  const [bursaData, setBursaData] = useState<BursaPulseData | null>(null);
+  const [bursaLoading, setBursaLoading] = useState<boolean>(true);
+
   // Markets state
   const [markets, setMarkets] = useState<MarketRates | null>(null);
   const [marketsLoading, setMarketsLoading] = useState<boolean>(true);
@@ -57,13 +74,16 @@ export default function App() {
   const [geolocating, setGeolocating] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
-  // News detail sheet, about modal & in-PWA source reader
+  // News detail sheet, recipe detail sheet, about modal & in-PWA source reader
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [selectedDish, setSelectedDish] = useState<DishRecipe | null>(null);
   const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
 
   // Live second clock for countdown
   const [now, setNow] = useState<Date>(() => new Date());
+  const [dersMounted, setDersMounted] = useState<boolean>(() => activeTab === 'ders');
+  const dersScrollYRef = useRef<number>(0);
   const regionMapRef = useRef(regionNewsMap);
   regionMapRef.current = regionNewsMap;
   const activeTabRef = useRef(activeTab);
@@ -77,6 +97,18 @@ export default function App() {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+
+  const {
+    settings: prayerNotifySettings,
+    permission: prayerNotifyPermission,
+    activeAlert: activePrayerAlert,
+    toggleNotifications: togglePrayerNotifications,
+    setLeadMinutes: setPrayerNotifyLeadMinutes,
+    toggleSound: togglePrayerNotifySound,
+    togglePrayerItem: togglePrayerNotifyItem,
+    sendTestNotification: sendTestPrayerNotification,
+    dismissAlert: dismissPrayerAlert,
+  } = usePrayerNotifications({ prayer, now });
 
   // Silently use GPS coordinates on load if user already granted permission previously
   useEffect(() => {
@@ -131,6 +163,20 @@ export default function App() {
       // keep existing items if available
     } finally {
       setOverviewLoading(false);
+    }
+  }, []);
+
+  const fetchBursa = useCallback(async (force = false) => {
+    setBursaLoading(true);
+    try {
+      const res = await fetch(force ? '/api/bursa?refresh=1' : '/api/bursa');
+      if (!res.ok) throw new Error('Bursa verileri alınamadı');
+      const data = (await res.json()) as BursaPulseData;
+      setBursaData(data);
+    } catch {
+      // keep existing items if available
+    } finally {
+      setBursaLoading(false);
     }
   }, []);
 
@@ -190,11 +236,11 @@ export default function App() {
   }, []);
 
   const refreshNewsFeeds = useCallback(async () => {
-    await fetchOverview(true);
+    await Promise.allSettled([fetchOverview(true), fetchBursa(true)]);
     if (activeTabRef.current === 'haberler' || regionMapRef.current[activeRegionRef.current]?.length) {
       await fetchRegionNews(activeRegionRef.current, true);
     }
-  }, [fetchOverview, fetchRegionNews]);
+  }, [fetchOverview, fetchBursa, fetchRegionNews]);
 
   const {
     lastUpdatedAt,
@@ -209,8 +255,9 @@ export default function App() {
 
   useEffect(() => {
     fetchOverview(false).then(markUpdated);
+    fetchBursa(false);
     fetchMarkets(false);
-  }, [fetchOverview, fetchMarkets, markUpdated]);
+  }, [fetchOverview, fetchBursa, fetchMarkets, markUpdated]);
 
   useEffect(() => {
     fetchPrayer(geoCoords);
@@ -222,13 +269,28 @@ export default function App() {
     }
   }, [activeTab, activeRegion, fetchRegionNews]);
 
+  useEffect(() => {
+    if (activeTab === 'ders') {
+      setDersMounted(true);
+    }
+  }, [activeTab]);
+
   const handleNavigate = (tab: AppTab, region?: string) => {
+    if (activeTab === 'ders' && tab !== 'ders') {
+      dersScrollYRef.current = window.scrollY;
+    }
     if (region) {
       setActiveRegion(region);
       fetchRegionNews(region);
     }
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tab === 'ders') {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: dersScrollYRef.current, behavior: 'auto' });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleUseGeolocation = () => {
@@ -258,16 +320,23 @@ export default function App() {
 
   const navItems: { id: AppTab; label: string; desktopLabel: string; icon: typeof LayoutGrid }[] = [
     { id: 'ozet', label: 'Özet', desktopLabel: 'Özet', icon: LayoutGrid },
-    { id: 'haberler', label: 'Haberler', desktopLabel: 'Haberler & Emlak', icon: Newspaper },
-    { id: 'piyasalar', label: 'Piyasalar', desktopLabel: 'Altın, BIST & Kripto', icon: Coins },
-    { id: 'vakitler', label: 'Vakitler', desktopLabel: 'Namaz Vakitleri', icon: Clock },
+    { id: 'haberler', label: 'Haber', desktopLabel: 'Haberler & Emlak', icon: Newspaper },
+    { id: 'piyasalar', label: 'Piyasa', desktopLabel: 'Piyasalar', icon: Coins },
+    { id: 'vakitler', label: 'Vakit', desktopLabel: 'Namaz Vakitleri', icon: Clock },
+    { id: 'yemek', label: 'Yemek', desktopLabel: 'Ne Yiyelim', icon: UtensilsCrossed },
+    { id: 'ders', label: 'Ders', desktopLabel: 'Dersler', icon: GraduationCap },
   ];
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
       <OfflineBanner />
+      <MarketsTickerBar
+        markets={markets}
+        loading={marketsLoading}
+        onNavigateMarkets={() => handleNavigate('piyasalar')}
+      />
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 h-14 md:h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Brand Wordmark with Turkish Flag Logo */}
           <button
@@ -275,6 +344,11 @@ export default function App() {
             onClick={() => handleNavigate('ozet')}
             className="inline-flex items-center gap-2.5 font-display text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-1"
           >
+            <img
+              src="/icon-192-v3.png"
+              alt="Avrupa Pusula İkonu"
+              className="w-10 h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
+            />
             <span>Avrupa Pusula</span>
             <TurkishFlagLogo />
           </button>
@@ -282,7 +356,7 @@ export default function App() {
           {/* Zone 2: Desktop Single-Line Text Navigation */}
           <nav
             aria-label="Ana menü"
-            className="hidden md:flex items-center gap-7 text-sm font-medium"
+            className="hidden md:flex items-center gap-5 lg:gap-6 text-sm font-medium"
           >
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
@@ -355,6 +429,15 @@ export default function App() {
           </div>
         )}
 
+        <PrayerAlertBanner
+          alert={activePrayerAlert}
+          onDismiss={dismissPrayerAlert}
+          onOpenPrayerTab={() => {
+            dismissPrayerAlert();
+            handleNavigate('vakitler');
+          }}
+        />
+
         {activeTab === 'ozet' && (
           <OverviewTab
             allNews={allNews}
@@ -363,14 +446,21 @@ export default function App() {
             countryNews={countryNews}
             agencies={overviewAgencies}
             newsLoading={overviewLoading}
+            bursaData={bursaData}
+            bursaLoading={bursaLoading}
             markets={markets}
             marketsLoading={marketsLoading}
             prayer={prayer}
             prayerLoading={prayerLoading}
+            prayerNotifyEnabled={prayerNotifySettings.enabled}
+            onTogglePrayerNotifications={() => {
+              void togglePrayerNotifications();
+            }}
             now={now}
             lastUpdatedAt={lastUpdatedAt}
             onNavigate={handleNavigate}
             onSelectNews={setSelectedNews}
+            onSelectDish={setSelectedDish}
           />
         )}
 
@@ -414,7 +504,26 @@ export default function App() {
             geolocating={geolocating}
             onUseGeolocation={handleUseGeolocation}
             onRetry={() => fetchPrayer(geoCoords)}
+            notifySettings={prayerNotifySettings}
+            notifyPermission={prayerNotifyPermission}
+            onToggleNotifications={() => {
+              void togglePrayerNotifications();
+            }}
+            onChangeLeadMinutes={setPrayerNotifyLeadMinutes}
+            onToggleSound={togglePrayerNotifySound}
+            onTogglePrayerItem={togglePrayerNotifyItem}
+            onSendTestNotification={(key, time) => {
+              void sendTestPrayerNotification(key, time);
+            }}
           />
+        )}
+
+        {activeTab === 'yemek' && <MealPlannerTab />}
+
+        {dersMounted && (
+          <div className={activeTab === 'ders' ? '' : 'hidden'} aria-hidden={activeTab !== 'ders'}>
+            <DersTab isActive={activeTab === 'ders'} />
+          </div>
         )}
       </main>
 
@@ -446,7 +555,7 @@ export default function App() {
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Avrupa Pusula · Haberler, Emlak Haberleri, altın, BIST, kripto, döviz ve Diyanet namaz vakitleri
+              Avrupa Pusula · Haberler, Emlak Haberleri, piyasalar, namaz vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
             </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
               © {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.
@@ -460,7 +569,7 @@ export default function App() {
         aria-label="Mobil alt menü"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-4 items-center h-16">
+        <div className="grid grid-cols-6 items-center h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -498,6 +607,10 @@ export default function App() {
       <AboutSheet
         open={aboutOpen}
         onClose={() => setAboutOpen(false)}
+      />
+      <RecipeDetailSheet
+        dish={selectedDish}
+        onClose={() => setSelectedDish(null)}
       />
     </div>
   );

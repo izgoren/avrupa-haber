@@ -5,6 +5,7 @@ export const NEWS_REGIONS: RegionOption[] = [
   { id: 'avrupa', label: 'Avrupa', group: 'genel' },
   { id: 'emlak', label: 'Emlak Haberleri', group: 'genel' },
   { id: 'turkiye', label: 'Türkiye', group: 'avrupa' },
+  { id: 'bursa', label: 'Bursa', group: 'genel' },
   { id: 'dunya', label: 'Dünya', group: 'genel' },
   { id: 'almanya', label: 'Almanya', group: 'avrupa' },
   { id: 'fransa', label: 'Fransa', group: 'avrupa' },

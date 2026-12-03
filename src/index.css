@@ -35,6 +35,26 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+@keyframes pusula-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-pusula-marquee {
+  display: flex;
+  width: max-content;
+  animation: pusula-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.pusula-marquee-wrap:hover .animate-pusula-marquee {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

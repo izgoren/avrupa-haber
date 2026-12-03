@@ -1,0 +1,583 @@
+import type {
+  CourseDefinition,
+  CourseId,
+  ExamTerm,
+  ExamTermGroup,
+  QuestionAppearance,
+  QuizQuestion,
+} from '../../types';
+import { BANKA_KREDI_QUESTIONS } from './bankaKredi';
+import { BINA_YAPIM_QUESTIONS } from './binaYapim';
+import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
+import { IKTISADA_GIRIS_QUESTIONS } from './iktisadaGiris';
+
+export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
+  'guz-ara': 'guz-ara',
+  '2425-guz-ara': 'guz-ara',
+  '2324-guz-ara': 'guz-ara',
+  '2223-guz-ara': 'guz-ara',
+  '2122-guz-ara': 'guz-ara',
+  'guz-sonu': 'guz-sonu',
+  '2425-guz-sonu': 'guz-sonu',
+  '2324-guz-sonu': 'guz-sonu',
+  '2223-guz-sonu': 'guz-sonu',
+  '2122-guz-sonu': 'guz-sonu',
+  'yaz-okulu': 'yaz-okulu',
+  '2425-yaz-okulu': 'yaz-okulu',
+  '2324-yaz-okulu': 'yaz-okulu',
+  '2223-yaz-okulu': 'yaz-okulu',
+  '2122-yaz-okulu': 'yaz-okulu',
+  '2021-yaz-okulu': 'yaz-okulu',
+};
+
+export const EXAM_TERM_GROUP_TABS: { id: ExamTermGroup; label: string }[] = [
+  { id: 'guz-ara', label: 'Güz Ara' },
+  { id: 'guz-sonu', label: 'Güz Dönem Sonu' },
+  { id: 'yaz-okulu', label: 'Yaz Okulu' },
+];
+
+export const COURSES: CourseDefinition[] = [
+  {
+    id: 'banka-kredi',
+    title: 'Bankalarda Kredi Yönetimi',
+    shortTitle: 'Kredi Yönetimi',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
+      },
+    ],
+  },
+  {
+    id: 'bina-yapim',
+    title: 'Bina ve Yapım Bilgisi',
+    shortTitle: 'Bina ve Yapım',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 18,
+        note: 'Resmi cevap anahtarında 1. ve 13. sorular iptal edildiği için 18 aktif soru içerir.',
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 11. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+    ],
+  },
+  {
+    id: 'hukuk-temel',
+    title: 'Hukukun Temel Kavramları',
+    shortTitle: 'Hukukun Temel',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 20. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 16. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
+      },
+    ],
+  },
+  {
+    id: 'iktisada-giris',
+    title: 'İktisada Giriş',
+    shortTitle: 'İktisada Giriş',
+    subtitle: '2023–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 6. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+    ],
+  },
+];
+
+// Aynı sorunun farklı sınavlarda küçük ifade farklarıyla tekrarlandığı doğrulanmış eşleştirmeler
+const NEAR_DUPLICATE_CANONICAL_ID: Record<string, string> = {
+  'bk-2324-yaz-8': 'bk-guz-17',
+  'bk-2425-yaz-13': 'bk-yaz-14',
+  'bk-2324-guz-1': 'bk-sonu-1',
+  'bk-2223-sonu-3': 'bk-2324-guz-9',
+  'bk-2223-guz-17': 'bk-guz-19',
+  'bk-2122-yaz-12': 'bk-2324-sonu-7',
+  'bk-2122-guz-14': 'bk-2223-guz-10',
+  'by-2425-yaz-5': 'by-guz-9',
+  'by-2324-sonu-3': 'by-guz-10',
+  'by-2324-yaz-8': 'by-guz-13',
+  'by-2223-yaz-8': 'by-guz-15',
+  'by-2122-guz-2': 'by-sonu-1',
+  'by-2324-sonu-4': 'by-sonu-6',
+  'by-2324-yaz-15': 'by-sonu-10',
+  'by-2223-yaz-13': 'by-sonu-11',
+  'by-2324-sonu-12': 'by-sonu-16',
+  'by-2324-yaz-19': 'by-yaz-20',
+  'by-2324-guz-5': 'by-guz-2',
+  'by-2425-guz-1': 'by-guz-4',
+  'by-2223-guz-7': 'by-guz-9',
+  'by-2324-guz-11': 'by-guz-11',
+  'by-2122-guz-15': 'by-yaz-9',
+  'ht-2425-guz-2': 'ht-guz-5',
+  'ht-yaz-5': 'ht-guz-8',
+  'ht-2425-guz-8': 'ht-guz-9',
+  'ht-2425-guz-13': 'ht-guz-15',
+  'ht-2425-sonu-11': 'ht-sonu-9',
+  'ht-2425-yaz-6': 'ht-yaz-8',
+  'ht-2425-yaz-8': 'ht-yaz-9',
+  'ht-2425-yaz-10': 'ht-2425-sonu-8',
+  'ht-2425-yaz-18': 'ht-sonu-9',
+  'ht-2324-yaz-7': 'ht-yaz-7',
+  'ht-2324-yaz-9': 'ht-2425-yaz-7',
+  'ht-2324-yaz-19': 'ht-sonu-19',
+  'ht-2324-sonu-5': 'ht-2324-yaz-13',
+  'ht-2223-sonu-8': 'ht-yaz-9',
+  'ht-2223-sonu-16': 'ht-2425-sonu-16',
+  'ht-2223-sonu-17': 'ht-2324-sonu-15',
+  'ht-2223-yaz-14': 'ht-2425-sonu-10',
+  'ht-2223-yaz-17': 'ht-2425-sonu-15',
+  'ht-2223-yaz-18': 'ht-2425-yaz-20',
+  'ht-2122-guz-5': 'ht-guz-8',
+  'ht-2122-guz-7': 'ht-2425-sonu-2',
+  'ht-2122-sonu-17': 'ht-2425-sonu-13',
+  'ht-2223-guz-8': 'ht-2425-guz-10',
+  'ht-2223-guz-9': 'ht-2425-sonu-2',
+  'ht-2223-guz-10': 'ht-guz-8',
+  'ht-2223-guz-12': 'ht-2425-guz-11',
+  'ht-2223-guz-15': 'ht-yaz-7',
+  'ht-2223-guz-16': 'ht-2425-guz-16',
+  'ht-2021-yaz-13': 'ht-2122-sonu-13',
+  'ht-2021-yaz-14': 'ht-2122-sonu-14',
+  'ig-2425-yaz-7': 'ig-guz-12',
+  'ig-2425-yaz-14': 'ig-sonu-10',
+  'ig-2324-sonu-9': 'ig-yaz-13',
+  'ig-2324-sonu-8': 'ig-2324-yaz-11',
+  'ig-2324-guz-2': 'ig-guz-3',
+};
+
+function normalizeQuestionStem(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[\u2018\u2019\u201c\u201d'".,;:!?()\-–—/]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function deduplicateQuestions(rawQuestions: QuizQuestion[]): QuizQuestion[] {
+  const uniqueList: QuizQuestion[] = [];
+  const byId = new Map<string, QuizQuestion>();
+  const byStem = new Map<string, QuizQuestion>();
+
+  for (const q of rawQuestions) {
+    const termGroup = EXAM_TERM_GROUP_MAP[q.examId];
+    const appearance: QuestionAppearance = {
+      examId: q.examId,
+      examLabel: q.examLabel,
+      termGroup,
+      number: q.number,
+    };
+
+    const nearCanonicalId = NEAR_DUPLICATE_CANONICAL_ID[q.id];
+    const stemKey = normalizeQuestionStem(q.question);
+    const existing =
+      (nearCanonicalId ? byId.get(nearCanonicalId) : undefined) || byStem.get(stemKey);
+
+    if (existing) {
+      const appearances = existing.appearedIn || [];
+      const alreadyTracked = appearances.some(
+        (a) => a.examId === appearance.examId && a.number === appearance.number
+      );
+      if (!alreadyTracked) {
+        appearances.push(appearance);
+      }
+      existing.appearedIn = appearances;
+      byId.set(q.id, existing);
+      if (!byStem.has(stemKey)) {
+        byStem.set(stemKey, existing);
+      }
+      continue;
+    }
+
+    const canonical: QuizQuestion = {
+      ...q,
+      termGroup,
+      appearedIn: [appearance],
+    };
+    uniqueList.push(canonical);
+    byId.set(q.id, canonical);
+    byStem.set(stemKey, canonical);
+  }
+
+  return uniqueList;
+}
+
+export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
+  'banka-kredi': BANKA_KREDI_QUESTIONS,
+  'bina-yapim': BINA_YAPIM_QUESTIONS,
+  'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
+  'iktisada-giris': IKTISADA_GIRIS_QUESTIONS,
+};
+
+export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
+  'banka-kredi': deduplicateQuestions(BANKA_KREDI_QUESTIONS),
+  'bina-yapim': deduplicateQuestions(BINA_YAPIM_QUESTIONS),
+  'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
+  'iktisada-giris': deduplicateQuestions(IKTISADA_GIRIS_QUESTIONS),
+};
+
+export const COURSE_DUPLICATE_STATS: Record<
+  CourseId,
+  { rawCount: number; uniqueCount: number; removedCount: number }
+> = {
+  'banka-kredi': {
+    rawCount: BANKA_KREDI_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['banka-kredi'].length,
+    removedCount: BANKA_KREDI_QUESTIONS.length - ALL_COURSE_QUESTIONS['banka-kredi'].length,
+  },
+  'bina-yapim': {
+    rawCount: BINA_YAPIM_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['bina-yapim'].length,
+    removedCount: BINA_YAPIM_QUESTIONS.length - ALL_COURSE_QUESTIONS['bina-yapim'].length,
+  },
+  'hukuk-temel': {
+    rawCount: HUKUK_TEMEL_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['hukuk-temel'].length,
+    removedCount: HUKUK_TEMEL_QUESTIONS.length - ALL_COURSE_QUESTIONS['hukuk-temel'].length,
+  },
+  'iktisada-giris': {
+    rawCount: IKTISADA_GIRIS_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['iktisada-giris'].length,
+    removedCount: IKTISADA_GIRIS_QUESTIONS.length - ALL_COURSE_QUESTIONS['iktisada-giris'].length,
+  },
+};
+
+export const TOTAL_RAW_QUESTIONS = Object.values(RAW_COURSE_QUESTIONS).reduce(
+  (sum, list) => sum + list.length,
+  0
+);
+
+export const TOTAL_ACTIVE_QUESTIONS = Object.values(ALL_COURSE_QUESTIONS).reduce(
+  (sum, list) => sum + list.length,
+  0
+);
+
+export const TOTAL_DUPLICATES_REMOVED = TOTAL_RAW_QUESTIONS - TOTAL_ACTIVE_QUESTIONS;
+

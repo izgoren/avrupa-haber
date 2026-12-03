@@ -1,6 +1,7 @@
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
+import { createHash } from 'node:crypto';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,6 +11,11 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+
+function makeStableItemId(prefix: string, link: string): string {
+  const digest = createHash('sha1').update(link).digest('base64url').slice(0, 16);
+  return `${prefix}-${digest}`;
+}
 
 interface NewsItem {
   id: string;
@@ -46,14 +52,17 @@ interface ArticleDetailResult {
 
 const newsCache = new Map<string, CacheEntry<NewsItem[]>>();
 const detailCache = new Map<string, CacheEntry<ArticleDetailResult>>();
+const imageEnrichCache = new Map<string, { url: string | null; expiresAt: number }>();
 let marketsCache: CacheEntry<Record<string, unknown>> | null = null;
 const prayerCache = new Map<string, CacheEntry<Record<string, unknown>>>();
+let bursaCache: CacheEntry<Record<string, unknown>> | null = null;
 
 const NEWS_TTL_MS = 90 * 1000;
 const FORCE_COOLDOWN_MS = 10 * 1000;
 const MARKETS_TTL_MS = 60 * 1000;
 const PRAYER_TTL_MS = 30 * 60 * 1000;
 const DETAIL_TTL_MS = 15 * 60 * 1000;
+const IMAGE_ENRICH_TTL_MS = 30 * 60 * 1000;
 
 const GENERAL_WORLD_AGENCY_FEEDS: string[] = [
   'https://tr.euronews.com/rss?level=theme&name=europe',
@@ -163,6 +172,16 @@ const REGION_FEEDS: Record<
       'https://www.ekonomim.com/export/rss',
       'https://www.indyturk.com/rss.xml',
       'https://feeds.bbci.co.uk/turkce/rss.xml',
+    ],
+  },
+  bursa: {
+    label: 'Bursa',
+    urls: [
+      'https://www.bursahakimiyet.com.tr/rss',
+      'https://www.olay.com.tr/rss',
+      'https://www.bursahaber.com/rss',
+      'https://www.yenidonem.com.tr/rss',
+      'https://www.bursatv.com.tr/rss',
     ],
   },
   emlak: {
@@ -436,29 +455,225 @@ function isPublicSafeUrl(rawUrl: string): URL | null {
   }
 }
 
+function isBadOrPlaceholderImageUrl(url: string): boolean {
+  const lower = url.toLowerCase();
+  return (
+    /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post)|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo)/i.test(
+      lower
+    ) || lower.endsWith('.svg')
+  );
+}
+
+function sanitizeImageCandidate(raw: string): string | undefined {
+  const valid = sanitizeHttpUrl(raw);
+  if (!valid || isBadOrPlaceholderImageUrl(valid)) return undefined;
+  return valid;
+}
+
 function extractImageFromItem(block: string): string | undefined {
   const mediaMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
   if (mediaMatch) {
-    const valid = sanitizeHttpUrl(mediaMatch[1]);
+    const valid = sanitizeImageCandidate(mediaMatch[1]);
     if (valid) return valid;
   }
   const directImgTag = cleanText(extractTag(block, 'image'));
   if (directImgTag && directImgTag.startsWith('http')) {
-    const valid = sanitizeHttpUrl(directImgTag);
+    const valid = sanitizeImageCandidate(directImgTag);
     if (valid) return valid;
   }
   const newsImg = cleanText(extractTag(block, 'News:Image'));
   if (newsImg) {
-    const valid = sanitizeHttpUrl(newsImg.replace(/^http:\/\//i, 'https://'));
+    const valid = sanitizeImageCandidate(newsImg.replace(/^http:\/\//i, 'https://'));
     if (valid) return valid;
   }
   const desc = stripCdata(extractTag(block, 'description') || extractTag(block, 'content:encoded'));
   const imgMatch = desc.match(/<img[^>]+src=["']([^"']+)["']/i);
   if (imgMatch) {
-    const valid = sanitizeHttpUrl(imgMatch[1]);
+    const valid = sanitizeImageCandidate(imgMatch[1]);
     if (valid) return valid;
   }
   return undefined;
+}
+
+const SIMILARITY_STOPWORDS = new Set([
+  've', 'ile', 'bir', 'bu', 'da', 'de', 'ki', 'icin', 'son', 'dakika', 'haber', 'haberi',
+  'haberleri', 'yeni', 'buyuk', 'iliskin', 'hakkinda', 'gore', 'cok', 'daha', 'ne', 'var',
+  'mi', 'mu', 'oldu', 'etti', 'yapti', 'basladi', 'acikladi', 'dikkat', 'iste', 'bugun',
+  'yarin', 'artik', 'sonra', 'once', 'karsi', 'uzerine', 'tarafindan', 'olarak', 'kadar',
+  'belediyesi', 'bursa', 'bursada', 'bursanin', 'turkiye', 'turkiyede', 'turkiyenin',
+  'avrupa', 'avrupada', 'dunya', 'devam', 'ozel', 'resmi', 'onemli', 'karar', 'karari',
+]);
+
+function normalizeTurkishForCompare(text: string): string {
+  return text
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stemTurkishToken(w: string): string {
+  if (w.length <= 4) return w;
+  let s = w;
+  s = s.replace(/(lar|ler)(i|in|inin|ine|ini|a|e|da|de|dan|den)?$/, '');
+  s = s.replace(/(nin|nun|yin|yun|ini|unu|ina|una|ine|une|inde|inda|inden|indan)$/, '');
+  s = s.replace(/(dan|den|tan|ten|daki|deki)$/, '');
+  if (s.length >= 5) {
+    s = s.replace(/(in|un|im|um|si|su|yi|yu|ya|ye|da|de|ta|te|i|u|e|a)$/, '');
+  }
+  if (s.endsWith('b')) s = `${s.slice(0, -1)}p`;
+  return s.length >= 4 ? s : w;
+}
+
+function extractTopicTokens(title: string): string[] {
+  const norm = normalizeTurkishForCompare(title);
+  return Array.from(
+    new Set(
+      norm
+        .split(' ')
+        .filter((w) => (w.length >= 4 || /^\d{2,}$/.test(w)) && !SIMILARITY_STOPWORDS.has(w))
+        .map(stemTurkishToken)
+        .filter((w) => !SIMILARITY_STOPWORDS.has(w))
+    )
+  );
+}
+
+function areHeadlinesSimilar(normA: string, tokensA: string[], normB: string, tokensB: string[]): boolean {
+  if (!normA || !normB) return false;
+  if (normA.slice(0, 38) === normB.slice(0, 38)) return true;
+  if (tokensA.length === 0 || tokensB.length === 0) return false;
+
+  const setB = new Set(tokensB);
+  let shared = 0;
+  let sharedLong = 0;
+  for (const t of tokensA) {
+    if (setB.has(t)) {
+      shared++;
+      if (t.length >= 6) sharedLong++;
+    }
+  }
+  if (shared < 2) return false;
+
+  const minLen = Math.min(tokensA.length, tokensB.length);
+  const unionLen = tokensA.length + tokensB.length - shared;
+  const overlapRatio = shared / minLen;
+  const jaccard = shared / unionLen;
+
+  return sharedLong >= 2 || overlapRatio >= 0.45 || jaccard >= 0.34;
+}
+
+function deduplicateSimilarNews<T extends NewsItem>(items: T[]): T[] {
+  // Prefer keeping the version with a verified photo if two similar headlines compete
+  const prioritized = [...items].sort((a, b) => {
+    const aHasImg = a.imageUrl ? 1 : 0;
+    const bHasImg = b.imageUrl ? 1 : 0;
+    if (aHasImg !== bHasImg) return bHasImg - aHasImg;
+    return 0;
+  });
+
+  const kept: { item: T; norm: string; tokens: string[] }[] = [];
+  for (const item of prioritized) {
+    const norm = normalizeTurkishForCompare(item.title);
+    const tokens = extractTopicTokens(item.title);
+    const isDuplicate = kept.some((k) => areHeadlinesSimilar(k.norm, k.tokens, norm, tokens));
+    if (!isDuplicate) {
+      kept.push({ item, norm, tokens });
+    }
+  }
+
+  // Restore original relative order of kept items
+  const keptIds = new Set(kept.map((k) => k.item.id));
+  return items.filter((item) => keptIds.has(item.id));
+}
+
+async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> {
+  const safeUrl = isPublicSafeUrl(rawUrl);
+  if (!safeUrl) return undefined;
+  const key = safeUrl.toString();
+  const cached = imageEnrichCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.url || undefined;
+  }
+
+  try {
+    const resp = await fetch(key, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(3200),
+    });
+    if (!resp.ok) {
+      imageEnrichCache.set(key, { url: null, expiresAt: Date.now() + 5 * 60 * 1000 });
+      return undefined;
+    }
+    const contentType = resp.headers.get('content-type') || '';
+    if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
+      imageEnrichCache.set(key, { url: null, expiresAt: Date.now() + 5 * 60 * 1000 });
+      return undefined;
+    }
+    const html = await resp.text();
+    const ogRaw =
+      extractMetaContent(html, 'property', 'og:image') ||
+      extractMetaContent(html, 'name', 'twitter:image');
+    const resolved = ogRaw
+      ? sanitizeImageCandidate(
+          ogRaw.startsWith('http') ? ogRaw : new URL(ogRaw, key).toString()
+        )
+      : undefined;
+    imageEnrichCache.set(key, {
+      url: resolved ?? null,
+      expiresAt: Date.now() + IMAGE_ENRICH_TTL_MS,
+    });
+    return resolved;
+  } catch {
+    imageEnrichCache.set(key, { url: null, expiresAt: Date.now() + 3 * 60 * 1000 });
+    return undefined;
+  }
+}
+
+async function enrichItemsWithOgImages<T extends NewsItem>(items: T[], maxToFetch = 16): Promise<T[]> {
+  const needImage = items
+    .filter((item) => !item.imageUrl || isBadOrPlaceholderImageUrl(item.imageUrl))
+    .slice(0, maxToFetch);
+
+  if (needImage.length === 0) return items;
+
+  const results = await Promise.allSettled(
+    needImage.map(async (item) => ({
+      id: item.id,
+      imageUrl: await fetchArticleOgImage(item.link),
+    }))
+  );
+
+  const fetchedUrlCounts = new Map<string, number>();
+  const enrichedMap = new Map<string, string>();
+  for (const r of results) {
+    if (r.status === 'fulfilled' && r.value.imageUrl) {
+      fetchedUrlCounts.set(r.value.imageUrl, (fetchedUrlCounts.get(r.value.imageUrl) ?? 0) + 1);
+      enrichedMap.set(r.value.id, r.value.imageUrl);
+    }
+  }
+
+  return items.map((item) => {
+    const cleanExisting = item.imageUrl && !isBadOrPlaceholderImageUrl(item.imageUrl)
+      ? item.imageUrl
+      : undefined;
+    const fetched = enrichedMap.get(item.id);
+    // Reject generic sitewide fallback og:image shared by multiple unrelated article links
+    const uniqueFetched =
+      fetched && (fetchedUrlCounts.get(fetched) ?? 0) === 1 ? fetched : undefined;
+    return {
+      ...item,
+      imageUrl: cleanExisting || uniqueFetched,
+    };
+  });
 }
 
 function isBoilerplateSummary(text: string): boolean {
@@ -540,6 +755,16 @@ function inferFallbackSource(url: string): string {
   if (url.includes('ekonomim.com')) return 'Ekonomim';
   if (url.includes('indyturk.com')) return 'Independent Türkçe';
   if (url.includes('bianet.org')) return 'Bianet';
+  if (url.includes('bursahakimiyet.com.tr')) return 'Bursa Hakimiyet';
+  if (url.includes('olay.com.tr')) return 'Olay Bursa';
+  if (url.includes('bursahaber.com')) return 'Bursa Haber';
+  if (url.includes('yenidonem.com.tr')) return 'Yeni Dönem';
+  if (url.includes('bursatv.com.tr')) return 'Bursa TV';
+  if (url.includes('enbursa.com')) return 'enBursa';
+  if (url.includes('sehirtiyatrosu.bursa.bel.tr')) return 'Bursa Şehir Tiyatrosu';
+  if (url.includes('nilufer.bel.tr')) return 'Nilüfer Belediyesi';
+  if (url.includes('biletinial.com')) return 'Biletinial Bursa';
+  if (url.includes('bursa.bel.tr')) return 'Bursa Büyükşehir Belediyesi';
   return 'Gündem';
 }
 
@@ -602,7 +827,7 @@ function parseFeedXml(xml: string, regionKey: string, regionLabel: string, fallb
     const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
 
     const imageUrl = extractImageFromItem(block);
-    const id = `${regionKey}-${Buffer.from(link).toString('base64url').slice(0, 14)}`;
+    const id = makeStableItemId(regionKey, link);
 
     items.push({
       id,
@@ -749,7 +974,8 @@ async function fetchRegionNews(regionKey: string, forceRefresh = false): Promise
     }
   }
 
-  const diversified = interleaveByAgency(merged, 32);
+  const deduped = deduplicateSimilarNews(merged);
+  const diversified = interleaveByAgency(deduped, 32);
 
   if (diversified.length > 0) {
     newsCache.set(safeKey, {
@@ -1172,6 +1398,533 @@ async function fetchPrayerTimes(params: {
   return payload;
 }
 
+interface BursaEventPayload extends NewsItem {
+  categoryTag?: string;
+  dateText?: string;
+  venue?: string;
+}
+
+function mapWmoWeatherCodeTr(code: number | undefined): string {
+  if (code === undefined || !Number.isFinite(code)) return 'Güncel';
+  if (code === 0) return 'Açık';
+  if (code === 1) return 'Az Bulutlu';
+  if (code === 2) return 'Parçalı Bulutlu';
+  if (code === 3) return 'Çok Bulutlu';
+  if (code === 45 || code === 48) return 'Sisli';
+  if (code >= 51 && code <= 57) return 'Çisenti';
+  if (code >= 61 && code <= 67) return 'Yağmurlu';
+  if (code >= 71 && code <= 77) return 'Kar Yağışlı';
+  if (code >= 80 && code <= 82) return 'Sağanak Yağışlı';
+  if (code >= 85 && code <= 86) return 'Kar Sağanağı';
+  if (code >= 95) return 'Gök Gürültülü Fırtına';
+  return 'Değişken';
+}
+
+async function fetchBursaWeather() {
+  try {
+    const resp = await fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=40.1885&longitude=29.0610&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&timezone=Europe%2FIstanbul',
+      { signal: AbortSignal.timeout(4500) }
+    );
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as {
+      current?: {
+        temperature_2m?: number;
+        apparent_temperature?: number;
+        weather_code?: number;
+        wind_speed_10m?: number;
+        relative_humidity_2m?: number;
+      };
+    };
+    const cur = json.current;
+    if (!cur || typeof cur.temperature_2m !== 'number') return null;
+    return {
+      temperature: Math.round(cur.temperature_2m),
+      apparentTemperature: Math.round(cur.apparent_temperature ?? cur.temperature_2m),
+      windSpeed: Math.round(cur.wind_speed_10m ?? 0),
+      humidity: Math.round(cur.relative_humidity_2m ?? 0),
+      conditionLabel: mapWmoWeatherCodeTr(cur.weather_code),
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchBiletinialBursaList(
+  url: string,
+  regionLabel: string,
+  categoryTag: string,
+  venue: string
+): Promise<BursaEventPayload[]> {
+  const items: BursaEventPayload[] = [];
+  try {
+    const resp = await fetch(url, {
+      headers: {
+        'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!resp.ok) return items;
+    const html = await resp.text();
+    const ldMatches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
+    for (const m of ldMatches) {
+      try {
+        const parsed = JSON.parse(m[1]) as {
+          '@type'?: string;
+          itemListElement?: Array<{ url?: string; name?: string }>;
+        };
+        if (parsed['@type'] !== 'ItemList' || !Array.isArray(parsed.itemListElement)) continue;
+        for (const el of parsed.itemListElement.slice(0, 10)) {
+          const link = el.url ? sanitizeHttpUrl(el.url) : '';
+          const title = el.name ? cleanText(el.name) : '';
+          if (!link || !title) continue;
+          const lower = title.toLocaleLowerCase('tr-TR');
+          const inferredCategory = lower.includes('müzikal')
+            ? 'Müzikal'
+            : lower.includes('konser') || lower.includes('orkestra') || lower.includes('koro')
+            ? 'Müzikal & Konser'
+            : categoryTag;
+          items.push({
+            id: makeStableItemId('biletinial', link),
+            title,
+            summary: `${title} — ${inferredCategory} · Bursa sahne ve etkinlik takviminde yer alan program.`,
+            source: 'Biletinial Bursa',
+            region: 'bursa',
+            regionLabel,
+            link,
+            publishedAt: new Date().toISOString(),
+            categoryTag: inferredCategory,
+            venue,
+          });
+        }
+      } catch {
+        // skip malformed JSON-LD block
+      }
+    }
+  } catch {
+    // ignore fetch error
+  }
+  return items;
+}
+
+async function fetchNiluferEvents(): Promise<BursaEventPayload[]> {
+  const items: BursaEventPayload[] = [];
+  try {
+    const resp = await fetch('https://www.nilufer.bel.tr/etkinlikler', {
+      headers: {
+        'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+        Accept: 'text/html,application/xhtml+xml',
+      },
+      signal: AbortSignal.timeout(5500),
+    });
+    if (!resp.ok) return items;
+    const html = await resp.text();
+    const startIdx = html.indexOf('id="events-div"');
+    const pastIdx = html.indexOf('Geçmiş Etkinlikler');
+    const slice =
+      startIdx >= 0
+        ? html.slice(startIdx, pastIdx > startIdx ? pastIdx : startIdx + 20000)
+        : html;
+    const cards = slice.split('<div class="event">').slice(1, 12);
+    for (const card of cards) {
+      const linkMatch = card.match(/<h3>\s*<a[^>]+href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>\s*<\/h3>/i);
+      if (!linkMatch) continue;
+      const link = sanitizeHttpUrl(
+        linkMatch[1].startsWith('http')
+          ? linkMatch[1]
+          : `https://www.nilufer.bel.tr${linkMatch[1].startsWith('/') ? '' : '/'}${linkMatch[1]}`
+      );
+      const title = cleanText(linkMatch[2]);
+      if (!link || !title) continue;
+      const timeMatch = card.match(/<time[^>]*>([\s\S]*?)<\/time>/i);
+      const dateText = timeMatch ? cleanText(timeMatch[1]) : undefined;
+      const imgMatch = card.match(/<img[^>]+src=["']([^"']+)["']/i);
+      const rawImg = imgMatch ? imgMatch[1] : '';
+      const imageUrl = rawImg
+        ? sanitizeHttpUrl(rawImg.startsWith('http') ? rawImg : `https://www.nilufer.bel.tr${rawImg.startsWith('/') ? '' : '/'}${rawImg}`)
+        : undefined;
+      const lower = title.toLocaleLowerCase('tr-TR');
+      const categoryTag =
+        lower.includes('seminer') || lower.includes('söyleşi') || lower.includes('akademi') || lower.includes('maraton')
+          ? 'Seminer & Söyleşi'
+          : lower.includes('gezi') || lower.includes('yürüyüş')
+          ? 'Gezi & Rota'
+          : lower.includes('festival') || lower.includes('caz') || lower.includes('sinema')
+          ? 'Festival & Sanat'
+          : 'Seminer & Kültür';
+      items.push({
+        id: makeStableItemId('nilufer', link),
+        title,
+        summary: `${categoryTag}${dateText ? ` · ${dateText}` : ''} · Nilüfer Belediyesi Bursa kültür, seminer ve etkinlik takvimi.`,
+        source: 'Nilüfer Belediyesi',
+        region: 'bursa',
+        regionLabel: 'Bursa Etkinlik',
+        link,
+        publishedAt: new Date().toISOString(),
+        imageUrl: imageUrl || undefined,
+        categoryTag,
+        dateText,
+        venue: 'Nilüfer Kültür Merkezleri, Bursa',
+      });
+    }
+  } catch {
+    // ignore fetch error
+  }
+  return items;
+}
+
+async function fetchBursaMunicipalityEvents(): Promise<BursaEventPayload[]> {
+  const items: BursaEventPayload[] = [];
+  const seenTitles = new Set<string>();
+
+  const pushUnique = (item: BursaEventPayload) => {
+    const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 48);
+    if (!key || seenTitles.has(key)) return;
+    seenTitles.add(key);
+    items.push(item);
+  };
+
+  const [bbbResult, niluferEvents, musicEvents, rssCulture, rssTours, rssMusicals] = await Promise.allSettled([
+    (async () => {
+      const resp = await fetch('https://www.bursa.bel.tr/', {
+        headers: {
+          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!resp.ok) return [] as BursaEventPayload[];
+      const html = await resp.text();
+      const startIdx = html.indexOf('id="etkinlikler"');
+      const slice = startIdx >= 0 ? html.slice(startIdx, startIdx + 28000) : html;
+      const cards = slice.split('<div class="post-item-wrap').slice(1, 14);
+      const parsed: BursaEventPayload[] = [];
+      for (const card of cards) {
+        const hrefMatch = card.match(/href=["'](\/etkinlik\/[^"']+)["']/i);
+        const h3Match = card.match(/<h3[^>]*>[\s\S]*?<a[^>]*>([\s\S]*?)<\/a>[\s\S]*?<\/h3>/i);
+        if (!hrefMatch || !h3Match) continue;
+        const title = cleanText(h3Match[1]);
+        if (!title) continue;
+        const link = `https://www.bursa.bel.tr${hrefMatch[1]}`;
+        const imgMatch = card.match(/<img[^>]+src=["']([^"']+)["']/i);
+        const rawImg = imgMatch ? imgMatch[1] : '';
+        const imageUrl = rawImg
+          ? sanitizeHttpUrl(rawImg.startsWith('http') ? rawImg : `https://www.bursa.bel.tr${rawImg.startsWith('/') ? '' : '/'}${rawImg}`)
+          : undefined;
+        const badgeMatch = card.match(/<span[^>]*class=["'][^"']*badge-danger[^"']*["'][^>]*>([\s\S]*?)<\/span>/i);
+        const categoryTag = badgeMatch ? cleanText(badgeMatch[1]) : 'Kültür & Etkinlik';
+        const venueMatch =
+          card.match(/<span[^>]*class=["']post-date["'][^>]*>[\s\S]*?<\/i>([\s\S]*?)<\/span>/i) ||
+          card.match(/Yer:\s*([^<]+)/i);
+        const venue = venueMatch ? cleanText(venueMatch[1]) : 'Bursa';
+        const dateMatch = card.match(/(\d{2}\.\d{2}\.\d{4}(?:\s*-\s*\d{2}\.\d{2}\.\d{4})?)/);
+        const dateText = dateMatch ? dateMatch[1].trim() : undefined;
+        const summaryParts = [
+          categoryTag,
+          dateText ? `Tarih: ${dateText}` : '',
+          venue ? `Mekan: ${venue}` : '',
+        ].filter(Boolean);
+        parsed.push({
+          id: makeStableItemId('bursa-etkinlik', link),
+          title,
+          summary: `${summaryParts.join(' · ')}. Bursa Büyükşehir Belediyesi güncel etkinlik takviminde yer almaktadır.`,
+          source: 'Bursa Büyükşehir Belediyesi',
+          region: 'bursa',
+          regionLabel: 'Bursa Etkinlik',
+          link,
+          publishedAt: new Date().toISOString(),
+          imageUrl: imageUrl || undefined,
+          categoryTag,
+          dateText,
+          venue,
+        });
+      }
+      return parsed;
+    })(),
+    fetchNiluferEvents(),
+    fetchBiletinialBursaList(
+      'https://www.biletinial.com/tr-tr/muzik/bursa',
+      'Bursa Müzikal & Konser',
+      'Müzikal & Konser',
+      'Merinos AKKM & Bursa Sahne Mekanları'
+    ),
+    fetchFeedUrl(
+      'https://www.bing.com/news/search?q=Bursa+k%C3%BClt%C3%BCr+sanat+etkinlik+konser+festival&format=rss&mkt=tr-TR',
+      'bursa',
+      'Bursa Etkinlik'
+    ),
+    fetchFeedUrl(
+      'https://www.bing.com/news/search?q=Bursa+gezi+turizm+festival&format=rss&mkt=tr-TR',
+      'bursa',
+      'Bursa Gezi'
+    ),
+    fetchFeedUrl(
+      'https://www.bing.com/news/search?q=Bursa+m%C3%BCzikal+konser&format=rss&mkt=tr-TR',
+      'bursa',
+      'Bursa Müzikal'
+    ),
+  ]);
+
+  const bbb = bbbResult.status === 'fulfilled' ? bbbResult.value : [];
+  const nilufer = niluferEvents.status === 'fulfilled' ? niluferEvents.value : [];
+  const music = musicEvents.status === 'fulfilled' ? musicEvents.value : [];
+  const hasBursa = (x: NewsItem) =>
+    `${x.title} ${x.summary} ${x.source}`.toLocaleLowerCase('tr-TR').includes('bursa');
+  const tours =
+    rssTours.status === 'fulfilled'
+      ? rssTours.value.filter(hasBursa).map((x) => ({ ...x, categoryTag: 'Gezi & Turizm' }))
+      : [];
+  const musicals =
+    rssMusicals.status === 'fulfilled'
+      ? rssMusicals.value.filter(hasBursa).map((x) => ({ ...x, categoryTag: 'Müzikal & Konser' }))
+      : [];
+  const culture =
+    rssCulture.status === 'fulfilled'
+      ? rssCulture.value.filter(hasBursa).map((x) => ({ ...x, categoryTag: 'Etkinlik & Kültür' }))
+      : [];
+
+  // Interleave across municipal events, Nilufer seminars, Biletinial musicals, and gezi news
+  const queues = [bbb, nilufer, music, tours, musicals, culture];
+  let round = 0;
+  while (items.length < 18) {
+    let added = false;
+    for (const q of queues) {
+      if (round < q.length) {
+        pushUnique(q[round]);
+        added = true;
+        if (items.length >= 18) break;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+
+  return items.slice(0, 16);
+}
+
+async function fetchBursaTheaters(): Promise<BursaEventPayload[]> {
+  const items: BursaEventPayload[] = [];
+  const seenTitles = new Set<string>();
+
+  const pages: { url: string; categoryTag: string }[] = [
+    {
+      url: 'https://sehirtiyatrosu.bursa.bel.tr/tr/kategori/sezon-oyunlari-3/',
+      categoryTag: 'Sezon Oyunu',
+    },
+    {
+      url: 'https://sehirtiyatrosu.bursa.bel.tr/tr/kategori/cocuk-oyunlari-6/',
+      categoryTag: 'Çocuk Oyunu',
+    },
+  ];
+
+  const [pageResults, biletinialTheaters, theaterNews] = await Promise.all([
+    Promise.allSettled(
+      pages.map(async (p) => {
+        const resp = await fetch(p.url, {
+          headers: {
+            'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+            Accept: 'text/html,application/xhtml+xml',
+          },
+          signal: AbortSignal.timeout(5500),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return { html: await resp.text(), categoryTag: p.categoryTag };
+      })
+    ),
+    fetchBiletinialBursaList(
+      'https://www.biletinial.com/tr-tr/tiyatro/bursa',
+      'Bursa Tiyatro',
+      'Tiyatro & Sahne',
+      'Bursa Tiyatro Sahneleri'
+    ),
+    fetchFeedUrl(
+      'https://www.bing.com/news/search?q=Bursa+Devlet+Tiyatrosu+Ahmet+Vefik+Pa%C5%9Fa+tiyatro+oyun&format=rss&mkt=tr-TR',
+      'bursa',
+      'Bursa Tiyatro'
+    ).catch(() => [] as NewsItem[]),
+  ]);
+
+  const sehirPlays: BursaEventPayload[] = [];
+  for (const r of pageResults) {
+    if (r.status !== 'fulfilled') continue;
+    const { html, categoryTag } = r.value;
+    const blocks = html.split('<div class="single-news">').slice(1);
+    for (const block of blocks) {
+      const titleMatch = block.match(/<h2[^>]*>\s*<a[^>]+href=["'](https:\/\/sehirtiyatrosu\.bursa\.bel\.tr\/tr\/yazi\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>\s*<\/h2>/i);
+      if (!titleMatch) continue;
+      const link = sanitizeHttpUrl(titleMatch[1]);
+      const title = cleanText(titleMatch[2]);
+      if (!link || !title) continue;
+
+      const synopsisMatch = block.match(/<p[^>]*class=["'][^"']*text[^"']*["'][^>]*>([\s\S]*?)<\/p>/i);
+      const synopsis = synopsisMatch ? cleanText(synopsisMatch[1]) : '';
+      const imgMatch = block.match(/<img[^>]+src=["']([^"']+)["']/i);
+      const imageUrl = imgMatch ? sanitizeImageCandidate(imgMatch[1]) : undefined;
+
+      sehirPlays.push({
+        id: makeStableItemId('bursa-tiyatro', link),
+        title,
+        summary:
+          synopsis.length > 20
+            ? `${synopsis} — Bursa Büyükşehir Belediyesi Şehir Tiyatrosu sahne programı.`
+            : `Bursa Büyükşehir Belediyesi Şehir Tiyatrosu ${categoryTag.toLocaleLowerCase('tr-TR')} repertuvarında yer alan yapım.`,
+        source: 'Bursa Şehir Tiyatrosu',
+        region: 'bursa',
+        regionLabel: 'Bursa Tiyatro',
+        link,
+        publishedAt: new Date().toISOString(),
+        imageUrl,
+        categoryTag,
+        venue: 'Tayyare Kültür Merkezi & Şehir Tiyatrosu Sahneleri',
+      });
+    }
+  }
+
+  const dtNews = theaterNews.map((item) => ({
+    ...item,
+    categoryTag: 'Sahne & Haber',
+    venue: 'Ahmet Vefik Paşa & Bursa Sahneleri',
+  }));
+
+  const queues = [sehirPlays, biletinialTheaters, dtNews];
+  let round = 0;
+  while (items.length < 16) {
+    let added = false;
+    for (const q of queues) {
+      if (round < q.length) {
+        const candidate = q[round];
+        const key = candidate.title.toLocaleLowerCase('tr-TR').slice(0, 48);
+        if (!seenTitles.has(key)) {
+          seenTitles.add(key);
+          items.push(candidate);
+        }
+        added = true;
+        if (items.length >= 16) break;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+
+  return items.slice(0, 14);
+}
+
+function buildBursaStream(
+  news: NewsItem[],
+  events: BursaEventPayload[],
+  theaters: BursaEventPayload[]
+): BursaEventPayload[] {
+  const queues: BursaEventPayload[][] = [
+    news.map((item) => ({
+      ...item,
+      regionLabel: item.regionLabel || 'Bursa Yerel',
+      categoryTag: 'Bursa Yerel Haber',
+    })),
+    events,
+    theaters,
+  ];
+
+  const seen = new Set<string>();
+  const combined: BursaEventPayload[] = [];
+  let round = 0;
+
+  while (combined.length < 36) {
+    let added = false;
+    for (const q of queues) {
+      if (round < q.length) {
+        const item = q[round];
+        const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 48);
+        if (!seen.has(key)) {
+          seen.add(key);
+          combined.push(item);
+        }
+        added = true;
+        if (combined.length >= 36) break;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+
+  return combined;
+}
+
+async function fetchBursaData(forceRefresh = false) {
+  const now = Date.now();
+  if (bursaCache) {
+    const cooldownActive = now - bursaCache.fetchedAt < FORCE_COOLDOWN_MS;
+    if ((!forceRefresh && bursaCache.expiresAt > now) || (forceRefresh && cooldownActive)) {
+      return bursaCache.data;
+    }
+  }
+
+  const [weather, news, events, theaters] = await Promise.all([
+    fetchBursaWeather(),
+    fetchRegionNews('bursa', forceRefresh),
+    fetchBursaMunicipalityEvents(),
+    fetchBursaTheaters(),
+  ]);
+
+  const localNews = deduplicateSimilarNews(news).slice(0, 14);
+  const cleanEvents = deduplicateSimilarNews(events);
+  const cleanTheaters = deduplicateSimilarNews(theaters);
+  const rawStream = deduplicateSimilarNews(buildBursaStream(localNews, cleanEvents, cleanTheaters));
+  const enrichedStream = await enrichItemsWithOgImages(rawStream, 22);
+  const streamWithPhotos = enrichedStream.filter((item) => Boolean(item.imageUrl));
+  const stream = streamWithPhotos.length >= 10 ? streamWithPhotos : enrichedStream;
+
+  const payload = {
+    info: {
+      city: 'Bursa',
+      plate: '16',
+      region: 'Marmara Bölgesi',
+      districtNote: 'Osmangazi, Nilüfer, Yıldırım başta olmak üzere 17 ilçe',
+      famousFor: [
+        'Ulu Camii ve Tarihi Hanlar Bölgesi',
+        'Cumalıkızık, Yeşil Türbe ve Muradiye',
+        'Uludağ Milli Parkı ve İznik Gölü',
+        'İskender Kebap, İnegöl Köfte ve Kestane Şekeri',
+      ],
+      venues: [
+        {
+          name: 'Ahmet Vefik Paşa Bursa Devlet Tiyatrosu',
+          district: 'Osmangazi',
+          type: 'Devlet Tiyatrosu',
+        },
+        {
+          name: 'Bursa Şehir Tiyatrosu (Tayyare Kültür Merkezi)',
+          district: 'Osmangazi',
+          type: 'Şehir Tiyatrosu',
+        },
+        {
+          name: 'Merinos Atatürk Kongre ve Kültür Merkezi',
+          district: 'Osmangazi',
+          type: 'Konser & Kültür',
+        },
+        {
+          name: 'Bursa Kent Müzesi',
+          district: 'Heykel',
+          type: 'Müze & Sergi',
+        },
+      ],
+      weather,
+    },
+    news: localNews,
+    events: cleanEvents,
+    theaters: cleanTheaters,
+    stream,
+    updatedAt: new Date().toISOString(),
+  };
+
+  bursaCache = {
+    data: payload,
+    fetchedAt: now,
+    expiresAt: now + NEWS_TTL_MS,
+  };
+  return payload;
+}
+
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
@@ -1188,18 +1941,8 @@ async function startServer() {
       if (regionParam === 'tumu') {
         const coreRegions = ['avrupa', 'emlak', 'turkiye', 'dunya'];
         const lists = await Promise.all(coreRegions.map((r) => fetchRegionNews(r, force)));
-        const seen = new Set<string>();
-        const combined: NewsItem[] = [];
-        for (const list of lists) {
-          for (const item of list) {
-            const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 56);
-            if (!seen.has(key)) {
-              seen.add(key);
-              combined.push(item);
-            }
-          }
-        }
-        const items = interleaveByAgency(combined, 48);
+        const combined: NewsItem[] = lists.flat();
+        const items = interleaveByAgency(deduplicateSimilarNews(combined), 48);
         const agencies = Array.from(new Set(items.map((i) => i.source)));
         res.json({
           region: 'tumu',
@@ -1250,24 +1993,19 @@ async function startServer() {
         }))
       );
 
-      const europeItems = results.find((r) => r.region === 'avrupa')?.items ?? [];
-      const emlakItems = results.find((r) => r.region === 'emlak')?.items ?? [];
-      const countryHighlights = results
-        .filter((r) => r.region !== 'avrupa' && r.region !== 'emlak' && r.region !== 'dunya')
-        .flatMap((r) => r.items.slice(0, 2));
+      const europeItems = deduplicateSimilarNews(results.find((r) => r.region === 'avrupa')?.items ?? []);
+      const emlakItems = deduplicateSimilarNews(results.find((r) => r.region === 'emlak')?.items ?? []);
+      const countryHighlights = deduplicateSimilarNews(
+        results
+          .filter((r) => r.region !== 'avrupa' && r.region !== 'emlak' && r.region !== 'dunya')
+          .flatMap((r) => r.items.slice(0, 2))
+      );
 
-      const seenAll = new Set<string>();
-      const mergedAll: NewsItem[] = [];
-      for (const r of results) {
-        for (const item of r.items.slice(0, 8)) {
-          const key = item.title.toLocaleLowerCase('tr-TR').slice(0, 56);
-          if (!seenAll.has(key)) {
-            seenAll.add(key);
-            mergedAll.push(item);
-          }
-        }
-      }
-      const allItems = interleaveByAgency(mergedAll, 40);
+      const mergedAll = deduplicateSimilarNews(results.flatMap((r) => r.items.slice(0, 8)));
+      const interleavedAll = interleaveByAgency(mergedAll, 40);
+      const enrichedAll = await enrichItemsWithOgImages(interleavedAll, 24);
+      const allWithPhotos = enrichedAll.filter((item) => Boolean(item.imageUrl));
+      const allItems = allWithPhotos.length >= 12 ? allWithPhotos : enrichedAll;
 
       const allAgencies = Array.from(
         new Set(allItems.map((item) => item.source))
@@ -1321,6 +2059,16 @@ async function startServer() {
       res.json(data);
     } catch {
       res.status(502).json({ error: 'Namaz vakitleri şu anda alınamıyor.' });
+    }
+  });
+
+  app.get('/api/bursa', async (req: Request, res: Response) => {
+    try {
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
+      const data = await fetchBursaData(force);
+      res.json(data);
+    } catch {
+      res.status(502).json({ error: 'Bursa bilgileri şu anda alınamıyor.' });
     }
   });
 
