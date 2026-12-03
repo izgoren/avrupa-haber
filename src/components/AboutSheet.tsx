@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
+import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
 interface AboutSheetProps {

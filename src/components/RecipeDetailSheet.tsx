@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChefHat, Clock, Copy, Landmark, Share2, Users, UtensilsCrossed, X } from 'lucide-react';
+import { Check, ChefHat, Clock, Copy, Landmark, Share2, Users, UtensilsCrossed, X } from './Icons';
 import { formatDishShareText } from '../data/turkishCuisine';
 import type { DishRecipe } from '../types';
 

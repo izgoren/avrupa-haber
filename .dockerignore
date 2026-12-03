@@ -1,0 +1,7 @@
+.aistudio/
+.git/
+dev-dist/
+coverage/
+*.log
+.env
+.env.local

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, Share, X } from 'lucide-react';
+import { Download, Share, X } from './Icons';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 export function PWAInstallButton() {

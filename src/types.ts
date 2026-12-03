@@ -1,4 +1,4 @@
-export type AppTab = 'ozet' | 'haberler' | 'piyasalar' | 'vakitler' | 'yemek' | 'ders';
+export type AppTab = 'ozet' | 'piyasalar' | 'vakitler' | 'yemek' | 'ders';
 
 export type CourseId = 'banka-kredi' | 'bina-yapim' | 'hukuk-temel' | 'iktisada-giris';
 

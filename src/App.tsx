@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Coins, GraduationCap, LayoutGrid, Moon, Newspaper, Sun, UtensilsCrossed } from 'lucide-react';
+import { Clock, Coins, GraduationCap, LayoutGrid, Moon, Sun, UtensilsCrossed } from './components/Icons';
 import { AboutSheet } from './components/AboutSheet';
 import { DersTab } from './components/DersTab';
 import { MarketsTab } from './components/MarketsTab';
@@ -7,7 +7,6 @@ import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { MealPlannerTab } from './components/MealPlannerTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
-import { NewsTab } from './components/NewsTab';
 import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewTab } from './components/OverviewTab';
 import { PrayerAlertBanner } from './components/PrayerAlertBanner';
@@ -37,10 +36,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     if (typeof window === 'undefined') return 'ozet';
     const param = new URLSearchParams(window.location.search).get('tab');
-    const valid: AppTab[] = ['ozet', 'haberler', 'piyasalar', 'vakitler', 'yemek', 'ders'];
+    const valid: AppTab[] = ['ozet', 'piyasalar', 'vakitler', 'yemek', 'ders'];
     return param && valid.includes(param as AppTab) ? (param as AppTab) : 'ozet';
   });
-  const [activeRegion, setActiveRegion] = useState<string>('tumu');
   const [geoCoords, setGeoCoords] = useState<GeoCoords | null>(null);
   const [isDark, setIsDark] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
@@ -53,10 +51,6 @@ export default function App() {
   const [countryNews, setCountryNews] = useState<NewsItem[]>([]);
   const [overviewAgencies, setOverviewAgencies] = useState<string[]>([]);
   const [overviewLoading, setOverviewLoading] = useState<boolean>(true);
-
-  const [regionNewsMap, setRegionNewsMap] = useState<Record<string, NewsItem[]>>({});
-  const [regionLoading, setRegionLoading] = useState<boolean>(false);
-  const [regionError, setRegionError] = useState<string | null>(null);
 
   // Bursa live hub state
   const [bursaData, setBursaData] = useState<BursaPulseData | null>(null);
@@ -84,12 +78,6 @@ export default function App() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [dersMounted, setDersMounted] = useState<boolean>(() => activeTab === 'ders');
   const dersScrollYRef = useRef<number>(0);
-  const regionMapRef = useRef(regionNewsMap);
-  regionMapRef.current = regionNewsMap;
-  const activeTabRef = useRef(activeTab);
-  activeTabRef.current = activeTab;
-  const activeRegionRef = useRef(activeRegion);
-  activeRegionRef.current = activeRegion;
   const geoCoordsRef = useRef(geoCoords);
   geoCoordsRef.current = geoCoords;
 
@@ -180,28 +168,6 @@ export default function App() {
     }
   }, []);
 
-  const fetchRegionNews = useCallback(async (region: string, force = false) => {
-    if (!force && regionMapRef.current[region]?.length) {
-      setRegionError(null);
-      return;
-    }
-    setRegionLoading(true);
-    setRegionError(null);
-    try {
-      const qs = force
-        ? `region=${encodeURIComponent(region)}&refresh=1`
-        : `region=${encodeURIComponent(region)}`;
-      const res = await fetch(`/api/news?${qs}`);
-      if (!res.ok) throw new Error('Haber akışı yüklenemedi.');
-      const data = (await res.json()) as { items: NewsItem[] };
-      setRegionNewsMap((prev) => ({ ...prev, [region]: data.items || [] }));
-    } catch {
-      setRegionError('Bu bölge için haber özetleri şu anda alınamıyor.');
-    } finally {
-      setRegionLoading(false);
-    }
-  }, []);
-
   const fetchMarkets = useCallback(async (force = false) => {
     setMarketsLoading(true);
     setMarketsError(null);
@@ -237,10 +203,7 @@ export default function App() {
 
   const refreshNewsFeeds = useCallback(async () => {
     await Promise.allSettled([fetchOverview(true), fetchBursa(true)]);
-    if (activeTabRef.current === 'haberler' || regionMapRef.current[activeRegionRef.current]?.length) {
-      await fetchRegionNews(activeRegionRef.current, true);
-    }
-  }, [fetchOverview, fetchBursa, fetchRegionNews]);
+  }, [fetchOverview, fetchBursa]);
 
   const {
     lastUpdatedAt,
@@ -264,24 +227,14 @@ export default function App() {
   }, [geoCoords, fetchPrayer]);
 
   useEffect(() => {
-    if (activeTab === 'haberler') {
-      fetchRegionNews(activeRegion);
-    }
-  }, [activeTab, activeRegion, fetchRegionNews]);
-
-  useEffect(() => {
     if (activeTab === 'ders') {
       setDersMounted(true);
     }
   }, [activeTab]);
 
-  const handleNavigate = (tab: AppTab, region?: string) => {
+  const handleNavigate = (tab: AppTab) => {
     if (activeTab === 'ders' && tab !== 'ders') {
       dersScrollYRef.current = window.scrollY;
-    }
-    if (region) {
-      setActiveRegion(region);
-      fetchRegionNews(region);
     }
     setActiveTab(tab);
     if (tab === 'ders') {
@@ -320,7 +273,6 @@ export default function App() {
 
   const navItems: { id: AppTab; label: string; desktopLabel: string; icon: typeof LayoutGrid }[] = [
     { id: 'ozet', label: 'Özet', desktopLabel: 'Özet', icon: LayoutGrid },
-    { id: 'haberler', label: 'Haber', desktopLabel: 'Haberler & Emlak', icon: Newspaper },
     { id: 'piyasalar', label: 'Piyasa', desktopLabel: 'Piyasalar', icon: Coins },
     { id: 'vakitler', label: 'Vakit', desktopLabel: 'Namaz Vakitleri', icon: Clock },
     { id: 'yemek', label: 'Yemek', desktopLabel: 'Ne Yiyelim', icon: UtensilsCrossed },
@@ -328,15 +280,17 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <OfflineBanner />
-      <MarketsTickerBar
-        markets={markets}
-        loading={marketsLoading}
-        onNavigateMarkets={() => handleNavigate('piyasalar')}
-      />
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:min-h-0 print:bg-white print:text-slate-900">
+      <div className="print:hidden">
+        <OfflineBanner />
+        <MarketsTickerBar
+          markets={markets}
+          loading={marketsLoading}
+          onNavigateMarkets={() => handleNavigate('piyasalar')}
+        />
+      </div>
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
-      <header className="sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
           {/* Zone 1: Brand Wordmark with Turkish Flag Logo */}
           <button
@@ -402,9 +356,9 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:p-0 print:m-0 print:max-w-none print:w-full">
         {appUpdateReady && (
-          <div className="mb-4 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-700/25 dark:border-teal-500/40 text-xs text-teal-900 dark:text-teal-100 flex items-center justify-between gap-3">
+          <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-700/25 dark:border-teal-500/40 text-xs text-teal-900 dark:text-teal-100 flex items-center justify-between gap-3">
             <span>Uygulamanın yeni sürümü hazırlandı.</span>
             <button
               type="button"
@@ -417,7 +371,7 @@ export default function App() {
         )}
 
         {geoMessage && (
-          <div className="mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
+          <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
             <span>{geoMessage}</span>
             <button
               type="button"
@@ -429,14 +383,16 @@ export default function App() {
           </div>
         )}
 
-        <PrayerAlertBanner
-          alert={activePrayerAlert}
-          onDismiss={dismissPrayerAlert}
-          onOpenPrayerTab={() => {
-            dismissPrayerAlert();
-            handleNavigate('vakitler');
-          }}
-        />
+        <div className="print:hidden">
+          <PrayerAlertBanner
+            alert={activePrayerAlert}
+            onDismiss={dismissPrayerAlert}
+            onOpenPrayerTab={() => {
+              dismissPrayerAlert();
+              handleNavigate('vakitler');
+            }}
+          />
+        </div>
 
         {activeTab === 'ozet' && (
           <OverviewTab
@@ -461,25 +417,6 @@ export default function App() {
             onNavigate={handleNavigate}
             onSelectNews={setSelectedNews}
             onSelectDish={setSelectedDish}
-          />
-        )}
-
-        {activeTab === 'haberler' && (
-          <NewsTab
-            activeRegion={activeRegion}
-            items={regionNewsMap[activeRegion] || []}
-            loading={regionLoading}
-            error={regionError}
-            lastUpdatedAt={lastUpdatedAt}
-            onChangeRegion={(r) => {
-              setActiveRegion(r);
-              fetchRegionNews(r);
-            }}
-            onRefresh={async () => {
-              await fetchRegionNews(activeRegion, true);
-              markUpdated();
-            }}
-            onSelectNews={setSelectedNews}
           />
         )}
 
@@ -528,7 +465,7 @@ export default function App() {
       </main>
 
       {/* Footer: Hakkımızda & İzgören Harita Copyright */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-24 md:pb-6">
+      <footer className="print:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-24 md:pb-6">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
@@ -555,7 +492,7 @@ export default function App() {
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Avrupa Pusula · Haberler, Emlak Haberleri, piyasalar, namaz vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
+              Avrupa Pusula · Özet, piyasalar, namaz vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
             </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
               © {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.
@@ -567,9 +504,9 @@ export default function App() {
       {/* Mobile Fixed Bottom Tab Bar (Thumb Zone) */}
       <nav
         aria-label="Mobil alt menü"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+        className="print:hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-6 items-center h-16">
+        <div className="grid grid-cols-5 items-center h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -595,23 +532,25 @@ export default function App() {
       </nav>
 
       {/* Sheet, About & In-App Fullscreen Source Reader */}
-      <NewsDetailSheet
-        item={selectedNews}
-        onClose={() => setSelectedNews(null)}
-        onOpenReader={handleOpenInReader}
-      />
-      <NewsReaderModal
-        item={readerNews}
-        onClose={() => setReaderNews(null)}
-      />
-      <AboutSheet
-        open={aboutOpen}
-        onClose={() => setAboutOpen(false)}
-      />
-      <RecipeDetailSheet
-        dish={selectedDish}
-        onClose={() => setSelectedDish(null)}
-      />
+      <div className="print:hidden">
+        <NewsDetailSheet
+          item={selectedNews}
+          onClose={() => setSelectedNews(null)}
+          onOpenReader={handleOpenInReader}
+        />
+        <NewsReaderModal
+          item={readerNews}
+          onClose={() => setReaderNews(null)}
+        />
+        <AboutSheet
+          open={aboutOpen}
+          onClose={() => setAboutOpen(false)}
+        />
+        <RecipeDetailSheet
+          dish={selectedDish}
+          onClose={() => setSelectedDish(null)}
+        />
+      </div>
     </div>
   );
 }

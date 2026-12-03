@@ -9,7 +9,7 @@ import {
   Shuffle,
   Users,
   UtensilsCrossed,
-} from 'lucide-react';
+} from './Icons';
 import {
   ALL_PROVINCES_CUISINE,
   TURKISH_REGIONS,

@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react';
+import { WifiOff } from './Icons';
 import { useOnlineStatus } from '../hooks/usePWAInstall';
 
 export function OfflineBanner() {

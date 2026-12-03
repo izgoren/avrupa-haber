@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Minus, RefreshCw, TrendingDown, TrendingUp } from 'lucide-react';
+import { ArrowLeftRight, Minus, RefreshCw, TrendingDown, TrendingUp } from './Icons';
 import type { MarketRates } from '../types';
 import { formatTimeShort, formatTry, formatUsd } from '../utils/formatters';
 

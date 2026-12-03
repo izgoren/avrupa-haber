@@ -1,4 +1,4 @@
-import { Bell, BellOff, BellRing, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from 'lucide-react';
+import { Bell, BellOff, BellRing, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from './Icons';
 import type { BrowserNotificationPermission } from '../hooks/usePrayerNotifications';
 import type {
   PrayerNotificationLeadMinutes,

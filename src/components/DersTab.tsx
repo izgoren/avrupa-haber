@@ -9,16 +9,14 @@ import {
   EyeOff,
   GraduationCap,
   HelpCircle,
-  KeyRound,
   ListChecks,
-  Lock,
+  Printer,
   RotateCcw,
-  ShieldCheck,
   Shuffle,
   Trophy,
   X,
   XCircle,
-} from 'lucide-react';
+} from './Icons';
 import {
   ALL_COURSE_QUESTIONS,
   COURSE_DUPLICATE_STATS,
@@ -38,6 +36,9 @@ import type {
 
 type ExamFilter = 'tumu' | ExamTermGroup | 'farkli-yillar' | 'yanlislar';
 type StudyMode = 'soru-cevap' | 'liste' | 'deneme';
+type PrintScope = 'aktif-ders-farkli' | 'tum-dersler-farkli' | 'aktif-filtre';
+type PrintAnswerMode = 'anahtar-sonda' | 'soru-ici' | 'cevapsiz';
+type PrintDensity = 'siki' | 'standart';
 
 interface CourseProgressState {
   answers: Record<string, OptionKey>;
@@ -63,43 +64,6 @@ interface DersTabProps {
 
 const STORAGE_DERS_KEY = 'pusula_ders_progress_v1';
 const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
-const STORAGE_DERS_PASSWORD_HASH_KEY = 'pusula_ders_password_hash_v1';
-const SESSION_DERS_UNLOCKED_KEY = 'pusula_ders_unlocked_v1';
-
-async function hashPassword(plain: string): Promise<string> {
-  const normalized = plain.trim();
-  if (typeof window !== 'undefined' && window.crypto?.subtle) {
-    const encoded = new TextEncoder().encode(`avrupa-pusula:${normalized}`);
-    const digest = await window.crypto.subtle.digest('SHA-256', encoded);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
-  }
-  let hash = 2166136261;
-  for (let i = 0; i < normalized.length; i++) {
-    hash ^= normalized.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return `fnv-${(hash >>> 0).toString(16)}`;
-}
-
-function getStoredPasswordHash(): string | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    return localStorage.getItem(STORAGE_DERS_PASSWORD_HASH_KEY);
-  } catch {
-    return null;
-  }
-}
-
-function getSessionUnlocked(hasPassword: boolean): boolean {
-  if (!hasPassword || typeof window === 'undefined') return false;
-  try {
-    return sessionStorage.getItem(SESSION_DERS_UNLOCKED_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
 
 const EMPTY_PROGRESS: CourseProgressState = {
   answers: {},
@@ -296,24 +260,11 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const scopeKey = `${selectedCourseId}:${examFilter}`;
   const rawCurrentIndex = indexByScope[scopeKey] ?? 0;
 
-  const [storedPasswordHash, setStoredPasswordHash] = useState<string | null>(() =>
-    getStoredPasswordHash()
-  );
-  const [isUnlocked, setIsUnlocked] = useState<boolean>(() =>
-    getSessionUnlocked(Boolean(getStoredPasswordHash()))
-  );
-  const [passwordInput, setPasswordInput] = useState<string>('');
-  const [confirmPasswordInput, setConfirmPasswordInput] = useState<string>('');
-  const [showPasswordText, setShowPasswordText] = useState<boolean>(false);
-  const [passwordError, setPasswordError] = useState<string>('');
-  const [confirmForgotReset, setConfirmForgotReset] = useState<boolean>(false);
-  const [showChangePasswordModal, setShowChangePasswordModal] = useState<boolean>(false);
-  const [currentPasswordInput, setCurrentPasswordInput] = useState<string>('');
-  const [newPasswordInput, setNewPasswordInput] = useState<string>('');
-  const [newPasswordConfirmInput, setNewPasswordConfirmInput] = useState<string>('');
-  const [changePasswordError, setChangePasswordError] = useState<string>('');
-
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
+  const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-farkli');
+  const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>('anahtar-sonda');
+  const [printDensity, setPrintDensity] = useState<PrintDensity>('siki');
 
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
@@ -334,115 +285,6 @@ export function DersTab({ isActive = true }: DersTabProps) {
       // ignore storage quota errors
     }
   }, [session]);
-
-  const handleCreatePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = passwordInput.trim();
-    if (trimmed.length < 4) {
-      setPasswordError('Şifre en az 4 karakter olmalıdır.');
-      return;
-    }
-    if (trimmed !== confirmPasswordInput.trim()) {
-      setPasswordError('Girilen şifreler eşleşmiyor.');
-      return;
-    }
-    const hashed = await hashPassword(trimmed);
-    try {
-      localStorage.setItem(STORAGE_DERS_PASSWORD_HASH_KEY, hashed);
-      sessionStorage.setItem(SESSION_DERS_UNLOCKED_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
-    setStoredPasswordHash(hashed);
-    setIsUnlocked(true);
-    setPasswordInput('');
-    setConfirmPasswordInput('');
-    setPasswordError('');
-    setShowPasswordText(false);
-  };
-
-  const handleUnlockWithPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!storedPasswordHash) return;
-    const trimmed = passwordInput.trim();
-    if (!trimmed) {
-      setPasswordError('Lütfen şifrenizi girin.');
-      return;
-    }
-    const hashed = await hashPassword(trimmed);
-    if (hashed !== storedPasswordHash) {
-      setPasswordError('Şifre hatalı. Tekrar deneyin.');
-      return;
-    }
-    try {
-      sessionStorage.setItem(SESSION_DERS_UNLOCKED_KEY, '1');
-    } catch {
-      // ignore storage errors
-    }
-    setIsUnlocked(true);
-    setPasswordInput('');
-    setPasswordError('');
-    setConfirmForgotReset(false);
-    setShowPasswordText(false);
-  };
-
-  const handleResetForgottenPassword = () => {
-    try {
-      localStorage.removeItem(STORAGE_DERS_PASSWORD_HASH_KEY);
-      sessionStorage.removeItem(SESSION_DERS_UNLOCKED_KEY);
-    } catch {
-      // ignore storage errors
-    }
-    setStoredPasswordHash(null);
-    setIsUnlocked(false);
-    setPasswordInput('');
-    setConfirmPasswordInput('');
-    setPasswordError('');
-    setConfirmForgotReset(false);
-  };
-
-  const handleLockTab = () => {
-    try {
-      sessionStorage.removeItem(SESSION_DERS_UNLOCKED_KEY);
-    } catch {
-      // ignore storage errors
-    }
-    setIsUnlocked(false);
-    setPasswordInput('');
-    setPasswordError('');
-    setShowChangePasswordModal(false);
-  };
-
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!storedPasswordHash) return;
-    const currentHashed = await hashPassword(currentPasswordInput.trim());
-    if (currentHashed !== storedPasswordHash) {
-      setChangePasswordError('Mevcut şifre hatalı.');
-      return;
-    }
-    const nextTrimmed = newPasswordInput.trim();
-    if (nextTrimmed.length < 4) {
-      setChangePasswordError('Yeni şifre en az 4 karakter olmalıdır.');
-      return;
-    }
-    if (nextTrimmed !== newPasswordConfirmInput.trim()) {
-      setChangePasswordError('Yeni şifreler eşleşmiyor.');
-      return;
-    }
-    const nextHashed = await hashPassword(nextTrimmed);
-    try {
-      localStorage.setItem(STORAGE_DERS_PASSWORD_HASH_KEY, nextHashed);
-    } catch {
-      // ignore storage errors
-    }
-    setStoredPasswordHash(nextHashed);
-    setShowChangePasswordModal(false);
-    setCurrentPasswordInput('');
-    setNewPasswordInput('');
-    setNewPasswordConfirmInput('');
-    setChangePasswordError('');
-  };
 
   const setStudyMode = useCallback((nextMode: StudyMode) => {
     setSession((prev) => ({ ...prev, studyMode: nextMode }));
@@ -520,9 +362,27 @@ export function DersTab({ isActive = true }: DersTabProps) {
     return counts;
   }, [courseQuestions]);
 
-  const multiYearQuestionsCount = useMemo(
-    () => courseQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear).length,
+  const multiYearQuestions = useMemo(
+    () => courseQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear),
     [courseQuestions]
+  );
+
+  const multiYearQuestionsCount = multiYearQuestions.length;
+
+  const allMultiYearByCourse = useMemo(
+    () =>
+      COURSES.map((course) => ({
+        course,
+        questions: (ALL_COURSE_QUESTIONS[course.id] || []).filter(
+          (q) => getQuestionAppearanceMeta(q).isMultiYear
+        ),
+      })).filter((entry) => entry.questions.length > 0),
+    []
+  );
+
+  const allCoursesMultiYearCount = useMemo(
+    () => allMultiYearByCourse.reduce((sum, entry) => sum + entry.questions.length, 0),
+    [allMultiYearByCourse]
   );
 
   const filteredQuestions = useMemo<QuizQuestion[]>(() => {
@@ -696,9 +556,18 @@ export function DersTab({ isActive = true }: DersTabProps) {
     }
   };
 
+  useEffect(() => {
+    if (!showPrintModal) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowPrintModal(false);
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [showPrintModal]);
+
   // Desktop keyboard navigation (A-E or 1-5 to answer, Left/Right arrows to move)
   useEffect(() => {
-    if (!isActive || !isUnlocked || showChangePasswordModal) return;
+    if (!isActive || showPrintModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (studyMode === 'liste' || !currentQuestion) return;
       const target = e.target as HTMLElement | null;
@@ -737,8 +606,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     isActive,
-    isUnlocked,
-    showChangePasswordModal,
+    showPrintModal,
     currentQuestion,
     studyMode,
     handleNext,
@@ -792,145 +660,193 @@ export function DersTab({ isActive = true }: DersTabProps) {
       ? 'Yanlışlarım'
       : EXAM_TERM_GROUP_TABS.find((t) => t.id === examFilter)?.label || '';
 
-  if (!isUnlocked) {
-    const isSetupMode = !storedPasswordHash;
+  const printSections = useMemo(() => {
+    if (printScope === 'tum-dersler-farkli') {
+      return allMultiYearByCourse;
+    }
+    if (printScope === 'aktif-filtre') {
+      return filteredQuestions.length > 0
+        ? [{ course: activeCourse, questions: filteredQuestions }]
+        : [];
+    }
+    return multiYearQuestions.length > 0
+      ? [{ course: activeCourse, questions: multiYearQuestions }]
+      : [];
+  }, [printScope, allMultiYearByCourse, filteredQuestions, activeCourse, multiYearQuestions]);
+
+  const totalPrintQuestions = useMemo(
+    () => printSections.reduce((sum, s) => sum + s.questions.length, 0),
+    [printSections]
+  );
+
+  const printTitleText =
+    printScope === 'tum-dersler-farkli'
+      ? 'Tüm Dersler · Farklı Yıllarda Çıkan Sınav Soruları'
+      : printScope === 'aktif-filtre'
+      ? `${activeCourse.title} · ${activeFilterLabel}`
+      : `${activeCourse.title} · Farklı Yıllarda Çıkan Sorular`;
+
+  const handleOpenPrintModal = (preferredScope?: PrintScope) => {
+    if (preferredScope) {
+      setPrintScope(preferredScope);
+    } else if (examFilter === 'farkli-yillar') {
+      setPrintScope('aktif-ders-farkli');
+    } else {
+      setPrintScope('aktif-ders-farkli');
+    }
+    setShowPrintModal(true);
+  };
+
+  const renderA4SheetContent = (isForPrint: boolean) => {
+    const isDense = printDensity === 'siki';
     return (
-      <div className="max-w-md mx-auto py-8 sm:py-12">
-        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 sm:p-7 shadow-sm space-y-5">
-          <div className="flex items-start gap-3.5">
-            <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800/70 flex items-center justify-center shrink-0">
-              {isSetupMode ? (
-                <ShieldCheck className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-              ) : (
-                <Lock className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-              )}
-            </div>
-            <div className="space-y-1">
-              <h1 className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
-                {isSetupMode ? 'Dersler Sekmesi Şifre Koruması' : 'Dersler Sekmesi Kilitli'}
-              </h1>
-              <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                {isSetupMode
-                  ? 'Dersler alanına giriş için kişisel bir şifre oluşturun. Çalışma ilerlemeniz ve şifreniz yalnızca bu cihazda saklanır.'
-                  : 'Derslere ve çalışma geçmişinize devam etmek için belirlediğiniz şifreyi girin.'}
-              </p>
-            </div>
+      <div className={isForPrint ? 'text-slate-950' : 'text-slate-950'}>
+        {/* A4 Document Header */}
+        <header className="border-b-2 border-slate-900 pb-2 mb-3 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <p className="text-[8pt] font-semibold uppercase tracking-wider text-slate-600">
+              Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
+            </p>
+            <h2 className="font-display text-[13pt] font-bold text-slate-950 leading-tight mt-0.5">
+              {printTitleText}
+            </h2>
           </div>
+          <div className="text-right font-mono text-[8pt] text-slate-700">
+            <p className="font-bold text-slate-900">{totalPrintQuestions} Tekil Soru</p>
+            <p>A4 İki Sütunlu Baskı</p>
+          </div>
+        </header>
 
-          <form
-            onSubmit={isSetupMode ? handleCreatePassword : handleUnlockWithPassword}
-            className="space-y-3.5"
-          >
-            <div className="space-y-1.5">
-              <label
-                htmlFor="ders-password-input"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-              >
-                {isSetupMode ? 'Yeni Şifre (en az 4 karakter)' : 'Şifre'}
-              </label>
-              <div className="relative">
-                <input
-                  id="ders-password-input"
-                  type={showPasswordText ? 'text' : 'password'}
-                  value={passwordInput}
-                  onChange={(e) => {
-                    setPasswordInput(e.target.value);
-                    if (passwordError) setPasswordError('');
-                  }}
-                  placeholder={isSetupMode ? 'Şifrenizi belirleyin' : 'Şifrenizi girin'}
-                  autoComplete={isSetupMode ? 'new-password' : 'current-password'}
-                  className="w-full min-h-[44px] pl-3.5 pr-11 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 dark:focus:border-teal-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordText((prev) => !prev)}
-                  aria-label={showPasswordText ? 'Şifreyi gizle' : 'Şifreyi göster'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
-                >
-                  {showPasswordText ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            {isSetupMode && (
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="ders-password-confirm"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  Şifre Tekrar
-                </label>
-                <input
-                  id="ders-password-confirm"
-                  type={showPasswordText ? 'text' : 'password'}
-                  value={confirmPasswordInput}
-                  onChange={(e) => {
-                    setConfirmPasswordInput(e.target.value);
-                    if (passwordError) setPasswordError('');
-                  }}
-                  placeholder="Şifrenizi tekrar girin"
-                  autoComplete="new-password"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 dark:focus:border-teal-400"
-                />
-              </div>
-            )}
-
-            {passwordError && (
-              <p className="text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-lg px-3 py-2">
-                {passwordError}
-              </p>
-            )}
-
-            <button
-              type="submit"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold transition-colors"
-            >
-              {isSetupMode ? 'Şifre Oluştur ve Giriş Yap' : 'Kilidi Aç'}
-            </button>
-          </form>
-
-          {!isSetupMode && (
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-              {!confirmForgotReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmForgotReset(true)}
-                  className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-teal-700 dark:hover:text-teal-300 underline-offset-2 hover:underline"
-                >
-                  Şifremi unuttum / sıfırla
-                </button>
-              ) : (
-                <div className="p-3 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-2">
-                  <p className="text-[11px] text-amber-900 dark:text-amber-200 leading-relaxed">
-                    Mevcut şifre kaldırılacak ve yeni şifre belirleyebileceksiniz. Çözülen sorularınız silinmez.
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleResetForgottenPassword}
-                      className="px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold"
-                    >
-                      Şifreyi Sıfırla
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmForgotReset(false)}
-                      className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium"
-                    >
-                      Vazgeç
-                    </button>
+        {printSections.length === 0 ? (
+          <p className="py-8 text-center text-xs text-slate-600">
+            Bu kapsamda yazdırılacak soru bulunamadı.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            {printSections.map((section) => (
+              <section key={section.course.id} className="space-y-2.5">
+                {printSections.length > 1 && (
+                  <div className="a4-course-banner border-b border-slate-400 pb-1 pt-1 flex items-center justify-between gap-2">
+                    <h3 className="font-display text-[10.5pt] font-bold text-slate-950">
+                      {section.course.title}
+                    </h3>
+                    <span className="font-mono text-[8pt] font-semibold text-slate-700">
+                      {section.questions.length} Soru
+                    </span>
                   </div>
+                )}
+
+                {/* Two-column A4 flow (Sağlı-Sollu) */}
+                <div
+                  className="a4-two-col md:columns-2 md:gap-6"
+                  style={{ columnRule: '0.5pt solid #cbd5e1' }}
+                >
+                  {section.questions.map((q, idx) => {
+                    const meta = getQuestionAppearanceMeta(q);
+                    return (
+                      <article
+                        key={q.id}
+                        className={`a4-question-card ${
+                          isDense ? 'mb-2.5 pb-2' : 'mb-3.5 pb-2.5'
+                        } border-b border-slate-200/90`}
+                      >
+                        {/* Question number + exam years */}
+                        <div className="flex flex-wrap items-center gap-1 mb-1">
+                          <span
+                            className={`font-mono font-bold text-slate-950 ${
+                              isDense ? 'text-[8.5pt]' : 'text-[9.5pt]'
+                            }`}
+                          >
+                            {idx + 1}.
+                          </span>
+                          {meta.appearances.map((app) => {
+                            const year = getAcademicYear(app.examId, app.examLabel);
+                            const termSuffix = getExamTermSuffix(app.examLabel);
+                            return (
+                              <span
+                                key={`${app.examId}-${app.number}`}
+                                className="inline-block px-1 py-[0.5px] rounded border border-slate-300 bg-slate-50 font-mono text-[6.8pt] text-slate-700 leading-tight"
+                              >
+                                {year} {termSuffix} S.{app.number}
+                              </span>
+                            );
+                          })}
+                        </div>
+
+                        {/* Stem */}
+                        <p
+                          className={`font-medium text-slate-950 whitespace-pre-line ${
+                            isDense ? 'text-[8.2pt] leading-[1.27]' : 'text-[9.1pt] leading-[1.35]'
+                          }`}
+                        >
+                          {q.question}
+                        </p>
+
+                        {/* Options */}
+                        <div className={isDense ? 'mt-1 space-y-[2px]' : 'mt-1.5 space-y-1'}>
+                          {q.options.map((opt) => {
+                            const isCorrectOpt =
+                              printAnswerMode === 'soru-ici' && opt.key === q.correctAnswer;
+                            return (
+                              <div
+                                key={opt.key}
+                                className={`flex items-start gap-1 ${
+                                  isDense
+                                    ? 'text-[7.8pt] leading-[1.24]'
+                                    : 'text-[8.6pt] leading-[1.3]'
+                                } ${
+                                  isCorrectOpt
+                                    ? 'font-bold text-emerald-950 bg-emerald-50 border border-emerald-500/70 rounded px-1 py-[1px] -mx-1'
+                                    : 'text-slate-800'
+                                }`}
+                              >
+                                <span className="font-mono font-bold shrink-0">{opt.key})</span>
+                                <span>{opt.text}</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        {printAnswerMode === 'soru-ici' && (
+                          <p className="mt-1 font-mono text-[7.2pt] font-bold text-emerald-800">
+                            Doğru Cevap: {q.correctAnswer}
+                          </p>
+                        )}
+                      </article>
+                    );
+                  })}
                 </div>
-              )}
-            </div>
-          )}
-        </section>
+
+                {/* Compact Answer Key at end of section */}
+                {printAnswerMode === 'anahtar-sonda' && section.questions.length > 0 && (
+                  <div className="a4-answer-key mt-2 pt-2 border-t border-slate-400">
+                    <p className="font-display text-[8.5pt] font-bold text-slate-900 mb-1.5">
+                      Cevap Anahtarı{printSections.length > 1 ? ` · ${section.course.title}` : ''}
+                    </p>
+                    <div className="grid grid-cols-5 sm:grid-cols-10 gap-1 font-mono text-[7.5pt]">
+                      {section.questions.map((q, idx) => (
+                        <div
+                          key={q.id}
+                          className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 flex items-center justify-between"
+                        >
+                          <span className="text-slate-600">{idx + 1}.</span>
+                          <span className="font-bold text-slate-950">{q.correctAnswer}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+        )}
       </div>
     );
-  }
+  };
 
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6 print:hidden">
       {/* Header Banner */}
       <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -947,72 +863,42 @@ export function DersTab({ isActive = true }: DersTabProps) {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 self-start lg:self-center shrink-0">
-            {/* Mode Toggle */}
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => setStudyMode('soru-cevap')}
-                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                  studyMode === 'soru-cevap'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                Soru-Cevap İlerle
-              </button>
-              <button
-                type="button"
-                onClick={() => setStudyMode('liste')}
-                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
-                  studyMode === 'liste'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                <ListChecks className="w-3.5 h-3.5" />
-                <span>Liste Görünümü</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setStudyMode('deneme')}
-                className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
-                  studyMode === 'deneme'
-                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-                }`}
-              >
-                Deneme Sınavı
-              </button>
-            </div>
-
-            {/* Lock Controls */}
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setChangePasswordError('');
-                  setCurrentPasswordInput('');
-                  setNewPasswordInput('');
-                  setNewPasswordConfirmInput('');
-                  setShowChangePasswordModal(true);
-                }}
-                title="Şifre Değiştir"
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Şifre</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleLockTab}
-                title="Dersler Sekmesini Kilitle"
-                className="min-h-[40px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Kilitle</span>
-              </button>
-            </div>
+          {/* Mode Toggle */}
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start lg:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => setStudyMode('soru-cevap')}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                studyMode === 'soru-cevap'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Soru-Cevap İlerle
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudyMode('liste')}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+                studyMode === 'liste'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              <span>Liste Görünümü</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudyMode('deneme')}
+              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+                studyMode === 'deneme'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Deneme Sınavı
+            </button>
           </div>
         </div>
 
@@ -1146,6 +1032,15 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
             <button
               type="button"
+              onClick={() => handleOpenPrintModal('aktif-ders-farkli')}
+              className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/70 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Printer className="w-3.5 h-3.5 shrink-0" />
+              <span>A4 Çıktı (Farklı Yıllar)</span>
+            </button>
+
+            <button
+              type="button"
               onClick={handleToggleShuffle}
               className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
                 isShuffled
@@ -1226,27 +1121,42 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowAllAnswersInList((prev) => !prev)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
-                    showAllAnswersInList
-                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {showAllAnswersInList ? (
-                    <>
-                      <EyeOff className="w-3.5 h-3.5" />
-                      <span>Cevapları Gizle</span>
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="w-3.5 h-3.5" />
-                      <span>Tüm Cevapları Göster</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleOpenPrintModal(
+                        examFilter === 'farkli-yillar' ? 'aktif-ders-farkli' : 'aktif-filtre'
+                      )
+                    }
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-950/80 inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>A4 Çıktı Al (2 Sütun)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAllAnswersInList((prev) => !prev)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                      showAllAnswersInList
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {showAllAnswersInList ? (
+                      <>
+                        <EyeOff className="w-3.5 h-3.5" />
+                        <span>Cevapları Gizle</span>
+                      </>
+                    ) : (
+                      <>
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>Tüm Cevapları Göster</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
 
               {/* Progress Bar */}
@@ -1877,119 +1787,168 @@ export function DersTab({ isActive = true }: DersTabProps) {
         </aside>
       </div>
 
-      {/* Change Password Modal */}
-      {showChangePasswordModal && (
+      {/* A4 Two-Column Print Preview Modal */}
+      {showPrintModal && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex flex-col p-2 sm:p-4 md:p-6"
           role="dialog"
           aria-modal="true"
-          aria-label="Şifre Değiştir"
+          aria-label="A4 İki Sütunlu Çıktı Önizleme"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <KeyRound className="w-4 h-4 text-teal-700 dark:text-teal-400" />
-                <h3 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                  Dersler Şifresini Değiştir
-                </h3>
+          <div className="w-full max-w-5xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-full overflow-hidden">
+            {/* Modal Header & Print Controls */}
+            <div className="px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 space-y-3 shrink-0">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center shrink-0">
+                    <Printer className="w-4 h-4 text-teal-700 dark:text-teal-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
+                      A4 Sağlı-Sollu Baskı Önizleme
+                    </h2>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      Sorular A4 sayfaya 2 sütun halinde sığacak şekilde düzenlendi ({totalPrintQuestions} soru)
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    disabled={totalPrintQuestions === 0}
+                    className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>Yazdır / PDF Kaydet</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPrintModal(false)}
+                    aria-label="Kapat"
+                    className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowChangePasswordModal(false)}
-                aria-label="Kapat"
-                className="min-h-[36px] min-w-[36px] rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+              {/* Scope, Answer Mode & Density Controls */}
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                    Kapsam:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-farkli')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-farkli'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {activeCourse.shortTitle} · Farklı Yıllar ({multiYearQuestionsCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('tum-dersler-farkli')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'tum-dersler-farkli'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Tüm 4 Ders · Farklı Yıllar ({allCoursesMultiYearCount})
+                  </button>
+                  {examFilter !== 'farkli-yillar' && (
+                    <button
+                      type="button"
+                      onClick={() => setPrintScope('aktif-filtre')}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                        printScope === 'aktif-filtre'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Aktif Liste: {activeFilterLabel} ({filteredQuestions.length})
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                    Cevaplar:
+                  </span>
+                  {(
+                    [
+                      { id: 'anahtar-sonda', label: 'Anahtar Sonda' },
+                      { id: 'soru-ici', label: 'Soruda İşaretli' },
+                      { id: 'cevapsiz', label: 'Cevapsız' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPrintAnswerMode(opt.id)}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                        printAnswerMode === opt.id
+                          ? 'border-amber-600 bg-amber-600 text-white'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                    Yerleşim:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDensity('siki')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printDensity === 'siki'
+                        ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Sıkı (Çok Soru Sığar)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintDensity('standart')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printDensity === 'standart'
+                        ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Standart
+                  </button>
+                </div>
+              </div>
             </div>
 
-            <form onSubmit={handleChangePassword} className="space-y-3">
-              <div className="space-y-1">
-                <label
-                  htmlFor="ders-current-pass"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  Mevcut Şifre
-                </label>
-                <input
-                  id="ders-current-pass"
-                  type="password"
-                  value={currentPasswordInput}
-                  onChange={(e) => {
-                    setCurrentPasswordInput(e.target.value);
-                    if (changePasswordError) setChangePasswordError('');
-                  }}
-                  autoComplete="current-password"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 dark:focus:border-teal-400"
-                />
+            {/* Scrollable White A4 Paper Preview */}
+            <div className="flex-1 overflow-y-auto bg-slate-200/80 dark:bg-slate-950 p-3 sm:p-6">
+              <div className="max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-md border border-slate-300 p-4 sm:p-[10mm]">
+                {renderA4SheetContent(false)}
               </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="ders-new-pass"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  Yeni Şifre (en az 4 karakter)
-                </label>
-                <input
-                  id="ders-new-pass"
-                  type="password"
-                  value={newPasswordInput}
-                  onChange={(e) => {
-                    setNewPasswordInput(e.target.value);
-                    if (changePasswordError) setChangePasswordError('');
-                  }}
-                  autoComplete="new-password"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 dark:focus:border-teal-400"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label
-                  htmlFor="ders-new-pass-confirm"
-                  className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-                >
-                  Yeni Şifre Tekrar
-                </label>
-                <input
-                  id="ders-new-pass-confirm"
-                  type="password"
-                  value={newPasswordConfirmInput}
-                  onChange={(e) => {
-                    setNewPasswordConfirmInput(e.target.value);
-                    if (changePasswordError) setChangePasswordError('');
-                  }}
-                  autoComplete="new-password"
-                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600/30 focus:border-teal-700 dark:focus:border-teal-400"
-                />
-              </div>
-
-              {changePasswordError && (
-                <p className="text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-lg px-3 py-2">
-                  {changePasswordError}
-                </p>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setShowChangePasswordModal(false)}
-                  className="min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold"
-                >
-                  Kaydet
-                </button>
-              </div>
-            </form>
+            </div>
           </div>
         </div>
       )}
     </div>
+
+    {/* Dedicated Print-Only Two-Column A4 Sheet */}
+    <div id="a4-print-root" className="hidden print:block bg-white text-slate-950">
+      {renderA4SheetContent(true)}
+    </div>
+    </>
   );
 }
 

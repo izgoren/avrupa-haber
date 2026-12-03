@@ -1,4 +1,4 @@
-import { BellRing, X } from 'lucide-react';
+import { BellRing, X } from './Icons';
 import type { ActivePrayerAlert } from '../types';
 
 interface PrayerAlertBannerProps {

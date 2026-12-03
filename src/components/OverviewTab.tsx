@@ -19,7 +19,7 @@ import {
   TrendingDown,
   TrendingUp,
   UtensilsCrossed,
-} from 'lucide-react';
+} from './Icons';
 import {
   getDailyFeaturedRecipe,
   getDailyFixedMenu,
@@ -63,7 +63,7 @@ interface OverviewTabProps {
   onTogglePrayerNotifications: () => void;
   now: Date;
   lastUpdatedAt: string;
-  onNavigate: (tab: AppTab, newsRegion?: string) => void;
+  onNavigate: (tab: AppTab) => void;
   onSelectNews: (item: NewsItem) => void;
   onSelectDish: (dish: DishRecipe) => void;
 }
@@ -528,14 +528,6 @@ export function OverviewTab({
                   </p>
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('haberler', 'avrupa')}
-                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
-              >
-                <span>Tümünü Gör</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -580,14 +572,6 @@ export function OverviewTab({
                   Emlak Haberleri
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigate('haberler', 'emlak')}
-                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
-              >
-                <span>Tümünü Gör</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -631,14 +615,6 @@ export function OverviewTab({
               <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
                 Ülkelerden Öne Çıkanlar
               </h2>
-              <button
-                type="button"
-                onClick={() => onNavigate('haberler', 'almanya')}
-                className="min-h-[40px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline flex items-center gap-1 whitespace-nowrap shrink-0"
-              >
-                <span>Ülke Haberleri</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
             </div>
 
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
@@ -1070,15 +1046,6 @@ export function OverviewTab({
               )}
             </p>
           </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigate('haberler', 'bursa')}
-            className="min-h-[44px] px-2 text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline inline-flex items-center gap-1 whitespace-nowrap shrink-0 self-start md:self-auto"
-          >
-            <span>Tüm Bursa Haberleri</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
         </div>
 
         {/* Always-Visible Compact Bursa Bilgileri Strip */}

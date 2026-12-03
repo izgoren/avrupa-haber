@@ -1,4 +1,4 @@
-import { Coins } from 'lucide-react';
+import { Coins } from './Icons';
 import type { MarketRates } from '../types';
 import { formatTry, formatUsd } from '../utils/formatters';
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, X } from 'lucide-react';
+import { BookOpen, X } from './Icons';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
 
