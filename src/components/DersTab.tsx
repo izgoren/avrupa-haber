@@ -44,22 +44,28 @@ import type {
   QuizQuestion,
 } from '../types';
 
-type ExamFilter = 'tumu' | ExamTermGroup | 'farkli-yillar' | 'tahmin' | 'yanlislar';
+type TermScope = 'tumu' | ExamTermGroup;
+type FocusFilter = 'tum' | 'tahmin' | 'farkli-yillar' | 'yanlislar';
+type LegacyExamFilter = 'tumu' | ExamTermGroup | 'farkli-yillar' | 'tahmin' | 'yanlislar';
 type StudyMode = 'soru-cevap' | 'liste' | 'deneme';
 type PrintScope =
-  | 'aktif-ders-karma'
-  | 'aktif-ders-guz-ara'
-  | 'aktif-ders-guz-sonu'
-  | 'aktif-ders-yaz-okulu'
+  | 'aktif-ders-donem'
   | 'aktif-ders-farkli'
   | 'aktif-ders-tahmin'
   | 'tum-dersler-tahmin'
   | 'tum-dersler-farkli'
-  | 'tum-dersler-tumu'
+  | 'tum-dersler-donem'
   | 'aktif-filtre';
 type PrintAnswerMode = 'anahtar-sonda' | 'soru-ici' | 'cevapsiz';
 type PrintDensity = 'kompakt' | 'siki' | 'standart';
 type PrintLayoutMode = 'sayfali' | 'cift-12' | 'tek-sayfa';
+
+const TERM_SCOPE_LABELS: Record<TermScope, string> = {
+  tumu: 'Tümü',
+  'guz-ara': 'Güz Ara',
+  'guz-sonu': 'Güz Dönem Sonu',
+  'yaz-okulu': 'Yaz Okulu',
+};
 
 interface CourseProgressState {
   answers: Record<string, OptionKey>;
@@ -71,7 +77,8 @@ type SavedProgressMap = Partial<Record<CourseId, CourseProgressState>>;
 
 interface DersSessionState {
   selectedCourseId: CourseId;
-  examFilter: ExamFilter;
+  selectedTerm: TermScope;
+  focusFilter: FocusFilter;
   studyMode: StudyMode;
   isShuffled: boolean;
   shuffleSeed: number;
@@ -96,7 +103,8 @@ const EMPTY_PROGRESS: CourseProgressState = {
 
 const DEFAULT_SESSION: DersSessionState = {
   selectedCourseId: 'banka-kredi',
-  examFilter: 'tumu',
+  selectedTerm: 'tumu',
+  focusFilter: 'tum',
   studyMode: 'soru-cevap',
   isShuffled: false,
   shuffleSeed: 1,
@@ -121,28 +129,42 @@ function loadSavedSession(): DersSessionState {
   try {
     const raw = localStorage.getItem(STORAGE_DERS_SESSION_KEY);
     if (!raw) return DEFAULT_SESSION;
-    const parsed = JSON.parse(raw) as Partial<DersSessionState>;
+    const parsed = JSON.parse(raw) as Partial<DersSessionState> & { examFilter?: LegacyExamFilter };
     if (!parsed || typeof parsed !== 'object') return DEFAULT_SESSION;
     const validCourses: CourseId[] = ['banka-kredi', 'bina-yapim', 'hukuk-temel', 'iktisada-giris'];
-    const validFilters: ExamFilter[] = [
-      'tumu',
-      'guz-ara',
-      'guz-sonu',
-      'yaz-okulu',
-      'farkli-yillar',
-      'tahmin',
-      'yanlislar',
-    ];
+    const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
+    const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
     const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
+
+    let resolvedTerm: TermScope = DEFAULT_SESSION.selectedTerm;
+    if (parsed.selectedTerm && validTerms.includes(parsed.selectedTerm)) {
+      resolvedTerm = parsed.selectedTerm;
+    } else if (
+      parsed.examFilter === 'guz-ara' ||
+      parsed.examFilter === 'guz-sonu' ||
+      parsed.examFilter === 'yaz-okulu'
+    ) {
+      resolvedTerm = parsed.examFilter;
+    }
+
+    let resolvedFocus: FocusFilter = DEFAULT_SESSION.focusFilter;
+    if (parsed.focusFilter && validFocus.includes(parsed.focusFilter)) {
+      resolvedFocus = parsed.focusFilter;
+    } else if (
+      parsed.examFilter === 'tahmin' ||
+      parsed.examFilter === 'farkli-yillar' ||
+      parsed.examFilter === 'yanlislar'
+    ) {
+      resolvedFocus = parsed.examFilter;
+    }
+
     return {
       selectedCourseId:
         parsed.selectedCourseId && validCourses.includes(parsed.selectedCourseId)
           ? parsed.selectedCourseId
           : DEFAULT_SESSION.selectedCourseId,
-      examFilter:
-        parsed.examFilter && validFilters.includes(parsed.examFilter)
-          ? parsed.examFilter
-          : DEFAULT_SESSION.examFilter,
+      selectedTerm: resolvedTerm,
+      focusFilter: resolvedFocus,
       studyMode:
         parsed.studyMode && validModes.includes(parsed.studyMode)
           ? parsed.studyMode
@@ -395,20 +417,22 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const [session, setSession] = useState<DersSessionState>(() => loadSavedSession());
   const {
     selectedCourseId,
-    examFilter,
+    selectedTerm,
+    focusFilter,
     studyMode,
     isShuffled,
     shuffleSeed,
     showAllAnswersInList,
     indexByScope,
   } = session;
-  const scopeKey = `${selectedCourseId}:${examFilter}`;
+  const scopeKey = `${selectedCourseId}:${selectedTerm}:${focusFilter}`;
   const rawCurrentIndex = indexByScope[scopeKey] ?? 0;
 
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(20);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
-  const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-karma');
+  const [printTerm, setPrintTerm] = useState<TermScope>('tumu');
+  const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-donem');
   const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>('anahtar-sonda');
   const [printDensity, setPrintDensity] = useState<PrintDensity>('siki');
   const [printLayoutMode, setPrintLayoutMode] = useState<PrintLayoutMode>('sayfali');
@@ -456,7 +480,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const setCurrentIndex = useCallback(
     (updater: number | ((idx: number) => number)) => {
       setSession((prev) => {
-        const key = `${prev.selectedCourseId}:${prev.examFilter}`;
+        const key = `${prev.selectedCourseId}:${prev.selectedTerm}:${prev.focusFilter}`;
         const prevIdx = prev.indexByScope[key] ?? 0;
         const nextIdx = typeof updater === 'function' ? updater(prevIdx) : updater;
         if (nextIdx === prevIdx) return prev;
@@ -489,17 +513,6 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     [progressByCourse, selectedCourseId]
   );
 
-  const wrongQuestionIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const q of courseQuestions) {
-      const picked = courseState.answers[q.id];
-      if (picked && picked !== q.correctAnswer) {
-        set.add(q.id);
-      }
-    }
-    return set;
-  }, [courseQuestions, courseState.answers]);
-
   const termGroupCounts = useMemo<Record<ExamTermGroup, number>>(() => {
     const counts: Record<ExamTermGroup, number> = {
       'guz-ara': 0,
@@ -514,32 +527,37 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     return counts;
   }, [courseQuestions]);
 
+  const termQuestions = useMemo(() => {
+    if (selectedTerm === 'tumu') return courseQuestions;
+    return courseQuestions.filter((q) => questionBelongsToGroup(q, selectedTerm));
+  }, [courseQuestions, selectedTerm]);
+
+  const wrongQuestionIds = useMemo(() => {
+    const set = new Set<string>();
+    for (const q of termQuestions) {
+      const picked = courseState.answers[q.id];
+      if (picked && picked !== q.correctAnswer) {
+        set.add(q.id);
+      }
+    }
+    return set;
+  }, [termQuestions, courseState.answers]);
+
   const multiYearQuestions = useMemo(
-    () => courseQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear),
-    [courseQuestions]
+    () => termQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear),
+    [termQuestions]
   );
 
   const multiYearQuestionsCount = multiYearQuestions.length;
 
-  const allMultiYearByCourse = useMemo(
-    () =>
-      COURSES.map((course) => ({
-        course,
-        questions: (ALL_COURSE_QUESTIONS[course.id] || []).filter(
-          (q) => getQuestionAppearanceMeta(q).isMultiYear
-        ),
-      })).filter((entry) => entry.questions.length > 0),
-    []
-  );
-
-  const allCoursesMultiYearCount = useMemo(
-    () => allMultiYearByCourse.reduce((sum, entry) => sum + entry.questions.length, 0),
-    [allMultiYearByCourse]
-  );
-
   const coursePrediction = useMemo(
-    () => buildCoursePredictionSummary(selectedCourseId, courseQuestions),
-    [selectedCourseId, courseQuestions]
+    () =>
+      buildCoursePredictionSummary(
+        selectedCourseId,
+        courseQuestions,
+        selectedTerm === 'tumu' ? undefined : selectedTerm
+      ),
+    [selectedCourseId, courseQuestions, selectedTerm]
   );
 
   const predictionMap = useMemo(() => {
@@ -555,44 +573,25 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     [coursePrediction, predictionLimit]
   );
 
-  const allPredictedByCourse = useMemo(
-    () =>
-      COURSES.map((course) => {
-        const qs = ALL_COURSE_QUESTIONS[course.id] || [];
-        const summary = buildCoursePredictionSummary(course.id, qs);
-        return {
-          course,
-          questions: summary.rankedQuestions.slice(0, 20).map((item) => item.question),
-        };
-      }).filter((entry) => entry.questions.length > 0),
-    []
-  );
-
-  const allCoursesPredictedCount = useMemo(
-    () => allPredictedByCourse.reduce((sum, entry) => sum + entry.questions.length, 0),
-    [allPredictedByCourse]
-  );
-
   const filteredQuestions = useMemo<QuizQuestion[]>(() => {
-    let list = courseQuestions;
-    if (examFilter === 'yanlislar') {
-      list = courseQuestions.filter((q) => wrongQuestionIds.has(q.id));
-    } else if (examFilter === 'tahmin') {
+    let list = termQuestions;
+    if (focusFilter === 'yanlislar') {
+      list = termQuestions.filter((q) => wrongQuestionIds.has(q.id));
+    } else if (focusFilter === 'tahmin') {
       list = predictedQuestions;
-    } else if (examFilter === 'farkli-yillar') {
-      list = courseQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear);
-    } else if (examFilter !== 'tumu') {
-      list = courseQuestions.filter((q) => questionBelongsToGroup(q, examFilter));
+    } else if (focusFilter === 'farkli-yillar') {
+      list = multiYearQuestions;
     }
     if (isShuffled) {
       return seededShuffleArray(list, shuffleSeed);
     }
     return list;
   }, [
-    courseQuestions,
-    examFilter,
+    termQuestions,
+    focusFilter,
     wrongQuestionIds,
     predictedQuestions,
+    multiYearQuestions,
     isShuffled,
     shuffleSeed,
   ]);
@@ -621,18 +620,27 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
-      examFilter: 'tumu',
+      selectedTerm: 'tumu',
+      focusFilter: 'tum',
       showAllAnswersInList: false,
     }));
     setConfirmReset(false);
   };
 
-  const handleSelectFilter = (nextFilter: ExamFilter) => {
+  const handleSelectTerm = (nextTerm: TermScope) => {
     setSession((prev) => ({
       ...prev,
-      examFilter: nextFilter,
+      selectedTerm: nextTerm,
+    }));
+    setConfirmReset(false);
+  };
+
+  const handleSelectFocusFilter = (nextFocus: FocusFilter) => {
+    setSession((prev) => ({
+      ...prev,
+      focusFilter: nextFocus,
       studyMode:
-        nextFilter === 'farkli-yillar' || nextFilter === 'tahmin' ? 'liste' : prev.studyMode,
+        nextFocus === 'farkli-yillar' || nextFocus === 'tahmin' ? 'liste' : prev.studyMode,
     }));
     setConfirmReset(false);
   };
@@ -681,7 +689,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   const handleToggleShuffle = () => {
     setSession((prev) => {
-      const key = `${prev.selectedCourseId}:${prev.examFilter}`;
+      const key = `${prev.selectedCourseId}:${prev.selectedTerm}:${prev.focusFilter}`;
       return {
         ...prev,
         isShuffled: !prev.isShuffled,
@@ -702,7 +710,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   };
 
   const handleResetActiveScope = () => {
-    if (examFilter === 'tumu') {
+    if (selectedTerm === 'tumu' && focusFilter === 'tum') {
       updateCourseProgress(() => ({ ...EMPTY_PROGRESS }));
     } else {
       const visibleIds = new Set(filteredQuestions.map((q) => q.id));
@@ -721,11 +729,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       });
     }
     setSession((prev) => {
-      const nextFilter = prev.examFilter === 'yanlislar' ? 'tumu' : prev.examFilter;
-      const key = `${prev.selectedCourseId}:${nextFilter}`;
+      const nextFocus: FocusFilter = prev.focusFilter === 'yanlislar' ? 'tum' : prev.focusFilter;
+      const key = `${prev.selectedCourseId}:${prev.selectedTerm}:${nextFocus}`;
       return {
         ...prev,
-        examFilter: nextFilter,
+        focusFilter: nextFocus,
         showAllAnswersInList: false,
         indexByScope: {
           ...prev.indexByScope,
@@ -766,6 +774,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     setPrintSinglePageOnly(null);
     setPrintNotice(null);
   }, [
+    printTerm,
     printScope,
     printDensity,
     printAnswerMode,
@@ -874,44 +883,115 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     (opt) => opt.key === currentQuestion.correctAnswer
   );
 
+  const selectedTermLabel = TERM_SCOPE_LABELS[selectedTerm];
   const activeFilterLabel =
-    examFilter === 'tumu'
+    focusFilter === 'tahmin'
+      ? `${selectedTermLabel} · Çıkabilecek Sorular (İstatistiksel Tahmin)`
+      : focusFilter === 'farkli-yillar'
+      ? `${selectedTermLabel} · Farklı Yıllarda Çıkanlar`
+      : focusFilter === 'yanlislar'
+      ? `${selectedTermLabel} · Yanlışlarım`
+      : selectedTerm === 'tumu'
       ? 'Tüm Sınavlar'
-      : examFilter === 'tahmin'
-      ? 'Çıkabilecek Sorular (İstatistiksel Tahmin)'
-      : examFilter === 'farkli-yillar'
-      ? 'Farklı Yıllarda Çıkanlar'
-      : examFilter === 'yanlislar'
-      ? 'Yanlışlarım'
-      : EXAM_TERM_GROUP_TABS.find((t) => t.id === examFilter)?.label || '';
+      : selectedTermLabel;
 
-  const guzAraQuestions = useMemo(
-    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'guz-ara')),
-    [courseQuestions]
+  const printTermLabel = TERM_SCOPE_LABELS[printTerm];
+
+  const printActiveTermQuestions = useMemo(() => {
+    if (printTerm === 'tumu') return courseQuestions;
+    return courseQuestions.filter((q) => questionBelongsToGroup(q, printTerm));
+  }, [courseQuestions, printTerm]);
+
+  const printActiveMultiYearQuestions = useMemo(
+    () => printActiveTermQuestions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear),
+    [printActiveTermQuestions]
   );
 
-  const guzSonuQuestions = useMemo(
-    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'guz-sonu')),
-    [courseQuestions]
+  const printActivePrediction = useMemo(
+    () =>
+      buildCoursePredictionSummary(
+        selectedCourseId,
+        courseQuestions,
+        printTerm === 'tumu' ? undefined : printTerm
+      ),
+    [selectedCourseId, courseQuestions, printTerm]
   );
 
-  const yazOkuluQuestions = useMemo(
-    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'yaz-okulu')),
-    [courseQuestions]
+  const printActivePredictedQuestions = useMemo(
+    () => printActivePrediction.rankedQuestions.slice(0, predictionLimit).map((item) => item.question),
+    [printActivePrediction, predictionLimit]
+  );
+
+  const printAllByCourseTerm = useMemo(
+    () =>
+      COURSES.map((course) => {
+        const qs = ALL_COURSE_QUESTIONS[course.id] || [];
+        return {
+          course,
+          questions:
+            printTerm === 'tumu' ? qs : qs.filter((q) => questionBelongsToGroup(q, printTerm)),
+        };
+      }).filter((entry) => entry.questions.length > 0),
+    [printTerm]
+  );
+
+  const printAllTermCount = useMemo(
+    () => printAllByCourseTerm.reduce((sum, entry) => sum + entry.questions.length, 0),
+    [printAllByCourseTerm]
+  );
+
+  const printAllMultiYearByCourse = useMemo(
+    () =>
+      printAllByCourseTerm
+        .map((entry) => ({
+          course: entry.course,
+          questions: entry.questions.filter((q) => getQuestionAppearanceMeta(q).isMultiYear),
+        }))
+        .filter((entry) => entry.questions.length > 0),
+    [printAllByCourseTerm]
+  );
+
+  const printAllMultiYearCount = useMemo(
+    () => printAllMultiYearByCourse.reduce((sum, entry) => sum + entry.questions.length, 0),
+    [printAllMultiYearByCourse]
+  );
+
+  const printAllPredictedByCourse = useMemo(
+    () =>
+      COURSES.map((course) => {
+        const qs = ALL_COURSE_QUESTIONS[course.id] || [];
+        const summary = buildCoursePredictionSummary(
+          course.id,
+          qs,
+          printTerm === 'tumu' ? undefined : printTerm
+        );
+        return {
+          course,
+          questions: summary.rankedQuestions.slice(0, 20).map((item) => item.question),
+        };
+      }).filter((entry) => entry.questions.length > 0),
+    [printTerm]
+  );
+
+  const printAllPredictedCount = useMemo(
+    () => printAllPredictedByCourse.reduce((sum, entry) => sum + entry.questions.length, 0),
+    [printAllPredictedByCourse]
   );
 
   const printSections = useMemo(() => {
     const maybeShuffle = (qs: QuizQuestion[]) =>
       printShuffled ? seededShuffleArray(qs, printShuffleSeed) : qs;
 
-    if (printScope === 'tum-dersler-tumu') {
-      return COURSES.map((course) => ({
-        course,
-        questions: maybeShuffle(ALL_COURSE_QUESTIONS[course.id] || []),
-      })).filter((entry) => entry.questions.length > 0);
+    if (printScope === 'tum-dersler-donem') {
+      return printAllByCourseTerm
+        .map((entry) => ({
+          course: entry.course,
+          questions: maybeShuffle(entry.questions),
+        }))
+        .filter((entry) => entry.questions.length > 0);
     }
     if (printScope === 'tum-dersler-tahmin') {
-      return allPredictedByCourse
+      return printAllPredictedByCourse
         .map((entry) => ({
           course: entry.course,
           questions: maybeShuffle(entry.questions),
@@ -919,7 +999,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         .filter((entry) => entry.questions.length > 0);
     }
     if (printScope === 'tum-dersler-farkli') {
-      return allMultiYearByCourse
+      return printAllMultiYearByCourse
         .map((entry) => ({
           course: entry.course,
           questions: maybeShuffle(entry.questions),
@@ -927,45 +1007,31 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         .filter((entry) => entry.questions.length > 0);
     }
     if (printScope === 'aktif-ders-tahmin') {
-      const list = maybeShuffle(predictedQuestions);
+      const list = maybeShuffle(printActivePredictedQuestions);
       return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
     }
     if (printScope === 'aktif-filtre') {
       const list = maybeShuffle(filteredQuestions);
       return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
     }
-    if (printScope === 'aktif-ders-karma') {
-      const list = maybeShuffle(courseQuestions);
+    if (printScope === 'aktif-ders-donem') {
+      const list = maybeShuffle(printActiveTermQuestions);
       return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
     }
-    if (printScope === 'aktif-ders-guz-ara') {
-      const list = maybeShuffle(guzAraQuestions);
-      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
-    }
-    if (printScope === 'aktif-ders-guz-sonu') {
-      const list = maybeShuffle(guzSonuQuestions);
-      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
-    }
-    if (printScope === 'aktif-ders-yaz-okulu') {
-      const list = maybeShuffle(yazOkuluQuestions);
-      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
-    }
-    const list = maybeShuffle(multiYearQuestions);
+    const list = maybeShuffle(printActiveMultiYearQuestions);
     return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
   }, [
     printScope,
     printShuffled,
     printShuffleSeed,
-    allPredictedByCourse,
-    allMultiYearByCourse,
-    predictedQuestions,
+    printAllByCourseTerm,
+    printAllPredictedByCourse,
+    printAllMultiYearByCourse,
+    printActivePredictedQuestions,
     filteredQuestions,
     activeCourse,
-    courseQuestions,
-    guzAraQuestions,
-    guzSonuQuestions,
-    yazOkuluQuestions,
-    multiYearQuestions,
+    printActiveTermQuestions,
+    printActiveMultiYearQuestions,
   ]);
 
   const totalPrintQuestions = useMemo(
@@ -974,25 +1040,19 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   );
 
   const printTitleText =
-    printScope === 'tum-dersler-tumu'
-      ? 'Tüm Dersler · Tüm Çıkmış Sınav Soruları'
+    printScope === 'tum-dersler-donem'
+      ? `Tüm Dersler · ${printTermLabel} Sınav Soruları`
       : printScope === 'tum-dersler-tahmin'
-      ? 'Tüm Dersler · İstatistiksel Tahmin (Her Ders İlk 20 Soru)'
+      ? `Tüm Dersler · ${printTermLabel} İstatistiksel Tahmin (İlk 20)`
       : printScope === 'aktif-ders-tahmin'
-      ? `${activeCourse.title} · İstatistiksel Tahmin (Çıkabilecek İlk ${predictedQuestions.length} Soru)`
+      ? `${activeCourse.title} · ${printTermLabel} İstatistiksel Tahmin (İlk ${printActivePredictedQuestions.length} Soru)`
       : printScope === 'tum-dersler-farkli'
-      ? 'Tüm Dersler · Farklı Yıllarda Çıkan Sınav Soruları'
+      ? `Tüm Dersler · ${printTermLabel} Farklı Yıllarda Çıkanlar`
       : printScope === 'aktif-filtre'
       ? `${activeCourse.title} · ${activeFilterLabel}`
-      : printScope === 'aktif-ders-karma'
-      ? `${activeCourse.title} · Karma (Tüm Dönemler)`
-      : printScope === 'aktif-ders-guz-ara'
-      ? `${activeCourse.title} · Güz Ara Sınav Soruları`
-      : printScope === 'aktif-ders-guz-sonu'
-      ? `${activeCourse.title} · Güz Dönem Sonu Soruları`
-      : printScope === 'aktif-ders-yaz-okulu'
-      ? `${activeCourse.title} · Yaz Okulu Sınav Soruları`
-      : `${activeCourse.title} · Farklı Yıllarda Çıkan Sorular`;
+      : printScope === 'aktif-ders-donem'
+      ? `${activeCourse.title} · ${printTerm === 'tumu' ? 'Karma (Tüm Dönemler)' : `${printTermLabel} Soruları`}`
+      : `${activeCourse.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`;
 
   interface A4QuestionEntry {
     question: QuizQuestion;
@@ -1229,22 +1289,17 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   }, [printSections, printDensity, printAnswerMode, printLayoutMode]);
 
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
+    setPrintTerm(selectedTerm);
     if (preferredScope) {
       setPrintScope(preferredScope);
-    } else if (examFilter === 'tahmin') {
+    } else if (focusFilter === 'tahmin') {
       setPrintScope('aktif-ders-tahmin');
-    } else if (examFilter === 'guz-ara') {
-      setPrintScope('aktif-ders-guz-ara');
-    } else if (examFilter === 'guz-sonu') {
-      setPrintScope('aktif-ders-guz-sonu');
-    } else if (examFilter === 'yaz-okulu') {
-      setPrintScope('aktif-ders-yaz-okulu');
-    } else if (examFilter === 'farkli-yillar') {
+    } else if (focusFilter === 'farkli-yillar') {
       setPrintScope('aktif-ders-farkli');
-    } else if (examFilter === 'yanlislar') {
+    } else if (focusFilter === 'yanlislar') {
       setPrintScope('aktif-filtre');
     } else {
-      setPrintScope('aktif-ders-karma');
+      setPrintScope('aktif-ders-donem');
     }
     setPrintSinglePageOnly(null);
     setOneOffPrintPage(null);
@@ -1351,11 +1406,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           }));
           const title =
             printSections.length > 1
-              ? printScope === 'tum-dersler-tumu'
-                ? `${section.course.title} · Tüm Sınav Soruları`
+              ? printScope === 'tum-dersler-donem'
+                ? `${section.course.title} · ${printTermLabel} Sınav Soruları`
                 : printScope === 'tum-dersler-tahmin'
-                ? `${section.course.title} · İstatistiksel Tahmin (İlk 20)`
-                : `${section.course.title} · Farklı Yıllarda Çıkanlar`
+                ? `${section.course.title} · ${printTermLabel} Tahmin (İlk 20)`
+                : `${section.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
               : printTitleText;
           return `<section class="sheet ${idx > 0 ? 'page-break' : ''}">
             <header class="sheet-head">
@@ -1398,11 +1453,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             page.left[page.left.length - 1]?.displayNumber;
           const title =
             printSections.length > 1
-              ? printScope === 'tum-dersler-tumu'
-                ? `${page.course.title} · Tüm Sınav Soruları`
+              ? printScope === 'tum-dersler-donem'
+                ? `${page.course.title} · ${printTermLabel} Sınav Soruları`
                 : printScope === 'tum-dersler-tahmin'
-                ? `${page.course.title} · İstatistiksel Tahmin (İlk 20)`
-                : `${page.course.title} · Farklı Yıllarda Çıkanlar`
+                ? `${page.course.title} · ${printTermLabel} Tahmin (İlk 20)`
+                : `${page.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
               : printTitleText;
 
           return `<section class="sheet ${idx < targetPages.length - 1 ? 'page-break' : ''}">
@@ -1653,11 +1708,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </p>
                   <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                     {printSections.length > 1
-                      ? printScope === 'tum-dersler-tumu'
-                        ? `${section.course.title} · Tüm Sınav Soruları`
+                      ? printScope === 'tum-dersler-donem'
+                        ? `${section.course.title} · ${printTermLabel} Sınav Soruları`
                         : printScope === 'tum-dersler-tahmin'
-                        ? `${section.course.title} · İstatistiksel Tahmin (İlk 20)`
-                        : `${section.course.title} · Farklı Yıllarda Çıkanlar`
+                        ? `${section.course.title} · ${printTermLabel} Tahmin (İlk 20)`
+                        : `${section.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
                       : printTitleText}
                   </h2>
                 </div>
@@ -1756,11 +1811,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 </p>
                 <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                   {printSections.length > 1
-                    ? printScope === 'tum-dersler-tumu'
-                      ? `${page.course.title} · Tüm Sınav Soruları`
+                    ? printScope === 'tum-dersler-donem'
+                      ? `${page.course.title} · ${printTermLabel} Sınav Soruları`
                       : printScope === 'tum-dersler-tahmin'
-                      ? `${page.course.title} · İstatistiksel Tahmin (İlk 20)`
-                      : `${page.course.title} · Farklı Yıllarda Çıkanlar`
+                      ? `${page.course.title} · ${printTermLabel} Tahmin (İlk 20)`
+                      : `${page.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
                     : printTitleText}
                 </h2>
               </div>
@@ -1974,161 +2029,189 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           })}
         </div>
 
-        {/* Unified Term Tabs & Action Controls */}
-        <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => handleSelectFilter('tumu')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                examFilter === 'tumu'
-                  ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              Tümü ({courseQuestions.length})
-            </button>
-            {EXAM_TERM_GROUP_TABS.map((tab) => {
-              const count = termGroupCounts[tab.id];
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => handleSelectFilter(tab.id)}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                    examFilter === tab.id
-                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                      : count === 0
-                      ? 'border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                  }`}
-                >
-                  {tab.label} ({count})
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => handleSelectFilter('tahmin')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
-                examFilter === 'tahmin'
-                  ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
-                  : 'border-indigo-300/90 dark:border-indigo-700/70 bg-indigo-50/80 dark:bg-indigo-950/35 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60'
-              }`}
-            >
-              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-              <span>Çıkabilecek Sorular ({predictionLimit})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSelectFilter('farkli-yillar')}
-              className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
-                examFilter === 'farkli-yillar'
-                  ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-600'
-                  : 'border-amber-300/90 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-950/60'
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5 shrink-0" />
-              <span>Farklı Yıllarda Çıkanlar ({multiYearQuestionsCount})</span>
-            </button>
-            {wrongQuestionIds.size > 0 && (
+        {/* Unified Term Tabs, Term-Scoped Predictions & Action Controls */}
+        <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-0.5">
+                Dönem:
+              </span>
               <button
                 type="button"
-                onClick={() => handleSelectFilter('yanlislar')}
+                onClick={() => handleSelectTerm('tumu')}
                 className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                  examFilter === 'yanlislar'
-                    ? 'border-rose-700 bg-rose-700 text-white dark:border-rose-500 dark:bg-rose-600'
-                    : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 dark:hover:bg-rose-950/50'
+                  selectedTerm === 'tumu'
+                    ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
-                Yanlışlarım ({wrongQuestionIds.size})
+                Tümü ({courseQuestions.length})
               </button>
-            )}
-          </div>
+              {EXAM_TERM_GROUP_TABS.map((tab) => {
+                const count = termGroupCounts[tab.id];
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => handleSelectTerm(tab.id)}
+                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      selectedTerm === tab.id
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : count === 0
+                        ? 'border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {tab.label} ({count})
+                  </button>
+                );
+              })}
 
-          <div className="flex flex-wrap items-center gap-2">
-            {activeCourseStats.removedCount > 0 && (
-              <span className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 font-mono tabular-nums">
-                {activeCourseStats.removedCount} aynı soru ayıklandı
-              </span>
-            )}
+              <span
+                aria-hidden="true"
+                className="hidden sm:inline-block h-6 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"
+              />
 
-            <button
-              type="button"
-              onClick={() => handleOpenPrintModal()}
-              className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/70 inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Printer className="w-3.5 h-3.5 shrink-0" />
-              <span>A4 Çıktı Al</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleToggleShuffle}
-              className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
-                isShuffled
-                  ? 'border-teal-700/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-              }`}
-            >
-              <Shuffle className="w-3.5 h-3.5" />
-              <span>{isShuffled ? 'Karışık Sıra' : 'Soruları Karıştır'}</span>
-            </button>
-
-            {!confirmReset ? (
               <button
                 type="button"
-                onClick={() => setConfirmReset(true)}
-                disabled={stats.answered === 0 && !courseState.examSubmitted}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
+                onClick={() => handleSelectFocusFilter('tum')}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  focusFilter === 'tum'
+                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
               >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>İlerlemeyi Sıfırla</span>
+                Dönem Soruları ({termQuestions.length})
               </button>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-1">
-                <span className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
-                  Sıfırlansın mı?
-                </span>
-                <button
-                  type="button"
-                  onClick={handleResetActiveScope}
-                  className="px-2 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
-                >
-                  Evet
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="px-2 py-1 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
-                >
-                  Vazgeç
-                </button>
-              </div>
-            )}
 
-            <button
-              type="button"
-              onClick={onLock}
-              title="Dersler bölümünü kilitle"
-              className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Kilitle</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => handleSelectFocusFilter('tahmin')}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                  focusFilter === 'tahmin'
+                    ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
+                    : 'border-indigo-300/90 dark:border-indigo-700/70 bg-indigo-50/80 dark:bg-indigo-950/35 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                <span>Çıkabilecek Sorular ({predictedQuestions.length})</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectFocusFilter('farkli-yillar')}
+                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                  focusFilter === 'farkli-yillar'
+                    ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-600'
+                    : 'border-amber-300/90 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-950/60'
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>Farklı Yıllarda Çıkanlar ({multiYearQuestionsCount})</span>
+              </button>
+
+              {wrongQuestionIds.size > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectFocusFilter('yanlislar')}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    focusFilter === 'yanlislar'
+                      ? 'border-rose-700 bg-rose-700 text-white dark:border-rose-500 dark:bg-rose-600'
+                      : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 dark:hover:bg-rose-950/50'
+                  }`}
+                >
+                  Yanlışlarım ({wrongQuestionIds.size})
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {activeCourseStats.removedCount > 0 && (
+                <span className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                  {activeCourseStats.removedCount} aynı soru ayıklandı
+                </span>
+              )}
+
+              <button
+                type="button"
+                onClick={() => handleOpenPrintModal()}
+                className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/70 inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Printer className="w-3.5 h-3.5 shrink-0" />
+                <span>A4 Çıktı Al</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleToggleShuffle}
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                  isShuffled
+                    ? 'border-teal-700/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Shuffle className="w-3.5 h-3.5" />
+                <span>{isShuffled ? 'Karışık Sıra' : 'Soruları Karıştır'}</span>
+              </button>
+
+              {!confirmReset ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  disabled={stats.answered === 0 && !courseState.examSubmitted}
+                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>İlerlemeyi Sıfırla</span>
+                </button>
+              ) : (
+                <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-1">
+                  <span className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
+                    Sıfırlansın mı?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetActiveScope}
+                    className="px-2 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
+                  >
+                    Evet
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+                  >
+                    Vazgeç
+                  </button>
+                </div>
+              )}
+
+              <button
+                type="button"
+                onClick={onLock}
+                title="Dersler bölümünü kilitle"
+                className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Kilitle</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        {examFilter === 'tahmin' && (
+        {focusFilter === 'tahmin' && (
           <div className="mt-4 pt-4 border-t border-indigo-200/70 dark:border-indigo-900/50 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/25 p-4 space-y-3">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
               <div className="space-y-1">
                 <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 dark:text-indigo-300">
                   <TrendingUp className="w-4 h-4 shrink-0" />
-                  <span>Bilimsel İstatistiksel Çıkma İhtimali Modeli · {activeCourse.title}</span>
+                  <span>
+                    Bilimsel İstatistiksel Çıkma İhtimali Modeli · {activeCourse.title} ({selectedTermLabel})
+                  </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  Sorular; <strong>Zaman Ağırlıklı Poisson Tekrar Yoğunluğu</strong> (λ=0,32/yıl),{' '}
+                  <strong>{selectedTermLabel}</strong> dönemi soruları;{' '}
+                  <strong>Zaman Ağırlıklı Poisson Tekrar Yoğunluğu</strong> (λ=0,32/yıl),{' '}
                   <strong>Bayesyen Laplace Düzeltmesi</strong>, <strong>Dönemler Arası Yayılım</strong> ve{' '}
                   <strong>TF-IDF Çekirdek Kavram Merkeziliği</strong> bileşenleriyle puanlanarak sıralanmıştır.
                 </p>
@@ -2162,7 +2245,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
             <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
               <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200">
-                Havuz: <strong>{coursePrediction.totalUniqueQuestions}</strong> tekil ({coursePrediction.totalExamAppearances} görünüm)
+                {selectedTermLabel} Havuzu: <strong>{coursePrediction.totalUniqueQuestions}</strong> tekil ({coursePrediction.totalExamAppearances} görünüm)
               </span>
               <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200">
                 Tekrarlı Soru: <strong>{coursePrediction.repeatedQuestionCount}</strong> (%{coursePrediction.empiricalRepeatRatePct})
@@ -2175,7 +2258,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             {coursePrediction.topTopics.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                 <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                  En Sık Test Edilen Çekirdek Konular:
+                  {selectedTermLabel} Çekirdek Konuları:
                 </span>
                 {coursePrediction.topTopics.map((topic) => (
                   <span
@@ -2201,13 +2284,16 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           {filteredQuestions.length === 0 ? (
             <div className="p-8 text-center space-y-3">
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                {examFilter === 'guz-sonu' || examFilter === 'guz-ara' || examFilter === 'yaz-okulu'
-                  ? `${activeCourse.title} için "${activeFilterLabel}" sekmesinde henüz sınav kitapçığı bulunmuyor.`
-                  : 'Bu filtrede görüntülenecek soru bulunamadı.'}
+                {focusFilter === 'tum' && selectedTerm !== 'tumu'
+                  ? `${activeCourse.title} için "${selectedTermLabel}" döneminde henüz soru bulunmuyor.`
+                  : `${activeCourse.title} · "${activeFilterLabel}" kapsamında görüntülenecek soru bulunamadı.`}
               </p>
               <button
                 type="button"
-                onClick={() => handleSelectFilter('tumu')}
+                onClick={() => {
+                  handleSelectTerm('tumu');
+                  handleSelectFocusFilter('tum');
+                }}
                 className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-semibold"
               >
                 Tüm Sorulara Dön
@@ -2303,7 +2389,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                             <span className="px-2 py-0.5 rounded-md bg-teal-700 text-white dark:bg-teal-600 font-mono font-bold tabular-nums">
                               #{idx + 1}
                             </span>
-                            {pred && (examFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
+                            {pred && (focusFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
                               <span
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono font-bold tabular-nums ${
                                   pred.tier === 'cok-yuksek'
@@ -2390,7 +2476,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           </div>
                         )}
 
-                        {pred && examFilter === 'tahmin' && pred.reasons.length > 0 && (
+                        {pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
                             {pred.reasons.map((reason) => (
                               <span
@@ -2503,7 +2589,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     <div className="space-y-2.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                          {pred && (examFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
+                          {pred && (focusFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
                             <span
                               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border font-mono font-bold tabular-nums ${
                                 pred.tier === 'cok-yuksek'
@@ -2583,7 +2669,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         </div>
                       )}
 
-                      {pred && examFilter === 'tahmin' && pred.reasons.length > 0 && (
+                      {pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
                           {pred.reasons.map((reason) => (
                             <span
@@ -2751,7 +2837,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     {wrongQuestionIds.size > 0 && (
                       <button
                         type="button"
-                        onClick={() => handleSelectFilter('yanlislar')}
+                        onClick={() => handleSelectFocusFilter('yanlislar')}
                         className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
                       >
                         Yanlışları İncele ({wrongQuestionIds.size})
@@ -3046,66 +3132,49 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 </div>
               )}
 
-              {/* Scope, Layout, Answer Mode, Density & Order Controls */}
+              {/* Term, Scope, Layout, Answer Mode, Density & Order Controls */}
               <div className="space-y-2 pt-1 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                    Dönem:
+                  </span>
+                  {(
+                    [
+                      { id: 'tumu', label: `Tümü (${courseQuestions.length})` },
+                      { id: 'guz-ara', label: `Güz Ara (${termGroupCounts['guz-ara']})` },
+                      { id: 'guz-sonu', label: `Güz Dönem Sonu (${termGroupCounts['guz-sonu']})` },
+                      { id: 'yaz-okulu', label: `Yaz Okulu (${termGroupCounts['yaz-okulu']})` },
+                    ] as const
+                  ).map((tOpt) => (
+                    <button
+                      key={tOpt.id}
+                      type="button"
+                      onClick={() => setPrintTerm(tOpt.id)}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                        printTerm === tOpt.id
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {tOpt.label}
+                    </button>
+                  ))}
+                </div>
+
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
                     Kapsam:
                   </span>
                   <button
                     type="button"
-                    onClick={() => setPrintScope('aktif-ders-karma')}
+                    onClick={() => setPrintScope('aktif-ders-donem')}
                     className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-karma'
+                      printScope === 'aktif-ders-donem'
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    {activeCourse.shortTitle} · Karma ({courseQuestions.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-guz-ara')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-guz-ara'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Güz Ara ({termGroupCounts['guz-ara']})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-guz-sonu')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-guz-sonu'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Güz Dönem Sonu ({termGroupCounts['guz-sonu']})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-yaz-okulu')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-yaz-okulu'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Yaz Okulu ({termGroupCounts['yaz-okulu']})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-farkli')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-farkli'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Farklı Yıllar ({multiYearQuestionsCount})
+                    {activeCourse.shortTitle} · {printTermLabel} ({printActiveTermQuestions.length})
                   </button>
                   <button
                     type="button"
@@ -3116,7 +3185,18 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Çıkabilecek Sorular ({predictedQuestions.length})
+                    Çıkabilecek · {printTermLabel} ({printActivePredictedQuestions.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-farkli')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-farkli'
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Farklı Yıllar · {printTermLabel} ({printActiveMultiYearQuestions.length})
                   </button>
                   <button
                     type="button"
@@ -3127,31 +3207,31 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · Tahmin ({allCoursesPredictedCount})
+                    Tüm 4 Ders · Tahmin ({printAllPredictedCount})
                   </button>
                   <button
                     type="button"
                     onClick={() => setPrintScope('tum-dersler-farkli')}
                     className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
                       printScope === 'tum-dersler-farkli'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        ? 'border-amber-600 bg-amber-600 text-white'
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · Farklı Yıllar ({allCoursesMultiYearCount})
+                    Tüm 4 Ders · Farklı Yıllar ({printAllMultiYearCount})
                   </button>
                   <button
                     type="button"
-                    onClick={() => setPrintScope('tum-dersler-tumu')}
+                    onClick={() => setPrintScope('tum-dersler-donem')}
                     className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'tum-dersler-tumu'
+                      printScope === 'tum-dersler-donem'
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · Tümü ({TOTAL_ACTIVE_QUESTIONS})
+                    Tüm 4 Ders · {printTermLabel} ({printAllTermCount})
                   </button>
-                  {examFilter === 'yanlislar' && (
+                  {focusFilter === 'yanlislar' && (
                     <button
                       type="button"
                       onClick={() => setPrintScope('aktif-filtre')}

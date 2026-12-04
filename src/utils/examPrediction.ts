@@ -363,19 +363,38 @@ function getAppearances(q: QuizQuestion): QuestionAppearance[] {
   ];
 }
 
+const TERM_GROUP_DISPLAY_NAME: Record<ExamTermGroup, string> = {
+  'guz-ara': 'Güz Ara',
+  'guz-sonu': 'Güz Dönem Sonu',
+  'yaz-okulu': 'Yaz Okulu',
+};
+
+function questionMatchesTermGroup(q: QuizQuestion, targetTermGroup?: ExamTermGroup): boolean {
+  if (!targetTermGroup) return true;
+  if (q.appearedIn && q.appearedIn.length > 0) {
+    return q.appearedIn.some((app) => app.termGroup === targetTermGroup);
+  }
+  return q.termGroup === targetTermGroup;
+}
+
 /**
  * Computes statistical exam-recurrence probability per question using a hybrid scientific model:
  * 1) Time-Decayed Poisson / Exponential Recurrence Intensity (lambda = 0.32/year)
  * 2) Multi-Year & Cross-Term Consistency (years & termGroups diversity)
  * 3) Bayesian Laplace-smoothed Repeat Prior
  * 4) Corpus TF-IDF Concept Centrality (topical alignment with the most frequently tested curriculum terms)
+ * When targetTermGroup is specified, restricts candidates and topic centrality to that term while leveraging full cross-exam history.
  */
 export function buildCoursePredictionSummary(
   courseId: CourseId,
   questions: QuizQuestion[],
   targetTermGroup?: ExamTermGroup
 ): CoursePredictionSummary {
-  if (questions.length === 0) {
+  const candidateQuestions = targetTermGroup
+    ? questions.filter((q) => questionMatchesTermGroup(q, targetTermGroup))
+    : questions;
+
+  if (candidateQuestions.length === 0) {
     return {
       courseId,
       totalUniqueQuestions: 0,
@@ -391,7 +410,7 @@ export function buildCoursePredictionSummary(
   const latestYear = 2025;
   const decayLambda = 0.32;
 
-  // Step 1: Corpus-wide keyword document frequency & weighted recurrence frequency
+  // Step 1: Term-scoped keyword document frequency & weighted recurrence frequency
   const stemQuestionCount = new Map<string, number>();
   const stemAppearanceWeight = new Map<string, number>();
   const stemOriginals = new Map<string, Map<string, number>>();
@@ -401,9 +420,12 @@ export function buildCoursePredictionSummary(
   let repeatedQuestionCount = 0;
   let multiYearQuestionCount = 0;
 
-  for (const q of questions) {
+  for (const q of candidateQuestions) {
     const apps = getAppearances(q);
-    totalExamAppearances += apps.length;
+    const termApps = targetTermGroup
+      ? apps.filter((a) => a.termGroup === targetTermGroup)
+      : apps;
+    totalExamAppearances += termApps.length;
     if (apps.length > 1) repeatedQuestionCount++;
 
     const years = new Set(apps.map((a) => EXAM_ACADEMIC_YEAR_LABEL[a.examId] || ''));
@@ -412,7 +434,7 @@ export function buildCoursePredictionSummary(
     const kw = extractQuestionKeywords(q);
     questionKeywords.set(q.id, kw);
 
-    const appBoost = 1 + (apps.length - 1) * 0.65;
+    const appBoost = 1 + (apps.length - 1) * 0.55 + Math.max(0, termApps.length - 1) * 0.35;
     for (const { stem, display } of kw) {
       stemQuestionCount.set(stem, (stemQuestionCount.get(stem) || 0) + 1);
       stemAppearanceWeight.set(stem, (stemAppearanceWeight.get(stem) || 0) + appBoost);
@@ -424,10 +446,11 @@ export function buildCoursePredictionSummary(
     }
   }
 
-  // Filter out overly generic words appearing in > 42% of all questions, keep core domain concepts
-  const maxDocFreq = Math.max(8, Math.floor(questions.length * 0.42));
+  // Filter out overly generic words appearing in > 42% of candidate questions, keep core domain concepts
+  const minTopicCount = candidateQuestions.length >= 90 ? 3 : 2;
+  const maxDocFreq = Math.max(8, Math.floor(candidateQuestions.length * 0.42));
   const coreStems = Array.from(stemQuestionCount.entries())
-    .filter(([, count]) => count >= 3 && count <= maxDocFreq)
+    .filter(([, count]) => count >= minTopicCount && count <= maxDocFreq)
     .sort((a, b) => (stemAppearanceWeight.get(b[0]) || 0) - (stemAppearanceWeight.get(a[0]) || 0));
 
   const topTopics: TopicFrequencyInsight[] = coreStems.slice(0, 6).map(([stem, qCount]) => ({
@@ -444,14 +467,14 @@ export function buildCoursePredictionSummary(
   for (const [stem, count] of stemQuestionCount.entries()) {
     if (count < 2 || count > maxDocFreq) continue;
     const tfNorm = (stemAppearanceWeight.get(stem) || count) / maxStemWeight;
-    const idfFactor = Math.log(1 + questions.length / (1 + count));
+    const idfFactor = Math.log(1 + candidateQuestions.length / (1 + count));
     stemCentralityWeight.set(stem, tfNorm * idfFactor);
   }
 
   // Compute raw centrality per question so we can normalize 0..100 cleanly
   const rawTopicScores = new Map<string, number>();
   let maxRawTopic = 0.001;
-  for (const q of questions) {
+  for (const q of candidateQuestions) {
     const kw = questionKeywords.get(q.id) || [];
     const weights = kw
       .map((item) => ({
@@ -466,10 +489,11 @@ export function buildCoursePredictionSummary(
     if (score > maxRawTopic) maxRawTopic = score;
   }
 
-  // Step 2: Score every question using the composite statistical model
-  const analyses: PredictedQuestionAnalysis[] = questions.map((q) => {
+  // Step 2: Score every candidate question using the composite statistical model
+  const analyses: PredictedQuestionAnalysis[] = candidateQuestions.map((q) => {
     const apps = getAppearances(q);
     const yearSet = new Set<string>();
+    const sameTermYearSet = new Set<string>();
     const termGroupSet = new Set<ExamTermGroup>();
     let decayedIntensity = 0;
     let sameTermCount = 0;
@@ -482,45 +506,58 @@ export function buildCoursePredictionSummary(
       const yNum = EXAM_ACADEMIC_YEAR_INDEX[app.examId] ?? 2023;
       const age = Math.max(0, latestYear - yNum);
       const decay = Math.exp(-decayLambda * age);
-      decayedIntensity += decay;
+      const isSameTerm = Boolean(targetTermGroup && app.termGroup === targetTermGroup);
+      decayedIntensity += targetTermGroup ? decay * (isSameTerm ? 1.2 : 0.72) : decay;
 
-      if (targetTermGroup && app.termGroup === targetTermGroup) {
+      if (isSameTerm) {
         sameTermCount++;
+        if (yLabel) sameTermYearSet.add(yLabel);
       }
     }
 
     const distinctYears = Array.from(yearSet).sort((a, b) => b.localeCompare(a));
     const appearanceCount = apps.length;
     const distinctYearsCount = distinctYears.length;
+    const sameTermYearsCount = sameTermYearSet.size;
     const termGroupsCount = termGroupSet.size;
 
     // 1. Bayesian Laplace-smoothed Repeat Intensity (0..1)
-    // Prior repeat probability alpha=1, beta=4 across typical 6-year AÖF pool
-    const bayesianRepeat = Math.min(1, (appearanceCount - 1 + 0.35) / 3.35);
+    const effectiveRepeatBoost = targetTermGroup
+      ? appearanceCount - 1 + Math.max(0, sameTermCount - 1) * 0.5
+      : appearanceCount - 1;
+    const bayesianRepeat = Math.min(1, (effectiveRepeatBoost + 0.35) / 3.35);
 
     // 2. Time-Decayed Poisson Intensity (0..1)
-    // Appearing in recent exams & multiple exams raises hazard rate lambda(t)
     const recencyNorm = Math.min(1, decayedIntensity / 2.25);
 
     // 3. Cross-Year & Cross-Term Dispersion (0..1)
     const dispersionNorm = Math.min(
       1,
-      ((distinctYearsCount - 1) * 0.6 + (termGroupsCount - 1) * 0.4) / 2.0
+      ((distinctYearsCount - 1) * 0.55 +
+        (termGroupsCount - 1) * 0.3 +
+        Math.max(0, sameTermYearsCount - 1) * 0.35) /
+        2.0
     );
 
     // 4. TF-IDF Curriculum Concept Centrality (0..1)
     const topicNorm = Math.min(1, (rawTopicScores.get(q.id) || 0) / maxRawTopic);
 
-    // 5. Target term alignment bonus (when filtering by Güz Ara / Dönem Sonu / Yaz Okulu)
-    const termMatchNorm = targetTermGroup ? (sameTermCount > 0 ? 1 : 0.2) : 0.5;
+    // 5. Target term alignment bonus
+    const termMatchNorm = targetTermGroup
+      ? sameTermYearsCount >= 2
+        ? 1
+        : sameTermCount > 0
+        ? 0.78
+        : 0.2
+      : 0.5;
 
     // Weighted linear log-odds combination calibrated to empirical AÖF exam repeat distributions
     const composite =
-      0.34 * bayesianRepeat +
+      0.33 * bayesianRepeat +
       0.24 * recencyNorm +
       0.20 * dispersionNorm +
       0.17 * topicNorm +
-      0.05 * termMatchNorm;
+      0.06 * termMatchNorm;
 
     // Map via calibrated logistic curve to realistic probability range [28%, 96%]
     const logit = (composite - 0.36) * 4.4;
@@ -544,7 +581,11 @@ export function buildCoursePredictionSummary(
       .map((x) => x.label);
 
     const reasons: string[] = [];
-    if (distinctYearsCount >= 2) {
+    if (targetTermGroup && sameTermYearsCount >= 2) {
+      reasons.push(
+        `${sameTermYearsCount} farklı yılda ${TERM_GROUP_DISPLAY_NAME[targetTermGroup]} sınavında çıktı`
+      );
+    } else if (distinctYearsCount >= 2) {
       reasons.push(`${distinctYearsCount} farklı akademik yılda çıktı`);
     } else if (appearanceCount >= 2) {
       reasons.push(`${appearanceCount} farklı sınavda tekrarlandı`);
@@ -560,7 +601,11 @@ export function buildCoursePredictionSummary(
       reasons.push(`Çekirdek konu yoğunluğu (${topKeywords[0]})`);
     }
     if (reasons.length === 0) {
-      reasons.push('Müfredat kavram dağılımıyla uyumlu');
+      reasons.push(
+        targetTermGroup
+          ? `${TERM_GROUP_DISPLAY_NAME[targetTermGroup]} müfredatıyla uyumlu`
+          : 'Müfredat kavram dağılımıyla uyumlu'
+      );
     }
 
     return {
@@ -579,7 +624,7 @@ export function buildCoursePredictionSummary(
     };
   });
 
-  // Sort strictly by raw composite statistical score descending, tie-breaking by appearance count & recent year
+  // Sort strictly by raw composite statistical score descending, tie-breaking by appearance count & centrality
   analyses.sort((a, b) => {
     if (Math.abs(b.rawScore - a.rawScore) > 0.0001) {
       return b.rawScore - a.rawScore;
@@ -591,11 +636,13 @@ export function buildCoursePredictionSummary(
   });
 
   const empiricalRepeatRatePct =
-    questions.length > 0 ? Math.round((repeatedQuestionCount / questions.length) * 100) : 0;
+    candidateQuestions.length > 0
+      ? Math.round((repeatedQuestionCount / candidateQuestions.length) * 100)
+      : 0;
 
   return {
     courseId,
-    totalUniqueQuestions: questions.length,
+    totalUniqueQuestions: candidateQuestions.length,
     totalExamAppearances,
     repeatedQuestionCount,
     multiYearQuestionCount,
