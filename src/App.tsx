@@ -1,5 +1,15 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Coins, GraduationCap, LayoutGrid, Moon, Sun, UtensilsCrossed } from './components/Icons';
+import {
+  Check,
+  Clock,
+  Coins,
+  GraduationCap,
+  LayoutGrid,
+  Moon,
+  RefreshCw,
+  Sun,
+  UtensilsCrossed,
+} from './components/Icons';
 import { AboutSheet } from './components/AboutSheet';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
@@ -23,6 +33,7 @@ const PrayerTab = lazy(() =>
 import { TurkishFlagLogo } from './components/TurkishFlagLogo';
 import { useAppAutoUpdate } from './hooks/useAppAutoUpdate';
 import { usePrayerNotifications } from './hooks/usePrayerNotifications';
+import { apiUrl, fetchPrayerTimesDirect } from './utils/api';
 import type {
   AppTab,
   BursaPulseData,
@@ -140,7 +151,9 @@ export default function App() {
   const fetchOverview = useCallback(async (force = false) => {
     setOverviewLoading(true);
     try {
-      const res = await fetch(force ? '/api/news/overview?refresh=1' : '/api/news/overview');
+      const res = await fetch(
+        apiUrl(force ? '/api/news/overview?refresh=1' : '/api/news/overview')
+      );
       if (!res.ok) throw new Error('Haber özeti alınamadı');
       const data = (await res.json()) as {
         allItems?: NewsItem[];
@@ -164,7 +177,7 @@ export default function App() {
   const fetchBursa = useCallback(async (force = false) => {
     setBursaLoading(true);
     try {
-      const res = await fetch(force ? '/api/bursa?refresh=1' : '/api/bursa');
+      const res = await fetch(apiUrl(force ? '/api/bursa?refresh=1' : '/api/bursa'));
       if (!res.ok) throw new Error('Bursa verileri alınamadı');
       const data = (await res.json()) as BursaPulseData;
       setBursaData(data);
@@ -179,7 +192,7 @@ export default function App() {
     setMarketsLoading(true);
     setMarketsError(null);
     try {
-      const res = await fetch(force ? '/api/markets?refresh=1' : '/api/markets');
+      const res = await fetch(apiUrl(force ? '/api/markets?refresh=1' : '/api/markets'));
       if (!res.ok) throw new Error('Piyasa verisi alınamadı.');
       const data = (await res.json()) as MarketRates;
       setMarkets(data);
@@ -197,12 +210,17 @@ export default function App() {
       const qs = coords
         ? `lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`
         : 'city=Istanbul&country=Turkey';
-      const res = await fetch(`/api/prayer-times?${qs}`);
+      const res = await fetch(apiUrl(`/api/prayer-times?${qs}`));
       if (!res.ok) throw new Error('Namaz vakitleri alınamadı.');
       const data = (await res.json()) as PrayerTimesResponse;
       setPrayer(data);
     } catch {
-      setPrayerError('Namaz vakitleri şu anda alınamadı.');
+      try {
+        const directData = await fetchPrayerTimesDirect(coords);
+        setPrayer(directData);
+      } catch {
+        setPrayerError('Namaz vakitleri şu anda alınamadı.');
+      }
     } finally {
       setPrayerLoading(false);
     }
@@ -216,7 +234,10 @@ export default function App() {
     lastUpdatedAt,
     markUpdated,
     appUpdateReady,
+    checkingAppUpdate,
+    updateCheckStatus,
     applyAppUpdate,
+    checkAndApplyAppUpdate,
   } = useAppAutoUpdate({
     onRefreshNews: refreshNewsFeeds,
     onRefreshMarkets: () => fetchMarkets(true),
@@ -298,7 +319,7 @@ export default function App() {
       </div>
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
       <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-8">
+        <div className="max-w-6xl mx-auto h-full px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 md:gap-6">
           {/* Zone 1: Brand Wordmark with Turkish Flag Logo */}
           <button
             type="button"
@@ -338,13 +359,13 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action */}
-          <div className="flex items-center shrink-0">
+          {/* Zone 3: Theme & Compact Top-Right PWA Update Button */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="hidden md:inline-flex min-h-[40px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+              className="hidden md:inline-flex min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
             >
               {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
@@ -354,9 +375,48 @@ export default function App() {
               type="button"
               onClick={toggleTheme}
               aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="md:hidden min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="md:hidden min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
-              {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                void checkAndApplyAppUpdate();
+              }}
+              disabled={checkingAppUpdate}
+              title={
+                appUpdateReady
+                  ? 'Yeni uygulama sürümü hazır — yüklemek için dokunun'
+                  : 'PWA uygulamasını ve verileri güncelle'
+              }
+              aria-label="PWA uygulamasını güncelle"
+              className={`relative inline-flex items-center gap-1.5 h-8 md:h-9 px-2.5 rounded-lg border text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                appUpdateReady
+                  ? 'border-teal-700 bg-teal-700 hover:bg-teal-800 dark:border-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500 text-white'
+                  : updateCheckStatus === 'up-to-date'
+                  ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+              }`}
+            >
+              {appUpdateReady && (
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse shrink-0" />
+              )}
+              {updateCheckStatus === 'up-to-date' ? (
+                <Check className="w-3.5 h-3.5 shrink-0" />
+              ) : (
+                <RefreshCw
+                  className={`w-3.5 h-3.5 shrink-0 ${checkingAppUpdate ? 'animate-spin' : ''}`}
+                />
+              )}
+              <span>
+                {checkingAppUpdate
+                  ? 'Kontrol...'
+                  : updateCheckStatus === 'up-to-date'
+                  ? 'Güncel'
+                  : 'Güncelle'}
+              </span>
             </button>
           </div>
         </div>

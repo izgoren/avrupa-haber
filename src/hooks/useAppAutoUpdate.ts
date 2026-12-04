@@ -19,9 +19,12 @@ export function useAppAutoUpdate({
 }: UseAppAutoUpdateOptions) {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string>(() => new Date().toISOString());
   const [appUpdateReady, setAppUpdateReady] = useState<boolean>(false);
+  const [checkingAppUpdate, setCheckingAppUpdate] = useState<boolean>(false);
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<'idle' | 'up-to-date'>('idle');
 
   const applySwUpdateRef = useRef<(() => Promise<void>) | null>(null);
   const lastVisibilityScanRef = useRef<number>(Date.now());
+  const statusTimerRef = useRef<number | null>(null);
 
   const newsRef = useRef(onRefreshNews);
   const marketsRef = useRef(onRefreshMarkets);
@@ -33,6 +36,14 @@ export function useAppAutoUpdate({
   const markUpdated = useCallback(() => {
     setLastUpdatedAt(new Date().toISOString());
     lastVisibilityScanRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (statusTimerRef.current !== null) {
+        window.clearTimeout(statusTimerRef.current);
+      }
+    };
   }, []);
 
   // Listen for Service Worker update events from main.tsx
@@ -55,6 +66,82 @@ export function useAppAutoUpdate({
       window.location.reload();
     }
   }, []);
+
+  const checkAndApplyAppUpdate = useCallback(async () => {
+    if (checkingAppUpdate) return;
+    if (appUpdateReady) {
+      await applyAppUpdate();
+      return;
+    }
+
+    if (statusTimerRef.current !== null) {
+      window.clearTimeout(statusTimerRef.current);
+      statusTimerRef.current = null;
+    }
+
+    setCheckingAppUpdate(true);
+    setUpdateCheckStatus('idle');
+
+    try {
+      const dataRefresh = Promise.allSettled([
+        Promise.resolve(newsRef.current()),
+        Promise.resolve(marketsRef.current()),
+        Promise.resolve(prayerRef.current()),
+      ]);
+
+      let swUpdateApplied = false;
+      if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        try {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) {
+            await reg.update().catch(() => {});
+            if (!reg.waiting && reg.installing) {
+              await new Promise<void>((resolve) => {
+                const installing = reg.installing;
+                if (!installing) {
+                  resolve();
+                  return;
+                }
+                const timeout = window.setTimeout(resolve, 2500);
+                installing.addEventListener('statechange', () => {
+                  if (installing.state === 'installed' || installing.state === 'redundant') {
+                    window.clearTimeout(timeout);
+                    resolve();
+                  }
+                });
+              });
+            }
+
+            if (reg.waiting) {
+              swUpdateApplied = true;
+              if (applySwUpdateRef.current) {
+                await applySwUpdateRef.current();
+              } else {
+                reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                window.location.reload();
+              }
+              return;
+            }
+          }
+        } catch {
+          // ignore SW check errors
+        }
+      }
+
+      await dataRefresh;
+      markUpdated();
+
+      if (!swUpdateApplied) {
+        setUpdateCheckStatus('up-to-date');
+        statusTimerRef.current = window.setTimeout(() => {
+          setUpdateCheckStatus('idle');
+          statusTimerRef.current = null;
+        }, 2500);
+      }
+    } finally {
+      setCheckingAppUpdate(false);
+    }
+  }, [appUpdateReady, applyAppUpdate, checkingAppUpdate, markUpdated]);
 
   // Always-on automatic background updates
   useEffect(() => {
@@ -100,6 +187,9 @@ export function useAppAutoUpdate({
     lastUpdatedAt,
     markUpdated,
     appUpdateReady,
+    checkingAppUpdate,
+    updateCheckStatus,
     applyAppUpdate,
+    checkAndApplyAppUpdate,
   };
 }

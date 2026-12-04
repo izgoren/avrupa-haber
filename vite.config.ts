@@ -19,16 +19,22 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      // Copies src/assets into dist/ during writeBundle (before VitePWA closeBundle)
+      // so clean CI builds also precache all local food & market images.
+      {
+        name: 'copy-unbundled-src-assets',
+        apply: 'build',
+        writeBundle(): void {
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
+          const distAssets = path.resolve(distDir, 'src/assets');
+          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
+            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+        },
+      },
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: [
-          'favicon.ico',
-          'apple-touch-icon-v3.png',
-          'apple-touch-icon.png',
-          'icon-192-v3.png',
-          'icon-512-v3.png',
-          'icon-maskable-512-v3.png',
-        ],
         manifest: {
           id: base,
           name: 'Avrupa Pusula',
@@ -38,6 +44,8 @@ export default defineConfig(() => {
           theme_color: '#0f766e',
           background_color: '#f8fafc',
           display: 'standalone',
+          orientation: 'any',
+          categories: ['news', 'finance', 'education', 'utilities'],
           start_url: base,
           scope: base,
           lang: 'tr',
@@ -145,22 +153,6 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so local asset URLs resolve in production builds. Do not remove.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        closeBundle(error?: Error): void {
-          if (error) {
-            return;
-          }
-          const distDir = path.resolve(rootDir, 'dist');
-          const srcAssets = path.resolve(rootDir, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
     ],
     resolve: {
       alias: {
