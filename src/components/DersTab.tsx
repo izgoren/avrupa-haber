@@ -44,10 +44,11 @@ type PrintScope =
   | 'aktif-ders-yaz-okulu'
   | 'aktif-ders-farkli'
   | 'tum-dersler-farkli'
+  | 'tum-dersler-tumu'
   | 'aktif-filtre';
 type PrintAnswerMode = 'anahtar-sonda' | 'soru-ici' | 'cevapsiz';
 type PrintDensity = 'kompakt' | 'siki' | 'standart';
-type PrintLayoutMode = 'sayfali' | 'tek-sayfa';
+type PrintLayoutMode = 'sayfali' | 'cift-12' | 'tek-sayfa';
 
 interface CourseProgressState {
   answers: Record<string, OptionKey>;
@@ -716,6 +717,12 @@ export function DersTab({ isActive = true }: DersTabProps) {
     const maybeShuffle = (qs: QuizQuestion[]) =>
       printShuffled ? seededShuffleArray(qs, printShuffleSeed) : qs;
 
+    if (printScope === 'tum-dersler-tumu') {
+      return COURSES.map((course) => ({
+        course,
+        questions: maybeShuffle(ALL_COURSE_QUESTIONS[course.id] || []),
+      })).filter((entry) => entry.questions.length > 0);
+    }
     if (printScope === 'tum-dersler-farkli') {
       return allMultiYearByCourse
         .map((entry) => ({
@@ -766,7 +773,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
   );
 
   const printTitleText =
-    printScope === 'tum-dersler-farkli'
+    printScope === 'tum-dersler-tumu'
+      ? 'Tüm Dersler · Tüm Çıkmış Sınav Soruları'
+      : printScope === 'tum-dersler-farkli'
       ? 'Tüm Dersler · Farklı Yıllarda Çıkan Sınav Soruları'
       : printScope === 'aktif-filtre'
       ? `${activeCourse.title} · ${activeFilterLabel}`
@@ -858,10 +867,70 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const a4Pages = useMemo<A4Page[]>(() => {
     if (printSections.length === 0) return [];
     const includeInlineAnswer = printAnswerMode === 'soru-ici';
+    const pages: Omit<A4Page, 'pageNumber' | 'totalPages'>[] = [];
+
+    if (printLayoutMode === 'cift-12') {
+      for (const section of printSections) {
+        const entries: A4QuestionEntry[] = section.questions.map((q, idx) => ({
+          question: q,
+          displayNumber: idx + 1,
+          meta: getQuestionAppearanceMeta(q),
+        }));
+
+        const chunkSize = 12;
+        for (let i = 0; i < entries.length; i += chunkSize) {
+          const chunk = entries.slice(i, i + chunkSize);
+          const isLastChunk = i + chunkSize >= entries.length;
+          const left = chunk.slice(0, 6);
+          const right = chunk.slice(6, 12);
+
+          const keyBlock: A4AnswerKeyBlock | undefined =
+            printAnswerMode === 'anahtar-sonda' && isLastChunk && section.questions.length <= 20
+              ? {
+                  courseTitle: section.course.title,
+                  items: section.questions.map((q, idx) => ({
+                    number: idx + 1,
+                    answer: q.correctAnswer,
+                  })),
+                }
+              : undefined;
+
+          pages.push({
+            course: section.course,
+            courseQuestionCount: section.questions.length,
+            left,
+            right,
+            answerKey: keyBlock,
+          });
+        }
+
+        if (printAnswerMode === 'anahtar-sonda' && section.questions.length > 20) {
+          pages.push({
+            course: section.course,
+            courseQuestionCount: section.questions.length,
+            left: [],
+            right: [],
+            answerKey: {
+              courseTitle: section.course.title,
+              items: section.questions.map((q, idx) => ({
+                number: idx + 1,
+                answer: q.correctAnswer,
+              })),
+            },
+          });
+        }
+      }
+
+      const totalPages = pages.length;
+      return pages.map((page, index) => ({
+        ...page,
+        pageNumber: index + 1,
+        totalPages,
+      }));
+    }
+
     const columnBudgetMm = 218;
     const pageMaxBodyMm = 224;
-
-    const pages: Omit<A4Page, 'pageNumber' | 'totalPages'>[] = [];
 
     for (const section of printSections) {
       let left: A4QuestionEntry[] = [];
@@ -952,7 +1021,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
       pageNumber: index + 1,
       totalPages,
     }));
-  }, [printSections, printDensity, printAnswerMode]);
+  }, [printSections, printDensity, printAnswerMode, printLayoutMode]);
 
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
     if (preferredScope) {
@@ -1122,7 +1191,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   </p>
                   <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                     {printSections.length > 1
-                      ? `${section.course.title} · Farklı Yıllarda Çıkanlar`
+                      ? printScope === 'tum-dersler-tumu'
+                        ? `${section.course.title} · Tüm Sınav Soruları`
+                        : `${section.course.title} · Farklı Yıllarda Çıkanlar`
                       : printTitleText}
                   </h2>
                 </div>
@@ -1221,7 +1292,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 </p>
                 <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                   {printSections.length > 1
-                    ? `${page.course.title} · Farklı Yıllarda Çıkanlar`
+                    ? printScope === 'tum-dersler-tumu'
+                      ? `${page.course.title} · Tüm Sınav Soruları`
+                      : `${page.course.title} · Farklı Yıllarda Çıkanlar`
                     : printTitleText}
                 </h2>
               </div>
@@ -1265,10 +1338,20 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       : 'sm:border-r sm:border-slate-300 sm:pr-4'
                   }
                 >
-                  {renderQuestionColumn(page.left, printDensity)}
+                  {renderQuestionColumn(
+                    page.left,
+                    printLayoutMode === 'cift-12' && printDensity === 'standart'
+                      ? 'siki'
+                      : printDensity
+                  )}
                 </div>
                 <div className={isForPrint ? 'a4-col-right' : 'sm:pl-0.5'}>
-                  {renderQuestionColumn(page.right, printDensity)}
+                  {renderQuestionColumn(
+                    page.right,
+                    printLayoutMode === 'cift-12' && printDensity === 'standart'
+                      ? 'siki'
+                      : printDensity
+                  )}
                 </div>
               </div>
             )}
@@ -2268,6 +2351,10 @@ export function DersTab({ isActive = true }: DersTabProps) {
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {printLayoutMode === 'tek-sayfa'
                         ? `Tek sayfa kesintisiz 2 sütunlu tam çıktı (${totalPrintQuestions} soru)`
+                        : printLayoutMode === 'cift-12'
+                        ? printSinglePageOnly !== null
+                          ? `Çift bölmeli tek sayfa · Sadece Sayfa ${printSinglePageOnly} (12 soru/sayfa · toplam ${totalPrintQuestions} soru)`
+                          : `Çift bölmeli düzen (6 sol + 6 sağ = 12 soru/sayfa · ${totalPrintQuestions} soru · ${a4Pages.length} sayfa)`
                         : printSinglePageOnly !== null
                         ? `Sadece Sayfa ${printSinglePageOnly} yazdırılacak (${totalPrintQuestions} soru · ${a4Pages.length} sayfa)`
                         : `Sorular A4 sayfalara 2 sütun halinde bölündü (${totalPrintQuestions} soru · ${a4Pages.length} sayfa)`}
@@ -2275,22 +2362,35 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+                  {printLayoutMode !== 'tek-sayfa' && printSinglePageOnly !== null && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOneOffPrintPage(null);
+                        window.print();
+                      }}
+                      disabled={totalPrintQuestions === 0}
+                      className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Printer className="w-4 h-4" />
+                      <span>Sayfa {printSinglePageOnly} Yazdır</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => {
                       setOneOffPrintPage(null);
-                      window.print();
+                      setPrintSinglePageOnly(null);
+                      window.setTimeout(() => {
+                        window.print();
+                      }, 40);
                     }}
                     disabled={totalPrintQuestions === 0}
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                   >
                     <Printer className="w-4 h-4" />
-                    <span>
-                      {printLayoutMode === 'sayfali' && printSinglePageOnly !== null
-                        ? `Sayfa ${printSinglePageOnly} Yazdır`
-                        : 'Yazdır / PDF Kaydet'}
-                    </span>
+                    <span>Tümünü Yazdır ({totalPrintQuestions})</span>
                   </button>
                   <button
                     type="button"
@@ -2375,6 +2475,17 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   >
                     Tüm 4 Ders · Farklı Yıllar ({allCoursesMultiYearCount})
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('tum-dersler-tumu')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'tum-dersler-tumu'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Tüm 4 Ders · Tümü ({TOTAL_ACTIVE_QUESTIONS})
+                  </button>
                   {examFilter === 'yanlislar' && (
                     <button
                       type="button"
@@ -2405,6 +2516,22 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       }`}
                     >
                       Sayfalı A4
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPrintLayoutMode('cift-12');
+                        if (printDensity === 'standart') {
+                          setPrintDensity('kompakt');
+                        }
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                        printLayoutMode === 'cift-12'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Çift Bölmeli Tek Sayfa (12 Soru)
                     </button>
                     <button
                       type="button"
@@ -2504,7 +2631,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 </div>
               </div>
 
-              {printLayoutMode === 'sayfali' && a4Pages.length > 0 && (
+              {printLayoutMode !== 'tek-sayfa' && a4Pages.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
                   <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0 mr-1">
                     Sayfa ({a4Pages.length}):
