@@ -26,6 +26,7 @@ import {
   TOTAL_DUPLICATES_REMOVED,
 } from '../data/courses';
 import type {
+  CourseDefinition,
   CourseId,
   ExamTerm,
   ExamTermGroup,
@@ -686,6 +687,157 @@ export function DersTab({ isActive = true }: DersTabProps) {
       ? `${activeCourse.title} · ${activeFilterLabel}`
       : `${activeCourse.title} · Farklı Yıllarda Çıkan Sorular`;
 
+  interface A4QuestionEntry {
+    question: QuizQuestion;
+    displayNumber: number;
+    meta: QuestionAppearanceMeta;
+  }
+
+  interface A4AnswerKeyBlock {
+    courseTitle: string;
+    items: { number: number; answer: OptionKey }[];
+  }
+
+  interface A4Page {
+    pageNumber: number;
+    totalPages: number;
+    course: CourseDefinition;
+    courseQuestionCount: number;
+    left: A4QuestionEntry[];
+    right: A4QuestionEntry[];
+    answerKey?: A4AnswerKeyBlock;
+  }
+
+  const estimateQuestionHeightMm = (
+    q: QuizQuestion,
+    appearancesCount: number,
+    isDense: boolean,
+    includeInlineAnswer: boolean
+  ): number => {
+    const badgeRows = Math.max(1, Math.ceil(Math.max(1, appearancesCount) / 2));
+    const headerMm = isDense ? badgeRows * 4.2 + 2.2 : badgeRows * 4.6 + 2.8;
+
+    const stemCharsPerLine = isDense ? 50 : 44;
+    const stemLineMm = isDense ? 3.7 : 4.35;
+    const stemLines = q.question
+      .split('\n')
+      .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.trim().length / stemCharsPerLine)), 0);
+    const stemMm = stemLines * stemLineMm;
+
+    const optCharsPerLine = isDense ? 46 : 40;
+    const optLineMm = isDense ? 3.45 : 4.05;
+    const optGapMm = isDense ? 0.7 : 1.1;
+    let optionsMm = isDense ? 1.5 : 2.0;
+    for (const opt of q.options) {
+      const lines = Math.max(1, Math.ceil((opt.text.length + 4) / optCharsPerLine));
+      optionsMm += lines * optLineMm + optGapMm;
+    }
+
+    const inlineAnsMm = includeInlineAnswer ? (isDense ? 4.5 : 5.2) : 0;
+    const cardPaddingMm = isDense ? 4.2 : 5.6;
+    return headerMm + stemMm + optionsMm + inlineAnsMm + cardPaddingMm;
+  };
+
+  const a4Pages = useMemo<A4Page[]>(() => {
+    if (printSections.length === 0) return [];
+    const isDense = printDensity === 'siki';
+    const includeInlineAnswer = printAnswerMode === 'soru-ici';
+    const columnBudgetMm = 232;
+    const pageMaxBodyMm = 236;
+
+    const pages: Omit<A4Page, 'pageNumber' | 'totalPages'>[] = [];
+
+    for (const section of printSections) {
+      let left: A4QuestionEntry[] = [];
+      let right: A4QuestionEntry[] = [];
+      let leftMm = 0;
+      let rightMm = 0;
+      let side: 'left' | 'right' = 'left';
+
+      const flushPage = (answerKey?: A4AnswerKeyBlock) => {
+        pages.push({
+          course: section.course,
+          courseQuestionCount: section.questions.length,
+          left,
+          right,
+          answerKey,
+        });
+        left = [];
+        right = [];
+        leftMm = 0;
+        rightMm = 0;
+        side = 'left';
+      };
+
+      section.questions.forEach((q, idx) => {
+        const meta = getQuestionAppearanceMeta(q);
+        const h = estimateQuestionHeightMm(
+          q,
+          meta.appearances.length,
+          isDense,
+          includeInlineAnswer
+        );
+        const entry: A4QuestionEntry = {
+          question: q,
+          displayNumber: idx + 1,
+          meta,
+        };
+
+        if (side === 'left' && left.length > 0 && leftMm + h > columnBudgetMm) {
+          side = 'right';
+        }
+        if (side === 'right' && right.length > 0 && rightMm + h > columnBudgetMm) {
+          flushPage();
+        }
+
+        if (side === 'left') {
+          left.push(entry);
+          leftMm += h;
+        } else {
+          right.push(entry);
+          rightMm += h;
+        }
+      });
+
+      if (printAnswerMode === 'anahtar-sonda' && section.questions.length > 0) {
+        const keyRows = Math.ceil(section.questions.length / 10);
+        const keyHeightMm = 11 + keyRows * 6.2;
+        const usedMaxMm = Math.max(leftMm, rightMm);
+        const keyBlock: A4AnswerKeyBlock = {
+          courseTitle: section.course.title,
+          items: section.questions.map((q, idx) => ({
+            number: idx + 1,
+            answer: q.correctAnswer,
+          })),
+        };
+
+        if ((left.length > 0 || right.length > 0) && usedMaxMm + keyHeightMm <= pageMaxBodyMm) {
+          flushPage(keyBlock);
+        } else {
+          if (left.length > 0 || right.length > 0) {
+            flushPage();
+          }
+          pages.push({
+            course: section.course,
+            courseQuestionCount: section.questions.length,
+            left: [],
+            right: [],
+            answerKey: keyBlock,
+          });
+        }
+      } else if (left.length > 0 || right.length > 0) {
+        flushPage();
+      }
+    }
+
+    const totalPages = pages.length;
+    return pages.map((page, index) => ({
+      ...page,
+      pageNumber: index + 1,
+      totalPages,
+    }));
+  }, [printSections, printDensity, printAnswerMode]);
+
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
     if (preferredScope) {
       setPrintScope(preferredScope);
@@ -697,151 +849,185 @@ export function DersTab({ isActive = true }: DersTabProps) {
     setShowPrintModal(true);
   };
 
-  const renderA4SheetContent = (isForPrint: boolean) => {
-    const isDense = printDensity === 'siki';
-    return (
-      <div className={isForPrint ? 'text-slate-950' : 'text-slate-950'}>
-        {/* A4 Document Header */}
-        <header className="border-b-2 border-slate-900 pb-2 mb-3 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-[8pt] font-semibold uppercase tracking-wider text-slate-600">
-              Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
-            </p>
-            <h2 className="font-display text-[13pt] font-bold text-slate-950 leading-tight mt-0.5">
-              {printTitleText}
-            </h2>
-          </div>
-          <div className="text-right font-mono text-[8pt] text-slate-700">
-            <p className="font-bold text-slate-900">{totalPrintQuestions} Tekil Soru</p>
-            <p>A4 İki Sütunlu Baskı</p>
-          </div>
-        </header>
+  const renderQuestionColumn = (entries: A4QuestionEntry[], isDense: boolean) =>
+    entries.map(({ question: q, displayNumber, meta }) => (
+      <article
+        key={q.id}
+        className={`a4-question-card ${
+          isDense ? 'mb-2.5 pb-2' : 'mb-3.5 pb-2.5'
+        } border-b border-slate-200/90 last:border-b-0`}
+      >
+        {/* Question number + exam years */}
+        <div className="flex flex-wrap items-center gap-1 mb-1">
+          <span
+            className={`font-mono font-bold text-slate-950 ${
+              isDense ? 'text-[8.5pt]' : 'text-[9.5pt]'
+            }`}
+          >
+            {displayNumber}.
+          </span>
+          {meta.appearances.map((app) => {
+            const year = getAcademicYear(app.examId, app.examLabel);
+            const termSuffix = getExamTermSuffix(app.examLabel);
+            return (
+              <span
+                key={`${app.examId}-${app.number}`}
+                className="inline-block px-1 py-[0.5px] rounded border border-slate-300 bg-slate-50 font-mono text-[6.8pt] text-slate-700 leading-tight"
+              >
+                {year} {termSuffix} S.{app.number}
+              </span>
+            );
+          })}
+        </div>
 
-        {printSections.length === 0 ? (
-          <p className="py-8 text-center text-xs text-slate-600">
-            Bu kapsamda yazdırılacak soru bulunamadı.
+        {/* Stem */}
+        <p
+          className={`font-medium text-slate-950 whitespace-pre-line ${
+            isDense ? 'text-[8.2pt] leading-[1.27]' : 'text-[9.1pt] leading-[1.35]'
+          }`}
+        >
+          {q.question}
+        </p>
+
+        {/* Options */}
+        <div className={isDense ? 'mt-1 space-y-[2px]' : 'mt-1.5 space-y-1'}>
+          {q.options.map((opt) => {
+            const isCorrectOpt =
+              printAnswerMode === 'soru-ici' && opt.key === q.correctAnswer;
+            return (
+              <div
+                key={opt.key}
+                className={`flex items-start gap-1 ${
+                  isDense ? 'text-[7.8pt] leading-[1.24]' : 'text-[8.6pt] leading-[1.3]'
+                } ${
+                  isCorrectOpt
+                    ? 'font-bold text-emerald-950 bg-emerald-50 border border-emerald-500/70 rounded px-1 py-[1px] -mx-1'
+                    : 'text-slate-800'
+                }`}
+              >
+                <span className="font-mono font-bold shrink-0">{opt.key})</span>
+                <span>{opt.text}</span>
+              </div>
+            );
+          })}
+        </div>
+
+        {printAnswerMode === 'soru-ici' && (
+          <p className="mt-1 font-mono text-[7.2pt] font-bold text-emerald-800">
+            Doğru Cevap: {q.correctAnswer}
           </p>
-        ) : (
-          <div className="space-y-4">
-            {printSections.map((section) => (
-              <section key={section.course.id} className="space-y-2.5">
-                {printSections.length > 1 && (
-                  <div className="a4-course-banner border-b border-slate-400 pb-1 pt-1 flex items-center justify-between gap-2">
-                    <h3 className="font-display text-[10.5pt] font-bold text-slate-950">
-                      {section.course.title}
-                    </h3>
-                    <span className="font-mono text-[8pt] font-semibold text-slate-700">
-                      {section.questions.length} Soru
-                    </span>
-                  </div>
-                )}
-
-                {/* Two-column A4 flow (Sağlı-Sollu) */}
-                <div
-                  className="a4-two-col md:columns-2 md:gap-6"
-                  style={{ columnRule: '0.5pt solid #cbd5e1' }}
-                >
-                  {section.questions.map((q, idx) => {
-                    const meta = getQuestionAppearanceMeta(q);
-                    return (
-                      <article
-                        key={q.id}
-                        className={`a4-question-card ${
-                          isDense ? 'mb-2.5 pb-2' : 'mb-3.5 pb-2.5'
-                        } border-b border-slate-200/90`}
-                      >
-                        {/* Question number + exam years */}
-                        <div className="flex flex-wrap items-center gap-1 mb-1">
-                          <span
-                            className={`font-mono font-bold text-slate-950 ${
-                              isDense ? 'text-[8.5pt]' : 'text-[9.5pt]'
-                            }`}
-                          >
-                            {idx + 1}.
-                          </span>
-                          {meta.appearances.map((app) => {
-                            const year = getAcademicYear(app.examId, app.examLabel);
-                            const termSuffix = getExamTermSuffix(app.examLabel);
-                            return (
-                              <span
-                                key={`${app.examId}-${app.number}`}
-                                className="inline-block px-1 py-[0.5px] rounded border border-slate-300 bg-slate-50 font-mono text-[6.8pt] text-slate-700 leading-tight"
-                              >
-                                {year} {termSuffix} S.{app.number}
-                              </span>
-                            );
-                          })}
-                        </div>
-
-                        {/* Stem */}
-                        <p
-                          className={`font-medium text-slate-950 whitespace-pre-line ${
-                            isDense ? 'text-[8.2pt] leading-[1.27]' : 'text-[9.1pt] leading-[1.35]'
-                          }`}
-                        >
-                          {q.question}
-                        </p>
-
-                        {/* Options */}
-                        <div className={isDense ? 'mt-1 space-y-[2px]' : 'mt-1.5 space-y-1'}>
-                          {q.options.map((opt) => {
-                            const isCorrectOpt =
-                              printAnswerMode === 'soru-ici' && opt.key === q.correctAnswer;
-                            return (
-                              <div
-                                key={opt.key}
-                                className={`flex items-start gap-1 ${
-                                  isDense
-                                    ? 'text-[7.8pt] leading-[1.24]'
-                                    : 'text-[8.6pt] leading-[1.3]'
-                                } ${
-                                  isCorrectOpt
-                                    ? 'font-bold text-emerald-950 bg-emerald-50 border border-emerald-500/70 rounded px-1 py-[1px] -mx-1'
-                                    : 'text-slate-800'
-                                }`}
-                              >
-                                <span className="font-mono font-bold shrink-0">{opt.key})</span>
-                                <span>{opt.text}</span>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {printAnswerMode === 'soru-ici' && (
-                          <p className="mt-1 font-mono text-[7.2pt] font-bold text-emerald-800">
-                            Doğru Cevap: {q.correctAnswer}
-                          </p>
-                        )}
-                      </article>
-                    );
-                  })}
-                </div>
-
-                {/* Compact Answer Key at end of section */}
-                {printAnswerMode === 'anahtar-sonda' && section.questions.length > 0 && (
-                  <div className="a4-answer-key mt-2 pt-2 border-t border-slate-400">
-                    <p className="font-display text-[8.5pt] font-bold text-slate-900 mb-1.5">
-                      Cevap Anahtarı{printSections.length > 1 ? ` · ${section.course.title}` : ''}
-                    </p>
-                    <div className="grid grid-cols-5 sm:grid-cols-10 gap-1 font-mono text-[7.5pt]">
-                      {section.questions.map((q, idx) => (
-                        <div
-                          key={q.id}
-                          className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 flex items-center justify-between"
-                        >
-                          <span className="text-slate-600">{idx + 1}.</span>
-                          <span className="font-bold text-slate-950">{q.correctAnswer}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </section>
-            ))}
-          </div>
         )}
-      </div>
-    );
+      </article>
+    ));
+
+  const renderA4Pages = (isForPrint: boolean) => {
+    const isDense = printDensity === 'siki';
+
+    if (a4Pages.length === 0) {
+      return (
+        <div className="max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-md border border-slate-300 p-8 text-center text-xs text-slate-600">
+          Bu kapsamda yazdırılacak soru bulunamadı.
+        </div>
+      );
+    }
+
+    return a4Pages.map((page) => {
+      const hasQuestions = page.left.length > 0 || page.right.length > 0;
+      const firstNum = page.left[0]?.displayNumber;
+      const lastNum =
+        page.right[page.right.length - 1]?.displayNumber ??
+        page.left[page.left.length - 1]?.displayNumber;
+
+      return (
+        <section
+          key={`a4-page-${page.pageNumber}`}
+          id={isForPrint ? undefined : `a4-preview-page-${page.pageNumber}`}
+          className={
+            isForPrint
+              ? 'a4-print-page bg-white text-slate-950'
+              : 'w-full max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-lg border border-slate-300 p-4 sm:p-[9mm] md:min-h-[296mm] flex flex-col justify-between'
+          }
+        >
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Page Header */}
+            <header className="border-b-2 border-slate-900 pb-1.5 mb-2.5 flex flex-wrap items-end justify-between gap-2 shrink-0">
+              <div>
+                <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
+                  Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
+                </p>
+                <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
+                  {printSections.length > 1
+                    ? `${page.course.title} · Farklı Yıllarda Çıkanlar`
+                    : printTitleText}
+                </h2>
+              </div>
+              <div className="text-right font-mono text-[7.8pt] text-slate-700">
+                <p className="font-bold text-slate-900">
+                  {hasQuestions && firstNum && lastNum
+                    ? `Soru ${firstNum}–${lastNum} / ${page.courseQuestionCount}`
+                    : 'Cevap Anahtarı'}
+                </p>
+                <p>
+                  Sayfa {page.pageNumber} / {page.totalPages}
+                </p>
+              </div>
+            </header>
+
+            {/* Left & Right Columns (Sağlı-Sollu) */}
+            {hasQuestions && (
+              <div
+                className={
+                  isForPrint
+                    ? 'a4-page-columns'
+                    : 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 flex-1 min-h-0'
+                }
+              >
+                <div
+                  className={
+                    isForPrint
+                      ? 'a4-col-left'
+                      : 'sm:border-r sm:border-slate-300 sm:pr-4'
+                  }
+                >
+                  {renderQuestionColumn(page.left, isDense)}
+                </div>
+                <div className={isForPrint ? 'a4-col-right' : 'sm:pl-0.5'}>
+                  {renderQuestionColumn(page.right, isDense)}
+                </div>
+              </div>
+            )}
+
+            {/* Answer Key Block if placed on this page */}
+            {page.answerKey && (
+              <div className="a4-answer-key mt-2 pt-2 border-t border-slate-400 shrink-0">
+                <p className="font-display text-[8.5pt] font-bold text-slate-900 mb-1.5">
+                  Cevap Anahtarı · {page.answerKey.courseTitle}
+                </p>
+                <div className="grid grid-cols-5 sm:grid-cols-10 gap-1 font-mono text-[7.5pt]">
+                  {page.answerKey.items.map((item) => (
+                    <div
+                      key={item.number}
+                      className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 flex items-center justify-between"
+                    >
+                      <span className="text-slate-600">{item.number}.</span>
+                      <span className="font-bold text-slate-950">{item.answer}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Page Footer */}
+          <footer className="mt-2 pt-1.5 border-t border-slate-200 flex items-center justify-between font-mono text-[7pt] text-slate-500 shrink-0">
+            <span>{page.course.shortTitle} · A4 İki Sütunlu Baskı</span>
+            <span>
+              Sayfa {page.pageNumber} / {page.totalPages}
+            </span>
+          </footer>
+        </section>
+      );
+    });
   };
 
   return (
@@ -1808,7 +1994,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       A4 Sağlı-Sollu Baskı Önizleme
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      Sorular A4 sayfaya 2 sütun halinde sığacak şekilde düzenlendi ({totalPrintQuestions} soru)
+                      Sorular A4 sayfalara 2 sütun (sağlı-sollu) halinde bölündü ({totalPrintQuestions} soru · {a4Pages.length} sayfa)
                     </p>
                   </div>
                 </div>
@@ -1931,22 +2117,42 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   </button>
                 </div>
               </div>
+
+              {a4Pages.length > 1 && (
+                <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
+                  <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0 mr-1">
+                    Sayfalar ({a4Pages.length}):
+                  </span>
+                  {a4Pages.map((p) => (
+                    <button
+                      key={`jump-${p.pageNumber}`}
+                      type="button"
+                      onClick={() => {
+                        document
+                          .getElementById(`a4-preview-page-${p.pageNumber}`)
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:border-teal-500 text-slate-700 dark:text-slate-200 font-mono font-semibold shrink-0 transition-colors"
+                    >
+                      Sayfa {p.pageNumber}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {/* Scrollable White A4 Paper Preview */}
-            <div className="flex-1 overflow-y-auto bg-slate-200/80 dark:bg-slate-950 p-3 sm:p-6">
-              <div className="max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-md border border-slate-300 p-4 sm:p-[10mm]">
-                {renderA4SheetContent(false)}
-              </div>
+            {/* Scrollable White A4 Paper Pages Preview */}
+            <div className="flex-1 overflow-y-auto bg-slate-200/80 dark:bg-slate-950 p-3 sm:p-6 space-y-6">
+              {renderA4Pages(false)}
             </div>
           </div>
         </div>
       )}
     </div>
 
-    {/* Dedicated Print-Only Two-Column A4 Sheet */}
+    {/* Dedicated Print-Only Two-Column A4 Pages */}
     <div id="a4-print-root" className="hidden print:block bg-white text-slate-950">
-      {renderA4SheetContent(true)}
+      {renderA4Pages(true)}
     </div>
     </>
   );

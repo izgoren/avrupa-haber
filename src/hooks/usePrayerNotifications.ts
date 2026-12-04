@@ -182,11 +182,12 @@ async function showBrowserOrSwNotification(title: string, body: string, tag: str
   if (typeof window === 'undefined' || !('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
 
+  const iconUrl = `${import.meta.env.BASE_URL}icon-192-v3.png`;
   const options: NotificationOptions = {
     body,
     tag,
-    icon: '/icon-192-v3.png',
-    badge: '/icon-192-v3.png',
+    icon: iconUrl,
+    badge: iconUrl,
     requireInteraction: false,
   };
 

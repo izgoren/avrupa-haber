@@ -38,7 +38,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
             <img
-              src="/icon-192-v3.png"
+              src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
               alt="Avrupa Pusula İkonu"
               className="w-10 h-10 rounded-full object-contain shrink-0"
             />

@@ -5,8 +5,19 @@ import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
+function normalizeBasePath(raw?: string): string {
+  const trimmed = (raw || '/').trim();
+  if (!trimmed || trimmed === '/') return '/';
+  const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`;
+}
+
 export default defineConfig(() => {
+  const base = normalizeBasePath(process.env.VITE_BASE_PATH);
+  const rootDir = import.meta.dirname;
+
   return {
+    base,
     plugins: [
       react(),
       tailwindcss(),
@@ -21,32 +32,32 @@ export default defineConfig(() => {
           'icon-maskable-512-v3.png',
         ],
         manifest: {
-          id: '/',
+          id: base,
           name: 'Avrupa Pusula',
           short_name: 'Pusula',
           description:
-            'Avrupa ve dünya ülkelerinden haber özetleri, canlı altın ons, Borsa İstanbul (BIST), Bitcoin, Ethereum, döviz kurları ve namaz vakitleri.',
+            'Avrupa ve Türkiye özetleri, canlı altın, döviz, BIST, kripto piyasaları, namaz vakitleri, 81 il yemek rehberi ve AÖF ders çalışma sistemi.',
           theme_color: '#0f766e',
           background_color: '#f8fafc',
           display: 'standalone',
-          start_url: '/',
-          scope: '/',
+          start_url: base,
+          scope: base,
           lang: 'tr',
           icons: [
             {
-              src: '/icon-192-v3.png',
+              src: `${base}icon-192-v3.png`,
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/icon-512-v3.png',
+              src: `${base}icon-512-v3.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: '/icon-maskable-512-v3.png',
+              src: `${base}icon-maskable-512-v3.png`,
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
@@ -54,27 +65,36 @@ export default defineConfig(() => {
           ],
           shortcuts: [
             {
-              name: 'Haberler & Özet',
-              short_name: 'Haberler',
-              url: '/',
-              icons: [{ src: '/icon-192-v3.png', sizes: '192x192', type: 'image/png' }],
+              name: 'Günün Özeti',
+              short_name: 'Özet',
+              url: base,
+              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
             },
             {
               name: 'Piyasalar & Altın',
               short_name: 'Piyasalar',
-              url: '/?tab=piyasalar',
-              icons: [{ src: '/icon-192-v3.png', sizes: '192x192', type: 'image/png' }],
+              url: `${base}?tab=piyasalar`,
+              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
             },
             {
               name: 'Namaz Vakitleri',
               short_name: 'Vakitler',
-              url: '/?tab=vakitler',
-              icons: [{ src: '/icon-192-v3.png', sizes: '192x192', type: 'image/png' }],
+              url: `${base}?tab=vakitler`,
+              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'AÖF Dersler',
+              short_name: 'Dersler',
+              url: `${base}?tab=ders`,
+              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
             },
           ],
         },
         workbox: {
           cleanupOutdatedCaches: true,
+          maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          navigateFallback: `${base}index.html`,
+          navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
           runtimeCaching: [
             {
@@ -127,9 +147,7 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Copies src/assets into dist/ so local asset URLs resolve in production builds. Do not remove.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
@@ -137,8 +155,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(rootDir, 'dist');
+          const srcAssets = path.resolve(rootDir, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -148,7 +166,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(rootDir, '.'),
       },
     },
     server: {

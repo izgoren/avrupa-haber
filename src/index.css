@@ -66,7 +66,7 @@
 
 @page {
   size: A4 portrait;
-  margin: 10mm 10mm 11mm 10mm;
+  margin: 9mm 10mm 9mm 10mm;
 }
 
 @media print {
@@ -83,21 +83,44 @@
     print-color-adjust: exact;
   }
 
-  .a4-two-col {
-    column-count: 2 !important;
-    column-gap: 6mm !important;
-    column-rule: 0.5pt solid #cbd5e1 !important;
+  .a4-print-page {
+    width: 100% !important;
+    height: 275mm !important;
+    max-height: 275mm !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    box-sizing: border-box !important;
+  }
+
+  .a4-print-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  .a4-page-columns {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 5.5mm !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+  }
+
+  .a4-col-left {
+    border-right: 0.5pt solid #cbd5e1 !important;
+    padding-right: 4.5mm !important;
+  }
+
+  .a4-col-right {
+    padding-left: 1mm !important;
   }
 
   .a4-question-card {
     break-inside: avoid !important;
     page-break-inside: avoid !important;
-    -webkit-column-break-inside: avoid !important;
-  }
-
-  .a4-course-banner {
-    break-after: avoid !important;
-    page-break-after: avoid !important;
   }
 
   .a4-answer-key {
@@ -105,4 +128,5 @@
     page-break-inside: avoid !important;
   }
 }
+
 

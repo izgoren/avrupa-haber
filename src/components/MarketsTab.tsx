@@ -142,7 +142,7 @@ export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabPro
             {/* Gold Spotlight Card */}
             <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex flex-col justify-between min-h-[250px]">
               <img
-                src="/src/assets/images/gold_markets_minimal_1795502801792.jpg"
+                src={`${import.meta.env.BASE_URL}src/assets/images/gold_markets_minimal_1795502801792.jpg`}
                 alt="Altın külçe"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover opacity-55"

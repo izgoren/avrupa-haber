@@ -1,18 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Clock, Coins, GraduationCap, LayoutGrid, Moon, Sun, UtensilsCrossed } from './components/Icons';
 import { AboutSheet } from './components/AboutSheet';
-import { DersTab } from './components/DersTab';
-import { MarketsTab } from './components/MarketsTab';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
-import { MealPlannerTab } from './components/MealPlannerTab';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
 import { OfflineBanner } from './components/OfflineBanner';
 import { OverviewTab } from './components/OverviewTab';
 import { PrayerAlertBanner } from './components/PrayerAlertBanner';
-import { PrayerTab } from './components/PrayerTab';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RecipeDetailSheet } from './components/RecipeDetailSheet';
+
+const DersTab = lazy(() => import('./components/DersTab').then((m) => ({ default: m.DersTab })));
+const MarketsTab = lazy(() =>
+  import('./components/MarketsTab').then((m) => ({ default: m.MarketsTab }))
+);
+const MealPlannerTab = lazy(() =>
+  import('./components/MealPlannerTab').then((m) => ({ default: m.MealPlannerTab }))
+);
+const PrayerTab = lazy(() =>
+  import('./components/PrayerTab').then((m) => ({ default: m.PrayerTab }))
+);
 import { TurkishFlagLogo } from './components/TurkishFlagLogo';
 import { useAppAutoUpdate } from './hooks/useAppAutoUpdate';
 import { usePrayerNotifications } from './hooks/usePrayerNotifications';
@@ -299,7 +306,7 @@ export default function App() {
             className="inline-flex items-center gap-2.5 font-display text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-1"
           >
             <img
-              src="/icon-192-v3.png"
+              src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
               alt="Avrupa Pusula İkonu"
               className="w-10 h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
             />
@@ -420,48 +427,56 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'piyasalar' && (
-          <MarketsTab
-            markets={markets}
-            loading={marketsLoading}
-            error={marketsError}
-            onRefresh={async () => {
-              await fetchMarkets(true);
-              markUpdated();
-            }}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="py-12 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+              Bölüm yükleniyor...
+            </div>
+          }
+        >
+          {activeTab === 'piyasalar' && (
+            <MarketsTab
+              markets={markets}
+              loading={marketsLoading}
+              error={marketsError}
+              onRefresh={async () => {
+                await fetchMarkets(true);
+                markUpdated();
+              }}
+            />
+          )}
 
-        {activeTab === 'vakitler' && (
-          <PrayerTab
-            prayer={prayer}
-            loading={prayerLoading}
-            error={prayerError}
-            now={now}
-            geolocating={geolocating}
-            onUseGeolocation={handleUseGeolocation}
-            onRetry={() => fetchPrayer(geoCoords)}
-            notifySettings={prayerNotifySettings}
-            notifyPermission={prayerNotifyPermission}
-            onToggleNotifications={() => {
-              void togglePrayerNotifications();
-            }}
-            onChangeLeadMinutes={setPrayerNotifyLeadMinutes}
-            onToggleSound={togglePrayerNotifySound}
-            onTogglePrayerItem={togglePrayerNotifyItem}
-            onSendTestNotification={(key, time) => {
-              void sendTestPrayerNotification(key, time);
-            }}
-          />
-        )}
+          {activeTab === 'vakitler' && (
+            <PrayerTab
+              prayer={prayer}
+              loading={prayerLoading}
+              error={prayerError}
+              now={now}
+              geolocating={geolocating}
+              onUseGeolocation={handleUseGeolocation}
+              onRetry={() => fetchPrayer(geoCoords)}
+              notifySettings={prayerNotifySettings}
+              notifyPermission={prayerNotifyPermission}
+              onToggleNotifications={() => {
+                void togglePrayerNotifications();
+              }}
+              onChangeLeadMinutes={setPrayerNotifyLeadMinutes}
+              onToggleSound={togglePrayerNotifySound}
+              onTogglePrayerItem={togglePrayerNotifyItem}
+              onSendTestNotification={(key, time) => {
+                void sendTestPrayerNotification(key, time);
+              }}
+            />
+          )}
 
-        {activeTab === 'yemek' && <MealPlannerTab />}
+          {activeTab === 'yemek' && <MealPlannerTab />}
 
-        {dersMounted && (
-          <div className={activeTab === 'ders' ? '' : 'hidden'} aria-hidden={activeTab !== 'ders'}>
-            <DersTab isActive={activeTab === 'ders'} />
-          </div>
-        )}
+          {dersMounted && (
+            <div className={activeTab === 'ders' ? '' : 'hidden'} aria-hidden={activeTab !== 'ders'}>
+              <DersTab isActive={activeTab === 'ders'} />
+            </div>
+          )}
+        </Suspense>
       </main>
 
       {/* Footer: Hakkımızda & İzgören Harita Copyright */}
