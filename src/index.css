@@ -85,9 +85,10 @@
 
   .a4-print-page {
     width: 100% !important;
-    height: 275mm !important;
-    max-height: 275mm !important;
-    overflow: hidden !important;
+    height: auto !important;
+    min-height: 266mm !important;
+    max-height: none !important;
+    overflow: visible !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: space-between !important;
@@ -99,6 +100,17 @@
   .a4-print-page:last-child {
     break-after: auto !important;
     page-break-after: auto !important;
+  }
+
+  .a4-single-sheet {
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .a4-two-col-flow {
+    column-count: 2 !important;
+    column-gap: 5.5mm !important;
+    column-rule: 0.5pt solid #cbd5e1 !important;
   }
 
   .a4-page-columns {

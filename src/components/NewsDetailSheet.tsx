@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, X } from './Icons';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
-import { apiUrl } from '../utils/api';
+import { fetchApiJson } from '../utils/api';
 
 interface NewsDetailSheetProps {
   item: NewsItem | null;
@@ -30,9 +30,10 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
 
     let cancelled = false;
     setExpanding(true);
-    fetch(apiUrl(`/api/news/detail?url=${encodeURIComponent(item.link)}`))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { expandedSummary?: string | null } | null) => {
+    fetchApiJson<{ expandedSummary?: string | null }>(
+      `/api/news/detail?url=${encodeURIComponent(item.link)}`
+    )
+      .then((data) => {
         if (!cancelled && data?.expandedSummary && data.expandedSummary.length > item.summary.length) {
           setExpandedText(data.expandedSummary);
         }

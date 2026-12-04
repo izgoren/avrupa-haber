@@ -33,7 +33,13 @@ const PrayerTab = lazy(() =>
 import { TurkishFlagLogo } from './components/TurkishFlagLogo';
 import { useAppAutoUpdate } from './hooks/useAppAutoUpdate';
 import { usePrayerNotifications } from './hooks/usePrayerNotifications';
-import { apiUrl, fetchPrayerTimesDirect } from './utils/api';
+import {
+  fetchApiJson,
+  fetchBursaDirect,
+  fetchMarketsDirect,
+  fetchOverviewDirect,
+  fetchPrayerTimesDirect,
+} from './utils/api';
 import type {
   AppTab,
   BursaPulseData,
@@ -151,17 +157,21 @@ export default function App() {
   const fetchOverview = useCallback(async (force = false) => {
     setOverviewLoading(true);
     try {
-      const res = await fetch(
-        apiUrl(force ? '/api/news/overview?refresh=1' : '/api/news/overview')
-      );
-      if (!res.ok) throw new Error('Haber özeti alınamadı');
-      const data = (await res.json()) as {
+      let data: {
         allItems?: NewsItem[];
         europeItems: NewsItem[];
         emlakItems?: NewsItem[];
         countryHighlights: NewsItem[];
         agencies?: string[];
       };
+      try {
+        data = await fetchApiJson(
+          force ? '/api/news/overview?refresh=1' : '/api/news/overview',
+          6000
+        );
+      } catch {
+        data = await fetchOverviewDirect(force);
+      }
       setAllNews(data.allItems || data.europeItems || []);
       setEuropeNews(data.europeItems || []);
       setEmlakNews(data.emlakItems || []);
@@ -177,9 +187,15 @@ export default function App() {
   const fetchBursa = useCallback(async (force = false) => {
     setBursaLoading(true);
     try {
-      const res = await fetch(apiUrl(force ? '/api/bursa?refresh=1' : '/api/bursa'));
-      if (!res.ok) throw new Error('Bursa verileri alınamadı');
-      const data = (await res.json()) as BursaPulseData;
+      let data: BursaPulseData;
+      try {
+        data = await fetchApiJson<BursaPulseData>(
+          force ? '/api/bursa?refresh=1' : '/api/bursa',
+          6000
+        );
+      } catch {
+        data = await fetchBursaDirect(force);
+      }
       setBursaData(data);
     } catch {
       // keep existing items if available
@@ -192,9 +208,15 @@ export default function App() {
     setMarketsLoading(true);
     setMarketsError(null);
     try {
-      const res = await fetch(apiUrl(force ? '/api/markets?refresh=1' : '/api/markets'));
-      if (!res.ok) throw new Error('Piyasa verisi alınamadı.');
-      const data = (await res.json()) as MarketRates;
+      let data: MarketRates;
+      try {
+        data = await fetchApiJson<MarketRates>(
+          force ? '/api/markets?refresh=1' : '/api/markets',
+          5000
+        );
+      } catch {
+        data = await fetchMarketsDirect(force);
+      }
       setMarkets(data);
     } catch {
       setMarketsError('Altın ve döviz kurları şu anda alınamıyor.');
@@ -210,17 +232,15 @@ export default function App() {
       const qs = coords
         ? `lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`
         : 'city=Istanbul&country=Turkey';
-      const res = await fetch(apiUrl(`/api/prayer-times?${qs}`));
-      if (!res.ok) throw new Error('Namaz vakitleri alınamadı.');
-      const data = (await res.json()) as PrayerTimesResponse;
+      let data: PrayerTimesResponse;
+      try {
+        data = await fetchApiJson<PrayerTimesResponse>(`/api/prayer-times?${qs}`, 5000);
+      } catch {
+        data = await fetchPrayerTimesDirect(coords);
+      }
       setPrayer(data);
     } catch {
-      try {
-        const directData = await fetchPrayerTimesDirect(coords);
-        setPrayer(directData);
-      } catch {
-        setPrayerError('Namaz vakitleri şu anda alınamadı.');
-      }
+      setPrayerError('Namaz vakitleri şu anda alınamadı.');
     } finally {
       setPrayerLoading(false);
     }

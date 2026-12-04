@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, ExternalLink } from './Icons';
 import type { ArticleReaderContent, NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
-import { apiUrl } from '../utils/api';
+import { fetchApiJson } from '../utils/api';
 
 interface NewsReaderModalProps {
   item: NewsItem | null;
@@ -30,9 +30,10 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
 
     let cancelled = false;
     setLoading(true);
-    fetch(apiUrl(`/api/news/detail?url=${encodeURIComponent(item.link)}`))
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { article?: ArticleReaderContent | null } | null) => {
+    fetchApiJson<{ article?: ArticleReaderContent | null }>(
+      `/api/news/detail?url=${encodeURIComponent(item.link)}`
+    )
+      .then((data) => {
         if (!cancelled && data?.article) {
           setArticle(data.article);
         }

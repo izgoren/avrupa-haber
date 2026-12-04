@@ -37,9 +37,17 @@ import type {
 
 type ExamFilter = 'tumu' | ExamTermGroup | 'farkli-yillar' | 'yanlislar';
 type StudyMode = 'soru-cevap' | 'liste' | 'deneme';
-type PrintScope = 'aktif-ders-farkli' | 'tum-dersler-farkli' | 'aktif-filtre';
+type PrintScope =
+  | 'aktif-ders-karma'
+  | 'aktif-ders-guz-ara'
+  | 'aktif-ders-guz-sonu'
+  | 'aktif-ders-yaz-okulu'
+  | 'aktif-ders-farkli'
+  | 'tum-dersler-farkli'
+  | 'aktif-filtre';
 type PrintAnswerMode = 'anahtar-sonda' | 'soru-ici' | 'cevapsiz';
-type PrintDensity = 'siki' | 'standart';
+type PrintDensity = 'kompakt' | 'siki' | 'standart';
+type PrintLayoutMode = 'sayfali' | 'tek-sayfa';
 
 interface CourseProgressState {
   answers: Record<string, OptionKey>;
@@ -263,9 +271,14 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
-  const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-farkli');
+  const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-karma');
   const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>('anahtar-sonda');
   const [printDensity, setPrintDensity] = useState<PrintDensity>('siki');
+  const [printLayoutMode, setPrintLayoutMode] = useState<PrintLayoutMode>('sayfali');
+  const [printShuffled, setPrintShuffled] = useState<boolean>(false);
+  const [printShuffleSeed, setPrintShuffleSeed] = useState<number>(1);
+  const [printSinglePageOnly, setPrintSinglePageOnly] = useState<number | null>(null);
+  const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
 
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
@@ -558,7 +571,30 @@ export function DersTab({ isActive = true }: DersTabProps) {
   };
 
   useEffect(() => {
-    if (!showPrintModal) return;
+    const handleAfterPrint = () => {
+      setOneOffPrintPage(null);
+    };
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => window.removeEventListener('afterprint', handleAfterPrint);
+  }, []);
+
+  useEffect(() => {
+    setPrintSinglePageOnly(null);
+  }, [
+    printScope,
+    printDensity,
+    printAnswerMode,
+    printLayoutMode,
+    selectedCourseId,
+    printShuffled,
+    printShuffleSeed,
+  ]);
+
+  useEffect(() => {
+    if (!showPrintModal) {
+      setOneOffPrintPage(null);
+      return;
+    }
     const onEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setShowPrintModal(false);
     };
@@ -661,19 +697,68 @@ export function DersTab({ isActive = true }: DersTabProps) {
       ? 'Yanlışlarım'
       : EXAM_TERM_GROUP_TABS.find((t) => t.id === examFilter)?.label || '';
 
+  const guzAraQuestions = useMemo(
+    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'guz-ara')),
+    [courseQuestions]
+  );
+
+  const guzSonuQuestions = useMemo(
+    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'guz-sonu')),
+    [courseQuestions]
+  );
+
+  const yazOkuluQuestions = useMemo(
+    () => courseQuestions.filter((q) => questionBelongsToGroup(q, 'yaz-okulu')),
+    [courseQuestions]
+  );
+
   const printSections = useMemo(() => {
+    const maybeShuffle = (qs: QuizQuestion[]) =>
+      printShuffled ? seededShuffleArray(qs, printShuffleSeed) : qs;
+
     if (printScope === 'tum-dersler-farkli') {
-      return allMultiYearByCourse;
+      return allMultiYearByCourse
+        .map((entry) => ({
+          course: entry.course,
+          questions: maybeShuffle(entry.questions),
+        }))
+        .filter((entry) => entry.questions.length > 0);
     }
     if (printScope === 'aktif-filtre') {
-      return filteredQuestions.length > 0
-        ? [{ course: activeCourse, questions: filteredQuestions }]
-        : [];
+      const list = maybeShuffle(filteredQuestions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
     }
-    return multiYearQuestions.length > 0
-      ? [{ course: activeCourse, questions: multiYearQuestions }]
-      : [];
-  }, [printScope, allMultiYearByCourse, filteredQuestions, activeCourse, multiYearQuestions]);
+    if (printScope === 'aktif-ders-karma') {
+      const list = maybeShuffle(courseQuestions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+    }
+    if (printScope === 'aktif-ders-guz-ara') {
+      const list = maybeShuffle(guzAraQuestions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+    }
+    if (printScope === 'aktif-ders-guz-sonu') {
+      const list = maybeShuffle(guzSonuQuestions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+    }
+    if (printScope === 'aktif-ders-yaz-okulu') {
+      const list = maybeShuffle(yazOkuluQuestions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+    }
+    const list = maybeShuffle(multiYearQuestions);
+    return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+  }, [
+    printScope,
+    printShuffled,
+    printShuffleSeed,
+    allMultiYearByCourse,
+    filteredQuestions,
+    activeCourse,
+    courseQuestions,
+    guzAraQuestions,
+    guzSonuQuestions,
+    yazOkuluQuestions,
+    multiYearQuestions,
+  ]);
 
   const totalPrintQuestions = useMemo(
     () => printSections.reduce((sum, s) => sum + s.questions.length, 0),
@@ -685,6 +770,14 @@ export function DersTab({ isActive = true }: DersTabProps) {
       ? 'Tüm Dersler · Farklı Yıllarda Çıkan Sınav Soruları'
       : printScope === 'aktif-filtre'
       ? `${activeCourse.title} · ${activeFilterLabel}`
+      : printScope === 'aktif-ders-karma'
+      ? `${activeCourse.title} · Karma (Tüm Dönemler)`
+      : printScope === 'aktif-ders-guz-ara'
+      ? `${activeCourse.title} · Güz Ara Sınav Soruları`
+      : printScope === 'aktif-ders-guz-sonu'
+      ? `${activeCourse.title} · Güz Dönem Sonu Soruları`
+      : printScope === 'aktif-ders-yaz-okulu'
+      ? `${activeCourse.title} · Yaz Okulu Sınav Soruları`
       : `${activeCourse.title} · Farklı Yıllarda Çıkan Sorular`;
 
   interface A4QuestionEntry {
@@ -711,10 +804,34 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const estimateQuestionHeightMm = (
     q: QuizQuestion,
     appearancesCount: number,
-    isDense: boolean,
+    density: PrintDensity,
     includeInlineAnswer: boolean
   ): number => {
     const badgeRows = Math.max(1, Math.ceil(Math.max(1, appearancesCount) / 2));
+    if (density === 'kompakt') {
+      const headerMm = badgeRows * 3.1 + 1.4;
+      const stemCharsPerLine = 60;
+      const stemLineMm = 2.95;
+      const stemLines = q.question
+        .split('\n')
+        .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.trim().length / stemCharsPerLine)), 0);
+      const stemMm = stemLines * stemLineMm;
+
+      const optCharsPerLine = 55;
+      const optLineMm = 2.7;
+      const optGapMm = 0.35;
+      let optionsMm = 0.8;
+      for (const opt of q.options) {
+        const lines = Math.max(1, Math.ceil((opt.text.length + 4) / optCharsPerLine));
+        optionsMm += lines * optLineMm + optGapMm;
+      }
+
+      const inlineAnsMm = includeInlineAnswer ? 3.6 : 0;
+      const cardPaddingMm = 2.4;
+      return headerMm + stemMm + optionsMm + inlineAnsMm + cardPaddingMm;
+    }
+
+    const isDense = density === 'siki';
     const headerMm = isDense ? badgeRows * 4.2 + 2.2 : badgeRows * 4.6 + 2.8;
 
     const stemCharsPerLine = isDense ? 50 : 44;
@@ -740,10 +857,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
   const a4Pages = useMemo<A4Page[]>(() => {
     if (printSections.length === 0) return [];
-    const isDense = printDensity === 'siki';
     const includeInlineAnswer = printAnswerMode === 'soru-ici';
-    const columnBudgetMm = 232;
-    const pageMaxBodyMm = 236;
+    const columnBudgetMm = 218;
+    const pageMaxBodyMm = 224;
 
     const pages: Omit<A4Page, 'pageNumber' | 'totalPages'>[] = [];
 
@@ -774,7 +890,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
         const h = estimateQuestionHeightMm(
           q,
           meta.appearances.length,
-          isDense,
+          printDensity,
           includeInlineAnswer
         );
         const entry: A4QuestionEntry = {
@@ -801,7 +917,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
       if (printAnswerMode === 'anahtar-sonda' && section.questions.length > 0) {
         const keyRows = Math.ceil(section.questions.length / 10);
-        const keyHeightMm = 11 + keyRows * 6.2;
+        const keyHeightMm = 11 + keyRows * 5.8;
         const usedMaxMm = Math.max(leftMm, rightMm);
         const keyBlock: A4AnswerKeyBlock = {
           courseTitle: section.course.title,
@@ -841,27 +957,55 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
     if (preferredScope) {
       setPrintScope(preferredScope);
+    } else if (examFilter === 'guz-ara') {
+      setPrintScope('aktif-ders-guz-ara');
+    } else if (examFilter === 'guz-sonu') {
+      setPrintScope('aktif-ders-guz-sonu');
+    } else if (examFilter === 'yaz-okulu') {
+      setPrintScope('aktif-ders-yaz-okulu');
     } else if (examFilter === 'farkli-yillar') {
       setPrintScope('aktif-ders-farkli');
+    } else if (examFilter === 'yanlislar') {
+      setPrintScope('aktif-filtre');
     } else {
-      setPrintScope('aktif-ders-farkli');
+      setPrintScope('aktif-ders-karma');
     }
+    setPrintSinglePageOnly(null);
+    setOneOffPrintPage(null);
     setShowPrintModal(true);
   };
 
-  const renderQuestionColumn = (entries: A4QuestionEntry[], isDense: boolean) =>
-    entries.map(({ question: q, displayNumber, meta }) => (
+  const handlePrintSinglePage = (pageNumber: number) => {
+    setOneOffPrintPage(pageNumber);
+    window.setTimeout(() => {
+      window.print();
+    }, 80);
+  };
+
+  const renderSinglePrintQuestion = (
+    { question: q, displayNumber, meta }: A4QuestionEntry,
+    density: PrintDensity,
+    extraClass = ''
+  ) => {
+    const isKompakt = density === 'kompakt';
+    const isDense = density === 'siki';
+
+    return (
       <article
-        key={q.id}
+        key={`${q.id}-${displayNumber}`}
         className={`a4-question-card ${
-          isDense ? 'mb-2.5 pb-2' : 'mb-3.5 pb-2.5'
-        } border-b border-slate-200/90 last:border-b-0`}
+          isKompakt
+            ? 'mb-1.5 pb-1'
+            : isDense
+            ? 'mb-2.5 pb-2'
+            : 'mb-3.5 pb-2.5'
+        } border-b border-slate-200/90 last:border-b-0 ${extraClass}`}
       >
         {/* Question number + exam years */}
-        <div className="flex flex-wrap items-center gap-1 mb-1">
+        <div className={`flex flex-wrap items-center gap-1 ${isKompakt ? 'mb-0.5' : 'mb-1'}`}>
           <span
             className={`font-mono font-bold text-slate-950 ${
-              isDense ? 'text-[8.5pt]' : 'text-[9.5pt]'
+              isKompakt ? 'text-[7.2pt]' : isDense ? 'text-[8.5pt]' : 'text-[9.5pt]'
             }`}
           >
             {displayNumber}.
@@ -872,7 +1016,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
             return (
               <span
                 key={`${app.examId}-${app.number}`}
-                className="inline-block px-1 py-[0.5px] rounded border border-slate-300 bg-slate-50 font-mono text-[6.8pt] text-slate-700 leading-tight"
+                className={`inline-block rounded border border-slate-300 bg-slate-50 font-mono text-slate-700 leading-tight ${
+                  isKompakt ? 'px-0.5 py-0 text-[5.8pt]' : 'px-1 py-[0.5px] text-[6.8pt]'
+                }`}
               >
                 {year} {termSuffix} S.{app.number}
               </span>
@@ -883,14 +1029,22 @@ export function DersTab({ isActive = true }: DersTabProps) {
         {/* Stem */}
         <p
           className={`font-medium text-slate-950 whitespace-pre-line ${
-            isDense ? 'text-[8.2pt] leading-[1.27]' : 'text-[9.1pt] leading-[1.35]'
+            isKompakt
+              ? 'text-[6.9pt] leading-[1.18]'
+              : isDense
+              ? 'text-[8.2pt] leading-[1.27]'
+              : 'text-[9.1pt] leading-[1.35]'
           }`}
         >
           {q.question}
         </p>
 
         {/* Options */}
-        <div className={isDense ? 'mt-1 space-y-[2px]' : 'mt-1.5 space-y-1'}>
+        <div
+          className={
+            isKompakt ? 'mt-0.5 space-y-[1px]' : isDense ? 'mt-1 space-y-[2px]' : 'mt-1.5 space-y-1'
+          }
+        >
           {q.options.map((opt) => {
             const isCorrectOpt =
               printAnswerMode === 'soru-ici' && opt.key === q.correctAnswer;
@@ -898,10 +1052,14 @@ export function DersTab({ isActive = true }: DersTabProps) {
               <div
                 key={opt.key}
                 className={`flex items-start gap-1 ${
-                  isDense ? 'text-[7.8pt] leading-[1.24]' : 'text-[8.6pt] leading-[1.3]'
+                  isKompakt
+                    ? 'text-[6.5pt] leading-[1.15]'
+                    : isDense
+                    ? 'text-[7.8pt] leading-[1.24]'
+                    : 'text-[8.6pt] leading-[1.3]'
                 } ${
                   isCorrectOpt
-                    ? 'font-bold text-emerald-950 bg-emerald-50 border border-emerald-500/70 rounded px-1 py-[1px] -mx-1'
+                    ? 'font-bold text-emerald-950 bg-emerald-50 border border-emerald-500/70 rounded px-1 py-[0.5px] -mx-1'
                     : 'text-slate-800'
                 }`}
               >
@@ -913,15 +1071,110 @@ export function DersTab({ isActive = true }: DersTabProps) {
         </div>
 
         {printAnswerMode === 'soru-ici' && (
-          <p className="mt-1 font-mono text-[7.2pt] font-bold text-emerald-800">
+          <p
+            className={`font-mono font-bold text-emerald-800 ${
+              isKompakt ? 'mt-0.5 text-[6.2pt]' : 'mt-1 text-[7.2pt]'
+            }`}
+          >
             Doğru Cevap: {q.correctAnswer}
           </p>
         )}
       </article>
-    ));
+    );
+  };
+
+  const renderQuestionColumn = (entries: A4QuestionEntry[], density: PrintDensity) =>
+    entries.map((entry) => renderSinglePrintQuestion(entry, density));
+
+  const renderSingleSheet = (isForPrint: boolean) => {
+    if (printSections.length === 0) {
+      return (
+        <div className="max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-md border border-slate-300 p-8 text-center text-xs text-slate-600">
+          Bu kapsamda yazdırılacak soru bulunamadı.
+        </div>
+      );
+    }
+
+    return (
+      <div className={isForPrint ? 'space-y-6' : 'space-y-6'}>
+        {printSections.map((section, sectionIdx) => {
+          const entries: A4QuestionEntry[] = section.questions.map((q, idx) => ({
+            question: q,
+            displayNumber: idx + 1,
+            meta: getQuestionAppearanceMeta(q),
+          }));
+
+          return (
+            <section
+              key={`single-sheet-${section.course.id}`}
+              className={
+                isForPrint
+                  ? `a4-single-sheet bg-white text-slate-950 ${
+                      sectionIdx > 0 ? 'break-before-page' : ''
+                    }`
+                  : 'w-full max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-lg border border-slate-300 p-4 sm:p-[9mm]'
+              }
+            >
+              <header className="border-b-2 border-slate-900 pb-1.5 mb-2.5 flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
+                    Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
+                  </p>
+                  <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
+                    {printSections.length > 1
+                      ? `${section.course.title} · Farklı Yıllarda Çıkanlar`
+                      : printTitleText}
+                  </h2>
+                </div>
+                <div className="text-right font-mono text-[7.5pt] text-slate-700">
+                  <p className="font-bold text-slate-900">
+                    {section.questions.length} Soru · Tam Çıktı
+                  </p>
+                  <p>{printShuffled ? 'Karma Karışık Sıra' : '2 Sütunlu Kesintisiz'}</p>
+                </div>
+              </header>
+
+              <div
+                className={
+                  isForPrint
+                    ? 'a4-two-col-flow'
+                    : 'columns-1 sm:columns-2 gap-5 [column-rule:1px_solid_#cbd5e1]'
+                }
+              >
+                {entries.map((entry) =>
+                  renderSinglePrintQuestion(entry, printDensity, 'break-inside-avoid')
+                )}
+              </div>
+
+              {printAnswerMode === 'anahtar-sonda' && section.questions.length > 0 && (
+                <div className="a4-answer-key mt-3 pt-2 border-t border-slate-400">
+                  <p className="font-display text-[8.5pt] font-bold text-slate-900 mb-1.5">
+                    Cevap Anahtarı · {section.course.title}
+                  </p>
+                  <div className="grid grid-cols-5 sm:grid-cols-10 gap-1 font-mono text-[7.5pt]">
+                    {section.questions.map((q, idx) => (
+                      <div
+                        key={q.id}
+                        className="px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 flex items-center justify-between"
+                      >
+                        <span className="text-slate-600">{idx + 1}.</span>
+                        <span className="font-bold text-slate-950">{q.correctAnswer}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    );
+  };
 
   const renderA4Pages = (isForPrint: boolean) => {
-    const isDense = printDensity === 'siki';
+    if (printLayoutMode === 'tek-sayfa') {
+      return renderSingleSheet(isForPrint);
+    }
 
     if (a4Pages.length === 0) {
       return (
@@ -931,12 +1184,19 @@ export function DersTab({ isActive = true }: DersTabProps) {
       );
     }
 
-    return a4Pages.map((page) => {
+    const activeSingleTarget = oneOffPrintPage ?? printSinglePageOnly;
+    const pagesToRender =
+      isForPrint && activeSingleTarget !== null
+        ? a4Pages.filter((p) => p.pageNumber === activeSingleTarget)
+        : a4Pages;
+
+    return pagesToRender.map((page) => {
       const hasQuestions = page.left.length > 0 || page.right.length > 0;
       const firstNum = page.left[0]?.displayNumber;
       const lastNum =
         page.right[page.right.length - 1]?.displayNumber ??
         page.left[page.left.length - 1]?.displayNumber;
+      const isSelectedSingle = printSinglePageOnly === page.pageNumber;
 
       return (
         <section
@@ -945,7 +1205,11 @@ export function DersTab({ isActive = true }: DersTabProps) {
           className={
             isForPrint
               ? 'a4-print-page bg-white text-slate-950'
-              : 'w-full max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-lg border border-slate-300 p-4 sm:p-[9mm] md:min-h-[296mm] flex flex-col justify-between'
+              : `w-full max-w-[210mm] mx-auto bg-white text-slate-950 rounded-md shadow-lg border p-4 sm:p-[9mm] md:min-h-[296mm] flex flex-col justify-between transition-all ${
+                  isSelectedSingle
+                    ? 'border-teal-600 ring-2 ring-teal-500/40'
+                    : 'border-slate-300'
+                }`
           }
         >
           <div className="flex-1 flex flex-col min-h-0">
@@ -961,15 +1225,27 @@ export function DersTab({ isActive = true }: DersTabProps) {
                     : printTitleText}
                 </h2>
               </div>
-              <div className="text-right font-mono text-[7.8pt] text-slate-700">
-                <p className="font-bold text-slate-900">
-                  {hasQuestions && firstNum && lastNum
-                    ? `Soru ${firstNum}–${lastNum} / ${page.courseQuestionCount}`
-                    : 'Cevap Anahtarı'}
-                </p>
-                <p>
-                  Sayfa {page.pageNumber} / {page.totalPages}
-                </p>
+              <div className="flex items-center gap-2.5">
+                {!isForPrint && (
+                  <button
+                    type="button"
+                    onClick={() => handlePrintSinglePage(page.pageNumber)}
+                    className="print:hidden px-2.5 py-1 rounded-md border border-teal-700/35 bg-teal-50 hover:bg-teal-100 text-teal-900 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                  >
+                    <Printer className="w-3 h-3" />
+                    <span>Bu Sayfayı Yazdır</span>
+                  </button>
+                )}
+                <div className="text-right font-mono text-[7.8pt] text-slate-700">
+                  <p className="font-bold text-slate-900">
+                    {hasQuestions && firstNum && lastNum
+                      ? `Soru ${firstNum}–${lastNum} / ${page.courseQuestionCount}`
+                      : 'Cevap Anahtarı'}
+                  </p>
+                  <p>
+                    Sayfa {page.pageNumber} / {page.totalPages}
+                  </p>
+                </div>
               </div>
             </header>
 
@@ -989,10 +1265,10 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       : 'sm:border-r sm:border-slate-300 sm:pr-4'
                   }
                 >
-                  {renderQuestionColumn(page.left, isDense)}
+                  {renderQuestionColumn(page.left, printDensity)}
                 </div>
                 <div className={isForPrint ? 'a4-col-right' : 'sm:pl-0.5'}>
-                  {renderQuestionColumn(page.right, isDense)}
+                  {renderQuestionColumn(page.right, printDensity)}
                 </div>
               </div>
             )}
@@ -1218,11 +1494,11 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
             <button
               type="button"
-              onClick={() => handleOpenPrintModal('aktif-ders-farkli')}
+              onClick={() => handleOpenPrintModal()}
               className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/70 inline-flex items-center gap-1.5 transition-colors"
             >
               <Printer className="w-3.5 h-3.5 shrink-0" />
-              <span>A4 Çıktı (Farklı Yıllar)</span>
+              <span>A4 Çıktı Al</span>
             </button>
 
             <button
@@ -1310,11 +1586,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() =>
-                      handleOpenPrintModal(
-                        examFilter === 'farkli-yillar' ? 'aktif-ders-farkli' : 'aktif-filtre'
-                      )
-                    }
+                    onClick={() => handleOpenPrintModal()}
                     className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-950/80 inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -1994,7 +2266,11 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       A4 Sağlı-Sollu Baskı Önizleme
                     </h2>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                      Sorular A4 sayfalara 2 sütun (sağlı-sollu) halinde bölündü ({totalPrintQuestions} soru · {a4Pages.length} sayfa)
+                      {printLayoutMode === 'tek-sayfa'
+                        ? `Tek sayfa kesintisiz 2 sütunlu tam çıktı (${totalPrintQuestions} soru)`
+                        : printSinglePageOnly !== null
+                        ? `Sadece Sayfa ${printSinglePageOnly} yazdırılacak (${totalPrintQuestions} soru · ${a4Pages.length} sayfa)`
+                        : `Sorular A4 sayfalara 2 sütun halinde bölündü (${totalPrintQuestions} soru · ${a4Pages.length} sayfa)`}
                     </p>
                   </div>
                 </div>
@@ -2002,12 +2278,19 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => window.print()}
+                    onClick={() => {
+                      setOneOffPrintPage(null);
+                      window.print();
+                    }}
                     disabled={totalPrintQuestions === 0}
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                   >
                     <Printer className="w-4 h-4" />
-                    <span>Yazdır / PDF Kaydet</span>
+                    <span>
+                      {printLayoutMode === 'sayfali' && printSinglePageOnly !== null
+                        ? `Sayfa ${printSinglePageOnly} Yazdır`
+                        : 'Yazdır / PDF Kaydet'}
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -2020,12 +2303,56 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 </div>
               </div>
 
-              {/* Scope, Answer Mode & Density Controls */}
-              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+              {/* Scope, Layout, Answer Mode, Density & Order Controls */}
+              <div className="space-y-2 pt-1 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
                     Kapsam:
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-karma')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-karma'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    {activeCourse.shortTitle} · Karma ({courseQuestions.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-guz-ara')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-guz-ara'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Güz Ara ({termGroupCounts['guz-ara']})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-guz-sonu')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-guz-sonu'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Güz Dönem Sonu ({termGroupCounts['guz-sonu']})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPrintScope('aktif-ders-yaz-okulu')}
+                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                      printScope === 'aktif-ders-yaz-okulu'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Yaz Okulu ({termGroupCounts['yaz-okulu']})
+                  </button>
                   <button
                     type="button"
                     onClick={() => setPrintScope('aktif-ders-farkli')}
@@ -2035,7 +2362,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    {activeCourse.shortTitle} · Farklı Yıllar ({multiYearQuestionsCount})
+                    Farklı Yıllar ({multiYearQuestionsCount})
                   </button>
                   <button
                     type="button"
@@ -2048,95 +2375,176 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   >
                     Tüm 4 Ders · Farklı Yıllar ({allCoursesMultiYearCount})
                   </button>
-                  {examFilter !== 'farkli-yillar' && (
+                  {examFilter === 'yanlislar' && (
                     <button
                       type="button"
                       onClick={() => setPrintScope('aktif-filtre')}
                       className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
                         printScope === 'aktif-filtre'
-                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                          ? 'border-rose-700 bg-rose-700 text-white'
                           : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      Aktif Liste: {activeFilterLabel} ({filteredQuestions.length})
+                      Yanlışlarım ({filteredQuestions.length})
                     </button>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
-                    Cevaplar:
-                  </span>
-                  {(
-                    [
-                      { id: 'anahtar-sonda', label: 'Anahtar Sonda' },
-                      { id: 'soru-ici', label: 'Soruda İşaretli' },
-                      { id: 'cevapsiz', label: 'Cevapsız' },
-                    ] as const
-                  ).map((opt) => (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                      Düzen:
+                    </span>
                     <button
-                      key={opt.id}
                       type="button"
-                      onClick={() => setPrintAnswerMode(opt.id)}
+                      onClick={() => setPrintLayoutMode('sayfali')}
                       className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                        printAnswerMode === opt.id
-                          ? 'border-amber-600 bg-amber-600 text-white'
+                        printLayoutMode === 'sayfali'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                           : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                       }`}
                     >
-                      {opt.label}
+                      Sayfalı A4
                     </button>
-                  ))}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrintLayoutMode('tek-sayfa')}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                        printLayoutMode === 'tek-sayfa'
+                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      Tek Sayfa Tam Çıktı (Kesintisiz)
+                    </button>
+                  </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
-                    Yerleşim:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPrintDensity('siki')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printDensity === 'siki'
-                        ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Sıkı (Çok Soru Sığar)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintDensity('standart')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printDensity === 'standart'
-                        ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Standart
-                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                      Cevaplar:
+                    </span>
+                    {(
+                      [
+                        { id: 'anahtar-sonda', label: 'Anahtar Sonda' },
+                        { id: 'soru-ici', label: 'Soruda İşaretli' },
+                        { id: 'cevapsiz', label: 'Cevapsız' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPrintAnswerMode(opt.id)}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printAnswerMode === opt.id
+                            ? 'border-amber-600 bg-amber-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                      Yerleşim:
+                    </span>
+                    {(
+                      [
+                        { id: 'kompakt', label: 'Kompakt (Tek Sayfa)' },
+                        { id: 'siki', label: 'Sıkı' },
+                        { id: 'standart', label: 'Standart' },
+                      ] as const
+                    ).map((dens) => (
+                      <button
+                        key={dens.id}
+                        type="button"
+                        onClick={() => setPrintDensity(dens.id)}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printDensity === dens.id
+                            ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {dens.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (printShuffled) {
+                          setPrintShuffled(false);
+                        } else {
+                          setPrintShuffleSeed((s) => s + 1);
+                          setPrintShuffled(true);
+                        }
+                      }}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1 transition-colors ${
+                        printShuffled
+                          ? 'border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      <Shuffle className="w-3.5 h-3.5" />
+                      <span>{printShuffled ? 'Karma Karışık' : 'Soruları Karıştır'}</span>
+                    </button>
+                    {printShuffled && (
+                      <button
+                        type="button"
+                        onClick={() => setPrintShuffleSeed((s) => s + 1)}
+                        className="px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-semibold hover:bg-slate-100 dark:hover:bg-slate-700"
+                      >
+                        Yeniden
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {a4Pages.length > 1 && (
+              {printLayoutMode === 'sayfali' && a4Pages.length > 0 && (
                 <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-xs">
                   <span className="font-semibold text-slate-600 dark:text-slate-300 shrink-0 mr-1">
-                    Sayfalar ({a4Pages.length}):
+                    Sayfa ({a4Pages.length}):
                   </span>
-                  {a4Pages.map((p) => (
-                    <button
-                      key={`jump-${p.pageNumber}`}
-                      type="button"
-                      onClick={() => {
-                        document
-                          .getElementById(`a4-preview-page-${p.pageNumber}`)
-                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                      }}
-                      className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:border-teal-500 text-slate-700 dark:text-slate-200 font-mono font-semibold shrink-0 transition-colors"
-                    >
-                      Sayfa {p.pageNumber}
-                    </button>
-                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setPrintSinglePageOnly(null)}
+                    className={`px-2.5 py-1 rounded-lg border font-semibold shrink-0 transition-colors ${
+                      printSinglePageOnly === null
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                    }`}
+                  >
+                    Tümü ({a4Pages.length})
+                  </button>
+                  {a4Pages.map((p) => {
+                    const isActiveSingle = printSinglePageOnly === p.pageNumber;
+                    return (
+                      <button
+                        key={`jump-${p.pageNumber}`}
+                        type="button"
+                        onClick={() => {
+                          setPrintSinglePageOnly((prev) =>
+                            prev === p.pageNumber ? null : p.pageNumber
+                          );
+                          document
+                            .getElementById(`a4-preview-page-${p.pageNumber}`)
+                            ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }}
+                        title="Tek sayfa yazdırmak için seçin"
+                        className={`px-2.5 py-1 rounded-lg border font-mono font-semibold shrink-0 transition-colors ${
+                          isActiveSingle
+                            ? 'border-amber-600 bg-amber-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/50 hover:border-teal-500 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Sayfa {p.pageNumber}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
