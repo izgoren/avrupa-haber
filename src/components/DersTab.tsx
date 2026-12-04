@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   BookOpen,
   Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
   GraduationCap,
@@ -280,6 +282,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const [printShuffleSeed, setPrintShuffleSeed] = useState<number>(1);
   const [printSinglePageOnly, setPrintSinglePageOnly] = useState<number | null>(null);
   const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
+  const [printNotice, setPrintNotice] = useState<string | null>(null);
 
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
@@ -581,6 +584,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
 
   useEffect(() => {
     setPrintSinglePageOnly(null);
+    setPrintNotice(null);
   }, [
     printScope,
     printDensity,
@@ -594,6 +598,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
   useEffect(() => {
     if (!showPrintModal) {
       setOneOffPrintPage(null);
+      setPrintNotice(null);
       return;
     }
     const onEsc = (e: KeyboardEvent) => {
@@ -1041,14 +1046,265 @@ export function DersTab({ isActive = true }: DersTabProps) {
     }
     setPrintSinglePageOnly(null);
     setOneOffPrintPage(null);
+    setPrintNotice(null);
     setShowPrintModal(true);
   };
 
-  const handlePrintSinglePage = (pageNumber: number) => {
-    setOneOffPrintPage(pageNumber);
-    window.setTimeout(() => {
+  const triggerBrowserPrint = () => {
+    setPrintNotice(null);
+    let fired = false;
+    const onBeforePrint = () => {
+      fired = true;
+    };
+    window.addEventListener('beforeprint', onBeforePrint, { once: true });
+    try {
       window.print();
-    }, 80);
+    } catch {
+      // handled below if blocked
+    }
+    window.setTimeout(() => {
+      window.removeEventListener('beforeprint', onBeforePrint);
+      if (!fired) {
+        setPrintNotice(
+          'Önizleme çerçevesi doğrudan yazdırma penceresini engellediyse sağ üstteki "HTML İndir" butonuyla 2 sütunlu A4 dosyasını indirip tarayıcınızdan yazdırabilirsiniz.'
+        );
+      }
+    }, 350);
+  };
+
+  const handlePrintSinglePage = (pageNumber: number) => {
+    flushSync(() => {
+      setOneOffPrintPage(pageNumber);
+    });
+    triggerBrowserPrint();
+  };
+
+  const handleDownloadPrintableHtml = () => {
+    if (printSections.length === 0) return;
+
+    const escapeHtml = (value: string) =>
+      value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const activeDensity: PrintDensity =
+      printLayoutMode === 'cift-12' && printDensity === 'standart' ? 'kompakt' : printDensity;
+    const isKompakt = activeDensity === 'kompakt';
+    const isDense = activeDensity === 'siki';
+
+    const renderHtmlQuestion = ({ question: q, displayNumber, meta }: A4QuestionEntry) => {
+      const badges = meta.appearances
+        .map((app) => {
+          const year = getAcademicYear(app.examId, app.examLabel);
+          const termSuffix = getExamTermSuffix(app.examLabel);
+          return `<span class="badge">${escapeHtml(`${year} ${termSuffix} S.${app.number}`)}</span>`;
+        })
+        .join('');
+
+      const optionsHtml = q.options
+        .map((opt) => {
+          const isCorrectOpt = printAnswerMode === 'soru-ici' && opt.key === q.correctAnswer;
+          return `<div class="opt ${isCorrectOpt ? 'opt-correct' : ''}"><span class="opt-k">${escapeHtml(
+            opt.key
+          )})</span><span>${escapeHtml(opt.text)}</span></div>`;
+        })
+        .join('');
+
+      const inlineAnsHtml =
+        printAnswerMode === 'soru-ici'
+          ? `<div class="inline-ans">Doğru Cevap: ${escapeHtml(q.correctAnswer)}</div>`
+          : '';
+
+      return `<article class="q-card">
+        <div class="q-meta"><span class="q-num">${displayNumber}.</span>${badges}</div>
+        <p class="q-stem">${escapeHtml(q.question)}</p>
+        <div class="q-opts">${optionsHtml}</div>
+        ${inlineAnsHtml}
+      </article>`;
+    };
+
+    const renderAnswerKeyHtml = (title: string, items: { number: number; answer: OptionKey }[]) =>
+      `<div class="answer-key">
+        <div class="ak-title">Cevap Anahtarı · ${escapeHtml(title)}</div>
+        <div class="ak-grid">${items
+          .map(
+            (it) =>
+              `<div class="ak-item"><span>${it.number}.</span><strong>${escapeHtml(it.answer)}</strong></div>`
+          )
+          .join('')}</div>
+      </div>`;
+
+    let bodyHtml = '';
+
+    if (printLayoutMode === 'tek-sayfa') {
+      bodyHtml = printSections
+        .map((section, idx) => {
+          const entries: A4QuestionEntry[] = section.questions.map((q, qIdx) => ({
+            question: q,
+            displayNumber: qIdx + 1,
+            meta: getQuestionAppearanceMeta(q),
+          }));
+          const title =
+            printSections.length > 1
+              ? printScope === 'tum-dersler-tumu'
+                ? `${section.course.title} · Tüm Sınav Soruları`
+                : `${section.course.title} · Farklı Yıllarda Çıkanlar`
+              : printTitleText;
+          return `<section class="sheet ${idx > 0 ? 'page-break' : ''}">
+            <header class="sheet-head">
+              <div>
+                <div class="kicker">Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları</div>
+                <h1>${escapeHtml(title)}</h1>
+              </div>
+              <div class="meta-right">
+                <div><strong>${section.questions.length} Soru · Tam Çıktı</strong></div>
+                <div>${printShuffled ? 'Karma Karışık Sıra' : '2 Sütunlu Kesintisiz'}</div>
+              </div>
+            </header>
+            <div class="two-col-flow">${entries.map(renderHtmlQuestion).join('')}</div>
+            ${
+              printAnswerMode === 'anahtar-sonda' && section.questions.length > 0
+                ? renderAnswerKeyHtml(
+                    section.course.title,
+                    section.questions.map((q, qIdx) => ({
+                      number: qIdx + 1,
+                      answer: q.correctAnswer,
+                    }))
+                  )
+                : ''
+            }
+          </section>`;
+        })
+        .join('');
+    } else {
+      const targetPages =
+        printSinglePageOnly !== null
+          ? a4Pages.filter((p) => p.pageNumber === printSinglePageOnly)
+          : a4Pages;
+
+      bodyHtml = targetPages
+        .map((page, idx) => {
+          const hasQuestions = page.left.length > 0 || page.right.length > 0;
+          const firstNum = page.left[0]?.displayNumber;
+          const lastNum =
+            page.right[page.right.length - 1]?.displayNumber ??
+            page.left[page.left.length - 1]?.displayNumber;
+          const title =
+            printSections.length > 1
+              ? printScope === 'tum-dersler-tumu'
+                ? `${page.course.title} · Tüm Sınav Soruları`
+                : `${page.course.title} · Farklı Yıllarda Çıkanlar`
+              : printTitleText;
+
+          return `<section class="sheet ${idx < targetPages.length - 1 ? 'page-break' : ''}">
+            <header class="sheet-head">
+              <div>
+                <div class="kicker">Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları</div>
+                <h1>${escapeHtml(title)}</h1>
+              </div>
+              <div class="meta-right">
+                <div><strong>${
+                  hasQuestions && firstNum && lastNum
+                    ? `Soru ${firstNum}–${lastNum} / ${page.courseQuestionCount}`
+                    : 'Cevap Anahtarı'
+                }</strong></div>
+                <div>Sayfa ${page.pageNumber} / ${page.totalPages}</div>
+              </div>
+            </header>
+            ${
+              hasQuestions
+                ? `<div class="two-col-grid">
+                    <div class="col-left">${page.left.map(renderHtmlQuestion).join('')}</div>
+                    <div class="col-right">${page.right.map(renderHtmlQuestion).join('')}</div>
+                  </div>`
+                : ''
+            }
+            ${
+              page.answerKey
+                ? renderAnswerKeyHtml(page.answerKey.courseTitle, page.answerKey.items)
+                : ''
+            }
+            <footer class="sheet-foot">
+              <span>${escapeHtml(page.course.shortTitle)} · A4 Çift Bölmeli Baskı</span>
+              <span>Sayfa ${page.pageNumber} / ${page.totalPages}</span>
+            </footer>
+          </section>`;
+        })
+        .join('');
+    }
+
+    const stemFont = isKompakt ? '6.9pt' : isDense ? '8.2pt' : '9.1pt';
+    const stemLead = isKompakt ? '1.18' : isDense ? '1.27' : '1.35';
+    const optFont = isKompakt ? '6.5pt' : isDense ? '7.8pt' : '8.6pt';
+    const optLead = isKompakt ? '1.15' : isDense ? '1.24' : '1.3';
+    const badgeFont = isKompakt ? '5.8pt' : '6.8pt';
+    const cardPad = isKompakt ? '3px' : isDense ? '6px' : '9px';
+
+    const docHtml = `<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(printTitleText)}</title>
+<style>
+  @page { size: A4 portrait; margin: 9mm 10mm; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a; background: #e2e8f0; margin: 0; padding: 14px; }
+  .toolbar { max-width: 210mm; margin: 0 auto 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; padding: 10px 14px; border-radius: 8px; border: 1px solid #cbd5e1; }
+  .toolbar button { background: #0f766e; color: #fff; border: 0; border-radius: 6px; padding: 8px 14px; font-weight: 600; cursor: pointer; font-size: 13px; }
+  .sheet { max-width: 210mm; margin: 0 auto 16px; background: #fff; padding: 9mm; border: 1px solid #cbd5e1; border-radius: 6px; }
+  .sheet-head { border-bottom: 2px solid #0f172a; padding-bottom: 5px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
+  .kicker { font-size: 7.5pt; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
+  .sheet-head h1 { font-size: 11.5pt; margin: 2px 0 0; line-height: 1.2; }
+  .meta-right { text-align: right; font-family: ui-monospace, monospace; font-size: 7.5pt; color: #334155; }
+  .two-col-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 5mm; align-items: start; }
+  .col-left { border-right: 0.5pt solid #cbd5e1; padding-right: 4mm; min-width: 0; }
+  .col-right { padding-left: 1mm; min-width: 0; }
+  .two-col-flow { column-count: 2; column-gap: 5.5mm; column-rule: 0.5pt solid #cbd5e1; }
+  .q-card { break-inside: avoid; page-break-inside: avoid; margin-bottom: ${cardPad}; padding-bottom: ${cardPad}; border-bottom: 1px solid #e2e8f0; }
+  .q-card:last-child { border-bottom: 0; }
+  .q-meta { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; margin-bottom: 2px; }
+  .q-num { font-family: ui-monospace, monospace; font-weight: 700; font-size: ${isKompakt ? '7.2pt' : '8.5pt'}; }
+  .badge { font-family: ui-monospace, monospace; font-size: ${badgeFont}; border: 1px solid #cbd5e1; background: #f8fafc; padding: 0 3px; border-radius: 3px; color: #334155; }
+  .q-stem { margin: 0; white-space: pre-line; font-weight: 600; font-size: ${stemFont}; line-height: ${stemLead}; }
+  .q-opts { margin-top: 3px; }
+  .opt { display: flex; gap: 4px; align-items: flex-start; font-size: ${optFont}; line-height: ${optLead}; margin-top: 1.5px; color: #1e293b; }
+  .opt-k { font-family: ui-monospace, monospace; font-weight: 700; }
+  .opt-correct { background: #ecfdf5; border: 1px solid #10b981; border-radius: 3px; padding: 1px 4px; font-weight: 700; color: #064e3b; }
+  .inline-ans { margin-top: 3px; font-family: ui-monospace, monospace; font-size: 6.8pt; font-weight: 700; color: #065f46; }
+  .answer-key { margin-top: 8px; padding-top: 6px; border-top: 1px solid #94a3b8; break-inside: avoid; }
+  .ak-title { font-size: 8.5pt; font-weight: 700; margin-bottom: 4px; }
+  .ak-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; font-family: ui-monospace, monospace; font-size: 7.2pt; }
+  .ak-item { border: 1px solid #cbd5e1; background: #f8fafc; padding: 2px 4px; border-radius: 3px; display: flex; justify-content: space-between; }
+  .sheet-foot { margin-top: 6px; padding-top: 4px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; font-family: ui-monospace, monospace; font-size: 7pt; color: #64748b; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .toolbar { display: none; }
+    .sheet { margin: 0; border: 0; border-radius: 0; padding: 0; max-width: none; }
+    .page-break { break-after: page; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <span><strong>${escapeHtml(printTitleText)}</strong> · A4 Çift Bölmeli Çıktı</span>
+    <button type="button" onclick="window.print()">Yazdır / PDF Kaydet</button>
+  </div>
+  ${bodyHtml}
+</body>
+</html>`;
+
+    const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${activeCourse.id}-a4-sorular.html`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const renderSinglePrintQuestion = (
@@ -1209,7 +1465,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 className={
                   isForPrint
                     ? 'a4-two-col-flow'
-                    : 'columns-1 sm:columns-2 gap-5 [column-rule:1px_solid_#cbd5e1]'
+                    : 'columns-2 gap-3 sm:gap-5 [column-rule:1px_solid_#cbd5e1]'
                 }
               >
                 {entries.map((entry) =>
@@ -1283,7 +1539,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                 }`
           }
         >
-          <div className="flex-1 flex flex-col min-h-0">
+          <div className={isForPrint ? 'w-full' : 'flex-1 flex flex-col min-h-0'}>
             {/* Page Header */}
             <header className="border-b-2 border-slate-900 pb-1.5 mb-2.5 flex flex-wrap items-end justify-between gap-2 shrink-0">
               <div>
@@ -1322,20 +1578,20 @@ export function DersTab({ isActive = true }: DersTabProps) {
               </div>
             </header>
 
-            {/* Left & Right Columns (Sağlı-Sollu) */}
+            {/* Left & Right Columns (Sağlı-Sollu / Çift Bölmeli) */}
             {hasQuestions && (
               <div
                 className={
                   isForPrint
                     ? 'a4-page-columns'
-                    : 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 flex-1 min-h-0'
+                    : 'grid grid-cols-2 gap-2.5 sm:gap-5 flex-1 min-h-0'
                 }
               >
                 <div
                   className={
                     isForPrint
                       ? 'a4-col-left'
-                      : 'sm:border-r sm:border-slate-300 sm:pr-4'
+                      : 'min-w-0 border-r border-slate-300 pr-2.5 sm:pr-4'
                   }
                 >
                   {renderQuestionColumn(
@@ -1345,7 +1601,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       : printDensity
                   )}
                 </div>
-                <div className={isForPrint ? 'a4-col-right' : 'sm:pl-0.5'}>
+                <div className={isForPrint ? 'a4-col-right' : 'min-w-0 pl-0.5'}>
                   {renderQuestionColumn(
                     page.right,
                     printLayoutMode === 'cift-12' && printDensity === 'standart'
@@ -2367,8 +2623,10 @@ export function DersTab({ isActive = true }: DersTabProps) {
                     <button
                       type="button"
                       onClick={() => {
-                        setOneOffPrintPage(null);
-                        window.print();
+                        flushSync(() => {
+                          setOneOffPrintPage(null);
+                        });
+                        triggerBrowserPrint();
                       }}
                       disabled={totalPrintQuestions === 0}
                       className="min-h-[40px] px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
@@ -2380,17 +2638,27 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   <button
                     type="button"
                     onClick={() => {
-                      setOneOffPrintPage(null);
-                      setPrintSinglePageOnly(null);
-                      window.setTimeout(() => {
-                        window.print();
-                      }, 40);
+                      flushSync(() => {
+                        setOneOffPrintPage(null);
+                        setPrintSinglePageOnly(null);
+                      });
+                      triggerBrowserPrint();
                     }}
                     disabled={totalPrintQuestions === 0}
                     className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 disabled:opacity-40 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                   >
                     <Printer className="w-4 h-4" />
                     <span>Tümünü Yazdır ({totalPrintQuestions})</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPrintableHtml}
+                    disabled={totalPrintQuestions === 0}
+                    title="Yazdırmaya hazır A4 çift bölmeli HTML dosyasını indir"
+                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span className="hidden sm:inline">HTML İndir</span>
                   </button>
                   <button
                     type="button"
@@ -2402,6 +2670,19 @@ export function DersTab({ isActive = true }: DersTabProps) {
                   </button>
                 </div>
               </div>
+
+              {printNotice && (
+                <div className="px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex items-center justify-between gap-2">
+                  <span>{printNotice}</span>
+                  <button
+                    type="button"
+                    onClick={handleDownloadPrintableHtml}
+                    className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold shrink-0"
+                  >
+                    HTML İndir
+                  </button>
+                </div>
+              )}
 
               {/* Scope, Layout, Answer Mode, Density & Order Controls */}
               <div className="space-y-2 pt-1 text-xs">
@@ -2521,9 +2802,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
                       type="button"
                       onClick={() => {
                         setPrintLayoutMode('cift-12');
-                        if (printDensity === 'standart') {
-                          setPrintDensity('kompakt');
-                        }
+                        setPrintDensity('kompakt');
                       }}
                       className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
                         printLayoutMode === 'cift-12'

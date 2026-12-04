@@ -84,14 +84,12 @@
   }
 
   .a4-print-page {
+    display: block !important;
     width: 100% !important;
     height: auto !important;
-    min-height: 266mm !important;
+    min-height: 0 !important;
     max-height: none !important;
     overflow: visible !important;
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
     break-after: page !important;
     page-break-after: always !important;
     box-sizing: border-box !important;
@@ -103,6 +101,7 @@
   }
 
   .a4-single-sheet {
+    display: block !important;
     width: 100% !important;
     overflow: visible !important;
   }
@@ -115,18 +114,20 @@
 
   .a4-page-columns {
     display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 5.5mm !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+    column-gap: 5mm !important;
+    align-items: start !important;
+    width: 100% !important;
   }
 
   .a4-col-left {
+    min-width: 0 !important;
     border-right: 0.5pt solid #cbd5e1 !important;
-    padding-right: 4.5mm !important;
+    padding-right: 4mm !important;
   }
 
   .a4-col-right {
+    min-width: 0 !important;
     padding-left: 1mm !important;
   }
 

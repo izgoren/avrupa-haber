@@ -328,7 +328,7 @@ export default function App() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:min-h-0 print:bg-white print:text-slate-900">
+    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900">
       <div className="print:hidden">
         <OfflineBanner />
         <MarketsTickerBar
@@ -443,7 +443,7 @@ export default function App() {
       </header>
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:p-0 print:m-0 print:max-w-none print:w-full">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
         {appUpdateReady && (
           <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-700/25 dark:border-teal-500/40 text-xs text-teal-900 dark:text-teal-100 flex items-center justify-between gap-3">
             <span>Uygulamanın yeni sürümü hazırlandı.</span>
