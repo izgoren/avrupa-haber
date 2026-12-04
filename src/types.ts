@@ -1,6 +1,21 @@
 export type AppTab = 'ozet' | 'piyasalar' | 'vakitler' | 'yemek' | 'ders';
 
-export type CourseId = 'banka-kredi' | 'bina-yapim' | 'hukuk-temel' | 'iktisada-giris';
+export type DepartmentId = 'kamu-yonetimi' | 'emlak-yonetimi';
+
+export interface DepartmentDefinition {
+  id: DepartmentId;
+  title: string;
+  subtitle: string;
+}
+
+export type CourseId =
+  | 'genel-isletme'
+  | 'genel-muhasebe'
+  | 'davranis-bilimleri'
+  | 'banka-kredi'
+  | 'bina-yapim'
+  | 'hukuk-temel'
+  | 'iktisada-giris';
 
 export type ExamTermGroup = 'guz-ara' | 'guz-sonu' | 'yaz-okulu';
 
@@ -59,6 +74,7 @@ export interface CourseExamInfo {
 
 export interface CourseDefinition {
   id: CourseId;
+  departmentId: DepartmentId;
   title: string;
   shortTitle: string;
   subtitle: string;

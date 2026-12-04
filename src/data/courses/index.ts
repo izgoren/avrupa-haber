@@ -1,6 +1,7 @@
 import type {
   CourseDefinition,
   CourseId,
+  DepartmentDefinition,
   ExamTerm,
   ExamTermGroup,
   QuestionAppearance,
@@ -8,6 +9,9 @@ import type {
 } from '../../types';
 import { BANKA_KREDI_QUESTIONS } from './bankaKredi';
 import { BINA_YAPIM_QUESTIONS } from './binaYapim';
+import { DAVRANIS_BILIMLERI_QUESTIONS } from './davranisBilimleri';
+import { GENEL_ISLETME_QUESTIONS } from './genelIsletme';
+import { GENEL_MUHASEBE_QUESTIONS } from './genelMuhasebe';
 import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
 import { IKTISADA_GIRIS_QUESTIONS } from './iktisadaGiris';
 
@@ -36,9 +40,298 @@ export const EXAM_TERM_GROUP_TABS: { id: ExamTermGroup; label: string }[] = [
   { id: 'yaz-okulu', label: 'Yaz Okulu' },
 ];
 
+export const DEPARTMENTS: DepartmentDefinition[] = [
+  {
+    id: 'kamu-yonetimi',
+    title: 'Kamu Yönetimi',
+    subtitle: '3 Ders · AÖF Çıkmış Sınav Soruları',
+  },
+  {
+    id: 'emlak-yonetimi',
+    title: 'Emlak Yönetimi',
+    subtitle: '4 Ders · AÖF Çıkmış Sınav Soruları',
+  },
+];
+
 export const COURSES: CourseDefinition[] = [
   {
+    id: 'genel-isletme',
+    departmentId: 'kamu-yonetimi',
+    title: 'Genel İşletme',
+    shortTitle: 'Genel İşletme',
+    subtitle: '2023–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 20. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 19,
+        note: 'Resmi cevap anahtarında 18. soru iptal edildiği için 19 aktif soru içerir.',
+      },
+    ],
+  },
+  {
+    id: 'genel-muhasebe',
+    departmentId: 'kamu-yonetimi',
+    title: 'Genel Muhasebe I',
+    shortTitle: 'Genel Muhasebe I',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
+      },
+    ],
+  },
+  {
+    id: 'davranis-bilimleri',
+    departmentId: 'kamu-yonetimi',
+    title: 'Davranış Bilimleri I',
+    shortTitle: 'Davranış Bilimleri I',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
+      },
+    ],
+  },
+  {
     id: 'banka-kredi',
+    departmentId: 'emlak-yonetimi',
     title: 'Bankalarda Kredi Yönetimi',
     shortTitle: 'Kredi Yönetimi',
     subtitle: '2020–2026 Çıkmış Sınav Soruları',
@@ -143,6 +436,7 @@ export const COURSES: CourseDefinition[] = [
   },
   {
     id: 'bina-yapim',
+    departmentId: 'emlak-yonetimi',
     title: 'Bina ve Yapım Bilgisi',
     shortTitle: 'Bina ve Yapım',
     subtitle: '2020–2026 Çıkmış Sınav Soruları',
@@ -249,6 +543,7 @@ export const COURSES: CourseDefinition[] = [
   },
   {
     id: 'hukuk-temel',
+    departmentId: 'emlak-yonetimi',
     title: 'Hukukun Temel Kavramları',
     shortTitle: 'Hukukun Temel',
     subtitle: '2020–2026 Çıkmış Sınav Soruları',
@@ -349,6 +644,7 @@ export const COURSES: CourseDefinition[] = [
   },
   {
     id: 'iktisada-giris',
+    departmentId: 'emlak-yonetimi',
     title: 'İktisada Giriş',
     shortTitle: 'İktisada Giriş',
     subtitle: '2023–2026 Çıkmış Sınav Soruları',
@@ -471,6 +767,23 @@ const NEAR_DUPLICATE_CANONICAL_ID: Record<string, string> = {
   'ig-2324-sonu-9': 'ig-yaz-13',
   'ig-2324-sonu-8': 'ig-2324-yaz-11',
   'ig-2324-guz-2': 'ig-guz-3',
+  'gi-yaz-6': 'gi-2425-guz-13',
+  'gm-guz-sonu-19': 'gm-yo-18',
+  'gm-2425-guz-sonu-19': 'gm-yo-18',
+  'gm-guz-sonu-17': 'gm-2122-yo-5',
+  'gm-2122-guz-sonu-1': 'gm-2122-yo-5',
+  'gm-2223-yo-7': 'gm-2122-yo-5',
+  'gm-2223-guz-ara-14': 'gm-guz-ara-1',
+  'db-2122-yo-5': 'db-yo-5',
+  'db-2324-guz-sonu-4': 'db-yo-5',
+  'db-2223-guz-sonu-3': 'db-yo-5',
+  'db-guz-sonu-9': 'db-yo-13',
+  'db-2324-guz-sonu-6': 'db-yo-13',
+  'db-2223-yo-14': 'db-yo-14',
+  'db-2425-guz-sonu-14': 'db-2425-yo-17',
+  'db-2223-guz-sonu-15': 'db-2425-yo-17',
+  'db-2223-guz-sonu-6': 'db-2122-yo-12',
+  'db-2122-guz-sonu-2': 'db-2425-guz-ara-3',
 };
 
 function normalizeQuestionStem(text: string): string {
@@ -530,6 +843,9 @@ function deduplicateQuestions(rawQuestions: QuizQuestion[]): QuizQuestion[] {
 }
 
 export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
+  'genel-isletme': GENEL_ISLETME_QUESTIONS,
+  'genel-muhasebe': GENEL_MUHASEBE_QUESTIONS,
+  'davranis-bilimleri': DAVRANIS_BILIMLERI_QUESTIONS,
   'banka-kredi': BANKA_KREDI_QUESTIONS,
   'bina-yapim': BINA_YAPIM_QUESTIONS,
   'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
@@ -537,6 +853,9 @@ export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
 };
 
 export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
+  'genel-isletme': deduplicateQuestions(GENEL_ISLETME_QUESTIONS),
+  'genel-muhasebe': deduplicateQuestions(GENEL_MUHASEBE_QUESTIONS),
+  'davranis-bilimleri': deduplicateQuestions(DAVRANIS_BILIMLERI_QUESTIONS),
   'banka-kredi': deduplicateQuestions(BANKA_KREDI_QUESTIONS),
   'bina-yapim': deduplicateQuestions(BINA_YAPIM_QUESTIONS),
   'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
@@ -547,6 +866,21 @@ export const COURSE_DUPLICATE_STATS: Record<
   CourseId,
   { rawCount: number; uniqueCount: number; removedCount: number }
 > = {
+  'genel-isletme': {
+    rawCount: GENEL_ISLETME_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['genel-isletme'].length,
+    removedCount: GENEL_ISLETME_QUESTIONS.length - ALL_COURSE_QUESTIONS['genel-isletme'].length,
+  },
+  'genel-muhasebe': {
+    rawCount: GENEL_MUHASEBE_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['genel-muhasebe'].length,
+    removedCount: GENEL_MUHASEBE_QUESTIONS.length - ALL_COURSE_QUESTIONS['genel-muhasebe'].length,
+  },
+  'davranis-bilimleri': {
+    rawCount: DAVRANIS_BILIMLERI_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['davranis-bilimleri'].length,
+    removedCount: DAVRANIS_BILIMLERI_QUESTIONS.length - ALL_COURSE_QUESTIONS['davranis-bilimleri'].length,
+  },
   'banka-kredi': {
     rawCount: BANKA_KREDI_QUESTIONS.length,
     uniqueCount: ALL_COURSE_QUESTIONS['banka-kredi'].length,

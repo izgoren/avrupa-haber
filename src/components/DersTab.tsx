@@ -26,6 +26,7 @@ import {
   ALL_COURSE_QUESTIONS,
   COURSE_DUPLICATE_STATS,
   COURSES,
+  DEPARTMENTS,
   EXAM_TERM_GROUP_TABS,
   TOTAL_ACTIVE_QUESTIONS,
   TOTAL_DUPLICATES_REMOVED,
@@ -131,7 +132,7 @@ function loadSavedSession(): DersSessionState {
     if (!raw) return DEFAULT_SESSION;
     const parsed = JSON.parse(raw) as Partial<DersSessionState> & { examFilter?: LegacyExamFilter };
     if (!parsed || typeof parsed !== 'object') return DEFAULT_SESSION;
-    const validCourses: CourseId[] = ['banka-kredi', 'bina-yapim', 'hukuk-temel', 'iktisada-giris'];
+    const validCourses: CourseId[] = COURSES.map((c) => c.id);
     const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
     const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
     const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
@@ -1925,7 +1926,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               Dersler &amp; Soru-Cevap Çalışma Alanı
             </h1>
             <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-              4 ders, {TOTAL_ACTIVE_QUESTIONS} tekil soru ({TOTAL_DUPLICATES_REMOVED} tekrar eden soru ayıklandı). Güz Ara, Güz Dönem Sonu, Yaz Okulu ve Farklı Yıllarda Çıkanlar altında çalışabilirsiniz.
+              {COURSES.length} ders, {TOTAL_ACTIVE_QUESTIONS} tekil soru ({TOTAL_DUPLICATES_REMOVED} tekrar eden soru ayıklandı). Güz Ara, Güz Dönem Sonu, Yaz Okulu ve Farklı Yıllarda Çıkanlar altında çalışabilirsiniz.
             </p>
           </div>
 
@@ -1968,63 +1969,99 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           </div>
         </div>
 
-        {/* Course Selector Grid */}
-        <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          {COURSES.map((course) => {
-            const list = ALL_COURSE_QUESTIONS[course.id] || [];
-            const dupStats = COURSE_DUPLICATE_STATS[course.id];
-            const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
-            let cAnswered = 0;
-            let cCorrect = 0;
-            for (const q of list) {
-              const ans = saved.answers[q.id];
-              if (ans) {
-                cAnswered++;
-                if (ans === q.correctAnswer) cCorrect++;
-              }
-            }
-            const isSelected = course.id === selectedCourseId;
+        {/* Department-Grouped Course Selector */}
+        <div className="mt-5 space-y-4">
+          {DEPARTMENTS.map((dept) => {
+            const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
+            const deptTotalQuestions = deptCourses.reduce(
+              (sum, c) => sum + (ALL_COURSE_QUESTIONS[c.id]?.length || 0),
+              0
+            );
+            const hasActiveCourse = deptCourses.some((c) => c.id === selectedCourseId);
             return (
-              <button
-                key={course.id}
-                type="button"
-                onClick={() => handleSelectCourse(course.id)}
-                className={`text-left p-3.5 rounded-xl border transition-all min-h-[82px] flex flex-col justify-between gap-2 ${
-                  isSelected
-                    ? 'border-teal-700 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/40 ring-1 ring-teal-700/20 dark:ring-teal-400/20'
-                    : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 hover:bg-slate-100/80 dark:hover:bg-slate-800'
+              <div
+                key={dept.id}
+                className={`rounded-xl border p-3.5 md:p-4 transition-colors ${
+                  hasActiveCourse
+                    ? 'border-teal-200 dark:border-teal-900/60 bg-teal-50/25 dark:bg-teal-950/10'
+                    : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20'
                 }`}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span
-                    className={`text-sm font-bold leading-snug ${
-                      isSelected
-                        ? 'text-teal-900 dark:text-teal-100'
-                        : 'text-slate-900 dark:text-slate-100'
-                    }`}
-                  >
-                    {course.title}
-                  </span>
-                  <BookOpen
-                    className={`w-4 h-4 shrink-0 mt-0.5 ${
-                      isSelected
-                        ? 'text-teal-700 dark:text-teal-400'
-                        : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                  <span>
-                    {list.length} Tekil Soru
-                    {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount})` : ''}
-                  </span>
-                  <span>
-                    {cAnswered > 0
-                      ? `${cAnswered}/${list.length} · ${cCorrect}D`
-                      : 'Henüz başlanmadı'}
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-block w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400" />
+                    <h2 className="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
+                      {dept.title}
+                    </h2>
+                  </div>
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {deptCourses.length} Ders · {deptTotalQuestions} Tekil Soru
                   </span>
                 </div>
-              </button>
+                <div
+                  className={`grid grid-cols-1 sm:grid-cols-2 ${
+                    deptCourses.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+                  } gap-3`}
+                >
+                  {deptCourses.map((course) => {
+                    const list = ALL_COURSE_QUESTIONS[course.id] || [];
+                    const dupStats = COURSE_DUPLICATE_STATS[course.id];
+                    const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
+                    let cAnswered = 0;
+                    let cCorrect = 0;
+                    for (const q of list) {
+                      const ans = saved.answers[q.id];
+                      if (ans) {
+                        cAnswered++;
+                        if (ans === q.correctAnswer) cCorrect++;
+                      }
+                    }
+                    const isSelected = course.id === selectedCourseId;
+                    return (
+                      <button
+                        key={course.id}
+                        type="button"
+                        onClick={() => handleSelectCourse(course.id)}
+                        className={`text-left p-3.5 rounded-xl border transition-all min-h-[82px] flex flex-col justify-between gap-2 ${
+                          isSelected
+                            ? 'border-teal-700 dark:border-teal-400 bg-teal-50/80 dark:bg-teal-950/50 ring-1 ring-teal-700/20 dark:ring-teal-400/20 shadow-sm'
+                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`text-sm font-bold leading-snug ${
+                              isSelected
+                                ? 'text-teal-900 dark:text-teal-100'
+                                : 'text-slate-900 dark:text-slate-100'
+                            }`}
+                          >
+                            {course.title}
+                          </span>
+                          <BookOpen
+                            className={`w-4 h-4 shrink-0 mt-0.5 ${
+                              isSelected
+                                ? 'text-teal-700 dark:text-teal-400'
+                                : 'text-slate-400 dark:text-slate-500'
+                            }`}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
+                          <span>
+                            {list.length} Tekil Soru
+                            {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount})` : ''}
+                          </span>
+                          <span>
+                            {cAnswered > 0
+                              ? `${cAnswered}/${list.length} · ${cCorrect}D`
+                              : 'Henüz başlanmadı'}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
         </div>
@@ -3207,7 +3244,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · Tahmin ({printAllPredictedCount})
+                    Tüm {COURSES.length} Ders · Tahmin ({printAllPredictedCount})
                   </button>
                   <button
                     type="button"
@@ -3218,7 +3255,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · Farklı Yıllar ({printAllMultiYearCount})
+                    Tüm {COURSES.length} Ders · Farklı Yıllar ({printAllMultiYearCount})
                   </button>
                   <button
                     type="button"
@@ -3229,7 +3266,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
                     }`}
                   >
-                    Tüm 4 Ders · {printTermLabel} ({printAllTermCount})
+                    Tüm {COURSES.length} Ders · {printTermLabel} ({printAllTermCount})
                   </button>
                   {focusFilter === 'yanlislar' && (
                     <button
