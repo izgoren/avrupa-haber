@@ -15,6 +15,7 @@ import { GENEL_ISLETME_QUESTIONS } from './genelIsletme';
 import { GENEL_MUHASEBE_QUESTIONS } from './genelMuhasebe';
 import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
 import { IKTISADA_GIRIS_QUESTIONS } from './iktisadaGiris';
+import { SIYASET_BILIMI_QUESTIONS } from './siyasetBilimi';
 
 export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   'guz-ara': 'guz-ara',
@@ -45,7 +46,7 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
   {
     id: 'kamu-yonetimi',
     title: 'Kamu Yönetimi',
-    subtitle: '4 Ders · AÖF Çıkmış Sınav Soruları',
+    subtitle: '5 Ders · AÖF Çıkmış Sınav Soruları',
   },
   {
     id: 'emlak-yonetimi',
@@ -430,6 +431,111 @@ export const COURSES: CourseDefinition[] = [
         label: '2021–2022 Güz Dönemi Ara Sınavı',
         shortLabel: '21–22 Güz Ara',
         totalQuestions: 62,
+      },
+    ],
+  },
+  {
+    id: 'siyaset-bilimi',
+    departmentId: 'kamu-yonetimi',
+    title: 'Siyaset Bilimi',
+    shortTitle: 'Siyaset Bilimi',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
       },
     ],
   },
@@ -916,6 +1022,17 @@ const NEAR_DUPLICATE_CANONICAL_ID: Record<string, string> = {
   'ai-2223-guz-ara-12': 'ai-2324-guz-ara-55',
   'ai-2122-guz-ara-36': 'ai-2223-guz-sonu-1',
   'ai-2122-guz-ara-47': 'ai-2223-guz-ara-14',
+  'sb-2324-guz-ara-19': 'sb-guz-ara-18',
+  'sb-2122-yaz-okulu-11': 'sb-guz-ara-18',
+  'sb-2122-guz-ara-17': 'sb-guz-sonu-1',
+  'sb-2324-guz-ara-3': 'sb-guz-sonu-4',
+  'sb-2122-yaz-okulu-7': 'sb-guz-sonu-4',
+  'sb-2223-guz-ara-20': 'sb-yaz-okulu-3',
+  'sb-2324-guz-ara-18': 'sb-2425-yaz-okulu-10',
+  'sb-2122-guz-sonu-20': 'sb-2425-yaz-okulu-12',
+  'sb-2324-guz-sonu-14': 'sb-2425-guz-sonu-13',
+  'sb-2223-guz-ara-6': 'sb-2324-yaz-okulu-5',
+  'sb-2223-guz-sonu-6': 'sb-2324-guz-sonu-7',
 };
 
 function normalizeQuestionStem(text: string): string {
@@ -979,6 +1096,7 @@ export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'genel-muhasebe': GENEL_MUHASEBE_QUESTIONS,
   'davranis-bilimleri': DAVRANIS_BILIMLERI_QUESTIONS,
   'ataturk-ilkeleri': ATATURK_ILKELERI_QUESTIONS,
+  'siyaset-bilimi': SIYASET_BILIMI_QUESTIONS,
   'banka-kredi': BANKA_KREDI_QUESTIONS,
   'bina-yapim': BINA_YAPIM_QUESTIONS,
   'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
@@ -990,6 +1108,7 @@ export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'genel-muhasebe': deduplicateQuestions(GENEL_MUHASEBE_QUESTIONS),
   'davranis-bilimleri': deduplicateQuestions(DAVRANIS_BILIMLERI_QUESTIONS),
   'ataturk-ilkeleri': deduplicateQuestions(ATATURK_ILKELERI_QUESTIONS),
+  'siyaset-bilimi': deduplicateQuestions(SIYASET_BILIMI_QUESTIONS),
   'banka-kredi': deduplicateQuestions(BANKA_KREDI_QUESTIONS),
   'bina-yapim': deduplicateQuestions(BINA_YAPIM_QUESTIONS),
   'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
@@ -1019,6 +1138,11 @@ export const COURSE_DUPLICATE_STATS: Record<
     rawCount: ATATURK_ILKELERI_QUESTIONS.length,
     uniqueCount: ALL_COURSE_QUESTIONS['ataturk-ilkeleri'].length,
     removedCount: ATATURK_ILKELERI_QUESTIONS.length - ALL_COURSE_QUESTIONS['ataturk-ilkeleri'].length,
+  },
+  'siyaset-bilimi': {
+    rawCount: SIYASET_BILIMI_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['siyaset-bilimi'].length,
+    removedCount: SIYASET_BILIMI_QUESTIONS.length - ALL_COURSE_QUESTIONS['siyaset-bilimi'].length,
   },
   'banka-kredi': {
     rawCount: BANKA_KREDI_QUESTIONS.length,

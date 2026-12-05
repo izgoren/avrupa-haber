@@ -13,6 +13,7 @@ export type CourseId =
   | 'genel-muhasebe'
   | 'davranis-bilimleri'
   | 'ataturk-ilkeleri'
+  | 'siyaset-bilimi'
   | 'banka-kredi'
   | 'bina-yapim'
   | 'hukuk-temel'
