@@ -1,3 +1,4 @@
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
@@ -12,6 +13,30 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+
+const geminiAi = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
+
+// speechMetadata and speechConfig require v1beta on @google/genai >= 3.0.0
+const geminiTtsAi = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
 
 function makeStableItemId(prefix: string, link: string): string {
   const digest = createHash('sha1').update(link).digest('base64url').slice(0, 16);
@@ -1998,10 +2023,287 @@ async function fetchBursaData(forceRefresh = false) {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  app.use(express.json({ limit: '64kb' }));
   const httpServer = createHttpServer(app);
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
+  });
+
+  interface ExplainDistractor {
+    key: string;
+    reason: string;
+  }
+
+  interface QuestionExplainPayload {
+    predicate: string;
+    predicateFocus: string;
+    correctReason: string;
+    distractors: ExplainDistractor[];
+    speechScript: string;
+  }
+
+  const explainCache = new Map<string, QuestionExplainPayload>();
+  const ttsCache = new Map<string, { audioBase64: string; mimeType: string }>();
+  const ALLOWED_OPTION_KEYS = new Set(['A', 'B', 'C', 'D', 'E']);
+  const ALLOWED_TTS_VOICES = new Set(['Kore', 'Zephyr', 'Puck', 'Charon', 'Fenrir']);
+
+  function setBoundedCache<T>(cache: Map<string, T>, key: string, value: T, maxSize: number) {
+    if (cache.size >= maxSize) {
+      const oldestKey = cache.keys().next().value;
+      if (oldestKey !== undefined) {
+        cache.delete(oldestKey);
+      }
+    }
+    cache.set(key, value);
+  }
+
+  app.post('/api/courses/explain', async (req: Request, res: Response) => {
+    try {
+      if (!geminiAi) {
+        res.status(503).json({
+          error: 'Yapay zeka açıklama servisi için GEMINI_API_KEY yapılandırılmamış.',
+        });
+        return;
+      }
+
+      const body = req.body as {
+        courseTitle?: unknown;
+        question?: unknown;
+        options?: unknown;
+        correctAnswer?: unknown;
+      };
+
+      const question = typeof body?.question === 'string' ? body.question.trim() : '';
+      const courseTitle =
+        typeof body?.courseTitle === 'string' ? body.courseTitle.trim().slice(0, 120) : 'AÖF';
+      const correctAnswer =
+        typeof body?.correctAnswer === 'string' ? body.correctAnswer.trim().toUpperCase() : '';
+
+      if (!question || question.length > 2000) {
+        res.status(400).json({ error: 'Geçersiz soru metni.' });
+        return;
+      }
+      if (!ALLOWED_OPTION_KEYS.has(correctAnswer)) {
+        res.status(400).json({ error: 'Geçersiz doğru cevap anahtarı.' });
+        return;
+      }
+      if (!Array.isArray(body?.options) || body.options.length < 2 || body.options.length > 5) {
+        res.status(400).json({ error: 'Geçersiz şık listesi.' });
+        return;
+      }
+
+      const cleanOptions: { key: string; text: string }[] = [];
+      for (const opt of body.options) {
+        if (!opt || typeof opt !== 'object') {
+          res.status(400).json({ error: 'Geçersiz şık verisi.' });
+          return;
+        }
+        const rawKey = typeof (opt as { key?: unknown }).key === 'string'
+          ? (opt as { key: string }).key.trim().toUpperCase()
+          : '';
+        const rawText = typeof (opt as { text?: unknown }).text === 'string'
+          ? (opt as { text: string }).text.trim().slice(0, 600)
+          : '';
+        if (!ALLOWED_OPTION_KEYS.has(rawKey) || !rawText) {
+          res.status(400).json({ error: 'Geçersiz şık formatı.' });
+          return;
+        }
+        cleanOptions.push({ key: rawKey, text: rawText });
+      }
+
+      const cacheKey = createHash('sha1')
+        .update(`${courseTitle}|${question}|${JSON.stringify(cleanOptions)}|${correctAnswer}`)
+        .digest('hex');
+
+      const cached = explainCache.get(cacheKey);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+
+      const correctOpt = cleanOptions.find((o) => o.key === correctAnswer);
+      const wrongOpts = cleanOptions.filter((o) => o.key !== correctAnswer);
+
+      const prompt = [
+        `Ders: ${courseTitle}`,
+        `Soru: ${question}`,
+        '',
+        'Şıklar:',
+        ...cleanOptions.map((o) => `${o.key}) ${o.text}`),
+        '',
+        `Resmi Doğru Cevap: ${correctAnswer}) ${correctOpt?.text ?? ''}`,
+        `Yanlış Şıklar: ${wrongOpts.map((o) => o.key).join(', ')}`,
+      ].join('\n');
+
+      const response = await geminiAi.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: prompt,
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction:
+            "Sen Türkiye'de Anadolu Üniversitesi AÖF öğrencilerine çıkmış soruları sesli ve yazılı olarak açıklayan, akıcı konuşan sıcak kanlı bir akademisyensin. " +
+            "Görevin: " +
+            "1) Soruyu okuyup soru yüklemini (örneğin 'yer almaz', 'değildir', 'yanlıştır', 'istenmez', 'hangisidir', 'tamamlar', 'ne ad verilir' gibi sorunun odak yüklemini ve olumlu/olumsuz yapısını) açıkça belirtmek. " +
+            "2) Doğru şıkkın neden doğru olduğunu kısa, net ve anlaşılır biçimde açıklamak. " +
+            "3) Yanlış olan diğer tüm şıkların HER BİRİNİ tek tek ele alıp neden bu sorunun cevabı olamayacağını somut bilgiyle açıklamak. " +
+            "4) 'speechScript' alanında tüm bunları kulağa tamamen doğal, akıcı bir insan konuşması gibi gelecek Türkçe bir anlatımla yazmak. " +
+            "Konuşma metni kuralları: " +
+            "- İlk cümlede sorunun ne sorduğunu ve soru yüklemini vurgula (örneğin: 'Bu sorumuzda bizden yer almayanı, yani olumsuz durumu bulmamız isteniyor.' veya 'Sorunun yüklemi aşağıdakilerden hangisidir şeklinde olumlu bir ifade.'). " +
+            "- Hemen ardından doğru cevabı net söyle ve neden doğru olduğunu açıkla. " +
+            "- Sonra sırayla diğer 4 yanlış şıkkın neden olamayacağını akıcı geçişlerle anlat (örneğin: 'Diğer şıklara baktığımızda ise; A şıkkı olamaz çünkü..., C şıkkına gelirsek..., D şıkkı da..., son olarak E şıkkı ise...'). " +
+            "- Asla madde işareti, yıldız, parantez veya sembol koyma; noktalama işaretlerini (virgül, nokta) doğal nefes durakları gibi kullan. Yaklaşık 90-145 kelime uzunluğunda, akıcı ve net olsun.",
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              predicate: {
+                type: Type.STRING,
+                description: "Sorunun yüklemi ve türü (ör. 'yer almaz (Olumsuz yüklem)' veya 'hangisidir (Olumlu yüklem)').",
+              },
+              predicateFocus: {
+                type: Type.STRING,
+                description: "Sorunun yüklemine göre öğrenciden tam olarak ne istendiğinin 1 kısa cümlelik açıklaması.",
+              },
+              correctReason: {
+                type: Type.STRING,
+                description: "Doğru şıkkın neden doğru olduğunun 1-3 cümlelik net açıklaması.",
+              },
+              distractors: {
+                type: Type.ARRAY,
+                description: "Yanlış olan her bir şık için neden cevap olamayacağının açıklaması.",
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    key: { type: Type.STRING },
+                    reason: { type: Type.STRING },
+                  },
+                  required: ['key', 'reason'],
+                },
+              },
+              speechScript: {
+                type: Type.STRING,
+                description: "Doğal Türkçe seslendirme için akıcı, sembolsüz, soru yüklemini + doğru cevabı + diğer şıkların neden olamayacağını anlatan konuşma metni.",
+              },
+            },
+            required: ['predicate', 'predicateFocus', 'correctReason', 'distractors', 'speechScript'],
+          },
+        },
+      });
+
+      const rawJson = (response.text ?? '').trim();
+      if (!rawJson) {
+        res.status(502).json({ error: 'Açıklama yanıtı boş döndü.' });
+        return;
+      }
+
+      const parsed = JSON.parse(rawJson) as QuestionExplainPayload;
+      const normalized: QuestionExplainPayload = {
+        predicate: String(parsed.predicate || '').trim(),
+        predicateFocus: String(parsed.predicateFocus || '').trim(),
+        correctReason: String(parsed.correctReason || '').trim(),
+        distractors: Array.isArray(parsed.distractors)
+          ? parsed.distractors
+              .filter((d) => d && typeof d.key === 'string' && typeof d.reason === 'string')
+              .map((d) => ({ key: d.key.trim().toUpperCase(), reason: d.reason.trim() }))
+          : [],
+        speechScript: String(parsed.speechScript || '').trim(),
+      };
+
+      setBoundedCache(explainCache, cacheKey, normalized, 300);
+      res.json(normalized);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const status = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : 502;
+      res.status(status).json({
+        error:
+          status === 429
+            ? 'Yapay zeka istek limiti aşıldı, lütfen kısa süre sonra tekrar deneyin.'
+            : 'Soru açıklaması hazırlanırken bir sorun oluştu.',
+      });
+    }
+  });
+
+  app.post('/api/courses/tts', async (req: Request, res: Response) => {
+    try {
+      if (!geminiTtsAi) {
+        res.status(503).json({
+          error: 'Seslendirme servisi için GEMINI_API_KEY yapılandırılmamış.',
+        });
+        return;
+      }
+
+      const body = req.body as {
+        text?: unknown;
+        voiceName?: unknown;
+      };
+
+      const text = typeof body?.text === 'string' ? body.text.trim() : '';
+      if (!text || text.length > 3000) {
+        res.status(400).json({ error: 'Geçersiz seslendirme metni.' });
+        return;
+      }
+
+      const requestedVoice =
+        typeof body?.voiceName === 'string' ? body.voiceName.trim() : 'Kore';
+      const voiceName = ALLOWED_TTS_VOICES.has(requestedVoice) ? requestedVoice : 'Kore';
+
+      const cacheKey = createHash('sha1').update(`${voiceName}|${text}`).digest('hex');
+      const cached = ttsCache.get(cacheKey);
+      if (cached) {
+        res.json(cached);
+        return;
+      }
+
+      const response = await geminiTtsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text,
+                speechMetadata: {
+                  style:
+                    'Gerçek insan sesine yakın, doğal, akıcı, sıcak ve anlaşılır bir Türkçe eğitim anlatımı; doğru yerde nefes ve vurgu ile tane tane ama akıcı konuş.',
+                },
+              },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
+        },
+      });
+
+      const parts = response.candidates?.[0]?.content?.parts ?? [];
+      const audioPart = parts.find((p) => p.inlineData?.data);
+      const base64Audio = audioPart?.inlineData?.data;
+      const mimeType = audioPart?.inlineData?.mimeType || 'audio/wav';
+
+      if (!base64Audio) {
+        res.status(502).json({ error: 'Ses verisi üretilemedi.' });
+        return;
+      }
+
+      const payload = { audioBase64: base64Audio, mimeType };
+      setBoundedCache(ttsCache, cacheKey, payload, 150);
+      res.json(payload);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      const status = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : 502;
+      res.status(status).json({
+        error:
+          status === 429
+            ? 'Seslendirme istek limiti aşıldı, lütfen biraz sonra tekrar deneyin.'
+            : 'Seslendirme oluşturulurken bir sorun oluştu.',
+      });
+    }
   });
 
   app.get('/api/news', async (req: Request, res: Response) => {

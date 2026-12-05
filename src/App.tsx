@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowUp,
   Check,
   Clock,
   Coins,
@@ -101,6 +102,7 @@ export default function App() {
   // Live second clock for countdown
   const [now, setNow] = useState<Date>(() => new Date());
   const [dersMounted, setDersMounted] = useState<boolean>(() => activeTab === 'ders');
+  const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
   const dersScrollYRef = useRef<number>(0);
   const geoCoordsRef = useRef(geoCoords);
   geoCoordsRef.current = geoCoords;
@@ -108,6 +110,15 @@ export default function App() {
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowScrollTop(window.scrollY > 180);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   const {
@@ -646,6 +657,20 @@ export default function App() {
           onClose={() => setSelectedDish(null)}
         />
       </div>
+
+      {/* Floating Back-to-Top Arrow Button */}
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Sayfa başına git"
+          title="Sayfa başına git"
+          className="print:hidden fixed right-4 bottom-20 md:bottom-6 md:right-6 z-40 min-h-[44px] min-w-[44px] px-3 py-2.5 rounded-xl border border-teal-700/30 dark:border-teal-500/40 bg-white/95 dark:bg-slate-900/95 hover:bg-teal-50 dark:hover:bg-slate-800 text-teal-800 dark:text-teal-200 shadow-lg backdrop-blur-md inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-95"
+        >
+          <ArrowUp className="w-4 h-4 shrink-0" strokeWidth={2.25} />
+          <span className="hidden sm:inline">Sayfa Başına Git</span>
+        </button>
+      )}
     </div>
   );
 }

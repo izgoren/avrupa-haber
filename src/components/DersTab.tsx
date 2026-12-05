@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  ArrowUp,
   BookOpen,
   Calendar,
   CheckCircle2,
@@ -22,6 +23,9 @@ import {
   X,
   XCircle,
 } from './Icons';
+import { QuestionAudioExplainPanel, QuestionAudioExplainTrigger } from './QuestionAudioExplain';
+import { useQuestionAudioExplain } from '../hooks/useQuestionAudioExplain';
+import { analyzeQuestionPredicate } from '../utils/questionPredicate';
 import {
   ALL_COURSE_QUESTIONS,
   COURSE_DUPLICATE_STATS,
@@ -450,6 +454,15 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
 
+  const audioExplain = useQuestionAudioExplain();
+  const { stopAudio } = audioExplain;
+
+  useEffect(() => {
+    if (!isActive) {
+      stopAudio();
+    }
+  }, [isActive, stopAudio]);
+
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
   );
@@ -632,6 +645,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   );
 
   const handleSelectCourse = (courseId: CourseId) => {
+    stopAudio();
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
@@ -1936,6 +1950,57 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     });
   };
 
+  const renderQuestionWithPredicate = (questionText: string, sizeClass: string) => {
+    const analysis = analyzeQuestionPredicate(questionText);
+    const isNegative = analysis.polarity === 'negative';
+
+    return (
+      <div className="space-y-1.5">
+        <p className={`${sizeClass} font-medium text-slate-900 dark:text-slate-50 leading-relaxed whitespace-pre-line`}>
+          {analysis.before}
+          {analysis.predicate ? (
+            <span
+              className={`font-semibold underline decoration-2 underline-offset-4 rounded px-0.5 ${
+                isNegative
+                  ? 'decoration-amber-600 dark:decoration-amber-400 bg-amber-100/75 dark:bg-amber-950/55 text-amber-950 dark:text-amber-100'
+                  : 'decoration-teal-600 dark:decoration-teal-400 bg-teal-50/90 dark:bg-teal-950/45 text-teal-950 dark:text-teal-100'
+              }`}
+            >
+              {analysis.predicate}
+            </span>
+          ) : null}
+          {analysis.after}
+        </p>
+        {analysis.predicateClean && (
+          <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            <span className="uppercase tracking-wider font-semibold text-slate-400 dark:text-slate-500 mr-1.5">
+              Soru Yüklemi:
+            </span>
+            <span
+              className={
+                isNegative
+                  ? 'font-semibold text-amber-800 dark:text-amber-300'
+                  : 'font-semibold text-teal-800 dark:text-teal-300'
+              }
+            >
+              &ldquo;{analysis.predicateClean}&rdquo;
+            </span>
+            <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
+            <span
+              className={
+                isNegative
+                  ? 'text-amber-700 dark:text-amber-400 font-semibold'
+                  : 'text-slate-500 dark:text-slate-400'
+              }
+            >
+              {analysis.polarityLabel}
+            </span>
+          </p>
+        )}
+      </div>
+    );
+  };
+
   return (
     <>
       <div className="space-y-6 print:hidden">
@@ -2572,9 +2637,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         )}
                       </div>
 
-                      <p className="text-sm md:text-[15px] font-medium text-slate-900 dark:text-slate-50 leading-relaxed whitespace-pre-line">
-                        {q.question}
-                      </p>
+                      {renderQuestionWithPredicate(q.question, 'text-sm md:text-[15px]')}
 
                       <div className="grid grid-cols-1 gap-2">
                         {q.options.map((option) => {
@@ -2636,28 +2699,63 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                       </div>
 
                       {showItemFeedback && (
-                        <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-2 pt-0.5">
-                          <span
-                            className={`px-2 py-0.5 rounded-md font-mono font-bold ${
-                              isCorrect
-                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
-                                : picked
-                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200'
-                                : 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
-                            }`}
-                          >
-                            Doğru Cevap: {q.correctAnswer}
-                          </span>
-                          {picked && !isCorrect && (
-                            <span className="text-rose-700 dark:text-rose-300">
-                              Seçiminiz: {picked}
+                        <>
+                          <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2 pt-0.5">
+                            <span
+                              className={`px-2 py-0.5 rounded-md font-mono font-bold ${
+                                isCorrect
+                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+                                  : picked
+                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200'
+                                  : 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
+                              }`}
+                            >
+                              Doğru Cevap: {q.correctAnswer}
                             </span>
-                          )}
-                        </div>
+                            <QuestionAudioExplainTrigger
+                              state={audioExplain.getQuestionState(q.id)}
+                              onTrigger={() => {
+                                void audioExplain.triggerExplainAndSpeak(q, activeCourse.title);
+                              }}
+                            />
+                            {picked && !isCorrect && (
+                              <span className="text-rose-700 dark:text-rose-300">
+                                Seçiminiz: {picked}
+                              </span>
+                            )}
+                          </div>
+                          <QuestionAudioExplainPanel
+                            question={q}
+                            state={audioExplain.getQuestionState(q.id)}
+                            onTrigger={() => {
+                              void audioExplain.triggerExplainAndSpeak(q, activeCourse.title);
+                            }}
+                            onReplay={() => {
+                              void audioExplain.replayQuestion(q, activeCourse.title);
+                            }}
+                            onStop={audioExplain.stopAudio}
+                            onToggleOpen={() => audioExplain.toggleOpen(q.id)}
+                            onChangeRate={audioExplain.changePlaybackRate}
+                            onChangeVoice={(voice) =>
+                              audioExplain.changeVoice(voice, q, activeCourse.title)
+                            }
+                          />
+                        </>
                       )}
                     </article>
                   );
                 })}
+              </div>
+
+              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                >
+                  <ArrowUp className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
+                  <span>Sayfa Başına Git</span>
+                </button>
               </div>
             </div>
           ) : currentQuestion ? (
@@ -2790,9 +2888,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
               {/* Question Body & Options */}
               <div className="p-5 md:p-6 space-y-5">
-                <div className="text-base md:text-[17px] font-medium text-slate-900 dark:text-slate-50 leading-relaxed whitespace-pre-line">
-                  {currentQuestion.question}
-                </div>
+                {renderQuestionWithPredicate(currentQuestion.question, 'text-base md:text-[17px]')}
 
                 <div className="space-y-2.5" role="radiogroup" aria-label="Soru seçenekleri">
                   {currentQuestion.options.map((option) => {
@@ -2871,38 +2967,71 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
                 {/* Explicit Dual-Coded Feedback Panel */}
                 {showFeedback && (
-                  <div
-                    className={`p-4 rounded-xl border flex items-start gap-3 ${
-                      isCurrentCorrect
-                        ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
-                        : currentUserAnswer
-                        ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100'
-                    }`}
-                  >
-                    {isCurrentCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                    ) : currentUserAnswer ? (
-                      <XCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
-                    ) : (
-                      <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
-                    )}
-
-                    <div className="space-y-1 text-xs md:text-sm">
-                      <p className="font-bold">
-                        {isCurrentCorrect
-                          ? `Doğru Cevap (${currentQuestion.correctAnswer})`
+                  <div className="space-y-2">
+                    <div
+                      className={`p-4 rounded-xl border flex items-start gap-3 ${
+                        isCurrentCorrect
+                          ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
                           : currentUserAnswer
-                          ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
-                          : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
-                      </p>
-                      {currentCorrectOption && (
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                          <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
-                          {currentCorrectOption.text}
-                        </p>
+                          ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100'
+                      }`}
+                    >
+                      {isCurrentCorrect ? (
+                        <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      ) : currentUserAnswer ? (
+                        <XCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
+                      ) : (
+                        <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
                       )}
+
+                      <div className="flex-1 min-w-0 space-y-1.5 text-xs md:text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-bold">
+                            {isCurrentCorrect
+                              ? `Doğru Cevap (${currentQuestion.correctAnswer})`
+                              : currentUserAnswer
+                              ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
+                              : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
+                          </p>
+                          <QuestionAudioExplainTrigger
+                            state={audioExplain.getQuestionState(currentQuestion.id)}
+                            onTrigger={() => {
+                              void audioExplain.triggerExplainAndSpeak(
+                                currentQuestion,
+                                activeCourse.title
+                              );
+                            }}
+                          />
+                        </div>
+                        {currentCorrectOption && (
+                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                            <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
+                            {currentCorrectOption.text}
+                          </p>
+                        )}
+                      </div>
                     </div>
+
+                    <QuestionAudioExplainPanel
+                      question={currentQuestion}
+                      state={audioExplain.getQuestionState(currentQuestion.id)}
+                      onTrigger={() => {
+                        void audioExplain.triggerExplainAndSpeak(
+                          currentQuestion,
+                          activeCourse.title
+                        );
+                      }}
+                      onReplay={() => {
+                        void audioExplain.replayQuestion(currentQuestion, activeCourse.title);
+                      }}
+                      onStop={audioExplain.stopAudio}
+                      onToggleOpen={() => audioExplain.toggleOpen(currentQuestion.id)}
+                      onChangeRate={audioExplain.changePlaybackRate}
+                      onChangeVoice={(voice) =>
+                        audioExplain.changeVoice(voice, currentQuestion, activeCourse.title)
+                      }
+                    />
                   </div>
                 )}
 
