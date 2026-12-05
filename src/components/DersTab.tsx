@@ -84,6 +84,7 @@ interface DersSessionState {
   isShuffled: boolean;
   shuffleSeed: number;
   showAllAnswersInList: boolean;
+  showQuestionMeta: boolean;
   indexByScope: Record<string, number>;
 }
 
@@ -110,6 +111,7 @@ const DEFAULT_SESSION: DersSessionState = {
   isShuffled: false,
   shuffleSeed: 1,
   showAllAnswersInList: false,
+  showQuestionMeta: false,
   indexByScope: {},
 };
 
@@ -173,6 +175,10 @@ function loadSavedSession(): DersSessionState {
       isShuffled: Boolean(parsed.isShuffled),
       shuffleSeed: typeof parsed.shuffleSeed === 'number' && parsed.shuffleSeed > 0 ? parsed.shuffleSeed : 1,
       showAllAnswersInList: Boolean(parsed.showAllAnswersInList),
+      showQuestionMeta:
+        typeof parsed.showQuestionMeta === 'boolean'
+          ? parsed.showQuestionMeta
+          : DEFAULT_SESSION.showQuestionMeta,
       indexByScope:
         parsed.indexByScope && typeof parsed.indexByScope === 'object' ? parsed.indexByScope : {},
     };
@@ -424,6 +430,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     isShuffled,
     shuffleSeed,
     showAllAnswersInList,
+    showQuestionMeta,
     indexByScope,
   } = session;
   const scopeKey = `${selectedCourseId}:${selectedTerm}:${focusFilter}`;
@@ -477,6 +484,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     },
     []
   );
+
+  const handleToggleQuestionMeta = useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      showQuestionMeta: !prev.showQuestionMeta,
+    }));
+  }, []);
 
   const setCurrentIndex = useCallback(
     (updater: number | ((idx: number) => number)) => {
@@ -1080,11 +1094,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     q: QuizQuestion,
     appearancesCount: number,
     density: PrintDensity,
-    includeInlineAnswer: boolean
+    includeInlineAnswer: boolean,
+    includeMeta: boolean
   ): number => {
-    const badgeRows = Math.max(1, Math.ceil(Math.max(1, appearancesCount) / 2));
+    const badgeRows = includeMeta ? Math.max(1, Math.ceil(Math.max(1, appearancesCount) / 2)) : 0;
     if (density === 'kompakt') {
-      const headerMm = badgeRows * 3.1 + 1.4;
+      const headerMm = includeMeta ? badgeRows * 3.1 + 1.4 : 3.6;
       const stemCharsPerLine = 60;
       const stemLineMm = 2.95;
       const stemLines = q.question
@@ -1107,7 +1122,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     }
 
     const isDense = density === 'siki';
-    const headerMm = isDense ? badgeRows * 4.2 + 2.2 : badgeRows * 4.6 + 2.8;
+    const headerMm = includeMeta
+      ? isDense
+        ? badgeRows * 4.2 + 2.2
+        : badgeRows * 4.6 + 2.8
+      : isDense
+      ? 4.4
+      : 5.0;
 
     const stemCharsPerLine = isDense ? 50 : 44;
     const stemLineMm = isDense ? 3.7 : 4.35;
@@ -1226,7 +1247,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           q,
           meta.appearances.length,
           printDensity,
-          includeInlineAnswer
+          includeInlineAnswer,
+          showQuestionMeta
         );
         const entry: A4QuestionEntry = {
           question: q,
@@ -1287,7 +1309,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       pageNumber: index + 1,
       totalPages,
     }));
-  }, [printSections, printDensity, printAnswerMode, printLayoutMode]);
+  }, [printSections, printDensity, printAnswerMode, printLayoutMode, showQuestionMeta]);
 
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
     setPrintTerm(selectedTerm);
@@ -1354,13 +1376,15 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     const isDense = activeDensity === 'siki';
 
     const renderHtmlQuestion = ({ question: q, displayNumber, meta }: A4QuestionEntry) => {
-      const badges = meta.appearances
-        .map((app) => {
-          const year = getAcademicYear(app.examId, app.examLabel);
-          const termSuffix = getExamTermSuffix(app.examLabel);
-          return `<span class="badge">${escapeHtml(`${year} ${termSuffix} S.${app.number}`)}</span>`;
-        })
-        .join('');
+      const badges = showQuestionMeta
+        ? meta.appearances
+            .map((app) => {
+              const year = getAcademicYear(app.examId, app.examLabel);
+              const termSuffix = getExamTermSuffix(app.examLabel);
+              return `<span class="badge">${escapeHtml(`${year} ${termSuffix} S.${app.number}`)}</span>`;
+            })
+            .join('')
+        : '';
 
       const optionsHtml = q.options
         .map((opt) => {
@@ -1597,20 +1621,21 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           >
             {displayNumber}.
           </span>
-          {meta.appearances.map((app) => {
-            const year = getAcademicYear(app.examId, app.examLabel);
-            const termSuffix = getExamTermSuffix(app.examLabel);
-            return (
-              <span
-                key={`${app.examId}-${app.number}`}
-                className={`inline-block rounded border border-slate-300 bg-slate-50 font-mono text-slate-700 leading-tight ${
-                  isKompakt ? 'px-0.5 py-0 text-[5.8pt]' : 'px-1 py-[0.5px] text-[6.8pt]'
-                }`}
-              >
-                {year} {termSuffix} S.{app.number}
-              </span>
-            );
-          })}
+          {showQuestionMeta &&
+            meta.appearances.map((app) => {
+              const year = getAcademicYear(app.examId, app.examLabel);
+              const termSuffix = getExamTermSuffix(app.examLabel);
+              return (
+                <span
+                  key={`${app.examId}-${app.number}`}
+                  className={`inline-block rounded border border-slate-300 bg-slate-50 font-mono text-slate-700 leading-tight ${
+                    isKompakt ? 'px-0.5 py-0 text-[5.8pt]' : 'px-1 py-[0.5px] text-[6.8pt]'
+                  }`}
+                >
+                  {year} {termSuffix} S.{app.number}
+                </span>
+              );
+            })}
         </div>
 
         {/* Stem */}
@@ -2180,6 +2205,25 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
               <button
                 type="button"
+                onClick={handleToggleQuestionMeta}
+                aria-pressed={showQuestionMeta}
+                title="Sorular üzerindeki sınav yılları ve ek istatistik bilgilerini aç/kapat"
+                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                  showQuestionMeta
+                    ? 'border-amber-600/45 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                {showQuestionMeta ? (
+                  <Eye className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{showQuestionMeta ? 'Yıl & İstatistik: Açık' : 'Yıl & İstatistik: Kapalı'}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={handleToggleShuffle}
                 className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
                   isShuffled
@@ -2441,41 +2485,42 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                                 <span>%{pred.probabilityPct} İhtimal</span>
                               </span>
                             )}
-                            {meta.isMultiYear ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold font-mono tabular-nums">
-                                <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
-                                <span>
-                                  Farklı Yıllarda Çıktı ({meta.distinctYears.length} Yıl:{' '}
-                                  {meta.distinctYears.join(', ')})
-                                </span>
-                              </span>
-                            ) : meta.isRepeated ? (
-                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold font-mono tabular-nums">
-                                <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
-                                <span>
-                                  {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınav
-                                </span>
-                              </span>
-                            ) : (
-                              meta.appearances.map((app) => {
-                                const year = getAcademicYear(app.examId, app.examLabel);
-                                const termSuffix = getExamTermSuffix(app.examLabel);
-                                return (
-                                  <span
-                                    key={`${app.examId}-${app.number}`}
-                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium font-mono tabular-nums"
-                                  >
-                                    <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
-                                    <span>
-                                      <strong className="text-slate-900 dark:text-slate-100">
-                                        {year}
-                                      </strong>{' '}
-                                      {termSuffix} · S.{app.number}
-                                    </span>
+                            {showQuestionMeta &&
+                              (meta.isMultiYear ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold font-mono tabular-nums">
+                                  <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
+                                  <span>
+                                    Farklı Yıllarda Çıktı ({meta.distinctYears.length} Yıl:{' '}
+                                    {meta.distinctYears.join(', ')})
                                   </span>
-                                );
-                              })
-                            )}
+                                </span>
+                              ) : meta.isRepeated ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold font-mono tabular-nums">
+                                  <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
+                                  <span>
+                                    {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınav
+                                  </span>
+                                </span>
+                              ) : (
+                                meta.appearances.map((app) => {
+                                  const year = getAcademicYear(app.examId, app.examLabel);
+                                  const termSuffix = getExamTermSuffix(app.examLabel);
+                                  return (
+                                    <span
+                                      key={`${app.examId}-${app.number}`}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium font-mono tabular-nums"
+                                    >
+                                      <Calendar className="w-3 h-3 text-slate-500 dark:text-slate-400 shrink-0" />
+                                      <span>
+                                        <strong className="text-slate-900 dark:text-slate-100">
+                                          {year}
+                                        </strong>{' '}
+                                        {termSuffix} · S.{app.number}
+                                      </span>
+                                    </span>
+                                  );
+                                })
+                              ))}
                           </div>
 
                           {!showItemFeedback && (
@@ -2490,7 +2535,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           )}
                         </div>
 
-                        {meta.isRepeated && (
+                        {showQuestionMeta && meta.isRepeated && (
                           <div className="flex flex-wrap items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/25 text-[11px]">
                             <span className="font-semibold text-amber-900 dark:text-amber-200">
                               Çıktığı Tarihler:
@@ -2513,7 +2558,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           </div>
                         )}
 
-                        {pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
+                        {showQuestionMeta && pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
                             {pred.reasons.map((reason) => (
                               <span
@@ -2639,51 +2684,55 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               <span>%{pred.probabilityPct} Çıkma İhtimali</span>
                             </span>
                           )}
-                          {meta.isMultiYear ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
-                              <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
-                              <span>
-                                Farklı Yıllarda Çıkan Soru ({meta.distinctYears.length} Yıl:{' '}
-                                {meta.distinctYears.join(', ')})
-                              </span>
-                            </span>
-                          ) : meta.isRepeated ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
-                              <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
-                              <span>
-                                {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınavda Çıktı
-                              </span>
-                            </span>
-                          ) : (
-                            meta.appearances.map((app) => {
-                              const year = getAcademicYear(app.examId, app.examLabel);
-                              const termSuffix = getExamTermSuffix(app.examLabel);
-                              return (
-                                <span
-                                  key={`${app.examId}-${app.number}`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 font-medium text-slate-700 dark:text-slate-200 font-mono tabular-nums"
-                                >
-                                  <Calendar className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                          {showQuestionMeta && (
+                            <>
+                              {meta.isMultiYear ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
+                                  <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
                                   <span>
-                                    <strong className="text-slate-900 dark:text-slate-50">
-                                      {year}
-                                    </strong>{' '}
-                                    {termSuffix} · S.{app.number}
+                                    Farklı Yıllarda Çıkan Soru ({meta.distinctYears.length} Yıl:{' '}
+                                    {meta.distinctYears.join(', ')})
                                   </span>
                                 </span>
-                              );
-                            })
+                              ) : meta.isRepeated ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
+                                  <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+                                  <span>
+                                    {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınavda Çıktı
+                                  </span>
+                                </span>
+                              ) : (
+                                meta.appearances.map((app) => {
+                                  const year = getAcademicYear(app.examId, app.examLabel);
+                                  const termSuffix = getExamTermSuffix(app.examLabel);
+                                  return (
+                                    <span
+                                      key={`${app.examId}-${app.number}`}
+                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 font-medium text-slate-700 dark:text-slate-200 font-mono tabular-nums"
+                                    >
+                                      <Calendar className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                                      <span>
+                                        <strong className="text-slate-900 dark:text-slate-50">
+                                          {year}
+                                        </strong>{' '}
+                                        {termSuffix} · S.{app.number}
+                                      </span>
+                                    </span>
+                                  );
+                                })
+                              )}
+                              <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                A Grubu
+                              </span>
+                            </>
                           )}
-                          <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                            A Grubu
-                          </span>
                         </div>
-                        <span className="text-xs font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
+                        <span className="ml-auto text-xs font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
                           {currentIndex + 1} / {filteredQuestions.length}
                         </span>
                       </div>
 
-                      {meta.isRepeated && (
+                      {showQuestionMeta && meta.isRepeated && (
                         <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/25 text-xs">
                           <span className="font-semibold text-amber-900 dark:text-amber-200 mr-0.5">
                             Çıktığı Sınav Tarihleri:
@@ -2706,7 +2755,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         </div>
                       )}
 
-                      {pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
+                      {showQuestionMeta && pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
                           {pred.reasons.map((reason) => (
                             <span
@@ -3379,6 +3428,23 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleToggleQuestionMeta}
+                      aria-pressed={showQuestionMeta}
+                      className={`px-2.5 py-1.5 rounded-lg border font-semibold inline-flex items-center gap-1 transition-colors ${
+                        showQuestionMeta
+                          ? 'border-amber-600/45 bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200'
+                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                      }`}
+                    >
+                      {showQuestionMeta ? (
+                        <Eye className="w-3.5 h-3.5" />
+                      ) : (
+                        <EyeOff className="w-3.5 h-3.5" />
+                      )}
+                      <span>{showQuestionMeta ? 'Yıl & İstatistik: Açık' : 'Yıl & İstatistik: Kapalı'}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
