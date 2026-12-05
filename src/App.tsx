@@ -167,7 +167,7 @@ export default function App() {
       try {
         data = await fetchApiJson(
           force ? '/api/news/overview?refresh=1' : '/api/news/overview',
-          6000
+          12000
         );
       } catch {
         data = await fetchOverviewDirect(force);
@@ -191,7 +191,7 @@ export default function App() {
       try {
         data = await fetchApiJson<BursaPulseData>(
           force ? '/api/bursa?refresh=1' : '/api/bursa',
-          6000
+          12000
         );
       } catch {
         data = await fetchBursaDirect(force);
@@ -212,7 +212,7 @@ export default function App() {
       try {
         data = await fetchApiJson<MarketRates>(
           force ? '/api/markets?refresh=1' : '/api/markets',
-          5000
+          10000
         );
       } catch {
         data = await fetchMarketsDirect(force);
@@ -234,7 +234,7 @@ export default function App() {
         : 'city=Istanbul&country=Turkey';
       let data: PrayerTimesResponse;
       try {
-        data = await fetchApiJson<PrayerTimesResponse>(`/api/prayer-times?${qs}`, 5000);
+        data = await fetchApiJson<PrayerTimesResponse>(`/api/prayer-times?${qs}`, 9000);
       } catch {
         data = await fetchPrayerTimesDirect(coords);
       }

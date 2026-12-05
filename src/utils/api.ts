@@ -14,18 +14,45 @@ export function apiUrl(path: string): string {
   return API_BASE ? `${API_BASE}${normalizedPath}` : normalizedPath;
 }
 
-export async function fetchApiJson<T>(path: string, timeoutMs = 4500): Promise<T> {
-  const res = await fetch(apiUrl(path), {
-    signal: AbortSignal.timeout(timeoutMs),
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status}`);
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+  timeoutMs = 10000
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    globalThis.clearTimeout(timer);
   }
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    throw new Error('Non-JSON response');
+}
+
+export async function fetchApiJson<T>(path: string, timeoutMs = 10000): Promise<T> {
+  const controller = new AbortController();
+  const timer = globalThis.setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  try {
+    const res = await fetch(apiUrl(path), {
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Non-JSON response');
+    }
+    return (await res.json()) as T;
+  } finally {
+    globalThis.clearTimeout(timer);
   }
-  return (await res.json()) as T;
 }
 
 interface CacheBucket<T> {
@@ -98,7 +125,7 @@ export async function fetchPrayerTimesDirect(
     : 'https://api.aladhan.com/v1/timingsByCity?city=Istanbul&country=Turkey&method=13';
 
   try {
-    const resp = await fetch(endpoint, { signal: AbortSignal.timeout(6000) });
+    const resp = await fetchWithTimeout(endpoint, {}, 8000);
     if (!resp.ok) {
       throw new Error(`Aladhan HTTP ${resp.status}`);
     }
@@ -163,9 +190,10 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
   try {
     const fetchCrypto = async () => {
       try {
-        const cgRes = await fetch(
+        const cgRes = await fetchWithTimeout(
           'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true',
-          { signal: AbortSignal.timeout(4500) }
+          {},
+          6500
         );
         if (cgRes.ok) {
           const cg = (await cgRes.json()) as {
@@ -188,8 +216,8 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
       }
 
       const [btcRes, ethRes] = await Promise.allSettled([
-        fetch('https://api.gold-api.com/price/BTC', { signal: AbortSignal.timeout(4000) }),
-        fetch('https://api.gold-api.com/price/ETH', { signal: AbortSignal.timeout(4000) }),
+        fetchWithTimeout('https://api.gold-api.com/price/BTC', {}, 6000),
+        fetchWithTimeout('https://api.gold-api.com/price/ETH', {}, 6000),
       ]);
       const btcUsd =
         btcRes.status === 'fulfilled' && btcRes.value.ok
@@ -202,22 +230,32 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
       return { btcUsd, btcChange24h: 0, ethUsd, ethChange24h: 0 };
     };
 
-    const [fxRes, xauRes, xagRes, crypto] = await Promise.all([
-      fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(5500) }),
-      fetch('https://api.gold-api.com/price/XAU', { signal: AbortSignal.timeout(5500) }),
-      fetch('https://api.gold-api.com/price/XAG', { signal: AbortSignal.timeout(5500) }),
+    const [fxResult, xauResult, xagResult, cryptoResult] = await Promise.allSettled([
+      fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 7500),
+      fetchWithTimeout('https://api.gold-api.com/price/XAU', {}, 7500),
+      fetchWithTimeout('https://api.gold-api.com/price/XAG', {}, 7500),
       fetchCrypto(),
     ]);
 
-    if (!fxRes.ok || !xauRes.ok) {
+    if (
+      fxResult.status !== 'fulfilled' ||
+      !fxResult.value.ok ||
+      xauResult.status !== 'fulfilled' ||
+      !xauResult.value.ok
+    ) {
       throw new Error('Market API error');
     }
 
-    const fxJson = (await fxRes.json()) as { rates?: Record<string, number> };
-    const xauJson = (await xauRes.json()) as { price?: number; updatedAt?: string };
-    const xagJson = xagRes.ok
-      ? ((await xagRes.json()) as { price?: number })
-      : { price: 0 };
+    const fxJson = (await fxResult.value.json()) as { rates?: Record<string, number> };
+    const xauJson = (await xauResult.value.json()) as { price?: number; updatedAt?: string };
+    const xagJson =
+      xagResult.status === 'fulfilled' && xagResult.value.ok
+        ? ((await xagResult.value.json()) as { price?: number })
+        : { price: 0 };
+    const crypto =
+      cryptoResult.status === 'fulfilled'
+        ? cryptoResult.value
+        : { btcUsd: 0, btcChange24h: 0, ethUsd: 0, ethChange24h: 0 };
 
     const rates = fxJson.rates ?? {};
     const usdTry = Number(rates.TRY);
@@ -324,7 +362,7 @@ async function fetchRssViaRss2Json(config: {
 }): Promise<NewsItem[]> {
   try {
     const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(config.url)}`;
-    const resp = await fetch(endpoint, { signal: AbortSignal.timeout(6500) });
+    const resp = await fetchWithTimeout(endpoint, {}, 8000);
     if (!resp.ok) return [];
     const data = (await resp.json()) as Rss2JsonResponse;
     if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
@@ -501,9 +539,10 @@ function mapWmoWeatherCodeTr(code: number | undefined): string {
 
 async function fetchBursaWeatherDirect(): Promise<BursaWeather | null> {
   try {
-    const resp = await fetch(
+    const resp = await fetchWithTimeout(
       'https://api.open-meteo.com/v1/forecast?latitude=40.1885&longitude=29.0610&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&timezone=Europe%2FIstanbul',
-      { signal: AbortSignal.timeout(4500) }
+      {},
+      6500
     );
     if (!resp.ok) return null;
     const json = (await resp.json()) as {
@@ -536,7 +575,7 @@ export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
     if (fresh) return fresh;
   }
 
-  const [weather, hakimiyet, olay] = await Promise.all([
+  const [weatherRes, hakimiyetRes, olayRes] = await Promise.allSettled([
     fetchBursaWeatherDirect(),
     fetchRssViaRss2Json({
       url: 'https://www.bursahakimiyet.com.tr/rss',
@@ -551,6 +590,9 @@ export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
       regionLabel: 'Bursa Yerel',
     }),
   ]);
+  const weather = weatherRes.status === 'fulfilled' ? weatherRes.value : null;
+  const hakimiyet = hakimiyetRes.status === 'fulfilled' ? hakimiyetRes.value : [];
+  const olay = olayRes.status === 'fulfilled' ? olayRes.value : [];
 
   const localNews = deduplicateClientNews(interleaveNews([hakimiyet, olay], 16));
   const stream: BursaEventItem[] = localNews.map((item) => ({

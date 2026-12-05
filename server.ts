@@ -2,6 +2,7 @@ import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
+import { createServer as createHttpServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,25 @@ const PORT = Number(process.env.PORT) || 3000;
 function makeStableItemId(prefix: string, link: string): string {
   const digest = createHash('sha1').update(link).digest('base64url').slice(0, 16);
   return `${prefix}-${digest}`;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init: globalThis.RequestInit = {},
+  timeoutMs = 6000
+): Promise<globalThis.Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(url, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 interface NewsItem {
@@ -602,13 +622,16 @@ async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> 
   }
 
   try {
-    const resp = await fetch(key, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
-        Accept: 'text/html,application/xhtml+xml',
+    const resp = await fetchWithTimeout(
+      key,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
       },
-      signal: AbortSignal.timeout(3200),
-    });
+      2800
+    );
     if (!resp.ok) {
       imageEnrichCache.set(key, { url: null, expiresAt: Date.now() + 5 * 60 * 1000 });
       return undefined;
@@ -885,13 +908,16 @@ function interleaveByAgency(items: NewsItem[], limit: number): NewsItem[] {
 }
 
 async function fetchFeedUrl(feedUrl: string, regionKey: string, regionLabel: string): Promise<NewsItem[]> {
-  const resp = await fetch(feedUrl, {
-    headers: {
-      'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-      Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
+  const resp = await fetchWithTimeout(
+    feedUrl,
+    {
+      headers: {
+        'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+        Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml',
+      },
     },
-    signal: AbortSignal.timeout(5500),
-  });
+    5000
+  );
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const xml = await resp.text();
   return parseFeedXml(xml, regionKey, regionLabel, inferFallbackSource(feedUrl));
@@ -1013,13 +1039,16 @@ async function fetchArticleExpandedText(rawUrl: string): Promise<ArticleDetailRe
   }
 
   try {
-    const resp = await fetch(key, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
-        Accept: 'text/html,application/xhtml+xml',
+    const resp = await fetchWithTimeout(
+      key,
+      {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
       },
-      signal: AbortSignal.timeout(5500),
-    });
+      5500
+    );
     if (!resp.ok) return { expandedSummary: null, article: null };
     const contentType = resp.headers.get('content-type') || '';
     if (!contentType.includes('text/html') && !contentType.includes('application/xhtml')) {
@@ -1128,15 +1157,15 @@ const BIST_SYMBOLS: { ticker: string; symbol: string; name: string }[] = [
 
 async function fetchYahooQuote(ticker: string, symbol: string, name: string): Promise<BistQuote | null> {
   try {
-    const resp = await fetch(
+    const resp = await fetchWithTimeout(
       `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`,
       {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
           Accept: 'application/json',
         },
-        signal: AbortSignal.timeout(4500),
-      }
+      },
+      4500
     );
     if (!resp.ok) return null;
     const json = (await resp.json()) as {
@@ -1169,9 +1198,10 @@ async function fetchCryptoUsd(): Promise<{
   ethChange24h: number;
 }> {
   try {
-    const cgRes = await fetch(
+    const cgRes = await fetchWithTimeout(
       'https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum&vs_currencies=usd&include_24hr_change=true',
-      { signal: AbortSignal.timeout(4500) }
+      {},
+      4500
     );
     if (cgRes.ok) {
       const cg = (await cgRes.json()) as {
@@ -1194,8 +1224,8 @@ async function fetchCryptoUsd(): Promise<{
   }
 
   const [btcRes, ethRes] = await Promise.allSettled([
-    fetch('https://api.gold-api.com/price/BTC', { signal: AbortSignal.timeout(4000) }),
-    fetch('https://api.gold-api.com/price/ETH', { signal: AbortSignal.timeout(4000) }),
+    fetchWithTimeout('https://api.gold-api.com/price/BTC', {}, 4000),
+    fetchWithTimeout('https://api.gold-api.com/price/ETH', {}, 4000),
   ]);
 
   let btcUsd = 0;
@@ -1221,26 +1251,49 @@ async function fetchMarketsData(forceRefresh = false) {
   }
 
   try {
-    const [fxRes, xauRes, xagRes, cryptoData, ...bistResults] = await Promise.all([
-      fetch('https://open.er-api.com/v6/latest/USD', { signal: AbortSignal.timeout(5000) }),
-      fetch('https://api.gold-api.com/price/XAU', { signal: AbortSignal.timeout(5000) }),
-      fetch('https://api.gold-api.com/price/XAG', { signal: AbortSignal.timeout(5000) }),
+    const settled = await Promise.allSettled([
+      fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 5500),
+      fetchWithTimeout('https://api.gold-api.com/price/XAU', {}, 5500),
+      fetchWithTimeout('https://api.gold-api.com/price/XAG', {}, 5500),
       fetchCryptoUsd(),
       ...BIST_SYMBOLS.map((b) => fetchYahooQuote(b.ticker, b.symbol, b.name)),
     ]);
 
-    if (!fxRes.ok || !xauRes.ok) {
+    const fxSettled = settled[0];
+    const xauSettled = settled[1];
+    const xagSettled = settled[2];
+    const cryptoSettled = settled[3];
+    const bistResults = settled
+      .slice(4)
+      .map((r) => (r.status === 'fulfilled' ? (r.value as BistQuote | null) : null));
+
+    if (
+      fxSettled.status !== 'fulfilled' ||
+      !fxSettled.value.ok ||
+      xauSettled.status !== 'fulfilled' ||
+      !xauSettled.value.ok
+    ) {
       throw new Error('Market API error');
     }
 
-    const fxJson = (await fxRes.json()) as {
+    const fxJson = (await fxSettled.value.json()) as {
       rates?: Record<string, number>;
       time_last_update_utc?: string;
     };
-    const xauJson = (await xauRes.json()) as { price?: number; updatedAt?: string };
-    const xagJson = xagRes.ok
-      ? ((await xagRes.json()) as { price?: number; updatedAt?: string })
-      : { price: 0 };
+    const xauJson = (await xauSettled.value.json()) as { price?: number; updatedAt?: string };
+    const xagJson =
+      xagSettled.status === 'fulfilled' && xagSettled.value.ok
+        ? ((await xagSettled.value.json()) as { price?: number; updatedAt?: string })
+        : { price: 0 };
+    const cryptoData =
+      cryptoSettled.status === 'fulfilled'
+        ? (cryptoSettled.value as {
+            btcUsd: number;
+            btcChange24h: number;
+            ethUsd: number;
+            ethChange24h: number;
+          })
+        : { btcUsd: 0, btcChange24h: 0, ethUsd: 0, ethChange24h: 0 };
 
     const rates = fxJson.rates ?? {};
     const usdTry = Number(rates.TRY);
@@ -1337,7 +1390,7 @@ async function fetchPrayerTimes(params: {
     ? `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(params.lat!.toFixed(4))}&longitude=${encodeURIComponent(params.lng!.toFixed(4))}&method=13`
     : `https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=${encodeURIComponent(country)}&method=13`;
 
-  const resp = await fetch(endpoint, { signal: AbortSignal.timeout(5500) });
+  const resp = await fetchWithTimeout(endpoint, {}, 6000);
   if (!resp.ok) {
     throw new Error(`Aladhan HTTP ${resp.status}`);
   }
@@ -1422,9 +1475,10 @@ function mapWmoWeatherCodeTr(code: number | undefined): string {
 
 async function fetchBursaWeather() {
   try {
-    const resp = await fetch(
+    const resp = await fetchWithTimeout(
       'https://api.open-meteo.com/v1/forecast?latitude=40.1885&longitude=29.0610&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&timezone=Europe%2FIstanbul',
-      { signal: AbortSignal.timeout(4500) }
+      {},
+      4500
     );
     if (!resp.ok) return null;
     const json = (await resp.json()) as {
@@ -1458,13 +1512,16 @@ async function fetchBiletinialBursaList(
 ): Promise<BursaEventPayload[]> {
   const items: BursaEventPayload[] = [];
   try {
-    const resp = await fetch(url, {
-      headers: {
-        'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-        Accept: 'text/html,application/xhtml+xml',
+    const resp = await fetchWithTimeout(
+      url,
+      {
+        headers: {
+          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
       },
-      signal: AbortSignal.timeout(5500),
-    });
+      5500
+    );
     if (!resp.ok) return items;
     const html = await resp.text();
     const ldMatches = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)];
@@ -1511,13 +1568,16 @@ async function fetchBiletinialBursaList(
 async function fetchNiluferEvents(): Promise<BursaEventPayload[]> {
   const items: BursaEventPayload[] = [];
   try {
-    const resp = await fetch('https://www.nilufer.bel.tr/etkinlikler', {
-      headers: {
-        'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-        Accept: 'text/html,application/xhtml+xml',
+    const resp = await fetchWithTimeout(
+      'https://www.nilufer.bel.tr/etkinlikler',
+      {
+        headers: {
+          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+          Accept: 'text/html,application/xhtml+xml',
+        },
       },
-      signal: AbortSignal.timeout(5500),
-    });
+      5500
+    );
     if (!resp.ok) return items;
     const html = await resp.text();
     const startIdx = html.indexOf('id="events-div"');
@@ -1587,13 +1647,16 @@ async function fetchBursaMunicipalityEvents(): Promise<BursaEventPayload[]> {
 
   const [bbbResult, niluferEvents, musicEvents, rssCulture, rssTours, rssMusicals] = await Promise.allSettled([
     (async () => {
-      const resp = await fetch('https://www.bursa.bel.tr/', {
-        headers: {
-          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-          Accept: 'text/html,application/xhtml+xml',
+      const resp = await fetchWithTimeout(
+        'https://www.bursa.bel.tr/',
+        {
+          headers: {
+            'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+            Accept: 'text/html,application/xhtml+xml',
+          },
         },
-        signal: AbortSignal.timeout(5500),
-      });
+        5500
+      );
       if (!resp.ok) return [] as BursaEventPayload[];
       const html = await resp.text();
       const startIdx = html.indexOf('id="etkinlikler"');
@@ -1721,13 +1784,16 @@ async function fetchBursaTheaters(): Promise<BursaEventPayload[]> {
   const [pageResults, biletinialTheaters, theaterNews] = await Promise.all([
     Promise.allSettled(
       pages.map(async (p) => {
-        const resp = await fetch(p.url, {
-          headers: {
-            'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
-            Accept: 'text/html,application/xhtml+xml',
+        const resp = await fetchWithTimeout(
+          p.url,
+          {
+            headers: {
+              'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+              Accept: 'text/html,application/xhtml+xml',
+            },
           },
-          signal: AbortSignal.timeout(5500),
-        });
+          5500
+        );
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return { html: await resp.text(), categoryTag: p.categoryTag };
       })
@@ -1859,12 +1925,16 @@ async function fetchBursaData(forceRefresh = false) {
     }
   }
 
-  const [weather, news, events, theaters] = await Promise.all([
+  const [weatherRes, newsRes, eventsRes, theatersRes] = await Promise.allSettled([
     fetchBursaWeather(),
     fetchRegionNews('bursa', forceRefresh),
     fetchBursaMunicipalityEvents(),
     fetchBursaTheaters(),
   ]);
+  const weather = weatherRes.status === 'fulfilled' ? weatherRes.value : null;
+  const news = newsRes.status === 'fulfilled' ? newsRes.value : [];
+  const events = eventsRes.status === 'fulfilled' ? eventsRes.value : [];
+  const theaters = theatersRes.status === 'fulfilled' ? theatersRes.value : [];
 
   const localNews = deduplicateSimilarNews(news).slice(0, 14);
   const cleanEvents = deduplicateSimilarNews(events);
@@ -1928,6 +1998,7 @@ async function fetchBursaData(forceRefresh = false) {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
+  const httpServer = createHttpServer(app);
 
   app.get('/api/health', (_req: Request, res: Response) => {
     res.json({ ok: true });
@@ -1940,8 +2011,8 @@ async function startServer() {
 
       if (regionParam === 'tumu') {
         const coreRegions = ['avrupa', 'emlak', 'turkiye', 'dunya'];
-        const lists = await Promise.all(coreRegions.map((r) => fetchRegionNews(r, force)));
-        const combined: NewsItem[] = lists.flat();
+        const settledLists = await Promise.allSettled(coreRegions.map((r) => fetchRegionNews(r, force)));
+        const combined: NewsItem[] = settledLists.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
         const items = interleaveByAgency(deduplicateSimilarNews(combined), 48);
         const agencies = Array.from(new Set(items.map((i) => i.source)));
         res.json({
@@ -1985,13 +2056,16 @@ async function startServer() {
         'hollanda',
         'italya',
       ];
-      const results = await Promise.all(
+      const settledResults = await Promise.allSettled(
         featuredRegions.map(async (region) => ({
           region,
           label: REGION_FEEDS[region].label,
           items: await fetchRegionNews(region, force),
         }))
       );
+      const results = settledResults
+        .filter((r): r is PromiseFulfilledResult<{ region: string; label: string; items: NewsItem[] }> => r.status === 'fulfilled')
+        .map((r) => r.value);
 
       const europeItems = deduplicateSimilarNews(results.find((r) => r.region === 'avrupa')?.items ?? []);
       const emlakItems = deduplicateSimilarNews(results.find((r) => r.region === 'emlak')?.items ?? []);
@@ -2075,7 +2149,11 @@ async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        allowedHosts: true,
+        ws: { server: httpServer },
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);
@@ -2087,8 +2165,18 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Avrupa Pusula sunucusu http://0.0.0.0:${PORT} adresinde çalışıyor`);
+    // Warm core API caches in the background so initial client requests respond quickly
+    void Promise.allSettled([
+      fetchMarketsData(false),
+      fetchPrayerTimes({ city: 'Istanbul', country: 'Turkey' }),
+      fetchBursaData(false),
+      fetchRegionNews('avrupa', false),
+      fetchRegionNews('emlak', false),
+      fetchRegionNews('turkiye', false),
+      fetchRegionNews('dunya', false),
+    ]);
   });
 }
 
