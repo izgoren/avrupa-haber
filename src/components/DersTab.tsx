@@ -25,8 +25,8 @@ import {
   X,
   XCircle,
 } from './Icons';
-import { QuestionAudioExplainPanel, QuestionAudioExplainTrigger } from './QuestionAudioExplain';
-import { useQuestionAudioExplain } from '../hooks/useQuestionAudioExplain';
+import { QuestionExplainPanel, QuestionExplainTrigger } from './QuestionExplain';
+import { useQuestionExplain } from '../hooks/useQuestionExplain';
 import { analyzeQuestionPredicate } from '../utils/questionPredicate';
 import {
   ALL_COURSE_QUESTIONS,
@@ -481,14 +481,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     };
   }, [openDepartmentId]);
 
-  const audioExplain = useQuestionAudioExplain();
-  const { stopAudio } = audioExplain;
-
-  useEffect(() => {
-    if (!isActive) {
-      stopAudio();
-    }
-  }, [isActive, stopAudio]);
+  const questionExplain = useQuestionExplain();
 
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
@@ -672,7 +665,6 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   );
 
   const handleSelectCourse = (courseId: CourseId) => {
-    stopAudio();
     setOpenDepartmentId(null);
     setSession((prev) => ({
       ...prev,
@@ -2858,10 +2850,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                             >
                               Doğru Cevap: {q.correctAnswer}
                             </span>
-                            <QuestionAudioExplainTrigger
-                              state={audioExplain.getQuestionState(q.id)}
+                            <QuestionExplainTrigger
+                              state={questionExplain.getQuestionState(q.id)}
                               onTrigger={() => {
-                                void audioExplain.triggerExplainAndSpeak(q, activeCourse.title);
+                                void questionExplain.triggerExplain(q, activeCourse.title);
                               }}
                             />
                             {picked && !isCorrect && (
@@ -2870,21 +2862,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               </span>
                             )}
                           </div>
-                          <QuestionAudioExplainPanel
+                          <QuestionExplainPanel
                             question={q}
-                            state={audioExplain.getQuestionState(q.id)}
-                            onTrigger={() => {
-                              void audioExplain.triggerExplainAndSpeak(q, activeCourse.title);
+                            state={questionExplain.getQuestionState(q.id)}
+                            onRetry={() => {
+                              void questionExplain.retryExplain(q, activeCourse.title);
                             }}
-                            onReplay={() => {
-                              void audioExplain.replayQuestion(q, activeCourse.title);
-                            }}
-                            onStop={audioExplain.stopAudio}
-                            onToggleOpen={() => audioExplain.toggleOpen(q.id)}
-                            onChangeRate={audioExplain.changePlaybackRate}
-                            onChangeVoice={(voice) =>
-                              audioExplain.changeVoice(voice, q, activeCourse.title)
-                            }
+                            onToggleOpen={() => questionExplain.toggleOpen(q.id)}
                           />
                         </>
                       )}
@@ -3151,10 +3135,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
                               : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
                           </p>
-                          <QuestionAudioExplainTrigger
-                            state={audioExplain.getQuestionState(currentQuestion.id)}
+                          <QuestionExplainTrigger
+                            state={questionExplain.getQuestionState(currentQuestion.id)}
                             onTrigger={() => {
-                              void audioExplain.triggerExplainAndSpeak(
+                              void questionExplain.triggerExplain(
                                 currentQuestion,
                                 activeCourse.title
                               );
@@ -3170,24 +3154,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                       </div>
                     </div>
 
-                    <QuestionAudioExplainPanel
+                    <QuestionExplainPanel
                       question={currentQuestion}
-                      state={audioExplain.getQuestionState(currentQuestion.id)}
-                      onTrigger={() => {
-                        void audioExplain.triggerExplainAndSpeak(
-                          currentQuestion,
-                          activeCourse.title
-                        );
+                      state={questionExplain.getQuestionState(currentQuestion.id)}
+                      onRetry={() => {
+                        void questionExplain.retryExplain(currentQuestion, activeCourse.title);
                       }}
-                      onReplay={() => {
-                        void audioExplain.replayQuestion(currentQuestion, activeCourse.title);
-                      }}
-                      onStop={audioExplain.stopAudio}
-                      onToggleOpen={() => audioExplain.toggleOpen(currentQuestion.id)}
-                      onChangeRate={audioExplain.changePlaybackRate}
-                      onChangeVoice={(voice) =>
-                        audioExplain.changeVoice(voice, currentQuestion, activeCourse.title)
-                      }
+                      onToggleOpen={() => questionExplain.toggleOpen(currentQuestion.id)}
                     />
                   </div>
                 )}
