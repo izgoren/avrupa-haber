@@ -46,7 +46,7 @@ export function useAppAutoUpdate({
     };
   }, []);
 
-  // Listen for Service Worker update events from main.tsx
+  // Listen for Service Worker update events from main.tsx and inspect any waiting worker
   useEffect(() => {
     const handleSwUpdate = (event: Event) => {
       const custom = event as CustomEvent<SwUpdateDetail>;
@@ -56,6 +56,18 @@ export function useAppAutoUpdate({
       setAppUpdateReady(true);
     };
     window.addEventListener(SW_UPDATE_EVENT, handleSwUpdate);
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistration()
+        .then((reg) => {
+          if (reg?.waiting) {
+            setAppUpdateReady(true);
+          }
+        })
+        .catch(() => {});
+    }
+
     return () => window.removeEventListener(SW_UPDATE_EVENT, handleSwUpdate);
   }, []);
 

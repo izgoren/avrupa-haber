@@ -463,14 +463,14 @@ export default function App() {
               aria-label="PWA uygulamasını güncelle"
               className={`relative inline-flex items-center gap-1.5 h-8 md:h-9 px-2.5 rounded-lg border text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 appUpdateReady
-                  ? 'border-teal-700 bg-teal-700 hover:bg-teal-800 dark:border-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500 text-white'
+                  ? 'border-amber-500 bg-amber-500 hover:bg-amber-600 dark:border-amber-400 dark:bg-amber-500 dark:hover:bg-amber-400 text-slate-950 animate-update-blink'
                   : updateCheckStatus === 'up-to-date'
                   ? 'border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
               }`}
             >
               {appUpdateReady && (
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-300 animate-pulse shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
               )}
               {updateCheckStatus === 'up-to-date' ? (
                 <Check className="w-3.5 h-3.5 shrink-0" />
@@ -494,12 +494,12 @@ export default function App() {
       {/* Main Content Container */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
         {appUpdateReady && (
-          <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-teal-50 dark:bg-teal-950/60 border border-teal-700/25 dark:border-teal-500/40 text-xs text-teal-900 dark:text-teal-100 flex items-center justify-between gap-3">
+          <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-400/60 dark:border-amber-500/50 text-xs text-amber-950 dark:text-amber-100 flex items-center justify-between gap-3">
             <span>Uygulamanın yeni sürümü hazırlandı.</span>
             <button
               type="button"
               onClick={applyAppUpdate}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white font-semibold shrink-0 transition-colors"
+              className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold shrink-0 transition-colors animate-update-blink"
             >
               Şimdi Güncelle
             </button>

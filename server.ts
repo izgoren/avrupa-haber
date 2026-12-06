@@ -2042,6 +2042,55 @@ async function startServer() {
     cache.set(key, value);
   }
 
+  function extractJsonObject(raw: string): string {
+    const cleaned = raw
+      .replace(/```json\s*/gi, '')
+      .replace(/```\s*/g, '')
+      .trim();
+    const start = cleaned.indexOf('{');
+    if (start === -1) return cleaned;
+    let depth = 0;
+    let inString = false;
+    let escaped = false;
+    for (let i = start; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (escaped) {
+        escaped = false;
+        continue;
+      }
+      if (ch === '\\' && inString) {
+        escaped = true;
+        continue;
+      }
+      if (ch === '"') {
+        inString = !inString;
+        continue;
+      }
+      if (!inString) {
+        if (ch === '{') depth++;
+        else if (ch === '}') {
+          depth--;
+          if (depth === 0) {
+            return cleaned.slice(start, i + 1);
+          }
+        }
+      }
+    }
+    const end = cleaned.lastIndexOf('}');
+    return end > start ? cleaned.slice(start, end + 1) : cleaned.slice(start);
+  }
+
+  function isFatalGeminiError(err: unknown): boolean {
+    const msg = err instanceof Error ? err.message : String(err ?? '');
+    return (
+      msg.includes('API_KEY_INVALID') ||
+      msg.includes('PERMISSION_DENIED') ||
+      msg.includes('RESOURCE_EXHAUSTED') ||
+      msg.includes('403') ||
+      msg.includes('429')
+    );
+  }
+
   app.post('/api/courses/explain', async (req: Request, res: Response) => {
     try {
       if (!geminiAi) {
@@ -2125,11 +2174,11 @@ async function startServer() {
       ].join('\n');
 
       const systemInstruction =
-        "Sen Türkiye'de Anadolu Üniversitesi AÖF öğrencilerine çıkmış soruları yazılı olarak açıklayan uzman bir akademisyensin. " +
-        "Görevin: " +
-        "1) Soruyu okuyup soru yüklemini (örneğin 'yer almaz', 'değildir', 'yanlıştır', 'istenmez', 'hangisidir', 'tamamlar', 'ne ad verilir', 'olamaz' gibi sorunun odak yüklemini ve olumlu/olumsuz yapısını) açıkça belirtmek. " +
-        "2) Doğru şıkkın neden doğru olduğunu kısa, net ve anlaşılır biçimde açıklamak (İngilizce sorularında da açıklamayı net Türkçe ile yap, İngilizce kelime ve kalıpları açıkla). " +
-        "3) Yanlış olan diğer tüm şıkların HER BİRİNİ tek tek ele alıp neden bu sorunun cevabı olamayacağını somut bilgiyle açıklamak.";
+        "Sen Anadolu Üniversitesi AÖF sorularını kısa, net ve öğretici biçimde çözen uzman bir akademisyensin. " +
+        "Yalnızca geçerli JSON üret ve yanıtı gereksiz uzatma. " +
+        "1) Sorunun yüklemini ('yer almaz', 'değildir', 'yanlıştır', 'hangisidir', 'tamamlar' vb.) ve olumlu/olumsuz yapısını belirt, öğrenciden ne istendiğini 1 kısa cümleyle yaz. " +
+        "2) Doğru şıkkın neden doğru olduğunu 1-2 net Türkçe cümleyle açıkla (İngilizce sorularında kelime/dilbilgisi kuralını Türkçe açıkla). " +
+        "3) Yanlış şıkların HER BİRİ için 1 kısa, somut cümleyle neden cevap olamayacağını yaz.";
 
       const responseSchema = {
         type: Type.OBJECT,
@@ -2146,11 +2195,11 @@ async function startServer() {
           },
           correctReason: {
             type: Type.STRING,
-            description: "Doğru şıkkın neden doğru olduğunun 1-3 cümlelik net açıklaması.",
+            description: "Doğru şıkkın neden doğru olduğunun 1-2 cümlelik net açıklaması.",
           },
           distractors: {
             type: Type.ARRAY,
-            description: "Yanlış olan her bir şık için neden cevap olamayacağının açıklaması.",
+            description: "Yanlış olan her bir şık için neden cevap olamayacağının 1 kısa cümlelik açıklaması.",
             items: {
               type: Type.OBJECT,
               properties: {
@@ -2164,71 +2213,113 @@ async function startServer() {
         required: ['predicate', 'predicateFocus', 'correctReason', 'distractors'],
       };
 
-      const callExplainModel = async (
+      const runExplainModel = async (
         model: 'gemini-3.1-flash-lite' | 'gemini-4-hydrogen',
         timeoutMs: number
-      ) => {
-        return geminiAi.models.generateContent({
+      ): Promise<QuestionExplainPayload> => {
+        const response = await geminiAi.models.generateContent({
           model,
           contents: prompt,
           config: {
             abortSignal: AbortSignal.timeout(timeoutMs),
-            ...(model === 'gemini-4-hydrogen'
-              ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
-              : {}),
+            thinkingConfig: {
+              thinkingLevel:
+                model === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+            },
             systemInstruction,
             responseMimeType: 'application/json',
             responseSchema,
           },
         });
+
+        const rawText = (response.text ?? '').trim();
+        if (!rawText) {
+          throw new Error(`${model} boş yanıt döndürdü.`);
+        }
+
+        const rawJson = extractJsonObject(rawText);
+        const parsed = JSON.parse(rawJson) as QuestionExplainPayload;
+
+        const predicate = String(parsed.predicate || '').trim();
+        const predicateFocus = String(parsed.predicateFocus || '').trim();
+        const correctReason = String(parsed.correctReason || '').trim();
+        if (!predicate || !correctReason) {
+          throw new Error(`${model} eksik çözümleme alanı döndürdü.`);
+        }
+
+        const distractorMap = new Map<string, string>();
+        if (Array.isArray(parsed.distractors)) {
+          for (const d of parsed.distractors) {
+            if (!d || typeof d.key !== 'string' || typeof d.reason !== 'string') continue;
+            const k = d.key.trim().toUpperCase();
+            const r = d.reason.trim();
+            if (k && k !== correctAnswer && r && !distractorMap.has(k)) {
+              distractorMap.set(k, r);
+            }
+          }
+        }
+
+        const orderedDistractors: ExplainDistractor[] = wrongOpts
+          .map((opt) => ({
+            key: opt.key,
+            reason: distractorMap.get(opt.key) || '',
+          }))
+          .filter((d) => Boolean(d.reason));
+
+        if (orderedDistractors.length === 0) {
+          throw new Error(`${model} diğer şık gerekçelerini döndürmedi.`);
+        }
+
+        return {
+          predicate,
+          predicateFocus: predicateFocus || 'Sorunun köküne uygun seçeneği belirlemeniz beklenmektedir.',
+          correctReason,
+          distractors: orderedDistractors,
+        };
       };
 
-      let response;
+      let normalized: QuestionExplainPayload;
       try {
-        response = await callExplainModel('gemini-3.1-flash-lite', 15000);
+        normalized = await runExplainModel('gemini-3.1-flash-lite', 10000);
       } catch (primaryErr) {
+        if (isFatalGeminiError(primaryErr)) {
+          throw primaryErr;
+        }
         console.warn(
           '[courses/explain] primary model failed, retrying with gemini-4-hydrogen:',
           primaryErr instanceof Error ? primaryErr.message : primaryErr
         );
-        response = await callExplainModel('gemini-4-hydrogen', 18000);
+        normalized = await runExplainModel('gemini-4-hydrogen', 14000);
       }
-
-      const rawText = (response.text ?? '').trim();
-      const rawJson = rawText
-        .replace(/^```json\s*/i, '')
-        .replace(/^```\s*/i, '')
-        .replace(/\s*```$/i, '')
-        .trim();
-      if (!rawJson) {
-        res.status(502).json({ error: 'Açıklama yanıtı boş döndü.' });
-        return;
-      }
-
-      const parsed = JSON.parse(rawJson) as QuestionExplainPayload;
-      const normalized: QuestionExplainPayload = {
-        predicate: String(parsed.predicate || '').trim(),
-        predicateFocus: String(parsed.predicateFocus || '').trim(),
-        correctReason: String(parsed.correctReason || '').trim(),
-        distractors: Array.isArray(parsed.distractors)
-          ? parsed.distractors
-              .filter((d) => d && typeof d.key === 'string' && typeof d.reason === 'string')
-              .map((d) => ({ key: d.key.trim().toUpperCase(), reason: d.reason.trim() }))
-          : [],
-      };
 
       setBoundedCache(explainCache, cacheKey, normalized, 300);
       res.json(normalized);
     } catch (err) {
       console.error('[courses/explain] error:', err);
-      const msg = err instanceof Error ? err.message : '';
-      const status = msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED') ? 429 : 502;
-      res.status(status).json({
-        error:
-          status === 429
-            ? 'Yapay zeka istek limiti aşıldı, lütfen kısa süre sonra tekrar deneyin.'
-            : 'Soru açıklaması hazırlanırken bir sorun oluştu.',
-      });
+      const msg = err instanceof Error ? err.message : String(err ?? '');
+      const name = err instanceof Error ? err.name : '';
+      let status = 502;
+      let error = 'Soru açıklaması hazırlanırken bir sorun oluştu, lütfen tekrar deneyin.';
+
+      if (msg.includes('429') || msg.includes('RESOURCE_EXHAUSTED')) {
+        status = 429;
+        error = 'Yapay zeka istek limiti aşıldı, lütfen kısa süre sonra tekrar deneyin.';
+      } else if (
+        msg.includes('API_KEY_INVALID') ||
+        msg.includes('PERMISSION_DENIED') ||
+        msg.includes('403')
+      ) {
+        status = 403;
+        error = 'Yapay zeka anahtarı geçersiz veya yetkisiz. Ayarlar > Secrets bölümünü kontrol edin.';
+      } else if (msg.includes('NOT_FOUND') || msg.includes('404')) {
+        status = 502;
+        error = 'Yapay zeka modeline şu anda ulaşılamıyor.';
+      } else if (name === 'TimeoutError' || name === 'AbortError' || msg.includes('aborted')) {
+        status = 504;
+        error = 'Yapay zeka yanıtı zaman aşımına uğradı, lütfen tekrar deneyin.';
+      }
+
+      res.status(status).json({ error });
     }
   });
 
