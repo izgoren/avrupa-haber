@@ -34,6 +34,27 @@ export const ArrowLeft = makeIcon([ ["path", { d: "m12 19-7-7 7-7", key: "1l729n
 export const ArrowLeftRight = makeIcon([ ["path", { d: "M8 3 4 7l4 4", key: "9rb6wj" }], ["path", { d: "M4 7h16", key: "6tx8e3" }], ["path", { d: "m16 21 4-4-4-4", key: "siv7j2" }], ["path", { d: "M20 17H4", key: "h6l3hr" }] ]);
 export const ArrowRight = makeIcon([ ["path", { d: "M5 12h14", key: "1ays0h" }], ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }] ]);
 export const ArrowUp = makeIcon([ ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }], ["path", { d: "M12 19V5", key: "x0mq9r" }] ]);
+export function TallArrowUp({ className, strokeWidth = 2.6, ...rest }: IconProps) {
+  return createElement(
+    'svg',
+    {
+      xmlns: 'http://www.w3.org/2000/svg',
+      width: 28,
+      height: 52,
+      viewBox: '0 0 24 44',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth,
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+      className,
+      'aria-hidden': true,
+      ...rest,
+    },
+    createElement('path', { d: 'm5 12 7-8 7 8', key: 'head' }),
+    createElement('path', { d: 'M12 40V4', key: 'shaft' })
+  );
+}
 export const Bell = makeIcon([ ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }], [ "path", { d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326", key: "11g9vi" } ] ]);
 export const BellOff = makeIcon([ ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }], [ "path", { d: "M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742", key: "178tsu" } ], ["path", { d: "m2 2 20 20", key: "1ooewy" }], ["path", { d: "M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05", key: "1hqiys" }] ]);
 export const BellRing = makeIcon([ ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }], ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }], [ "path", { d: "M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326", key: "11g9vi" } ], ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }] ]);

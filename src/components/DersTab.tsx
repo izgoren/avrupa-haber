@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
-  ArrowUp,
   BookOpen,
   Calendar,
   Check,
@@ -20,6 +19,7 @@ import {
   Printer,
   RotateCcw,
   Shuffle,
+  TallArrowUp,
   TrendingUp,
   Trophy,
   X,
@@ -2897,9 +2897,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="min-h-[46px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-700 hover:to-emerald-800 dark:from-teal-500 dark:to-emerald-600 text-white text-sm font-bold shadow-md inline-flex items-center gap-2 transition-all active:scale-95"
+                  className="min-h-[54px] px-4 py-2 rounded-2xl bg-orange-500/20 hover:bg-orange-500/35 dark:bg-orange-500/25 dark:hover:bg-orange-500/40 backdrop-blur-sm border-2 border-orange-500/70 text-orange-600 dark:text-orange-400 animate-orange-blink text-sm font-bold inline-flex items-center gap-2 transition-colors active:scale-95"
                 >
-                  <ArrowUp className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                  <TallArrowUp className="w-5 h-9 shrink-0" strokeWidth={2.75} />
                   <span>Yukarı Çık</span>
                 </button>
               </div>

@@ -59,6 +59,22 @@
   animation-play-state: paused;
 }
 
+@keyframes pusula-orange-blink {
+  0%,
+  100% {
+    opacity: 0.92;
+    box-shadow: 0 10px 26px -4px rgba(249, 115, 22, 0.5);
+  }
+  50% {
+    opacity: 0.34;
+    box-shadow: 0 4px 12px -2px rgba(249, 115, 22, 0.18);
+  }
+}
+
+.animate-orange-blink {
+  animation: pusula-orange-blink 1.45s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

@@ -1,6 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ArrowUp,
   Check,
   Clock,
   Coins,
@@ -9,6 +8,7 @@ import {
   Moon,
   RefreshCw,
   Sun,
+  TallArrowUp,
   UtensilsCrossed,
 } from './components/Icons';
 import { AboutSheet } from './components/AboutSheet';
@@ -703,12 +703,10 @@ export default function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Yukarı çık"
           title="Sayfa başına git"
-          className="print:hidden fixed right-4 bottom-20 md:bottom-7 md:right-7 z-40 h-14 min-w-[56px] px-4 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 hover:from-teal-700 hover:to-emerald-800 dark:from-teal-500 dark:to-emerald-600 dark:hover:from-teal-400 dark:hover:to-emerald-500 text-white border border-teal-400/40 ring-2 ring-white/85 dark:ring-slate-900/85 shadow-xl shadow-teal-950/25 inline-flex items-center justify-center gap-2 text-sm font-bold tracking-tight transition-all hover:-translate-y-0.5 active:scale-95"
+          className="print:hidden fixed right-4 bottom-20 md:bottom-7 md:right-7 z-40 h-24 w-14 rounded-2xl bg-orange-500/20 hover:bg-orange-500/35 dark:bg-orange-500/25 dark:hover:bg-orange-500/40 backdrop-blur-sm border-2 border-orange-500/70 text-orange-600 dark:text-orange-400 animate-orange-blink inline-flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95"
         >
-          <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-            <ArrowUp className="w-5 h-5 shrink-0" strokeWidth={2.5} />
-          </span>
-          <span>Yukarı</span>
+          <TallArrowUp className="w-7 h-14 shrink-0" strokeWidth={2.75} />
+          <span className="text-[11px] font-bold tracking-tight leading-none">Yukarı</span>
         </button>
       )}
     </div>
