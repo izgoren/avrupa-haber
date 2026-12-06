@@ -11,7 +11,7 @@ import {
   TallArrowUp,
   UtensilsCrossed,
 } from './components/Icons';
-import { AboutSheet } from './components/AboutSheet';
+import { AboutSheet, APP_VERSION } from './components/AboutSheet';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -280,7 +280,7 @@ export default function App() {
     try {
       const qs = coords
         ? `lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`
-        : 'city=Istanbul&country=Turkey';
+        : 'city=Bursa&country=Turkey';
       let data: PrayerTimesResponse;
       try {
         data = await fetchApiJson<PrayerTimesResponse>(`/api/prayer-times?${qs}`, 9000);
@@ -357,7 +357,7 @@ export default function App() {
       },
       () => {
         setGeolocating(false);
-        setGeoMessage('Konum izni alınamadı. Varsayılan olarak İstanbul vakitleri gösteriliyor.');
+        setGeoMessage('Konum izni alınamadı. Varsayılan olarak Bursa vakitleri gösteriliyor.');
       },
       { timeout: 8000 }
     );
@@ -613,11 +613,16 @@ export default function App() {
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
-              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
-                Hakkımızda
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100">
+                  Hakkımızda
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-mono font-semibold text-teal-700 dark:text-teal-300">
+                  v{APP_VERSION}
+                </span>
+              </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini çoklu ajans akışlarından derleyen, canlı altın, döviz, BIST ve kripto piyasaları ile Diyanet namaz vakitlerini tek arayüzde sunan dijital bilgi platformudur.
+                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, 81 il yemek rehberi ve AÖF Dersler çalışma alanıyla tek arayüzde sunan dijital platformdur.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
@@ -636,10 +641,10 @@ export default function App() {
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Avrupa Pusula · Özet, piyasalar, namaz vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
+              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
             </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
-              © {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.
+              © {new Date().getFullYear()} İzgören Harita · Sürüm v{APP_VERSION} · Tüm hakları İzgören Harita&apos;ya aittir.
             </p>
           </div>
         </div>

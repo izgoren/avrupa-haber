@@ -1375,7 +1375,7 @@ async function fetchPrayerTimes(params: {
     params.lng >= -180 &&
     params.lng <= 180;
 
-  const city = sanitizeLocationName(params.city, 'Istanbul');
+  const city = sanitizeLocationName(params.city, 'Bursa');
   const country = sanitizeLocationName(params.country, 'Turkey');
   const cacheKey = hasCoords
     ? `coords:${params.lat!.toFixed(2)},${params.lng!.toFixed(2)}`
@@ -2182,7 +2182,7 @@ async function startServer() {
     // Warm core API caches in the background so initial client requests respond quickly
     void Promise.allSettled([
       fetchMarketsData(false),
-      fetchPrayerTimes({ city: 'Istanbul', country: 'Turkey' }),
+      fetchPrayerTimes({ city: 'Bursa', country: 'Turkey' }),
       fetchBursaData(false),
       fetchRegionNews('avrupa', false),
       fetchRegionNews('emlak', false),

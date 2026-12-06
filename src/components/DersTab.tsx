@@ -18,7 +18,9 @@ import {
   Lock,
   Printer,
   RotateCcw,
+  Save,
   Shuffle,
+  SlidersHorizontal,
   TallArrowUp,
   TrendingUp,
   Trophy,
@@ -88,6 +90,7 @@ interface DersSessionState {
   isShuffled: boolean;
   shuffleSeed: number;
   showAllAnswersInList: boolean;
+  showOnlyCorrectOption: boolean;
   showQuestionMeta: boolean;
   indexByScope: Record<string, number>;
 }
@@ -98,8 +101,117 @@ interface DersTabProps {
 
 const STORAGE_DERS_KEY = 'pusula_ders_progress_v1';
 const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
+const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
 const STORAGE_DERS_UNLOCKED_KEY = 'pusula_ders_unlocked_v1';
 const DERS_PASSCODE = '1235';
+
+interface DersDefaultSettings {
+  selectedTerm: TermScope;
+  focusFilter: FocusFilter;
+  studyMode: StudyMode;
+  isShuffled: boolean;
+  showAllAnswersInList: boolean;
+  showOnlyCorrectOption: boolean;
+  showQuestionMeta: boolean;
+  predictionLimit: 20 | 40 | 60;
+  printAnswerMode: PrintAnswerMode;
+  printDensity: PrintDensity;
+  printLayoutMode: PrintLayoutMode;
+  printShuffled: boolean;
+}
+
+const FACTORY_DEFAULTS: DersDefaultSettings = {
+  selectedTerm: 'tumu',
+  focusFilter: 'tum',
+  studyMode: 'soru-cevap',
+  isShuffled: false,
+  showAllAnswersInList: false,
+  showOnlyCorrectOption: false,
+  showQuestionMeta: false,
+  predictionLimit: 20,
+  printAnswerMode: 'anahtar-sonda',
+  printDensity: 'siki',
+  printLayoutMode: 'sayfali',
+  printShuffled: false,
+};
+
+function hasStoredDefaults(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(localStorage.getItem(STORAGE_DERS_DEFAULTS_KEY));
+  } catch {
+    return false;
+  }
+}
+
+function loadSavedDefaults(): DersDefaultSettings {
+  if (typeof window === 'undefined') return FACTORY_DEFAULTS;
+  try {
+    const raw = localStorage.getItem(STORAGE_DERS_DEFAULTS_KEY);
+    if (!raw) return FACTORY_DEFAULTS;
+    const parsed = JSON.parse(raw) as Partial<DersDefaultSettings>;
+    if (!parsed || typeof parsed !== 'object') return FACTORY_DEFAULTS;
+
+    const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
+    const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
+    const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
+    const validAnswerModes: PrintAnswerMode[] = ['anahtar-sonda', 'soru-ici', 'cevapsiz'];
+    const validDensities: PrintDensity[] = ['kompakt', 'siki', 'standart'];
+    const validLayouts: PrintLayoutMode[] = ['sayfali', 'cift-12', 'tek-sayfa'];
+    const validLimits: (20 | 40 | 60)[] = [20, 40, 60];
+
+    return {
+      selectedTerm:
+        parsed.selectedTerm && validTerms.includes(parsed.selectedTerm)
+          ? parsed.selectedTerm
+          : FACTORY_DEFAULTS.selectedTerm,
+      focusFilter:
+        parsed.focusFilter && validFocus.includes(parsed.focusFilter)
+          ? parsed.focusFilter
+          : FACTORY_DEFAULTS.focusFilter,
+      studyMode:
+        parsed.studyMode && validModes.includes(parsed.studyMode)
+          ? parsed.studyMode
+          : FACTORY_DEFAULTS.studyMode,
+      isShuffled:
+        typeof parsed.isShuffled === 'boolean' ? parsed.isShuffled : FACTORY_DEFAULTS.isShuffled,
+      showAllAnswersInList:
+        typeof parsed.showAllAnswersInList === 'boolean'
+          ? parsed.showAllAnswersInList
+          : FACTORY_DEFAULTS.showAllAnswersInList,
+      showOnlyCorrectOption:
+        typeof parsed.showOnlyCorrectOption === 'boolean'
+          ? parsed.showOnlyCorrectOption
+          : FACTORY_DEFAULTS.showOnlyCorrectOption,
+      showQuestionMeta:
+        typeof parsed.showQuestionMeta === 'boolean'
+          ? parsed.showQuestionMeta
+          : FACTORY_DEFAULTS.showQuestionMeta,
+      predictionLimit:
+        parsed.predictionLimit && validLimits.includes(parsed.predictionLimit)
+          ? parsed.predictionLimit
+          : FACTORY_DEFAULTS.predictionLimit,
+      printAnswerMode:
+        parsed.printAnswerMode && validAnswerModes.includes(parsed.printAnswerMode)
+          ? parsed.printAnswerMode
+          : FACTORY_DEFAULTS.printAnswerMode,
+      printDensity:
+        parsed.printDensity && validDensities.includes(parsed.printDensity)
+          ? parsed.printDensity
+          : FACTORY_DEFAULTS.printDensity,
+      printLayoutMode:
+        parsed.printLayoutMode && validLayouts.includes(parsed.printLayoutMode)
+          ? parsed.printLayoutMode
+          : FACTORY_DEFAULTS.printLayoutMode,
+      printShuffled:
+        typeof parsed.printShuffled === 'boolean'
+          ? parsed.printShuffled
+          : FACTORY_DEFAULTS.printShuffled,
+    };
+  } catch {
+    return FACTORY_DEFAULTS;
+  }
+}
 
 function withBaseUrl(assetPath: string): string {
   if (!assetPath || /^https?:\/\//i.test(assetPath) || assetPath.startsWith('data:')) {
@@ -123,6 +235,7 @@ const DEFAULT_SESSION: DersSessionState = {
   isShuffled: false,
   shuffleSeed: 1,
   showAllAnswersInList: false,
+  showOnlyCorrectOption: false,
   showQuestionMeta: false,
   indexByScope: {},
 };
@@ -140,18 +253,29 @@ function loadSavedProgress(): SavedProgressMap {
 }
 
 function loadSavedSession(): DersSessionState {
-  if (typeof window === 'undefined') return DEFAULT_SESSION;
+  const defaults = loadSavedDefaults();
+  const baseSession: DersSessionState = {
+    ...DEFAULT_SESSION,
+    selectedTerm: defaults.selectedTerm,
+    focusFilter: defaults.focusFilter,
+    studyMode: defaults.studyMode,
+    isShuffled: defaults.isShuffled,
+    showAllAnswersInList: defaults.showAllAnswersInList,
+    showOnlyCorrectOption: defaults.showOnlyCorrectOption,
+    showQuestionMeta: defaults.showQuestionMeta,
+  };
+  if (typeof window === 'undefined') return baseSession;
   try {
     const raw = localStorage.getItem(STORAGE_DERS_SESSION_KEY);
-    if (!raw) return DEFAULT_SESSION;
+    if (!raw) return baseSession;
     const parsed = JSON.parse(raw) as Partial<DersSessionState> & { examFilter?: LegacyExamFilter };
-    if (!parsed || typeof parsed !== 'object') return DEFAULT_SESSION;
+    if (!parsed || typeof parsed !== 'object') return baseSession;
     const validCourses: CourseId[] = COURSES.map((c) => c.id);
     const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
     const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
     const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
 
-    let resolvedTerm: TermScope = DEFAULT_SESSION.selectedTerm;
+    let resolvedTerm: TermScope = baseSession.selectedTerm;
     if (parsed.selectedTerm && validTerms.includes(parsed.selectedTerm)) {
       resolvedTerm = parsed.selectedTerm;
     } else if (
@@ -162,7 +286,7 @@ function loadSavedSession(): DersSessionState {
       resolvedTerm = parsed.examFilter;
     }
 
-    let resolvedFocus: FocusFilter = DEFAULT_SESSION.focusFilter;
+    let resolvedFocus: FocusFilter = baseSession.focusFilter;
     if (parsed.focusFilter && validFocus.includes(parsed.focusFilter)) {
       resolvedFocus = parsed.focusFilter;
     } else if (
@@ -177,25 +301,33 @@ function loadSavedSession(): DersSessionState {
       selectedCourseId:
         parsed.selectedCourseId && validCourses.includes(parsed.selectedCourseId)
           ? parsed.selectedCourseId
-          : DEFAULT_SESSION.selectedCourseId,
+          : baseSession.selectedCourseId,
       selectedTerm: resolvedTerm,
       focusFilter: resolvedFocus,
       studyMode:
         parsed.studyMode && validModes.includes(parsed.studyMode)
           ? parsed.studyMode
-          : DEFAULT_SESSION.studyMode,
-      isShuffled: Boolean(parsed.isShuffled),
+          : baseSession.studyMode,
+      isShuffled:
+        typeof parsed.isShuffled === 'boolean' ? parsed.isShuffled : baseSession.isShuffled,
       shuffleSeed: typeof parsed.shuffleSeed === 'number' && parsed.shuffleSeed > 0 ? parsed.shuffleSeed : 1,
-      showAllAnswersInList: Boolean(parsed.showAllAnswersInList),
+      showAllAnswersInList:
+        typeof parsed.showAllAnswersInList === 'boolean'
+          ? parsed.showAllAnswersInList
+          : baseSession.showAllAnswersInList,
+      showOnlyCorrectOption:
+        typeof parsed.showOnlyCorrectOption === 'boolean'
+          ? parsed.showOnlyCorrectOption
+          : baseSession.showOnlyCorrectOption,
       showQuestionMeta:
         typeof parsed.showQuestionMeta === 'boolean'
           ? parsed.showQuestionMeta
-          : DEFAULT_SESSION.showQuestionMeta,
+          : baseSession.showQuestionMeta,
       indexByScope:
         parsed.indexByScope && typeof parsed.indexByScope === 'object' ? parsed.indexByScope : {},
     };
   } catch {
-    return DEFAULT_SESSION;
+    return baseSession;
   }
 }
 
@@ -442,23 +574,38 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     isShuffled,
     shuffleSeed,
     showAllAnswersInList,
+    showOnlyCorrectOption,
     showQuestionMeta,
     indexByScope,
   } = session;
   const scopeKey = `${selectedCourseId}:${selectedTerm}:${focusFilter}`;
   const rawCurrentIndex = indexByScope[scopeKey] ?? 0;
 
+  const [savedDefaults, setSavedDefaults] = useState<DersDefaultSettings>(() => loadSavedDefaults());
+  const [hasCustomDefaults, setHasCustomDefaults] = useState<boolean>(() => hasStoredDefaults());
+  const [showSettingsPanel, setShowSettingsPanel] = useState<boolean>(false);
+  const [defaultsFeedback, setDefaultsFeedback] = useState<string | null>(null);
   const [openDepartmentId, setOpenDepartmentId] = useState<string | null>(null);
   const departmentSelectorRef = useRef<HTMLDivElement | null>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
-  const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(20);
+  const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(
+    () => loadSavedDefaults().predictionLimit
+  );
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
-  const [printTerm, setPrintTerm] = useState<TermScope>('tumu');
+  const [printTerm, setPrintTerm] = useState<TermScope>(() => loadSavedDefaults().selectedTerm);
   const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-donem');
-  const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>('anahtar-sonda');
-  const [printDensity, setPrintDensity] = useState<PrintDensity>('siki');
-  const [printLayoutMode, setPrintLayoutMode] = useState<PrintLayoutMode>('sayfali');
-  const [printShuffled, setPrintShuffled] = useState<boolean>(false);
+  const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>(
+    () => loadSavedDefaults().printAnswerMode
+  );
+  const [printDensity, setPrintDensity] = useState<PrintDensity>(
+    () => loadSavedDefaults().printDensity
+  );
+  const [printLayoutMode, setPrintLayoutMode] = useState<PrintLayoutMode>(
+    () => loadSavedDefaults().printLayoutMode
+  );
+  const [printShuffled, setPrintShuffled] = useState<boolean>(
+    () => loadSavedDefaults().printShuffled
+  );
   const [printShuffleSeed, setPrintShuffleSeed] = useState<number>(1);
   const [printSinglePageOnly, setPrintSinglePageOnly] = useState<number | null>(null);
   const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
@@ -521,6 +668,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     },
     []
   );
+
+  const handleToggleOnlyCorrectOption = useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      showOnlyCorrectOption: !prev.showOnlyCorrectOption,
+    }));
+  }, []);
 
   const handleToggleQuestionMeta = useCallback(() => {
     setSession((prev) => ({
@@ -668,14 +822,75 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     [selectedCourseId]
   );
 
+  const handleSaveAsDefaults = useCallback(() => {
+    const nextDefaults: DersDefaultSettings = {
+      selectedTerm,
+      focusFilter,
+      studyMode,
+      isShuffled,
+      showAllAnswersInList,
+      showOnlyCorrectOption,
+      showQuestionMeta,
+      predictionLimit,
+      printAnswerMode,
+      printDensity,
+      printLayoutMode,
+      printShuffled,
+    };
+    try {
+      localStorage.setItem(STORAGE_DERS_DEFAULTS_KEY, JSON.stringify(nextDefaults));
+    } catch {
+      // ignore storage errors
+    }
+    setSavedDefaults(nextDefaults);
+    setHasCustomDefaults(true);
+    setDefaultsFeedback('Varsayılan ayarlar kaydedildi');
+    window.setTimeout(() => setDefaultsFeedback(null), 3000);
+  }, [
+    selectedTerm,
+    focusFilter,
+    studyMode,
+    isShuffled,
+    showAllAnswersInList,
+    showOnlyCorrectOption,
+    showQuestionMeta,
+    predictionLimit,
+    printAnswerMode,
+    printDensity,
+    printLayoutMode,
+    printShuffled,
+  ]);
+
+  const handleApplySavedDefaults = useCallback(() => {
+    setSession((prev) => ({
+      ...prev,
+      selectedTerm: savedDefaults.selectedTerm,
+      focusFilter: savedDefaults.focusFilter,
+      studyMode: savedDefaults.studyMode,
+      isShuffled: savedDefaults.isShuffled,
+      showAllAnswersInList: savedDefaults.showAllAnswersInList,
+      showOnlyCorrectOption: savedDefaults.showOnlyCorrectOption,
+      showQuestionMeta: savedDefaults.showQuestionMeta,
+    }));
+    setPredictionLimit(savedDefaults.predictionLimit);
+    setPrintAnswerMode(savedDefaults.printAnswerMode);
+    setPrintDensity(savedDefaults.printDensity);
+    setPrintLayoutMode(savedDefaults.printLayoutMode);
+    setPrintShuffled(savedDefaults.printShuffled);
+    setConfirmReset(false);
+    setDefaultsFeedback('Kayıtlı varsayılanlar uygulandı');
+    window.setTimeout(() => setDefaultsFeedback(null), 2500);
+  }, [savedDefaults]);
+
   const handleSelectCourse = (courseId: CourseId) => {
     setOpenDepartmentId(null);
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
-      selectedTerm: 'tumu',
-      focusFilter: 'tum',
-      showAllAnswersInList: false,
+      selectedTerm: savedDefaults.selectedTerm,
+      focusFilter: savedDefaults.focusFilter,
+      showAllAnswersInList: savedDefaults.showAllAnswersInList,
+      showOnlyCorrectOption: savedDefaults.showOnlyCorrectOption,
     }));
     setConfirmReset(false);
   };
@@ -700,6 +915,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   const handleAnswerOption = useCallback(
     (question: QuizQuestion, optionKey: OptionKey) => {
+      if (showOnlyCorrectOption && studyMode !== 'deneme') {
+        return;
+      }
       const alreadyAnswered = Boolean(courseState.answers[question.id]);
       if (
         (studyMode === 'soru-cevap' || studyMode === 'liste') &&
@@ -719,7 +937,14 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         },
       }));
     },
-    [studyMode, courseState.answers, courseState.revealed, courseState.examSubmitted, updateCourseProgress]
+    [
+      showOnlyCorrectOption,
+      studyMode,
+      courseState.answers,
+      courseState.revealed,
+      courseState.examSubmitted,
+      updateCourseProgress,
+    ]
   );
 
   const handleRevealQuestion = useCallback(
@@ -2057,31 +2282,31 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   return (
     <>
-      <div className="space-y-6 print:hidden">
+      <div className="space-y-3.5 print:hidden">
       {/* Header Banner */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 md:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
               <GraduationCap className="w-4 h-4 shrink-0" />
               <span>Anadolu Üniversitesi AÖF · {activeCourse.subtitle}</span>
             </div>
-            <h1 className="font-display text-xl md:text-2xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
+            <h1 className="font-display text-lg md:text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
               Dersler &amp; Soru-Cevap Çalışma Alanı
             </h1>
-            <p className="text-xs md:text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
-              {COURSES.length} ders, {TOTAL_ACTIVE_QUESTIONS} tekil soru ({TOTAL_DUPLICATES_REMOVED} tekrar eden soru ayıklandı). Güz Ara, Güz Dönem Sonu, Yaz Okulu ve Farklı Yıllarda Çıkanlar altında çalışabilirsiniz.
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {COURSES.length} ders · {TOTAL_ACTIVE_QUESTIONS} tekil soru ({TOTAL_DUPLICATES_REMOVED} tekrar ayıklandı)
             </p>
           </div>
 
-          {/* Mode Toggle */}
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 self-start lg:self-center shrink-0">
+          {/* Mode Toggle — Always Fits 3 Buttons Side-by-Side */}
+          <div className="grid grid-cols-3 w-full lg:w-auto items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">
             <button
               type="button"
               onClick={() => setStudyMode('soru-cevap')}
-              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
                 studyMode === 'soru-cevap'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -2090,21 +2315,21 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             <button
               type="button"
               onClick={() => setStudyMode('liste')}
-              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap inline-flex items-center gap-1.5 ${
+              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1 ${
                 studyMode === 'liste'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
-              <ListChecks className="w-3.5 h-3.5" />
+              <ListChecks className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
               <span>Liste Görünümü</span>
             </button>
             <button
               type="button"
               onClick={() => setStudyMode('deneme')}
-              className={`min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap ${
+              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
                 studyMode === 'deneme'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-sm'
+                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
               }`}
             >
@@ -2114,7 +2339,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </div>
 
         {/* Collapsible Department Dropdown Course Selectors */}
-        <div ref={departmentSelectorRef} className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div ref={departmentSelectorRef} className="mt-2.5 grid grid-cols-1 md:grid-cols-2 gap-2">
           {DEPARTMENTS.map((dept) => {
             const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
             const deptTotalQuestions = deptCourses.reduce(
@@ -2147,15 +2372,15 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   onClick={() =>
                     setOpenDepartmentId((prev) => (prev === dept.id ? null : dept.id))
                   }
-                  className={`w-full text-left rounded-xl border px-4 py-3 transition-all flex items-center justify-between gap-3 ${
+                  className={`w-full text-left rounded-2xl border px-3 py-2 transition-colors flex items-center justify-between gap-2.5 ${
                     isOpen
-                      ? 'border-teal-700 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/45 ring-2 ring-teal-700/15 dark:ring-teal-400/20 shadow-sm'
+                      ? 'border-teal-600 dark:border-teal-400 bg-teal-50/50 dark:bg-teal-950/35'
                       : activeInDept
-                      ? 'border-teal-600/50 dark:border-teal-500/50 bg-teal-50/35 dark:bg-teal-950/20 hover:bg-teal-50/60 dark:hover:bg-teal-950/35'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                      ? 'border-teal-600/40 dark:border-teal-500/40 bg-teal-50/25 dark:bg-teal-950/15 hover:bg-teal-50/50 dark:hover:bg-teal-950/30'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/25 hover:bg-slate-100/60 dark:hover:bg-slate-800/50'
                   }`}
                 >
-                  <div className="min-w-0 space-y-1">
+                  <div className="min-w-0 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`inline-block w-2 h-2 rounded-full shrink-0 ${
@@ -2164,11 +2389,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                             : 'bg-slate-400 dark:bg-slate-500'
                         }`}
                       />
-                      <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
                         {dept.title}
                       </span>
                       <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                        ({deptCourses.length} Ders · {deptTotalQuestions} Soru)
+                        ({deptCourses.length} Ders · {deptTotalQuestions})
                       </span>
                     </div>
                     <p
@@ -2183,7 +2408,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </div>
 
                   <span
-                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                    className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                       isOpen
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
@@ -2201,7 +2426,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   <div
                     role="listbox"
                     aria-label={`${dept.title} ders listesi`}
-                    className="mt-1.5 md:mt-0 md:absolute md:left-0 md:right-0 md:top-[calc(100%+6px)] z-30 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
+                    className="mt-1.5 md:mt-0 md:absolute md:left-0 md:right-0 md:top-[calc(100%+6px)] z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
                   >
                     <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/70 flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                       <span>{dept.title} Dersleri</span>
@@ -2240,7 +2465,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           >
                             <div className="min-w-0 flex items-start gap-2.5">
                               <span
-                                className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                                className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
                                   isSelected
                                     ? 'bg-teal-700 text-white dark:bg-teal-500'
                                     : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
@@ -2291,279 +2516,427 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           })}
         </div>
 
-        {/* Unified Term Tabs, Term-Scoped Predictions & Action Controls */}
-        <div className="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mr-0.5">
-                Dönem:
+        {/* Simplified Single-Row Summary + Consolidated Seçim & Ayarlar Trigger */}
+        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 min-w-0">
+              <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                {activeFilterLabel}
               </span>
-              <button
-                type="button"
-                onClick={() => handleSelectTerm('tumu')}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
-                  selectedTerm === 'tumu'
-                    ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                Tümü ({courseQuestions.length})
-              </button>
-              {EXAM_TERM_GROUP_TABS.map((tab) => {
-                const count = termGroupCounts[tab.id];
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleSelectTerm(tab.id)}
-                    className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
-                      selectedTerm === tab.id
-                        ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
-                        : count === 0
-                        ? 'border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium hover:bg-slate-100 dark:hover:bg-slate-800'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {tab.label} ({count})
-                  </button>
-                );
-              })}
+              <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                ({filteredQuestions.length} soru)
+              </span>
+              {isShuffled && (
+                <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 text-[11px] font-medium">
+                  Karışık
+                </span>
+              )}
+              {showQuestionMeta && (
+                <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-medium">
+                  Yıl Açık
+                </span>
+              )}
+              {showOnlyCorrectOption && (
+                <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
+                  Sadece Cevap Şıkkı
+                </span>
+              )}
+              {defaultsFeedback && (
+                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
+                  {defaultsFeedback}
+                </span>
+              )}
+            </div>
 
-              <span
-                aria-hidden="true"
-                className="hidden sm:inline-block h-6 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"
+            <button
+              type="button"
+              aria-expanded={showSettingsPanel}
+              onClick={() => setShowSettingsPanel((prev) => !prev)}
+              className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+                showSettingsPanel
+                  ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+              <span>Seçim &amp; Ayarlar</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                  showSettingsPanel ? 'rotate-180' : ''
+                }`}
               />
-
-              <button
-                type="button"
-                onClick={() => handleSelectFocusFilter('tum')}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
-                  focusFilter === 'tum'
-                    ? 'border-slate-900 bg-slate-900 text-white font-semibold dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                Dönem Soruları ({termQuestions.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectFocusFilter('tahmin')}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
-                  focusFilter === 'tahmin'
-                    ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
-                    : 'border-indigo-200 dark:border-indigo-800/70 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-medium hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40'
-                }`}
-              >
-                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                <span>Çıkabilecek Sorular ({predictedQuestions.length})</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectFocusFilter('farkli-yillar')}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
-                  focusFilter === 'farkli-yillar'
-                    ? 'border-amber-600 bg-amber-600 text-white font-semibold dark:border-amber-500 dark:bg-amber-600'
-                    : 'border-amber-200 dark:border-amber-800/70 bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-50/70 dark:hover:bg-amber-950/40'
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5 shrink-0" />
-                <span>Farklı Yıllarda Çıkanlar ({multiYearQuestionsCount})</span>
-              </button>
-
-              {wrongQuestionIds.size > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectFocusFilter('yanlislar')}
-                  className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
-                    focusFilter === 'yanlislar'
-                      ? 'border-rose-700 bg-rose-700 text-white font-semibold dark:border-rose-500 dark:bg-rose-600'
-                      : 'border-rose-200 dark:border-rose-800/70 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 font-medium hover:bg-rose-50/70 dark:hover:bg-rose-950/40'
-                  }`}
-                >
-                  Yanlışlarım ({wrongQuestionIds.size})
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {activeCourseStats.removedCount > 0 && (
-                <span className="px-3.5 py-1.5 rounded-full bg-slate-100/80 dark:bg-slate-800/80 text-[11px] font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                  {activeCourseStats.removedCount} aynı soru ayıklandı
-                </span>
-              )}
-
-              <button
-                type="button"
-                onClick={() => handleOpenPrintModal()}
-                className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-teal-600/35 dark:border-teal-500/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Printer className="w-3.5 h-3.5 shrink-0" />
-                <span>A4 Çıktı Al</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleQuestionMeta}
-                aria-pressed={showQuestionMeta}
-                title="Sorular üzerindeki sınav yılları ve ek istatistik bilgilerini aç/kapat"
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
-                  showQuestionMeta
-                    ? 'border-amber-500/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                {showQuestionMeta ? (
-                  <Eye className="w-3.5 h-3.5 shrink-0" />
-                ) : (
-                  <EyeOff className="w-3.5 h-3.5 shrink-0" />
-                )}
-                <span>{showQuestionMeta ? 'Yıl & İstatistik: Açık' : 'Yıl & İstatistik: Kapalı'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleShuffle}
-                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
-                  isShuffled
-                    ? 'border-teal-600/50 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
-                }`}
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                <span>{isShuffled ? 'Karışık Sıra' : 'Soruları Karıştır'}</span>
-              </button>
-
-              {!confirmReset ? (
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(true)}
-                  disabled={stats.answered === 0 && !courseState.examSubmitted}
-                  className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>İlerlemeyi Sıfırla</span>
-                </button>
-              ) : (
-                <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-full px-3 py-1">
-                  <span className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
-                    Sıfırlansın mı?
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleResetActiveScope}
-                    className="px-2.5 py-0.5 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
-                  >
-                    Evet
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmReset(false)}
-                    className="px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
-                  >
-                    Vazgeç
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={onLock}
-                title="Dersler bölümünü kilitle"
-                className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
-              >
-                <Lock className="w-3.5 h-3.5" />
-                <span>Kilitle</span>
-              </button>
-            </div>
+            </button>
           </div>
-        </div>
 
-        {focusFilter === 'tahmin' && (
-          <div className="mt-4 pt-4 border-t border-indigo-200/70 dark:border-indigo-900/50 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/25 p-4 space-y-3">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="space-y-1">
-                <div className="flex items-center gap-2 text-xs font-bold text-indigo-800 dark:text-indigo-300">
-                  <TrendingUp className="w-4 h-4 shrink-0" />
-                  <span>
-                    Bilimsel İstatistiksel Çıkma İhtimali Modeli · {activeCourse.title} ({selectedTermLabel})
-                  </span>
-                </div>
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                  <strong>{selectedTermLabel}</strong> dönemi soruları;{' '}
-                  <strong>Zaman Ağırlıklı Poisson Tekrar Yoğunluğu</strong> (λ=0,32/yıl),{' '}
-                  <strong>Bayesyen Laplace Düzeltmesi</strong>, <strong>Dönemler Arası Yayılım</strong> ve{' '}
-                  <strong>TF-IDF Çekirdek Kavram Merkeziliği</strong> bileşenleriyle puanlanarak sıralanmıştır.
+          {showSettingsPanel && (
+            <div className="mt-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/30 p-3 space-y-2.5">
+              {/* 1. Dönem Seçimi */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Dönem Seçimi
                 </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                {([20, 40, 60] as const).map((limitOpt) => (
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={limitOpt}
                     type="button"
-                    onClick={() => setPredictionLimit(limitOpt)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs border transition-colors ${
-                      predictionLimit === limitOpt
-                        ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
-                        : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-medium'
+                    onClick={() => handleSelectTerm('tumu')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                      selectedTerm === 'tumu'
+                        ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
-                    {limitOpt === 20 ? 'İlk 20 (1 Sınav)' : `İlk ${limitOpt} Soru`}
+                    Tümü ({courseQuestions.length})
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => handleOpenPrintModal('aktif-ders-tahmin')}
-                  className="px-3.5 py-1.5 rounded-full text-xs font-medium border border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1 transition-colors"
-                >
-                  <Printer className="w-3.5 h-3.5" />
-                  <span>Tahminleri A4 Yazdır</span>
-                </button>
+                  {EXAM_TERM_GROUP_TABS.map((tab) => {
+                    const count = termGroupCounts[tab.id];
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => handleSelectTerm(tab.id)}
+                        className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                          selectedTerm === tab.id
+                            ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                            : count === 0
+                            ? 'border-slate-200/70 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        {tab.label} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono tabular-nums">
-              <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200">
-                {selectedTermLabel} Havuzu: <strong>{coursePrediction.totalUniqueQuestions}</strong> tekil ({coursePrediction.totalExamAppearances} görünüm)
-              </span>
-              <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200">
-                Tekrarlı Soru: <strong>{coursePrediction.repeatedQuestionCount}</strong> (%{coursePrediction.empiricalRepeatRatePct})
-              </span>
-              <span className="px-2 py-1 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200">
-                Çoklu Yıl: <strong>{coursePrediction.multiYearQuestionCount}</strong> soru
-              </span>
-            </div>
-
-            {coursePrediction.topTopics.length > 0 && (
-              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                <span className="font-semibold text-indigo-900 dark:text-indigo-200">
-                  {selectedTermLabel} Çekirdek Konuları:
-                </span>
-                {coursePrediction.topTopics.map((topic) => (
-                  <span
-                    key={topic.term}
-                    className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-800/60 text-slate-700 dark:text-slate-200 font-medium"
+              {/* 2. Soru Seçimi */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Soru Seçimi
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFocusFilter('tum')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                      focusFilter === 'tum'
+                        ? 'border-slate-900 bg-slate-900 text-white font-semibold dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
                   >
-                    {topic.label}{' '}
-                    <span className="font-mono text-indigo-700 dark:text-indigo-300">
-                      ({topic.questionCount})
+                    Dönem Soruları ({termQuestions.length})
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFocusFilter('tahmin')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
+                      focusFilter === 'tahmin'
+                        ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
+                        : 'border-indigo-200 dark:border-indigo-800/70 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-medium hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40'
+                    }`}
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                    <span>Çıkabilecek Sorular ({predictedQuestions.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFocusFilter('farkli-yillar')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
+                      focusFilter === 'farkli-yillar'
+                        ? 'border-amber-600 bg-amber-600 text-white font-semibold dark:border-amber-500 dark:bg-amber-600'
+                        : 'border-amber-200 dark:border-amber-800/70 bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-50/70 dark:hover:bg-amber-950/40'
+                    }`}
+                  >
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
+                    <span>Farklı Yıllarda Çıkanlar ({multiYearQuestionsCount})</span>
+                  </button>
+
+                  {wrongQuestionIds.size > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => handleSelectFocusFilter('yanlislar')}
+                      className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                        focusFilter === 'yanlislar'
+                          ? 'border-rose-700 bg-rose-700 text-white font-semibold dark:border-rose-500 dark:bg-rose-600'
+                          : 'border-rose-200 dark:border-rose-800/70 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 font-medium hover:bg-rose-50/70 dark:hover:bg-rose-950/40'
+                      }`}
+                    >
+                      Yanlışlarım ({wrongQuestionIds.size})
+                    </button>
+                  )}
+                </div>
+
+                {focusFilter === 'tahmin' && (
+                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                    <span className="text-[11px] font-medium text-indigo-800 dark:text-indigo-300 mr-1">
+                      Tahmin Sayısı:
                     </span>
-                  </span>
-                ))}
+                    {([20, 40, 60] as const).map((limitOpt) => (
+                      <button
+                        key={limitOpt}
+                        type="button"
+                        onClick={() => setPredictionLimit(limitOpt)}
+                        className={`px-3 py-1 rounded-full text-[11px] border transition-colors ${
+                          predictionLimit === limitOpt
+                            ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
+                            : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-medium'
+                        }`}
+                      >
+                        {limitOpt === 20 ? 'İlk 20' : `İlk ${limitOpt}`}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        )}
+
+              {/* 3. Görünüm & İstatistik */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  Görünüm &amp; İstatistik
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleToggleQuestionMeta}
+                    aria-pressed={showQuestionMeta}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                      showQuestionMeta
+                        ? 'border-amber-500/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {showQuestionMeta ? (
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                    )}
+                    <span>{showQuestionMeta ? 'Yıl & İstatistik: Açık' : 'Yıl & İstatistik: Kapalı'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleShuffle}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                      isShuffled
+                        ? 'border-teal-600/50 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <Shuffle className="w-3.5 h-3.5" />
+                    <span>{isShuffled ? 'Karışık Sıra: Açık' : 'Soruları Karıştır: Kapalı'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAllAnswersInList((prev) => !prev)}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                      showAllAnswersInList
+                        ? 'border-teal-600/50 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {showAllAnswersInList ? (
+                      <Eye className="w-3.5 h-3.5" />
+                    ) : (
+                      <EyeOff className="w-3.5 h-3.5" />
+                    )}
+                    <span>{showAllAnswersInList ? 'Liste Cevapları: Açık' : 'Liste Cevapları: Gizli'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleToggleOnlyCorrectOption}
+                    aria-pressed={showOnlyCorrectOption}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                      showOnlyCorrectOption
+                        ? 'border-emerald-600/60 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>
+                      {showOnlyCorrectOption
+                        ? 'Sadece Cevap Şıklarını Göster: Açık'
+                        : 'Sadece Cevap Şıklarını Göster: Kapalı'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 4. Çıktı Ayarları & İşlemler */}
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  A4 Çıktı Ayarları &amp; İşlemler
+                </p>
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Düzen:</span>
+                  {(
+                    [
+                      { id: 'sayfali', label: 'Sayfalı A4' },
+                      { id: 'cift-12', label: 'Çift 12' },
+                      { id: 'tek-sayfa', label: 'Tek Sayfa' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => {
+                        setPrintLayoutMode(opt.id);
+                        if (opt.id === 'cift-12') setPrintDensity('kompakt');
+                      }}
+                      className={`px-3 py-1 rounded-full border transition-colors ${
+                        printLayoutMode === opt.id
+                          ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+
+                  <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Cevap:</span>
+                  {(
+                    [
+                      { id: 'anahtar-sonda', label: 'Sonda' },
+                      { id: 'soru-ici', label: 'Soruda' },
+                      { id: 'cevapsiz', label: 'Cevapsız' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPrintAnswerMode(opt.id)}
+                      className={`px-3 py-1 rounded-full border transition-colors ${
+                        printAnswerMode === opt.id
+                          ? 'border-amber-600 bg-amber-600 text-white font-semibold'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+
+                  <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
+                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Yerleşim:</span>
+                  {(
+                    [
+                      { id: 'kompakt', label: 'Kompakt' },
+                      { id: 'siki', label: 'Sıkı' },
+                      { id: 'standart', label: 'Standart' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setPrintDensity(opt.id)}
+                      className={`px-3 py-1 rounded-full border transition-colors ${
+                        printDensity === opt.id
+                          ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold'
+                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenPrintModal()}
+                    className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    <span>A4 Çıktı Al</span>
+                  </button>
+
+                  {!confirmReset ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmReset(true)}
+                      disabled={stats.answered === 0 && !courseState.examSubmitted}
+                      className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      <span>İlerlemeyi Sıfırla</span>
+                    </button>
+                  ) : (
+                    <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-full px-3 py-1">
+                      <span className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
+                        Sıfırlansın mı?
+                      </span>
+                      <button
+                        type="button"
+                        onClick={handleResetActiveScope}
+                        className="px-2.5 py-0.5 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
+                      >
+                        Evet
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmReset(false)}
+                        className="px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+                      >
+                        Vazgeç
+                      </button>
+                    </div>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={onLock}
+                    title="Dersler bölümünü kilitle"
+                    className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Lock className="w-3.5 h-3.5" />
+                    <span>Kilitle</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 5. Varsayılan Olarak Kaydet */}
+              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSaveAsDefaults}
+                    className="min-h-[36px] px-4 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Save className="w-3.5 h-3.5 shrink-0" />
+                    <span>Varsayılan Olarak Kaydet</span>
+                  </button>
+
+                  {hasCustomDefaults && (
+                    <button
+                      type="button"
+                      onClick={handleApplySavedDefaults}
+                      className="min-h-[36px] px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium transition-colors"
+                    >
+                      Varsayılanı Uygula
+                    </button>
+                  )}
+                </div>
+
+                {activeCourseStats.removedCount > 0 && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {activeCourseStats.removedCount} aynı soru ayıklandı
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </section>
 
       {/* Main Two-Zone Interactive Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
         {/* Left Zone: Active Question Card OR Full Unified List View */}
         <section className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
           {filteredQuestions.length === 0 ? (
-            <div className="p-8 text-center space-y-3">
+            <div className="p-6 text-center space-y-3">
               <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
                 {focusFilter === 'tum' && selectedTerm !== 'tumu'
                   ? `${activeCourse.title} için "${selectedTermLabel}" döneminde henüz soru bulunmuyor.`
@@ -2583,54 +2956,41 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           ) : studyMode === 'liste' ? (
             <div>
               {/* List Mode Header */}
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50/60 dark:bg-slate-800/30">
+              <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-display text-sm md:text-base font-bold text-slate-900 dark:text-slate-50">
-                      {activeCourse.title} · {activeFilterLabel} Listesi
-                    </h2>
-                  </div>
+                  <h2 className="font-display text-sm md:text-base font-bold text-slate-900 dark:text-slate-50">
+                    {activeCourse.title} · {activeFilterLabel}
+                  </h2>
                   <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                    {filteredQuestions.length} tekil soru · Tekrar eden sorular otomatik ayıklandı
+                    {filteredQuestions.length} tekil soru
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPrintModal()}
-                    className="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-950/80 inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>A4 Çıktı Al (2 Sütun)</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowAllAnswersInList((prev) => !prev)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
-                      showAllAnswersInList
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    {showAllAnswersInList ? (
-                      <>
-                        <EyeOff className="w-3.5 h-3.5" />
-                        <span>Cevapları Gizle</span>
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>Tüm Cevapları Göster</span>
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAllAnswersInList((prev) => !prev)}
+                  className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
+                    showAllAnswersInList
+                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {showAllAnswersInList ? (
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Cevapları Gizle</span>
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Tüm Cevapları Göster</span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {/* Progress Bar */}
-              <div className="px-5 pt-3">
+              <div className="px-3.5 pt-2.5">
                 <div
                   className="h-1.5 w-full rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden"
                   role="progressbar"
@@ -2652,8 +3012,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 {filteredQuestions.map((q, idx) => {
                   const picked = courseState.answers[q.id];
                   const isRevealed = Boolean(courseState.revealed[q.id]);
-                  const showItemFeedback = Boolean(picked || isRevealed || showAllAnswersInList);
-                  const locked = Boolean(picked || isRevealed);
+                  const showItemFeedback = Boolean(
+                    picked || isRevealed || showAllAnswersInList || showOnlyCorrectOption
+                  );
+                  const locked = Boolean(picked || isRevealed || showOnlyCorrectOption);
+                  const visibleOptions = showOnlyCorrectOption
+                    ? q.options.filter((opt) => opt.key === q.correctAnswer)
+                    : q.options;
                   const meta = getQuestionAppearanceMeta(q);
                   const pred = predictionMap.get(q.id);
                   const isCorrect = Boolean(picked && picked === q.correctAnswer);
@@ -2662,9 +3027,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     <article
                       key={q.id}
                       id={`list-q-${q.id}`}
-                      className="p-5 md:p-6 space-y-4 scroll-mt-20"
+                      className="p-3.5 md:p-4 space-y-2.5 scroll-mt-20"
                     >
-                      <div className="space-y-2">
+                      <div className="space-y-1.5">
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span className="px-2 py-0.5 rounded-md bg-teal-700 text-white dark:bg-teal-600 font-mono font-bold tabular-nums">
@@ -2785,8 +3150,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         </figure>
                       )}
 
-                      <div className="grid grid-cols-1 gap-2">
-                        {q.options.map((option) => {
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {visibleOptions.map((option) => {
                           const isPicked = picked === option.key;
                           const isCorrectOption = option.key === q.correctAnswer;
 
@@ -2818,7 +3183,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               type="button"
                               disabled={locked}
                               onClick={() => handleAnswerOption(q, option.key)}
-                              className={`w-full text-left min-h-[44px] px-4 py-2.5 rounded-3xl border transition-colors flex items-center justify-between gap-3 ${rowStyle} ${
+                              className={`w-full text-left min-h-[40px] px-3.5 py-2 rounded-3xl border transition-colors flex items-center justify-between gap-2.5 ${rowStyle} ${
                                 locked ? 'cursor-default' : 'cursor-pointer'
                               }`}
                             >
@@ -2844,7 +3209,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         })}
                       </div>
 
-                      {showItemFeedback && (
+                      {showItemFeedback && (!showOnlyCorrectOption || Boolean(picked)) && (
                         <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2 pt-0.5">
                           <span
                             className={`px-2 py-0.5 rounded-md font-mono font-bold ${
@@ -2883,12 +3248,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           ) : currentQuestion ? (
             <>
               {/* Single Question Header + Progress Bar */}
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
+              <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-2">
                 {(() => {
                   const meta = getQuestionAppearanceMeta(currentQuestion);
                   const pred = predictionMap.get(currentQuestion.id);
                   return (
-                    <div className="space-y-2.5">
+                    <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5 text-xs">
                           {pred && (focusFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
@@ -3009,11 +3374,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               </div>
 
               {/* Question Body & Options */}
-              <div className="p-5 md:p-6 space-y-5">
+              <div className="p-3.5 md:p-4 space-y-3">
                 {renderQuestionWithPredicate(currentQuestion.question, 'text-base md:text-[17px]')}
 
                 {currentQuestion.imageUrl && (
-                  <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
+                  <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-2.5 inline-block max-w-full">
                     <img
                       src={withBaseUrl(currentQuestion.imageUrl)}
                       alt={currentQuestion.imageAlt || 'Soru görseli'}
@@ -3023,74 +3388,89 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </figure>
                 )}
 
-                <div className="space-y-2.5" role="radiogroup" aria-label="Soru seçenekleri">
-                  {currentQuestion.options.map((option) => {
-                    const isPicked = currentUserAnswer === option.key;
-                    const isCorrectOption = option.key === currentQuestion.correctAnswer;
+                {(() => {
+                  const applyOnlyCorrect =
+                    showOnlyCorrectOption &&
+                    (studyMode === 'soru-cevap' || courseState.examSubmitted);
+                  const effectiveShowFeedback = showFeedback || applyOnlyCorrect;
+                  const visibleOptions = applyOnlyCorrect
+                    ? currentQuestion.options.filter(
+                        (opt) => opt.key === currentQuestion.correctAnswer
+                      )
+                    : currentQuestion.options;
 
-                    let cardStyle =
-                      'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/70 dark:hover:bg-slate-800/50';
-                    let badgeStyle =
-                      'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                  return (
+                    <div className="space-y-1.5" role="radiogroup" aria-label="Soru seçenekleri">
+                      {visibleOptions.map((option) => {
+                        const isPicked = currentUserAnswer === option.key;
+                        const isCorrectOption = option.key === currentQuestion.correctAnswer;
 
-                    if (showFeedback) {
-                      if (isCorrectOption) {
-                        cardStyle =
-                          'border-emerald-500 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30';
-                        badgeStyle =
-                          'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:border-emerald-500';
-                      } else if (isPicked) {
-                        cardStyle =
-                          'border-rose-500 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/30';
-                        badgeStyle =
-                          'bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:border-rose-500';
-                      } else {
-                        cardStyle =
-                          'border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 opacity-60';
-                      }
-                    } else if (isPicked) {
-                      cardStyle =
-                        'border-teal-600 dark:border-teal-400 bg-teal-50/60 dark:bg-teal-950/30';
-                      badgeStyle =
-                        'bg-teal-600 text-white border-teal-600 dark:bg-teal-500 dark:border-teal-500';
-                    }
+                        let cardStyle =
+                          'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/70 dark:hover:bg-slate-800/50';
+                        let badgeStyle =
+                          'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
-                    const locked =
-                      studyMode === 'soru-cevap'
-                        ? Boolean(currentUserAnswer || currentIsRevealed)
-                        : courseState.examSubmitted;
+                        if (effectiveShowFeedback) {
+                          if (isCorrectOption) {
+                            cardStyle =
+                              'border-emerald-500 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30';
+                            badgeStyle =
+                              'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:border-emerald-500';
+                          } else if (isPicked) {
+                            cardStyle =
+                              'border-rose-500 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/30';
+                            badgeStyle =
+                              'bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:border-rose-500';
+                          } else {
+                            cardStyle =
+                              'border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 opacity-60';
+                          }
+                        } else if (isPicked) {
+                          cardStyle =
+                            'border-teal-600 dark:border-teal-400 bg-teal-50/60 dark:bg-teal-950/30';
+                          badgeStyle =
+                            'bg-teal-600 text-white border-teal-600 dark:bg-teal-500 dark:border-teal-500';
+                        }
 
-                    return (
-                      <button
-                        key={option.key}
-                        type="button"
-                        disabled={locked}
-                        onClick={() => handleAnswerOption(currentQuestion, option.key)}
-                        className={`w-full text-left min-h-[50px] px-4 py-2.5 rounded-3xl border transition-colors flex items-center justify-between gap-3 ${cardStyle} ${
-                          locked ? 'cursor-default' : 'cursor-pointer'
-                        }`}
-                      >
-                        <div className="flex items-start gap-3 min-w-0">
-                          <span
-                            className={`w-7 h-7 rounded-full border font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                        const locked =
+                          applyOnlyCorrect ||
+                          (studyMode === 'soru-cevap'
+                            ? Boolean(currentUserAnswer || currentIsRevealed)
+                            : courseState.examSubmitted);
+
+                        return (
+                          <button
+                            key={option.key}
+                            type="button"
+                            disabled={locked}
+                            onClick={() => handleAnswerOption(currentQuestion, option.key)}
+                            className={`w-full text-left min-h-[44px] px-3.5 py-2 rounded-3xl border transition-colors flex items-center justify-between gap-2.5 ${cardStyle} ${
+                              locked ? 'cursor-default' : 'cursor-pointer'
+                            }`}
                           >
-                            {option.key}
-                          </span>
-                          <span className="text-sm md:text-[15px] text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
-                            {option.text}
-                          </span>
-                        </div>
+                            <div className="flex items-start gap-2.5 min-w-0">
+                              <span
+                                className={`w-7 h-7 rounded-full border font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                              >
+                                {option.key}
+                              </span>
+                              <span className="text-sm md:text-[15px] text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+                                {option.text}
+                              </span>
+                            </div>
 
-                        {showFeedback && isCorrectOption && (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                        )}
-                        {showFeedback && isPicked && !isCorrectOption && (
-                          <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
+                            {effectiveShowFeedback && isCorrectOption && (
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            )}
+                            {effectiveShowFeedback && isPicked && !isCorrectOption && (
+                              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
 
                 {/* Explicit Dual-Coded Feedback Panel */}
                 {showFeedback && (
@@ -3157,23 +3537,23 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               </div>
 
               {/* Bottom Step Controls */}
-              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-wrap items-center justify-between gap-3">
+              <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-wrap items-center justify-between gap-2">
                 <button
                   type="button"
                   onClick={handlePrev}
                   disabled={currentIndex === 0}
-                  className="min-h-[42px] px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Önceki</span>
                 </button>
 
                 <div className="flex items-center gap-2">
-                  {studyMode === 'soru-cevap' && !showFeedback && (
+                  {studyMode === 'soru-cevap' && !showFeedback && !showOnlyCorrectOption && (
                     <button
                       type="button"
                       onClick={handleRevealCurrent}
-                      className="min-h-[42px] px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Eye className="w-4 h-4" />
                       <span>Cevabı Gör</span>
@@ -3184,7 +3564,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     <button
                       type="button"
                       onClick={handleSubmitExam}
-                      className="min-h-[42px] px-5 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm font-semibold transition-colors"
+                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm font-semibold transition-colors"
                     >
                       Sınavı Bitir ({stats.answered}/{stats.total})
                     </button>
@@ -3194,7 +3574,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     type="button"
                     onClick={handleNext}
                     disabled={currentIndex >= filteredQuestions.length - 1}
-                    className="min-h-[42px] px-5 py-2 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[40px] px-4 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <span>Sonraki Soru</span>
                     <ChevronRight className="w-4 h-4" />
@@ -3206,9 +3586,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </section>
 
         {/* Right Zone: Performance Stats, Question Map & Official PDFs */}
-        <aside className="lg:col-span-4 space-y-5 lg:sticky lg:top-20">
+        <aside className="lg:col-span-4 space-y-3.5 lg:sticky lg:top-20">
           {/* Performance Metrics */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
                 Çalışma Performansı
@@ -3218,8 +3598,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50">
                 <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
                   Doğru
                 </p>
@@ -3227,7 +3607,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.correct}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50">
+              <div className="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50">
                 <p className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
                   Yanlış
                 </p>
@@ -3235,7 +3615,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.wrong}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                 <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Cevaplanan
                 </p>
@@ -3243,7 +3623,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   {stats.answered}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                 <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
                   Kalan
                 </p>
@@ -3255,7 +3635,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           </div>
 
           {/* Clickable Question Navigator Grid */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-3">
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
                 Soru Haritası
@@ -3414,21 +3794,38 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     onClick={handleDownloadPrintableHtml}
                     disabled={totalPrintQuestions === 0}
                     title="Yazdırmaya hazır A4 çift bölmeli HTML dosyasını indir"
-                    className="min-h-[40px] px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[40px] px-3 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <Download className="w-4 h-4" />
                     <span className="hidden sm:inline">HTML İndir</span>
                   </button>
                   <button
                     type="button"
+                    onClick={handleSaveAsDefaults}
+                    title="Mevcut çıktı ve seçim ayarlarını varsayılan olarak kaydet"
+                    className="min-h-[40px] px-3.5 py-2 rounded-full border border-teal-600/40 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/70 dark:hover:bg-teal-950/70 text-teal-800 dark:text-teal-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span className="hidden sm:inline">
+                      {defaultsFeedback ? 'Kaydedildi' : 'Varsayılan Kaydet'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setShowPrintModal(false)}
                     aria-label="Kapat"
-                    className="min-h-[40px] min-w-[40px] rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="min-h-[40px] min-w-[40px] rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
               </div>
+
+              {defaultsFeedback && (
+                <div className="px-3 py-1.5 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-medium text-center">
+                  {defaultsFeedback}
+                </div>
+              )}
 
               {printNotice && (
                 <div className="px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100 text-xs flex items-center justify-between gap-2">

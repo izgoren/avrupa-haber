@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
+export const APP_VERSION = '2.4.0';
+
 interface AboutSheetProps {
   open: boolean;
   onClose: () => void;
@@ -36,22 +38,27 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
         </div>
 
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
               alt="Avrupa Pusula İkonu"
               className="w-10 h-10 rounded-full object-contain shrink-0"
             />
-            <h2 id="about-sheet-title" className="font-display text-lg font-bold text-slate-900 dark:text-slate-50">
-              Hakkımızda
-            </h2>
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 id="about-sheet-title" className="font-display text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
+                Hakkımızda
+              </h2>
+              <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-mono font-semibold text-teal-700 dark:text-teal-300 shrink-0">
+                v{APP_VERSION}
+              </span>
+            </div>
             <TurkishFlagLogo />
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Kapat"
-            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -61,29 +68,50 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">Avrupa Pusula</strong>,{' '}
             <strong className="font-semibold text-slate-900 dark:text-slate-100">İzgören Harita</strong>{' '}
-            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini canlı finansal veriler ve namaz vakitleriyle bir araya getiren modern bir bilgi platformudur.
+            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, 81 İl Bugün Ne Yiyelim rehberini ve AÖF Dersler çalışma alanını bir araya getiren modern bir platformdur.
           </p>
 
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Haber ve Ajans Akışı
+              Haber, Bursa Gündemi ve Ajans Akışı
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajanslardan gelen haber özetleri otomatik olarak taranır ve her 10 saniyede bir akış ekranında güncellenir.
+              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri ile Bursa yerel nabzı düzenli olarak taranır ve akış ekranında güncellenir.
             </p>
           </div>
 
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Piyasalar ve Vakit Bilgileri
+              Piyasalar ve Namaz Vakitleri
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak sunulur.
+              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için sesli ezan bildirimleriyle sunulur.
             </p>
           </div>
 
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400">
-            © {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.
+          <div className="space-y-1.5">
+            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+              81 İl Yemek Rehberi ve AÖF Dersler
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+              Türkiye&apos;nin 81 iline özel yöresel yemek tariflerinin yanında AÖF dersleri için Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar varsayılan kaydı, Sadece Cevap Şıkları modu ve A4 iki sütunlu çıktı araçları yer alır.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-1">
+            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+              Sürüm v{APP_VERSION} Yenilikleri
+            </h3>
+            <ul className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 list-disc pl-4 space-y-0.5">
+              <li>Varsayılan namaz vakti şehri Bursa olarak güncellendi.</li>
+              <li>Dersler mod butonları tek satıra sığdırılıp gereksiz boşluklar daraltıldı.</li>
+              <li>Seçim &amp; Ayarlar paneline &ldquo;Sadece Cevap Şıklarını Göster&rdquo; seçeneği eklendi.</li>
+            </ul>
+          </div>
+
+          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+            <span>© {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.</span>
+            <span className="font-mono">v{APP_VERSION}</span>
           </div>
         </div>
 

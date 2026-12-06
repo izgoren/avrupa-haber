@@ -402,7 +402,7 @@ export function usePrayerNotifications({ prayer, now }: UsePrayerNotificationsOp
       }
       setPermission(currentPerm);
 
-      const city = prayer?.city || 'İstanbul';
+      const city = prayer?.city || 'Bursa';
       const time = prayer?.timings[nextKey] || nextTime;
       await dispatchPrayerAlert(nextKey, time, city, settings.leadMinutes, {
         isTest: true,

@@ -120,13 +120,13 @@ export async function fetchPrayerTimesDirect(
 ): Promise<PrayerTimesResponse> {
   const cacheKey = coords
     ? `pusula_fb_prayer_${coords.lat.toFixed(2)}_${coords.lng.toFixed(2)}`
-    : 'pusula_fb_prayer_istanbul';
+    : 'pusula_fb_prayer_bursa';
 
   const endpoint = coords
     ? `https://api.aladhan.com/v1/timings?latitude=${encodeURIComponent(
         coords.lat.toFixed(4)
       )}&longitude=${encodeURIComponent(coords.lng.toFixed(4))}&method=13`
-    : 'https://api.aladhan.com/v1/timingsByCity?city=Istanbul&country=Turkey&method=13';
+    : 'https://api.aladhan.com/v1/timingsByCity?city=Bursa&country=Turkey&method=13';
 
   try {
     const resp = await fetchWithTimeout(endpoint, {}, 8000);
@@ -161,7 +161,7 @@ export async function fetchPrayerTimesDirect(
     const hijriMonthTr = HIJRI_MONTHS_TR[date.hijri.month.number] || date.hijri.month.en;
 
     const result: PrayerTimesResponse = {
-      city: coords ? 'Mevcut Konum' : 'İstanbul',
+      city: coords ? 'Mevcut Konum' : 'Bursa',
       country: coords ? '' : 'Türkiye',
       timezone: meta.timezone || 'Europe/Istanbul',
       methodName: 'Diyanet İşleri Başkanlığı',
