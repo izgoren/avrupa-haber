@@ -471,7 +471,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
       }
       return;
     }
-    setPinError('Hatalı şifre. Lütfen 1235 şifresini girerek tekrar deneyin.');
+    setPinError('Hatalı şifre. Lütfen tekrar deneyin.');
   };
 
   const handleLock = () => {
@@ -492,14 +492,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
           <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center">
             <Lock className="w-6 h-6 text-teal-700 dark:text-teal-400" />
           </div>
-          <div className="space-y-1">
-            <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
-              Dersler Bölümü Şifre Korumalı
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              AÖF çıkmış soruları, bilimsel istatistiksel tahmin motoru ve A4 çıktı alanına erişmek için giriş şifresini girin.
-            </p>
-          </div>
+          <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
+            Şifre Korumalı
+          </h1>
         </div>
 
         <form onSubmit={handleUnlockSubmit} className="mt-6 space-y-4">

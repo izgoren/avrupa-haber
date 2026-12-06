@@ -4,6 +4,13 @@ import { TurkishFlagLogo } from './TurkishFlagLogo';
 
 export const APP_VERSION = '2.4.0';
 
+export const RELEASE_NOTES: string[] = [
+  'Varsayılan namaz vakti şehri Bursa olarak güncellendi.',
+  'Dersler mod butonları tek satıra sığdırılıp gereksiz boşluklar daraltıldı.',
+  'Seçim & Ayarlar paneline "Sadece Cevap Şıklarını Göster" seçeneği eklendi.',
+  'Üst logo görünümü, sade şifre ekranı ve sürüm notlu güncelleme akışı yenilendi.',
+];
+
 interface AboutSheetProps {
   open: boolean;
   onClose: () => void;
@@ -103,9 +110,9 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
               Sürüm v{APP_VERSION} Yenilikleri
             </h3>
             <ul className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 list-disc pl-4 space-y-0.5">
-              <li>Varsayılan namaz vakti şehri Bursa olarak güncellendi.</li>
-              <li>Dersler mod butonları tek satıra sığdırılıp gereksiz boşluklar daraltıldı.</li>
-              <li>Seçim &amp; Ayarlar paneline &ldquo;Sadece Cevap Şıklarını Göster&rdquo; seçeneği eklendi.</li>
+              {RELEASE_NOTES.map((note) => (
+                <li key={note}>{note}</li>
+              ))}
             </ul>
           </div>
 

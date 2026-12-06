@@ -10,8 +10,9 @@ import {
   Sun,
   TallArrowUp,
   UtensilsCrossed,
+  X,
 } from './components/Icons';
-import { AboutSheet, APP_VERSION } from './components/AboutSheet';
+import { AboutSheet, APP_VERSION, RELEASE_NOTES } from './components/AboutSheet';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -98,6 +99,7 @@ export default function App() {
   const [selectedDish, setSelectedDish] = useState<DishRecipe | null>(null);
   const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
+  const [updateNotesOpen, setUpdateNotesOpen] = useState<boolean>(false);
 
   // Live second clock for countdown
   const [now, setNow] = useState<Date>(() => new Date());
@@ -389,19 +391,22 @@ export default function App() {
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
       <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto h-full px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 md:gap-6">
-          {/* Zone 1: Brand Wordmark with Turkish Flag Logo */}
+          {/* Zone 1: Stacked Brand Wordmark with Adjacent Turkish Flag */}
           <button
             type="button"
             onClick={() => handleNavigate('ozet')}
-            className="inline-flex items-center gap-2.5 font-display text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-1"
+            className="inline-flex items-center gap-2 md:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-1"
           >
             <img
               src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
               alt="Avrupa Pusula İkonu"
               className="w-10 h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
             />
-            <span>Avrupa Pusula</span>
-            <TurkishFlagLogo />
+            <span className="flex flex-col leading-[1.04] font-display font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <span className="text-[15px] md:text-[17px]">Avrupa</span>
+              <span className="text-[15px] md:text-[17px]">Pusula</span>
+            </span>
+            <TurkishFlagLogo className="ml-0.5 w-6 h-4 md:w-7 md:h-[18px]" />
           </button>
 
           {/* Zone 2: Desktop Single-Line Text Navigation */}
@@ -451,14 +456,12 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => {
-                void checkAndApplyAppUpdate();
-              }}
+              onClick={() => setUpdateNotesOpen(true)}
               disabled={checkingAppUpdate}
               title={
                 appUpdateReady
-                  ? 'Yeni uygulama sürümü hazır — yüklemek için dokunun'
-                  : 'PWA uygulamasını ve verileri güncelle'
+                  ? 'Yeni uygulama sürümü hazır — sürüm notlarını görmek için dokunun'
+                  : 'Sürüm notlarını görüntüle ve güncelle'
               }
               aria-label="PWA uygulamasını güncelle"
               className={`relative inline-flex items-center gap-1.5 h-8 md:h-9 px-2.5 rounded-lg border text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
@@ -469,9 +472,6 @@ export default function App() {
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
               }`}
             >
-              {appUpdateReady && (
-                <span className="w-2 h-2 rounded-full bg-white animate-ping shrink-0" />
-              )}
               {updateCheckStatus === 'up-to-date' ? (
                 <Check className="w-3.5 h-3.5 shrink-0" />
               ) : (
@@ -493,18 +493,6 @@ export default function App() {
 
       {/* Main Content Container */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
-        {appUpdateReady && (
-          <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-400/60 dark:border-amber-500/50 text-xs text-amber-950 dark:text-amber-100 flex items-center justify-between gap-3">
-            <span>Uygulamanın yeni sürümü hazırlandı.</span>
-            <button
-              type="button"
-              onClick={applyAppUpdate}
-              className="min-h-[36px] px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold shrink-0 transition-colors animate-update-blink"
-            >
-              Şimdi Güncelle
-            </button>
-          </div>
-        )}
 
         {geoMessage && (
           <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
@@ -699,6 +687,85 @@ export default function App() {
           dish={selectedDish}
           onClose={() => setSelectedDish(null)}
         />
+
+        {updateNotesOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="update-notes-title"
+            onClick={() => setUpdateNotesOpen(false)}
+          >
+            <div
+              className="w-full md:max-w-md bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="md:hidden pt-3 pb-1 flex justify-center">
+                <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+              </div>
+
+              <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-100 dark:border-slate-800">
+                <div className="flex items-center gap-2 min-w-0">
+                  <RefreshCw className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <h2
+                    id="update-notes-title"
+                    className="font-display text-base font-bold text-slate-900 dark:text-slate-50 truncate"
+                  >
+                    Sürüm Notları
+                  </h2>
+                  <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 text-[11px] font-mono font-semibold text-teal-700 dark:text-teal-300 shrink-0">
+                    v{APP_VERSION}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setUpdateNotesOpen(false)}
+                  aria-label="Kapat"
+                  className="min-h-[40px] min-w-[40px] -mr-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 overflow-y-auto space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="font-medium text-slate-800 dark:text-slate-100">
+                  {appUpdateReady
+                    ? 'Yeni uygulama sürümü hazır. Güncellemeye devam etmeden önce yenilikleri inceleyebilirsiniz:'
+                    : 'Sürüm yenilikleri aşağıdadır. Güncelleme kontrolü ve veri yenilemesi için devam edin:'}
+                </p>
+                <ul className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-1.5 list-disc pl-7 text-slate-700 dark:text-slate-300">
+                  {RELEASE_NOTES.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="p-5 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2.5 pb-safe">
+                <button
+                  type="button"
+                  onClick={() => setUpdateNotesOpen(false)}
+                  className="min-h-[42px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
+                >
+                  Kapat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUpdateNotesOpen(false);
+                    if (appUpdateReady) {
+                      void applyAppUpdate();
+                    } else {
+                      void checkAndApplyAppUpdate();
+                    }
+                  }}
+                  className="min-h-[42px] px-5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
+                >
+                  Devam Et
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Floating Back-to-Top Arrow Button */}
