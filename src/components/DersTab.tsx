@@ -25,8 +25,6 @@ import {
   X,
   XCircle,
 } from './Icons';
-import { QuestionExplainPanel, QuestionExplainTrigger } from './QuestionExplain';
-import { useQuestionExplain } from '../hooks/useQuestionExplain';
 import { analyzeQuestionPredicate } from '../utils/questionPredicate';
 import {
   ALL_COURSE_QUESTIONS,
@@ -102,6 +100,14 @@ const STORAGE_DERS_KEY = 'pusula_ders_progress_v1';
 const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_UNLOCKED_KEY = 'pusula_ders_unlocked_v1';
 const DERS_PASSCODE = '1235';
+
+function withBaseUrl(assetPath: string): string {
+  if (!assetPath || /^https?:\/\//i.test(assetPath) || assetPath.startsWith('data:')) {
+    return assetPath;
+  }
+  const base = import.meta.env.BASE_URL || '/';
+  return `${base}${assetPath.replace(/^\/+/, '')}`;
+}
 
 const EMPTY_PROGRESS: CourseProgressState = {
   answers: {},
@@ -480,8 +486,6 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       window.removeEventListener('keydown', handleEsc);
     };
   }, [openDepartmentId]);
-
-  const questionExplain = useQuestionExplain();
 
   const [progressByCourse, setProgressByCourse] = useState<SavedProgressMap>(() =>
     loadSavedProgress()
@@ -1411,8 +1415,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     const isKompakt = activeDensity === 'kompakt';
     const isDense = activeDensity === 'siki';
 
-    const resolveAssetUrl = (path: string) =>
-      typeof window !== 'undefined' && path.startsWith('/') ? `${window.location.origin}${path}` : path;
+    const resolveAssetUrl = (path: string) => {
+      const resolved = withBaseUrl(path);
+      return typeof window !== 'undefined' && resolved.startsWith('/')
+        ? `${window.location.origin}${resolved}`
+        : resolved;
+    };
 
     const renderHtmlQuestion = ({ question: q, displayNumber, meta }: A4QuestionEntry) => {
       const badges = showQuestionMeta
@@ -1702,7 +1710,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         {q.imageUrl && (
           <div className={isKompakt ? 'my-1' : 'my-1.5'}>
             <img
-              src={q.imageUrl}
+              src={withBaseUrl(q.imageUrl)}
               alt={q.imageAlt || 'Soru görseli'}
               className={`w-auto max-w-full object-contain rounded border border-slate-200 bg-white ${
                 isKompakt ? 'max-h-[16mm]' : isDense ? 'max-h-[21mm]' : 'max-h-[25mm]'
@@ -2293,10 +2301,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => handleSelectTerm('tumu')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
                   selectedTerm === 'tumu'
-                    ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 Tümü ({courseQuestions.length})
@@ -2308,12 +2316,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     key={tab.id}
                     type="button"
                     onClick={() => handleSelectTerm(tab.id)}
-                    className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
                       selectedTerm === tab.id
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
                         : count === 0
-                        ? 'border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        ? 'border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium hover:bg-slate-100 dark:hover:bg-slate-800'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     {tab.label} ({count})
@@ -2329,10 +2337,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => handleSelectFocusFilter('tum')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
                   focusFilter === 'tum'
-                    ? 'border-slate-900 bg-slate-900 text-white dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-slate-900 bg-slate-900 text-white font-semibold dark:border-slate-100 dark:bg-slate-100 dark:text-slate-900'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 Dönem Soruları ({termQuestions.length})
@@ -2341,10 +2349,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => handleSelectFocusFilter('tahmin')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
                   focusFilter === 'tahmin'
-                    ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
-                    : 'border-indigo-300/90 dark:border-indigo-700/70 bg-indigo-50/80 dark:bg-indigo-950/35 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100/80 dark:hover:bg-indigo-950/60'
+                    ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
+                    : 'border-indigo-200 dark:border-indigo-800/70 bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 font-medium hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40'
                 }`}
               >
                 <TrendingUp className="w-3.5 h-3.5 shrink-0" />
@@ -2354,10 +2362,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => handleSelectFocusFilter('farkli-yillar')}
-                className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors inline-flex items-center gap-1.5 ${
                   focusFilter === 'farkli-yillar'
-                    ? 'border-amber-600 bg-amber-600 text-white dark:border-amber-500 dark:bg-amber-600'
-                    : 'border-amber-300/90 dark:border-amber-700/70 bg-amber-50/80 dark:bg-amber-950/35 text-amber-900 dark:text-amber-200 hover:bg-amber-100/80 dark:hover:bg-amber-950/60'
+                    ? 'border-amber-600 bg-amber-600 text-white font-semibold dark:border-amber-500 dark:bg-amber-600'
+                    : 'border-amber-200 dark:border-amber-800/70 bg-white dark:bg-slate-900 text-amber-800 dark:text-amber-300 font-medium hover:bg-amber-50/70 dark:hover:bg-amber-950/40'
                 }`}
               >
                 <Calendar className="w-3.5 h-3.5 shrink-0" />
@@ -2368,10 +2376,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 <button
                   type="button"
                   onClick={() => handleSelectFocusFilter('yanlislar')}
-                  className={`min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                  className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs border transition-colors ${
                     focusFilter === 'yanlislar'
-                      ? 'border-rose-700 bg-rose-700 text-white dark:border-rose-500 dark:bg-rose-600'
-                      : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 hover:bg-rose-100/70 dark:hover:bg-rose-950/50'
+                      ? 'border-rose-700 bg-rose-700 text-white font-semibold dark:border-rose-500 dark:bg-rose-600'
+                      : 'border-rose-200 dark:border-rose-800/70 bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 font-medium hover:bg-rose-50/70 dark:hover:bg-rose-950/40'
                   }`}
                 >
                   Yanlışlarım ({wrongQuestionIds.size})
@@ -2381,7 +2389,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
             <div className="flex flex-wrap items-center gap-2">
               {activeCourseStats.removedCount > 0 && (
-                <span className="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+                <span className="px-3.5 py-1.5 rounded-full bg-slate-100/80 dark:bg-slate-800/80 text-[11px] font-medium text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                   {activeCourseStats.removedCount} aynı soru ayıklandı
                 </span>
               )}
@@ -2389,7 +2397,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => handleOpenPrintModal()}
-                className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/35 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-950/70 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-teal-600/35 dark:border-teal-500/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" />
                 <span>A4 Çıktı Al</span>
@@ -2400,10 +2408,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 onClick={handleToggleQuestionMeta}
                 aria-pressed={showQuestionMeta}
                 title="Sorular üzerindeki sınav yılları ve ek istatistik bilgilerini aç/kapat"
-                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
                   showQuestionMeta
-                    ? 'border-amber-600/45 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-amber-500/60 bg-amber-50/70 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 {showQuestionMeta ? (
@@ -2417,10 +2425,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={handleToggleShuffle}
-                className={`min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
                   isShuffled
-                    ? 'border-teal-700/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    ? 'border-teal-600/50 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 <Shuffle className="w-3.5 h-3.5" />
@@ -2432,27 +2440,27 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   type="button"
                   onClick={() => setConfirmReset(true)}
                   disabled={stats.answered === 0 && !courseState.examSubmitted}
-                  className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none inline-flex items-center gap-1.5 transition-colors"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>İlerlemeyi Sıfırla</span>
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-2.5 py-1">
+                <div className="inline-flex items-center gap-1.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-full px-3 py-1">
                   <span className="text-[11px] font-medium text-rose-800 dark:text-rose-200">
                     Sıfırlansın mı?
                   </span>
                   <button
                     type="button"
                     onClick={handleResetActiveScope}
-                    className="px-2 py-1 rounded bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
+                    className="px-2.5 py-0.5 rounded-full bg-rose-700 hover:bg-rose-800 text-white text-[11px] font-semibold"
                   >
                     Evet
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmReset(false)}
-                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
+                    className="px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-medium border border-slate-200 dark:border-slate-700"
                   >
                     Vazgeç
                   </button>
@@ -2463,7 +2471,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 type="button"
                 onClick={onLock}
                 title="Dersler bölümünü kilitle"
-                className="min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[36px] px-4 py-1.5 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Lock className="w-3.5 h-3.5" />
                 <span>Kilitle</span>
@@ -2496,10 +2504,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     key={limitOpt}
                     type="button"
                     onClick={() => setPredictionLimit(limitOpt)}
-                    className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`px-3.5 py-1.5 rounded-full text-xs border transition-colors ${
                       predictionLimit === limitOpt
-                        ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
-                        : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200'
+                        ? 'border-indigo-700 bg-indigo-700 text-white font-semibold dark:border-indigo-500 dark:bg-indigo-600'
+                        : 'border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-medium'
                     }`}
                   >
                     {limitOpt === 20 ? 'İlk 20 (1 Sınav)' : `İlk ${limitOpt} Soru`}
@@ -2508,7 +2516,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 <button
                   type="button"
                   onClick={() => handleOpenPrintModal('aktif-ders-tahmin')}
-                  className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-teal-700/40 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100 dark:hover:bg-teal-950/80 inline-flex items-center gap-1 transition-colors"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-medium border border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1 transition-colors"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Tahminleri A4 Yazdır</span>
@@ -2719,7 +2727,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                             <button
                               type="button"
                               onClick={() => handleRevealQuestion(q.id)}
-                              className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-semibold text-slate-600 dark:text-slate-300 inline-flex items-center gap-1"
+                              className="px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300 inline-flex items-center gap-1 transition-colors"
                             >
                               <Eye className="w-3 h-3" />
                               <span>Cevabı Gör</span>
@@ -2769,7 +2777,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                       {q.imageUrl && (
                         <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
                           <img
-                            src={q.imageUrl}
+                            src={withBaseUrl(q.imageUrl)}
                             alt={q.imageAlt || 'Soru görseli'}
                             className="max-h-52 w-auto object-contain rounded-lg"
                             loading="lazy"
@@ -2783,24 +2791,24 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           const isCorrectOption = option.key === q.correctAnswer;
 
                           let rowStyle =
-                            'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-teal-600/50 dark:hover:border-teal-400/50 hover:bg-slate-50 dark:hover:bg-slate-800/60';
+                            'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/70 dark:hover:bg-slate-800/50';
                           let keyStyle =
-                            'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                            'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
                           if (showItemFeedback) {
                             if (isCorrectOption) {
                               rowStyle =
-                                'border-emerald-600 dark:border-emerald-500 bg-emerald-50/75 dark:bg-emerald-950/35';
+                                'border-emerald-500 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30';
                               keyStyle =
                                 'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:border-emerald-500';
                             } else if (isPicked) {
                               rowStyle =
-                                'border-rose-600 dark:border-rose-500 bg-rose-50/75 dark:bg-rose-950/35';
+                                'border-rose-500 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/30';
                               keyStyle =
                                 'bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:border-rose-500';
                             } else {
                               rowStyle =
-                                'border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 opacity-75';
+                                'border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 opacity-60';
                             }
                           }
 
@@ -2810,13 +2818,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               type="button"
                               disabled={locked}
                               onClick={() => handleAnswerOption(q, option.key)}
-                              className={`w-full text-left min-h-[44px] px-3.5 py-2.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${rowStyle} ${
+                              className={`w-full text-left min-h-[44px] px-4 py-2.5 rounded-3xl border transition-colors flex items-center justify-between gap-3 ${rowStyle} ${
                                 locked ? 'cursor-default' : 'cursor-pointer'
                               }`}
                             >
                               <div className="flex items-start gap-2.5 min-w-0">
                                 <span
-                                  className={`w-6 h-6 rounded-md border font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
+                                  className={`w-6 h-6 rounded-full border font-mono text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
                                 >
                                   {option.key}
                                 </span>
@@ -2826,10 +2834,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                               </div>
 
                               {showItemFeedback && isCorrectOption && (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               )}
                               {showItemFeedback && isPicked && !isCorrectOption && (
-                                <XCircle className="w-4 h-4 text-rose-700 dark:text-rose-300 shrink-0" />
+                                <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                               )}
                             </button>
                           );
@@ -2837,40 +2845,24 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                       </div>
 
                       {showItemFeedback && (
-                        <>
-                          <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2 pt-0.5">
-                            <span
-                              className={`px-2 py-0.5 rounded-md font-mono font-bold ${
-                                isCorrect
-                                  ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
-                                  : picked
-                                  ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200'
-                                  : 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
-                              }`}
-                            >
-                              Doğru Cevap: {q.correctAnswer}
+                        <div className="text-xs font-medium text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-2 pt-0.5">
+                          <span
+                            className={`px-2 py-0.5 rounded-md font-mono font-bold ${
+                              isCorrect
+                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200'
+                                : picked
+                                ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200'
+                                : 'bg-teal-100 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
+                            }`}
+                          >
+                            Doğru Cevap: {q.correctAnswer}
+                          </span>
+                          {picked && !isCorrect && (
+                            <span className="text-rose-700 dark:text-rose-300">
+                              Seçiminiz: {picked}
                             </span>
-                            <QuestionExplainTrigger
-                              state={questionExplain.getQuestionState(q.id)}
-                              onTrigger={() => {
-                                void questionExplain.triggerExplain(q, activeCourse.title);
-                              }}
-                            />
-                            {picked && !isCorrect && (
-                              <span className="text-rose-700 dark:text-rose-300">
-                                Seçiminiz: {picked}
-                              </span>
-                            )}
-                          </div>
-                          <QuestionExplainPanel
-                            question={q}
-                            state={questionExplain.getQuestionState(q.id)}
-                            onRetry={() => {
-                              void questionExplain.retryExplain(q, activeCourse.title);
-                            }}
-                            onToggleOpen={() => questionExplain.toggleOpen(q.id)}
-                          />
-                        </>
+                          )}
+                        </div>
                       )}
                     </article>
                   );
@@ -3023,7 +3015,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 {currentQuestion.imageUrl && (
                   <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
                     <img
-                      src={currentQuestion.imageUrl}
+                      src={withBaseUrl(currentQuestion.imageUrl)}
                       alt={currentQuestion.imageAlt || 'Soru görseli'}
                       className="max-h-56 w-auto object-contain rounded-lg"
                       loading="lazy"
@@ -3037,30 +3029,30 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     const isCorrectOption = option.key === currentQuestion.correctAnswer;
 
                     let cardStyle =
-                      'border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 hover:border-teal-600/50 dark:hover:border-teal-400/50 hover:bg-slate-50 dark:hover:bg-slate-800/60';
+                      'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/70 dark:hover:bg-slate-800/50';
                     let badgeStyle =
-                      'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                      'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
 
                     if (showFeedback) {
                       if (isCorrectOption) {
                         cardStyle =
-                          'border-emerald-600 dark:border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/35';
+                          'border-emerald-500 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30';
                         badgeStyle =
                           'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:border-emerald-500';
                       } else if (isPicked) {
                         cardStyle =
-                          'border-rose-600 dark:border-rose-500 bg-rose-50/80 dark:bg-rose-950/35';
+                          'border-rose-500 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/30';
                         badgeStyle =
                           'bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:border-rose-500';
                       } else {
                         cardStyle =
-                          'border-slate-200/70 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 opacity-75';
+                          'border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 opacity-60';
                       }
                     } else if (isPicked) {
                       cardStyle =
-                        'border-teal-700 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/40 ring-1 ring-teal-700/20';
+                        'border-teal-600 dark:border-teal-400 bg-teal-50/60 dark:bg-teal-950/30';
                       badgeStyle =
-                        'bg-teal-700 text-white border-teal-700 dark:bg-teal-500 dark:border-teal-500';
+                        'bg-teal-600 text-white border-teal-600 dark:bg-teal-500 dark:border-teal-500';
                     }
 
                     const locked =
@@ -3074,13 +3066,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         type="button"
                         disabled={locked}
                         onClick={() => handleAnswerOption(currentQuestion, option.key)}
-                        className={`w-full text-left min-h-[52px] px-4 py-3 rounded-xl border transition-all flex items-center justify-between gap-3 ${cardStyle} ${
-                          locked ? 'cursor-default' : 'cursor-pointer active:scale-[0.995]'
+                        className={`w-full text-left min-h-[50px] px-4 py-2.5 rounded-3xl border transition-colors flex items-center justify-between gap-3 ${cardStyle} ${
+                          locked ? 'cursor-default' : 'cursor-pointer'
                         }`}
                       >
                         <div className="flex items-start gap-3 min-w-0">
                           <span
-                            className={`w-7 h-7 rounded-lg border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                            className={`w-7 h-7 rounded-full border font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
                           >
                             {option.key}
                           </span>
@@ -3090,16 +3082,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                         </div>
 
                         {showFeedback && isCorrectOption && (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300 shrink-0">
-                            <CheckCircle2 className="w-4 h-4" />
-                            <span className="hidden sm:inline">Doğru</span>
-                          </span>
+                          <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         )}
                         {showFeedback && isPicked && !isCorrectOption && (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-700 dark:text-rose-300 shrink-0">
-                            <XCircle className="w-4 h-4" />
-                            <span className="hidden sm:inline">Seçiminiz</span>
-                          </span>
+                          <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                         )}
                       </button>
                     );
@@ -3108,60 +3094,38 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
                 {/* Explicit Dual-Coded Feedback Panel */}
                 {showFeedback && (
-                  <div className="space-y-2">
-                    <div
-                      className={`p-4 rounded-xl border flex items-start gap-3 ${
-                        isCurrentCorrect
-                          ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
+                  <div
+                    className={`p-4 rounded-xl border flex items-start gap-3 ${
+                      isCurrentCorrect
+                        ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
+                        : currentUserAnswer
+                        ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
+                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100'
+                    }`}
+                  >
+                    {isCurrentCorrect ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                    ) : currentUserAnswer ? (
+                      <XCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
+                    ) : (
+                      <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                    )}
+
+                    <div className="flex-1 min-w-0 space-y-1 text-xs md:text-sm">
+                      <p className="font-bold">
+                        {isCurrentCorrect
+                          ? `Doğru Cevap (${currentQuestion.correctAnswer})`
                           : currentUserAnswer
-                          ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100'
-                      }`}
-                    >
-                      {isCurrentCorrect ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
-                      ) : currentUserAnswer ? (
-                        <XCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
-                      ) : (
-                        <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                          ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
+                          : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
+                      </p>
+                      {currentCorrectOption && (
+                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                          <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
+                          {currentCorrectOption.text}
+                        </p>
                       )}
-
-                      <div className="flex-1 min-w-0 space-y-1.5 text-xs md:text-sm">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <p className="font-bold">
-                            {isCurrentCorrect
-                              ? `Doğru Cevap (${currentQuestion.correctAnswer})`
-                              : currentUserAnswer
-                              ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
-                              : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
-                          </p>
-                          <QuestionExplainTrigger
-                            state={questionExplain.getQuestionState(currentQuestion.id)}
-                            onTrigger={() => {
-                              void questionExplain.triggerExplain(
-                                currentQuestion,
-                                activeCourse.title
-                              );
-                            }}
-                          />
-                        </div>
-                        {currentCorrectOption && (
-                          <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
-                            <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
-                            {currentCorrectOption.text}
-                          </p>
-                        )}
-                      </div>
                     </div>
-
-                    <QuestionExplainPanel
-                      question={currentQuestion}
-                      state={questionExplain.getQuestionState(currentQuestion.id)}
-                      onRetry={() => {
-                        void questionExplain.retryExplain(currentQuestion, activeCourse.title);
-                      }}
-                      onToggleOpen={() => questionExplain.toggleOpen(currentQuestion.id)}
-                    />
                   </div>
                 )}
 
@@ -3183,7 +3147,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                       <button
                         type="button"
                         onClick={() => handleSelectFocusFilter('yanlislar')}
-                        className="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
+                        className="min-h-[38px] px-4 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
                       >
                         Yanlışları İncele ({wrongQuestionIds.size})
                       </button>
@@ -3193,12 +3157,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               </div>
 
               {/* Bottom Step Controls */}
-              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-3">
+              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={handlePrev}
                   disabled={currentIndex === 0}
-                  className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[42px] px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Önceki</span>
@@ -3209,7 +3173,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     <button
                       type="button"
                       onClick={handleRevealCurrent}
-                      className="min-h-[44px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[42px] px-4 py-2 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                     >
                       <Eye className="w-4 h-4" />
                       <span>Cevabı Gör</span>
@@ -3220,7 +3184,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     <button
                       type="button"
                       onClick={handleSubmitExam}
-                      className="min-h-[44px] px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm font-semibold transition-colors"
+                      className="min-h-[42px] px-5 py-2 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm font-semibold transition-colors"
                     >
                       Sınavı Bitir ({stats.answered}/{stats.total})
                     </button>
@@ -3230,7 +3194,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     type="button"
                     onClick={handleNext}
                     disabled={currentIndex >= filteredQuestions.length - 1}
-                    className="min-h-[44px] px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    className="min-h-[42px] px-5 py-2 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
                   >
                     <span>Sonraki Soru</span>
                     <ChevronRight className="w-4 h-4" />
@@ -3301,7 +3265,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               </span>
             </div>
 
-            <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5 max-h-[340px] overflow-y-auto pr-1">
+            <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2 max-h-[340px] overflow-y-auto p-1">
               {filteredQuestions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
                 const picked = courseState.answers[q.id];
@@ -3313,22 +3277,22 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     : courseState.examSubmitted;
 
                 let btnStyle =
-                  'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+                  'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800';
 
                 if (canShowColor && picked) {
                   if (picked === q.correctAnswer) {
                     btnStyle =
-                      'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200';
+                      'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300';
                   } else {
                     btnStyle =
-                      'border-rose-500/60 bg-rose-50 dark:bg-rose-950/50 text-rose-800 dark:text-rose-200';
+                      'border-rose-500/60 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300';
                   }
                 } else if (picked) {
                   btnStyle =
-                    'border-teal-600/50 bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200';
+                    'border-teal-600/50 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300';
                 } else if (canShowColor && isRevealed) {
                   btnStyle =
-                    'border-amber-500/50 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200';
+                    'border-amber-500/50 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300';
                 }
 
                 return (
@@ -3343,15 +3307,17 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     }
                     aria-label={`Soru ${idx + 1}${meta.isMultiYear ? ` (${meta.distinctYears.join(', ')})` : ''}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className={`relative h-10 rounded-lg border font-mono text-xs font-bold tabular-nums transition-all ${btnStyle} ${
-                      isCurrent ? 'ring-2 ring-teal-700 dark:ring-teal-400 ring-offset-1 dark:ring-offset-slate-900' : ''
+                    className={`relative w-10 h-10 mx-auto rounded-full border font-mono text-xs font-semibold tabular-nums flex items-center justify-center transition-colors ${btnStyle} ${
+                      isCurrent
+                        ? 'border-teal-600 dark:border-teal-400 ring-2 ring-teal-600/25 dark:ring-teal-400/25'
+                        : ''
                     }`}
                   >
                     {idx + 1}
                     {meta.isMultiYear && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
+                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
                       />
                     )}
                   </button>

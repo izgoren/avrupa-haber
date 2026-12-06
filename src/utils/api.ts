@@ -7,7 +7,11 @@ import type {
   PrayerTimesResponse,
 } from '../types';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const API_BASE =
+  RAW_API_BASE && !/^https?:\/\//i.test(RAW_API_BASE)
+    ? `https://${RAW_API_BASE}`
+    : RAW_API_BASE;
 
 export function apiUrl(path: string): string {
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
