@@ -121,6 +121,44 @@ export default function App() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Lock screen zoom (pinch, Safari gesture, Ctrl/Cmd + wheel, Ctrl/Cmd + +/-/0)
+  useEffect(() => {
+    const preventMultiTouch = (e: TouchEvent) => {
+      if (e.touches.length > 1) {
+        e.preventDefault();
+      }
+    };
+    const preventGesture = (e: Event) => {
+      e.preventDefault();
+    };
+    const preventWheelZoom = (e: WheelEvent) => {
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+      }
+    };
+    const preventKeyZoom = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === '+' || e.key === '-' || e.key === '=' || e.key === '0')) {
+        e.preventDefault();
+      }
+    };
+
+    document.addEventListener('touchstart', preventMultiTouch, { passive: false });
+    document.addEventListener('touchmove', preventMultiTouch, { passive: false });
+    document.addEventListener('gesturestart', preventGesture, { passive: false } as AddEventListenerOptions);
+    document.addEventListener('gesturechange', preventGesture, { passive: false } as AddEventListenerOptions);
+    window.addEventListener('wheel', preventWheelZoom, { passive: false });
+    window.addEventListener('keydown', preventKeyZoom);
+
+    return () => {
+      document.removeEventListener('touchstart', preventMultiTouch);
+      document.removeEventListener('touchmove', preventMultiTouch);
+      document.removeEventListener('gesturestart', preventGesture);
+      document.removeEventListener('gesturechange', preventGesture);
+      window.removeEventListener('wheel', preventWheelZoom);
+      window.removeEventListener('keydown', preventKeyZoom);
+    };
+  }, []);
+
   const {
     settings: prayerNotifySettings,
     permission: prayerNotifyPermission,
@@ -663,12 +701,14 @@ export default function App() {
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="Sayfa başına git"
+          aria-label="Yukarı çık"
           title="Sayfa başına git"
-          className="print:hidden fixed right-4 bottom-20 md:bottom-6 md:right-6 z-40 min-h-[44px] min-w-[44px] px-3 py-2.5 rounded-xl border border-teal-700/30 dark:border-teal-500/40 bg-white/95 dark:bg-slate-900/95 hover:bg-teal-50 dark:hover:bg-slate-800 text-teal-800 dark:text-teal-200 shadow-lg backdrop-blur-md inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-all active:scale-95"
+          className="print:hidden fixed right-4 bottom-20 md:bottom-7 md:right-7 z-40 h-14 min-w-[56px] px-4 rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 hover:from-teal-700 hover:to-emerald-800 dark:from-teal-500 dark:to-emerald-600 dark:hover:from-teal-400 dark:hover:to-emerald-500 text-white border border-teal-400/40 ring-2 ring-white/85 dark:ring-slate-900/85 shadow-xl shadow-teal-950/25 inline-flex items-center justify-center gap-2 text-sm font-bold tracking-tight transition-all hover:-translate-y-0.5 active:scale-95"
         >
-          <ArrowUp className="w-4 h-4 shrink-0" strokeWidth={2.25} />
-          <span className="hidden sm:inline">Sayfa Başına Git</span>
+          <span className="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
+            <ArrowUp className="w-5 h-5 shrink-0" strokeWidth={2.5} />
+          </span>
+          <span>Yukarı</span>
         </button>
       )}
     </div>

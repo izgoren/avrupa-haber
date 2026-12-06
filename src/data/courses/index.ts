@@ -15,6 +15,7 @@ import { GENEL_ISLETME_QUESTIONS } from './genelIsletme';
 import { GENEL_MUHASEBE_QUESTIONS } from './genelMuhasebe';
 import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
 import { IKTISADA_GIRIS_QUESTIONS } from './iktisadaGiris';
+import { INGILIZCE_1_QUESTIONS } from './ingilizce1';
 import { SIYASET_BILIMI_QUESTIONS } from './siyasetBilimi';
 
 export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
@@ -46,7 +47,7 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
   {
     id: 'kamu-yonetimi',
     title: 'Kamu Yönetimi',
-    subtitle: '5 Ders · AÖF Çıkmış Sınav Soruları',
+    subtitle: '6 Ders · AÖF Çıkmış Sınav Soruları',
   },
   {
     id: 'emlak-yonetimi',
@@ -529,6 +530,51 @@ export const COURSES: CourseDefinition[] = [
         id: '2122-guz-ara',
         label: '2021–2022 Güz Dönemi Ara Sınavı',
         shortLabel: '21–22 Güz Ara',
+        totalQuestions: 20,
+      },
+      {
+        id: '2021-yaz-okulu',
+        label: '2020–2021 Yaz Okulu Sınavı',
+        shortLabel: '20–21 Yaz Okulu',
+        totalQuestions: 20,
+      },
+    ],
+  },
+  {
+    id: 'ingilizce-1',
+    departmentId: 'kamu-yonetimi',
+    title: 'İngilizce I',
+    shortTitle: 'İngilizce I',
+    subtitle: '2020–2026 Yaz Okulu Çıkmış Sınav Soruları',
+    exams: [
+      {
+        id: 'yaz-okulu',
+        label: '2025–2026 Yaz Okulu Sınavı',
+        shortLabel: '25–26 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2425-yaz-okulu',
+        label: '2024–2025 Yaz Okulu Sınavı',
+        shortLabel: '24–25 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2324-yaz-okulu',
+        label: '2023–2024 Yaz Okulu Sınavı',
+        shortLabel: '23–24 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2223-yaz-okulu',
+        label: '2022–2023 Yaz Okulu Sınavı',
+        shortLabel: '22–23 Yaz Okulu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-yaz-okulu',
+        label: '2021–2022 Yaz Okulu Sınavı',
+        shortLabel: '21–22 Yaz Okulu',
         totalQuestions: 20,
       },
       {
@@ -1058,7 +1104,14 @@ function deduplicateQuestions(rawQuestions: QuizQuestion[]): QuizQuestion[] {
     };
 
     const nearCanonicalId = NEAR_DUPLICATE_CANONICAL_ID[q.id];
-    const stemKey = normalizeQuestionStem(q.question);
+    const imageSuffix = q.imageUrl ? `::img:${q.imageUrl}` : '';
+    const correctOptionText =
+      q.options.find((opt) => opt.key === q.correctAnswer)?.text || '';
+    const answerSuffix =
+      q.courseId === 'ingilizce-1' && correctOptionText
+        ? `::ans:${normalizeQuestionStem(correctOptionText)}`
+        : '';
+    const stemKey = `${normalizeQuestionStem(q.question)}${imageSuffix}${answerSuffix}`;
     const existing =
       (nearCanonicalId ? byId.get(nearCanonicalId) : undefined) || byStem.get(stemKey);
 
@@ -1097,6 +1150,7 @@ export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'davranis-bilimleri': DAVRANIS_BILIMLERI_QUESTIONS,
   'ataturk-ilkeleri': ATATURK_ILKELERI_QUESTIONS,
   'siyaset-bilimi': SIYASET_BILIMI_QUESTIONS,
+  'ingilizce-1': INGILIZCE_1_QUESTIONS,
   'banka-kredi': BANKA_KREDI_QUESTIONS,
   'bina-yapim': BINA_YAPIM_QUESTIONS,
   'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
@@ -1109,6 +1163,7 @@ export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'davranis-bilimleri': deduplicateQuestions(DAVRANIS_BILIMLERI_QUESTIONS),
   'ataturk-ilkeleri': deduplicateQuestions(ATATURK_ILKELERI_QUESTIONS),
   'siyaset-bilimi': deduplicateQuestions(SIYASET_BILIMI_QUESTIONS),
+  'ingilizce-1': deduplicateQuestions(INGILIZCE_1_QUESTIONS),
   'banka-kredi': deduplicateQuestions(BANKA_KREDI_QUESTIONS),
   'bina-yapim': deduplicateQuestions(BINA_YAPIM_QUESTIONS),
   'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
@@ -1143,6 +1198,11 @@ export const COURSE_DUPLICATE_STATS: Record<
     rawCount: SIYASET_BILIMI_QUESTIONS.length,
     uniqueCount: ALL_COURSE_QUESTIONS['siyaset-bilimi'].length,
     removedCount: SIYASET_BILIMI_QUESTIONS.length - ALL_COURSE_QUESTIONS['siyaset-bilimi'].length,
+  },
+  'ingilizce-1': {
+    rawCount: INGILIZCE_1_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['ingilizce-1'].length,
+    removedCount: INGILIZCE_1_QUESTIONS.length - ALL_COURSE_QUESTIONS['ingilizce-1'].length,
   },
   'banka-kredi': {
     rawCount: BANKA_KREDI_QUESTIONS.length,

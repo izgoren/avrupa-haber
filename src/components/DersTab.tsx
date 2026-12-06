@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ArrowUp,
   BookOpen,
   Calendar,
+  Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Download,
@@ -440,6 +442,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const scopeKey = `${selectedCourseId}:${selectedTerm}:${focusFilter}`;
   const rawCurrentIndex = indexByScope[scopeKey] ?? 0;
 
+  const [openDepartmentId, setOpenDepartmentId] = useState<string | null>(null);
+  const departmentSelectorRef = useRef<HTMLDivElement | null>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(20);
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
@@ -453,6 +457,29 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const [printSinglePageOnly, setPrintSinglePageOnly] = useState<number | null>(null);
   const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!openDepartmentId) return;
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node | null;
+      if (departmentSelectorRef.current && target && !departmentSelectorRef.current.contains(target)) {
+        setOpenDepartmentId(null);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpenDepartmentId(null);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [openDepartmentId]);
 
   const audioExplain = useQuestionAudioExplain();
   const { stopAudio } = audioExplain;
@@ -646,6 +673,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   const handleSelectCourse = (courseId: CourseId) => {
     stopAudio();
+    setOpenDepartmentId(null);
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
@@ -1130,9 +1158,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         optionsMm += lines * optLineMm + optGapMm;
       }
 
+      const imageMm = q.imageUrl ? 18 : 0;
       const inlineAnsMm = includeInlineAnswer ? 3.6 : 0;
       const cardPaddingMm = 2.4;
-      return headerMm + stemMm + optionsMm + inlineAnsMm + cardPaddingMm;
+      return headerMm + stemMm + imageMm + optionsMm + inlineAnsMm + cardPaddingMm;
     }
 
     const isDense = density === 'siki';
@@ -1150,6 +1179,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       .split('\n')
       .reduce((sum, part) => sum + Math.max(1, Math.ceil(part.trim().length / stemCharsPerLine)), 0);
     const stemMm = stemLines * stemLineMm;
+    const imageMm = q.imageUrl ? (isDense ? 23 : 27) : 0;
 
     const optCharsPerLine = isDense ? 46 : 40;
     const optLineMm = isDense ? 3.45 : 4.05;
@@ -1162,7 +1192,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
     const inlineAnsMm = includeInlineAnswer ? (isDense ? 4.5 : 5.2) : 0;
     const cardPaddingMm = isDense ? 4.2 : 5.6;
-    return headerMm + stemMm + optionsMm + inlineAnsMm + cardPaddingMm;
+    return headerMm + stemMm + imageMm + optionsMm + inlineAnsMm + cardPaddingMm;
   };
 
   const a4Pages = useMemo<A4Page[]>(() => {
@@ -1389,6 +1419,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     const isKompakt = activeDensity === 'kompakt';
     const isDense = activeDensity === 'siki';
 
+    const resolveAssetUrl = (path: string) =>
+      typeof window !== 'undefined' && path.startsWith('/') ? `${window.location.origin}${path}` : path;
+
     const renderHtmlQuestion = ({ question: q, displayNumber, meta }: A4QuestionEntry) => {
       const badges = showQuestionMeta
         ? meta.appearances
@@ -1398,6 +1431,12 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               return `<span class="badge">${escapeHtml(`${year} ${termSuffix} S.${app.number}`)}</span>`;
             })
             .join('')
+        : '';
+
+      const imageHtml = q.imageUrl
+        ? `<div class="q-img-wrap"><img class="q-img" src="${escapeHtml(
+            resolveAssetUrl(q.imageUrl)
+          )}" alt="${escapeHtml(q.imageAlt || 'Soru görseli')}" /></div>`
         : '';
 
       const optionsHtml = q.options
@@ -1417,6 +1456,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       return `<article class="q-card">
         <div class="q-meta"><span class="q-num">${displayNumber}.</span>${badges}</div>
         <p class="q-stem">${escapeHtml(q.question)}</p>
+        ${imageHtml}
         <div class="q-opts">${optionsHtml}</div>
         ${inlineAnsHtml}
       </article>`;
@@ -1569,6 +1609,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   .q-num { font-family: ui-monospace, monospace; font-weight: 700; font-size: ${isKompakt ? '7.2pt' : '8.5pt'}; }
   .badge { font-family: ui-monospace, monospace; font-size: ${badgeFont}; border: 1px solid #cbd5e1; background: #f8fafc; padding: 0 3px; border-radius: 3px; color: #334155; }
   .q-stem { margin: 0; white-space: pre-line; font-weight: 600; font-size: ${stemFont}; line-height: ${stemLead}; }
+  .q-img-wrap { margin: 3px 0; }
+  .q-img { max-height: ${isKompakt ? '16mm' : isDense ? '21mm' : '25mm'}; width: auto; max-width: 100%; border: 1px solid #e2e8f0; border-radius: 3px; background: #fff; }
   .q-opts { margin-top: 3px; }
   .opt { display: flex; gap: 4px; align-items: flex-start; font-size: ${optFont}; line-height: ${optLead}; margin-top: 1.5px; color: #1e293b; }
   .opt-k { font-family: ui-monospace, monospace; font-weight: 700; }
@@ -1664,6 +1706,18 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         >
           {q.question}
         </p>
+
+        {q.imageUrl && (
+          <div className={isKompakt ? 'my-1' : 'my-1.5'}>
+            <img
+              src={q.imageUrl}
+              alt={q.imageAlt || 'Soru görseli'}
+              className={`w-auto max-w-full object-contain rounded border border-slate-200 bg-white ${
+                isKompakt ? 'max-h-[16mm]' : isDense ? 'max-h-[21mm]' : 'max-h-[25mm]'
+              }`}
+            />
+          </div>
+        )}
 
         {/* Options */}
         <div
@@ -2059,98 +2113,179 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           </div>
         </div>
 
-        {/* Department-Grouped Course Selector */}
-        <div className="mt-5 space-y-4">
+        {/* Collapsible Department Dropdown Course Selectors */}
+        <div ref={departmentSelectorRef} className="mt-5 grid grid-cols-1 md:grid-cols-2 gap-3">
           {DEPARTMENTS.map((dept) => {
             const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
             const deptTotalQuestions = deptCourses.reduce(
               (sum, c) => sum + (ALL_COURSE_QUESTIONS[c.id]?.length || 0),
               0
             );
-            const hasActiveCourse = deptCourses.some((c) => c.id === selectedCourseId);
+            const activeInDept = deptCourses.find((c) => c.id === selectedCourseId);
+            const isOpen = openDepartmentId === dept.id;
+
+            let activeDeptSummary = `${deptCourses.length} dersi görmek için açın`;
+            if (activeInDept) {
+              const activeList = ALL_COURSE_QUESTIONS[activeInDept.id] || [];
+              const saved = progressByCourse[activeInDept.id] || EMPTY_PROGRESS;
+              let cAnswered = 0;
+              for (const q of activeList) {
+                if (saved.answers[q.id]) cAnswered++;
+              }
+              activeDeptSummary =
+                cAnswered > 0
+                  ? `${activeInDept.title} · ${cAnswered}/${activeList.length} çöz.`
+                  : `${activeInDept.title} · ${activeList.length} soru`;
+            }
+
             return (
-              <div
-                key={dept.id}
-                className={`rounded-xl border p-3.5 md:p-4 transition-colors ${
-                  hasActiveCourse
-                    ? 'border-teal-200 dark:border-teal-900/60 bg-teal-50/25 dark:bg-teal-950/10'
-                    : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="inline-block w-2 h-2 rounded-full bg-teal-600 dark:bg-teal-400" />
-                    <h2 className="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">
-                      {dept.title}
-                    </h2>
-                  </div>
-                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    {deptCourses.length} Ders · {deptTotalQuestions} Tekil Soru
-                  </span>
-                </div>
-                <div
-                  className={`grid grid-cols-1 sm:grid-cols-2 ${
-                    deptCourses.length >= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
-                  } gap-3`}
+              <div key={dept.id} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-haspopup="listbox"
+                  onClick={() =>
+                    setOpenDepartmentId((prev) => (prev === dept.id ? null : dept.id))
+                  }
+                  className={`w-full text-left rounded-xl border px-4 py-3 transition-all flex items-center justify-between gap-3 ${
+                    isOpen
+                      ? 'border-teal-700 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/45 ring-2 ring-teal-700/15 dark:ring-teal-400/20 shadow-sm'
+                      : activeInDept
+                      ? 'border-teal-600/50 dark:border-teal-500/50 bg-teal-50/35 dark:bg-teal-950/20 hover:bg-teal-50/60 dark:hover:bg-teal-950/35'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 hover:bg-slate-100/70 dark:hover:bg-slate-800/60'
+                  }`}
                 >
-                  {deptCourses.map((course) => {
-                    const list = ALL_COURSE_QUESTIONS[course.id] || [];
-                    const dupStats = COURSE_DUPLICATE_STATS[course.id];
-                    const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
-                    let cAnswered = 0;
-                    let cCorrect = 0;
-                    for (const q of list) {
-                      const ans = saved.answers[q.id];
-                      if (ans) {
-                        cAnswered++;
-                        if (ans === q.correctAnswer) cCorrect++;
-                      }
-                    }
-                    const isSelected = course.id === selectedCourseId;
-                    return (
-                      <button
-                        key={course.id}
-                        type="button"
-                        onClick={() => handleSelectCourse(course.id)}
-                        className={`text-left p-3.5 rounded-xl border transition-all min-h-[82px] flex flex-col justify-between gap-2 ${
-                          isSelected
-                            ? 'border-teal-700 dark:border-teal-400 bg-teal-50/80 dark:bg-teal-950/50 ring-1 ring-teal-700/20 dark:ring-teal-400/20 shadow-sm'
-                            : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/70 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`inline-block w-2 h-2 rounded-full shrink-0 ${
+                          activeInDept
+                            ? 'bg-teal-600 dark:bg-teal-400'
+                            : 'bg-slate-400 dark:bg-slate-500'
                         }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span
-                            className={`text-sm font-bold leading-snug ${
+                      />
+                      <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
+                        {dept.title}
+                      </span>
+                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        ({deptCourses.length} Ders · {deptTotalQuestions} Soru)
+                      </span>
+                    </div>
+                    <p
+                      className={`text-xs truncate ${
+                        activeInDept
+                          ? 'font-semibold text-teal-800 dark:text-teal-200'
+                          : 'text-slate-500 dark:text-slate-400'
+                      }`}
+                    >
+                      {activeDeptSummary}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      isOpen
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                    }`}
+                  >
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div
+                    role="listbox"
+                    aria-label={`${dept.title} ders listesi`}
+                    className="mt-1.5 md:mt-0 md:absolute md:left-0 md:right-0 md:top-[calc(100%+6px)] z-30 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
+                  >
+                    <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/70 flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                      <span>{dept.title} Dersleri</span>
+                      <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                        {deptCourses.length} Ders
+                      </span>
+                    </div>
+
+                    <div className="max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                      {deptCourses.map((course) => {
+                        const list = ALL_COURSE_QUESTIONS[course.id] || [];
+                        const dupStats = COURSE_DUPLICATE_STATS[course.id];
+                        const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
+                        let cAnswered = 0;
+                        let cCorrect = 0;
+                        for (const q of list) {
+                          const ans = saved.answers[q.id];
+                          if (ans) {
+                            cAnswered++;
+                            if (ans === q.correctAnswer) cCorrect++;
+                          }
+                        }
+                        const isSelected = course.id === selectedCourseId;
+                        return (
+                          <button
+                            key={course.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => handleSelectCourse(course.id)}
+                            className={`w-full text-left px-3.5 py-2.5 transition-colors flex items-center justify-between gap-3 ${
                               isSelected
-                                ? 'text-teal-900 dark:text-teal-100'
-                                : 'text-slate-900 dark:text-slate-100'
+                                ? 'bg-teal-50/90 dark:bg-teal-950/60 text-teal-950 dark:text-teal-50'
+                                : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-900 dark:text-slate-100'
                             }`}
                           >
-                            {course.title}
-                          </span>
-                          <BookOpen
-                            className={`w-4 h-4 shrink-0 mt-0.5 ${
-                              isSelected
-                                ? 'text-teal-700 dark:text-teal-400'
-                                : 'text-slate-400 dark:text-slate-500'
-                            }`}
-                          />
-                        </div>
-                        <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-400">
-                          <span>
-                            {list.length} Tekil Soru
-                            {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount})` : ''}
-                          </span>
-                          <span>
-                            {cAnswered > 0
-                              ? `${cAnswered}/${list.length} · ${cCorrect}D`
-                              : 'Henüz başlanmadı'}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
+                            <div className="min-w-0 flex items-start gap-2.5">
+                              <span
+                                className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 mt-0.5 ${
+                                  isSelected
+                                    ? 'bg-teal-700 text-white dark:bg-teal-500'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
+                                }`}
+                              >
+                                {isSelected ? (
+                                  <Check className="w-3.5 h-3.5" />
+                                ) : (
+                                  <BookOpen className="w-3 h-3" />
+                                )}
+                              </span>
+                              <div className="min-w-0">
+                                <p
+                                  className={`text-sm font-bold leading-snug ${
+                                    isSelected
+                                      ? 'text-teal-900 dark:text-teal-100'
+                                      : 'text-slate-900 dark:text-slate-100'
+                                  }`}
+                                >
+                                  {course.title}
+                                </p>
+                                <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
+                                  {list.length} Tekil Soru
+                                  {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount} tekrar)` : ''}
+                                </p>
+                              </div>
+                            </div>
+
+                            <span
+                              className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                                cAnswered > 0
+                                  ? 'font-semibold text-teal-700 dark:text-teal-300'
+                                  : 'text-slate-400 dark:text-slate-500'
+                              }`}
+                            >
+                              {cAnswered > 0
+                                ? `${cAnswered}/${list.length} · ${cCorrect}D`
+                                : 'Başlanmadı'}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -2639,6 +2774,17 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
                       {renderQuestionWithPredicate(q.question, 'text-sm md:text-[15px]')}
 
+                      {q.imageUrl && (
+                        <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
+                          <img
+                            src={q.imageUrl}
+                            alt={q.imageAlt || 'Soru görseli'}
+                            className="max-h-52 w-auto object-contain rounded-lg"
+                            loading="lazy"
+                          />
+                        </figure>
+                      )}
+
                       <div className="grid grid-cols-1 gap-2">
                         {q.options.map((option) => {
                           const isPicked = picked === option.key;
@@ -2747,14 +2893,14 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 })}
               </div>
 
-              <div className="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-end">
+              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-end">
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[46px] px-4 py-2.5 rounded-xl bg-gradient-to-r from-teal-600 to-emerald-700 hover:from-teal-700 hover:to-emerald-800 dark:from-teal-500 dark:to-emerald-600 text-white text-sm font-bold shadow-md inline-flex items-center gap-2 transition-all active:scale-95"
                 >
-                  <ArrowUp className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
-                  <span>Sayfa Başına Git</span>
+                  <ArrowUp className="w-4 h-4 shrink-0" strokeWidth={2.5} />
+                  <span>Yukarı Çık</span>
                 </button>
               </div>
             </div>
@@ -2889,6 +3035,17 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               {/* Question Body & Options */}
               <div className="p-5 md:p-6 space-y-5">
                 {renderQuestionWithPredicate(currentQuestion.question, 'text-base md:text-[17px]')}
+
+                {currentQuestion.imageUrl && (
+                  <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
+                    <img
+                      src={currentQuestion.imageUrl}
+                      alt={currentQuestion.imageAlt || 'Soru görseli'}
+                      className="max-h-56 w-auto object-contain rounded-lg"
+                      loading="lazy"
+                    />
+                  </figure>
+                )}
 
                 <div className="space-y-2.5" role="radiogroup" aria-label="Soru seçenekleri">
                   {currentQuestion.options.map((option) => {

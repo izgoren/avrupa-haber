@@ -10,16 +10,18 @@ export interface QuestionPredicateAnalysis {
 const PREDICATE_PATTERNS: RegExp[] = [
   // Multi-word negative predicates
   /(?:aşağıdakilerden\s+)?(?:hangisi|hangileri)\s+(?:doğru\s+)?(?:değildir|yanlıştır|söylenemez|ulaşılamaz|beklenmez|beklenemez|istenmez|kapsamaz|bulunmaz|verilmez|sayılmaz|gösterilemez|yapılamaz|kullanılamaz|olamaz|yoktur)\s*\??$/i,
+  /(?:sorunun\s+cevabı|bir\s+öneri)\s+olamaz\s*\??$/i,
   /(?:arasında|içinde|kapsamında)\s+yer\s+almaz\s*\??$/i,
   /(?:biri|birisi)\s+değildir\s*\??$/i,
   /(?:söz\s+konusu|mümkün|doğru|geçerli)\s+değildir\s*\??$/i,
   /(?:olarak\s+)?(?:nitelendirilemez|kabul\s+edilemez|değerlendirilemez|tanımlanamaz|sayılamaz|görülemez|düşünülemez|adlandırılamaz)\s*\??$/i,
   /(?:ile\s+)?(?:açıklanamaz|ilişkilendirilemez|bağdaşmaz|örtüşmez|uyuşmaz)\s*\??$/i,
   // Multi-word positive predicates
-  /(?:aşağıdakilerden\s+)?(?:hangisi|hangileri)\s+(?:doğrudur|en\s+etkindir|en\s+önemlidir|doğru\s+şekilde\s+tamamlar|tamamlar)\s*\??$/i,
+  /(?:aşağıdakilerden\s+)?(?:hangisi|hangileri)\s+(?:doğrudur|en\s+etkindir|en\s+önemlidir|doğru\s+şekilde\s+tamamlar|tamamlar|oluşturulabilir|söylenebilir)\s*\??$/i,
   /(?:arasında|içinde|kapsamında)\s+yer\s+alır\s*\??$/i,
   /(?:biri|birisi)dir\s*\??$/i,
   /ne\s+ad\s+verilir\s*\??$/i,
+  /(?:kaçı\s+gösteriyor|kaç\s+yaşındadır|hangi\s+ülkedendir|almak\s+istiyor)\s*\??$/i,
   /doğru\s+(?:olarak|biçimde|şekilde)\s+(?:verilmiştir|sıralanmıştır|tanımlanmıştır|ifade\s+edilmiştir|tamamlar)\s*\??$/i,
   /(?:olarak\s+)?(?:nitelendirilir|kabul\s+edilir|değerlendirilir|tanımlanır|sayılır|adlandırılır|ifade\s+edilir)\s*\??$/i,
   /(?:aşağıdakilerden\s+)?hangisiyle\s+(?:ifade\s+edilir|açıklanır|ilgilidir|tamamlanır)\s*\??$/i,
@@ -29,7 +31,7 @@ const PREDICATE_PATTERNS: RegExp[] = [
   // Single-word negative verb endings
   /\b(?:değildir|yanlıştır|yoktur|olamaz|olmaz|etmez|yapmaz|almaz|vermez|kalmaz|taşımaz|içermez|sağlamaz|oluşturmaz|göstermez|uygulanmaz|aranmaz|istenmez|beklenmez|sayılmaz|bulunmaz|kapsamaz|söylenemez|ulaşılamaz|görülemez|edilemez|çıkarılamaz)\s*\??$/i,
   // Common question endings
-  /\b(?:hangisidir|hangileridir|nedir|kimdir|nerededir|hangisindedir|hangisine|hangisinden|doğrudur|amaçlanır|hedeflenir|tamamlar|sağlar|oluşturur|gösterir|belirler|ortaya\s+çıkar|gerçekleşir)\s*\??$/i,
+  /\b(?:hangisidir|hangileridir|nedir|kimdir|nerededir|hangisindedir|hangisine|hangisinden|doğrudur|amaçlanır|hedeflenir|tamamlar|oluşturulabilir|söylenebilir|sağlar|oluşturur|gösterir|belirler|ortaya\s+çıkar|gerçekleşir)\s*\??$/i,
 ];
 
 const NEGATIVE_HINT_RE =

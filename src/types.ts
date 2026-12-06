@@ -14,6 +14,7 @@ export type CourseId =
   | 'davranis-bilimleri'
   | 'ataturk-ilkeleri'
   | 'siyaset-bilimi'
+  | 'ingilizce-1'
   | 'banka-kredi'
   | 'bina-yapim'
   | 'hukuk-temel'
@@ -60,6 +61,8 @@ export interface QuizQuestion {
   examLabel: string;
   number: number;
   question: string;
+  imageUrl?: string;
+  imageAlt?: string;
   options: QuizOption[];
   correctAnswer: OptionKey;
   termGroup?: ExamTermGroup;

@@ -44,6 +44,7 @@ export const CalendarDays = makeIcon([ ["path", { d: "M8 2v4", key: "1cmpym" }],
 export const Check = makeIcon([["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]]);
 export const CheckCircle2 = makeIcon([ ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }], ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }] ]);
 export const ChefHat = makeIcon([ [ "path", { d: "M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z", key: "1qvrer" } ], ["path", { d: "M6 17h12", key: "1jwigz" }] ]);
+export const ChevronDown = makeIcon([["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]]);
 export const ChevronLeft = makeIcon([["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]]);
 export const ChevronRight = makeIcon([["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]]);
 export const Clock = makeIcon([ ["path", { d: "M12 6v6l4 2", key: "mmk7yg" }], ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }] ]);

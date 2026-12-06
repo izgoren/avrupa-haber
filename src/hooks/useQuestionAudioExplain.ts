@@ -30,6 +30,9 @@ export interface QuestionAudioState {
   voiceName: TtsVoiceName;
 }
 
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+
 function base64ToBlobUrl(base64: string, mimeType: string): string {
   const binaryStr = atob(base64);
   const len = binaryStr.length;
@@ -37,8 +40,27 @@ function base64ToBlobUrl(base64: string, mimeType: string): string {
   for (let i = 0; i < len; i++) {
     bytes[i] = binaryStr.charCodeAt(i);
   }
-  const blob = new Blob([bytes], { type: mimeType || 'audio/wav' });
+  const hasRiffHeader =
+    len >= 4 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46;
+  const resolvedType = hasRiffHeader ? 'audio/wav' : mimeType || 'audio/wav';
+  const blob = new Blob([bytes], { type: resolvedType });
   return URL.createObjectURL(blob);
+}
+
+async function readJsonSafe<T>(res: Response, fallbackError: string): Promise<T & { error?: string }> {
+  const raw = await res.text();
+  if (!raw) {
+    throw new Error(fallbackError);
+  }
+  try {
+    return JSON.parse(raw) as T & { error?: string };
+  } catch {
+    throw new Error(fallbackError);
+  }
 }
 
 export function useQuestionAudioExplain() {
@@ -54,8 +76,45 @@ export function useQuestionAudioExplain() {
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const unlockedRef = useRef<boolean>(false);
   const audioUrlsRef = useRef<Record<string, string>>({});
   audioUrlsRef.current = audioUrls;
+
+  const ensureAudioElement = useCallback((): HTMLAudioElement => {
+    if (!audioRef.current) {
+      const audio = new Audio();
+      audio.preload = 'auto';
+      audioRef.current = audio;
+    }
+    return audioRef.current;
+  }, []);
+
+  const unlockAudioFromGesture = useCallback(() => {
+    try {
+      const audio = ensureAudioElement();
+      if (!unlockedRef.current && (!audio.src || audio.paused)) {
+        audio.muted = true;
+        audio.src = SILENT_WAV_DATA_URI;
+        const p = audio.play();
+        if (p && typeof p.then === 'function') {
+          void p
+            .then(() => {
+              audio.pause();
+              audio.muted = false;
+              unlockedRef.current = true;
+            })
+            .catch(() => {
+              audio.muted = false;
+            });
+        } else {
+          audio.muted = false;
+          unlockedRef.current = true;
+        }
+      }
+    } catch {
+      // ignore gesture unlock failure
+    }
+  }, [ensureAudioElement]);
 
   const stopAudio = useCallback(() => {
     const audio = audioRef.current;
@@ -85,12 +144,11 @@ export function useQuestionAudioExplain() {
 
   const playBlobUrl = useCallback(
     async (questionId: string, url: string, rate: 1 | 1.2) => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-      }
-      const audio = new Audio(url);
+      const audio = ensureAudioElement();
+      audio.pause();
+      audio.muted = false;
+      audio.src = url;
       audio.playbackRate = rate;
-      audioRef.current = audio;
 
       audio.onended = () => {
         setIsPlaying(false);
@@ -103,10 +161,18 @@ export function useQuestionAudioExplain() {
       };
 
       setActiveAudioId(questionId);
-      await audio.play();
-      setIsPlaying(true);
+      try {
+        await audio.play();
+        setIsPlaying(true);
+      } catch (err) {
+        setIsPlaying(false);
+        if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          throw new Error('Tarayıcı otomatik oynatmayı engelledi; Dinle düğmesine dokunun.');
+        }
+        throw new Error('Ses dosyası oynatılamadı, lütfen tekrar deneyin.');
+      }
     },
-    []
+    [ensureAudioElement]
   );
 
   const fetchExplanation = useCallback(
@@ -115,24 +181,37 @@ export function useQuestionAudioExplain() {
       if (existing) return existing;
 
       setLoadingExplainId(question.id);
+      const controller = new AbortController();
+      const timer = globalThis.setTimeout(() => controller.abort(), 35000);
       try {
         const res = await fetch(apiUrl('/api/courses/explain'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             courseTitle,
             question: question.question,
+            imageAlt: question.imageAlt,
             options: question.options,
             correctAnswer: question.correctAnswer,
           }),
         });
-        const data = (await res.json()) as QuestionExplainData & { error?: string };
+        const data = await readJsonSafe<QuestionExplainData>(
+          res,
+          'Soru açıklaması alınamadı.'
+        );
         if (!res.ok) {
           throw new Error(data?.error || 'Soru açıklaması alınamadı.');
         }
         setExplanations((prev) => ({ ...prev, [question.id]: data }));
         return data;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          throw new Error('Soru çözümlemesi zaman aşımına uğradı, lütfen tekrar deneyin.');
+        }
+        throw err;
       } finally {
+        globalThis.clearTimeout(timer);
         setLoadingExplainId((cur) => (cur === question.id ? null : cur));
       }
     },
@@ -154,27 +233,35 @@ export function useQuestionAudioExplain() {
       }
 
       setLoadingAudioId(questionId);
+      const controller = new AbortController();
+      const timer = globalThis.setTimeout(() => controller.abort(), 35000);
       try {
         const res = await fetch(apiUrl('/api/courses/tts'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             text: speechScript,
             voiceName: selectedVoice,
           }),
         });
-        const data = (await res.json()) as {
+        const data = await readJsonSafe<{
           audioBase64?: string;
           mimeType?: string;
-          error?: string;
-        };
+        }>(res, 'Seslendirme oluşturulamadı.');
         if (!res.ok || !data.audioBase64) {
           throw new Error(data?.error || 'Seslendirme oluşturulamadı.');
         }
         const blobUrl = base64ToBlobUrl(data.audioBase64, data.mimeType || 'audio/wav');
         setAudioUrls((prev) => ({ ...prev, [cacheKey]: blobUrl }));
         await playBlobUrl(questionId, blobUrl, rate);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          throw new Error('Seslendirme zaman aşımına uğradı, lütfen tekrar deneyin.');
+        }
+        throw err;
       } finally {
+        globalThis.clearTimeout(timer);
         setLoadingAudioId((cur) => (cur === questionId ? null : cur));
       }
     },
@@ -193,13 +280,24 @@ export function useQuestionAudioExplain() {
       }
 
       // If this question is paused mid-way, resume it
-      if (activeAudioId === qId && !isPlaying && audioRef.current && audioRef.current.src) {
+      const cacheKey = `${qId}:${voiceName}`;
+      const cachedUrl = audioUrlsRef.current[cacheKey];
+      if (
+        activeAudioId === qId &&
+        !isPlaying &&
+        audioRef.current &&
+        cachedUrl &&
+        audioRef.current.src === cachedUrl
+      ) {
         setOpenMap((prev) => ({ ...prev, [qId]: true }));
+        setErrorById((prev) => ({ ...prev, [qId]: null }));
+        audioRef.current.playbackRate = playbackRate;
         await audioRef.current.play();
         setIsPlaying(true);
         return;
       }
 
+      unlockAudioFromGesture();
       setOpenMap((prev) => ({ ...prev, [qId]: true }));
       setErrorById((prev) => ({ ...prev, [qId]: null }));
 
@@ -212,13 +310,22 @@ export function useQuestionAudioExplain() {
         setErrorById((prev) => ({ ...prev, [qId]: message }));
       }
     },
-    [activeAudioId, isPlaying, fetchExplanation, fetchAndPlayTts, voiceName, playbackRate]
+    [
+      activeAudioId,
+      isPlaying,
+      voiceName,
+      playbackRate,
+      unlockAudioFromGesture,
+      fetchExplanation,
+      fetchAndPlayTts,
+    ]
   );
 
   const replayQuestion = useCallback(
     async (question: QuizQuestion, courseTitle: string, overrideVoice?: TtsVoiceName) => {
       const qId = question.id;
       const targetVoice = overrideVoice || voiceName;
+      unlockAudioFromGesture();
       setOpenMap((prev) => ({ ...prev, [qId]: true }));
       setErrorById((prev) => ({ ...prev, [qId]: null }));
       try {
@@ -236,7 +343,14 @@ export function useQuestionAudioExplain() {
         setErrorById((prev) => ({ ...prev, [qId]: message }));
       }
     },
-    [voiceName, playbackRate, fetchExplanation, fetchAndPlayTts, playBlobUrl]
+    [
+      voiceName,
+      playbackRate,
+      unlockAudioFromGesture,
+      fetchExplanation,
+      fetchAndPlayTts,
+      playBlobUrl,
+    ]
   );
 
   const toggleOpen = useCallback((questionId: string) => {
