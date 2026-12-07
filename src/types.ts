@@ -41,7 +41,8 @@ export type ExamTerm =
   | '2122-yaz-okulu'
   | '2021-yaz-okulu'
   | '2018-dsi-uds'
-  | '2009-gys-memur';
+  | '2009-gys-memur'
+  | 'dsi-gys-a';
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 

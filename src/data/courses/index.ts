@@ -38,6 +38,7 @@ export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   '2021-yaz-okulu': 'yaz-okulu',
   '2018-dsi-uds': 'guz-ara',
   '2009-gys-memur': 'guz-sonu',
+  'dsi-gys-a': 'yaz-okulu',
 };
 
 export const EXAM_TERM_GROUP_TABS: { id: ExamTermGroup; label: string }[] = [
@@ -975,8 +976,15 @@ export const COURSES: CourseDefinition[] = [
     departmentId: 'dsi-uds',
     title: 'DSİ Teknikerlik ÜDS',
     shortTitle: 'DSİ Teknikerlik',
-    subtitle: '2018 DSİ ÜDS & 2009 Çevre ve Orman Bak. GYS Soruları',
+    subtitle: '2021 DSİ GYS (A), 2018 DSİ ÜDS & 2009 GYS Soruları',
     exams: [
+      {
+        id: 'dsi-gys-a',
+        label: '2021 DSİ Teknikerlik GYS (A Kitapçığı)',
+        shortLabel: '2021 DSİ GYS',
+        totalQuestions: 50,
+        note: 'AYBÜ Hukuk Fakültesi · 4 seçenekli 50 soru ve optik cevap anahtarı.',
+      },
       {
         id: '2018-dsi-uds',
         label: '27.10.2018 DSİ Teknikerlik Ünvan Değişikliği Sınavı',

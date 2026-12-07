@@ -78,7 +78,7 @@ function getTermScopeLabel(courseId: CourseId, scope: TermScope): string {
   if (courseId === 'dsi-teknikerlik') {
     if (scope === 'guz-ara') return '2018 DSİ ÜDS';
     if (scope === 'guz-sonu') return '2009 GYS';
-    if (scope === 'yaz-okulu') return 'Diğer';
+    if (scope === 'yaz-okulu') return '2021 DSİ GYS';
   }
   return TERM_SCOPE_LABELS[scope];
 }
@@ -382,6 +382,7 @@ const EXAM_TERM_SORT_ORDER: Record<ExamTerm, number> = {
   '2021-yaz-okulu': 20203,
   '2018-dsi-uds': 20181,
   '2009-gys-memur': 20091,
+  'dsi-gys-a': 20211,
 };
 
 const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
@@ -403,6 +404,7 @@ const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
   '2021-yaz-okulu': '2020–2021',
   '2018-dsi-uds': '2018 DSİ ÜDS',
   '2009-gys-memur': '2009 GYS',
+  'dsi-gys-a': '2021 DSİ GYS',
 };
 
 function getAcademicYear(examId: ExamTerm, examLabel: string): string {
@@ -3849,9 +3851,18 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   {(
                     [
                       { id: 'tumu', label: `Tümü (${courseQuestions.length})` },
-                      { id: 'guz-ara', label: `Güz Ara (${termGroupCounts['guz-ara']})` },
-                      { id: 'guz-sonu', label: `Güz Dönem Sonu (${termGroupCounts['guz-sonu']})` },
-                      { id: 'yaz-okulu', label: `Yaz Okulu (${termGroupCounts['yaz-okulu']})` },
+                      {
+                        id: 'guz-ara',
+                        label: `${getTermScopeLabel(selectedCourseId, 'guz-ara')} (${termGroupCounts['guz-ara']})`,
+                      },
+                      {
+                        id: 'guz-sonu',
+                        label: `${getTermScopeLabel(selectedCourseId, 'guz-sonu')} (${termGroupCounts['guz-sonu']})`,
+                      },
+                      {
+                        id: 'yaz-okulu',
+                        label: `${getTermScopeLabel(selectedCourseId, 'yaz-okulu')} (${termGroupCounts['yaz-okulu']})`,
+                      },
                     ] as const
                   ).map((tOpt) => (
                     <button

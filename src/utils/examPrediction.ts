@@ -54,6 +54,7 @@ const EXAM_ACADEMIC_YEAR_INDEX: Record<ExamTerm, number> = {
   '2021-yaz-okulu': 2020,
   '2018-dsi-uds': 2018,
   '2009-gys-memur': 2009,
+  'dsi-gys-a': 2021,
 };
 
 const EXAM_ACADEMIC_YEAR_LABEL: Record<ExamTerm, string> = {
@@ -75,6 +76,7 @@ const EXAM_ACADEMIC_YEAR_LABEL: Record<ExamTerm, string> = {
   '2021-yaz-okulu': '2020–2021',
   '2018-dsi-uds': '2018 DSİ ÜDS',
   '2009-gys-memur': '2009 GYS',
+  'dsi-gys-a': '2021 DSİ GYS',
 };
 
 const TURKISH_STOPWORDS = new Set([
