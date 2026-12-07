@@ -1,5 +1,14 @@
 import { Coins } from './Icons';
 import type { MarketRates } from '../types';
+import {
+  computeBuySell,
+  SPREAD_BIST,
+  SPREAD_CRYPTO,
+  SPREAD_FX,
+  SPREAD_GOLD_PHYSICAL,
+  SPREAD_METAL_SPOT,
+  SPREAD_SILVER_GRAM,
+} from '../utils/commodities';
 import { formatTry, formatUsd } from '../utils/formatters';
 
 interface MarketsTickerBarProps {
@@ -10,7 +19,8 @@ interface MarketsTickerBarProps {
 
 interface TickerEntry {
   label: string;
-  value: string;
+  buy: string;
+  sell: string;
   changePercent?: number;
   accent?: 'gold' | 'fx' | 'index';
 }
@@ -21,64 +31,87 @@ export function MarketsTickerBar({
   onNavigateMarkets,
 }: MarketsTickerBarProps) {
   const entries: TickerEntry[] = markets
-    ? [
-        {
-          label: 'GRAM ALTIN',
-          value: `₺${formatTry(markets.gramAltinTry, 0)}`,
-          accent: 'gold',
-        },
-        {
-          label: 'ÇEYREK ALTIN',
-          value: `₺${formatTry(markets.ceyrekAltinTry, 0)}`,
-          accent: 'gold',
-        },
-        {
-          label: 'ALTIN ONS',
-          value: `$${formatUsd(markets.onsAltinUsd, 0)}`,
-          accent: 'gold',
-        },
-        {
-          label: 'DOLAR (USD/TL)',
-          value: `₺${formatTry(markets.usdTry, 2)}`,
-          accent: 'fx',
-        },
-        {
-          label: 'EURO (EUR/TL)',
-          value: `₺${formatTry(markets.eurTry, 2)}`,
-          accent: 'fx',
-        },
-        {
-          label: 'STERLİN (GBP/TL)',
-          value: `₺${formatTry(markets.gbpTry, 2)}`,
-          accent: 'fx',
-        },
-        {
-          label: 'İSVİÇRE FRANGI',
-          value: `₺${formatTry(markets.chfTry, 2)}`,
-          accent: 'fx',
-        },
-        {
-          label: 'GÜMÜŞ GRAM',
-          value: `₺${formatTry(markets.gramGumusTry, 2)}`,
-          accent: 'gold',
-        },
-        ...(markets.bist100
-          ? [
-              {
-                label: 'BIST 100',
-                value: formatTry(markets.bist100.price, 0),
-                changePercent: markets.bist100.changePercent,
-                accent: 'index' as const,
-              },
-            ]
-          : []),
-        {
-          label: 'BITCOIN',
-          value: `$${formatUsd(markets.btcUsd, 0)}`,
-          changePercent: markets.btcChange24h,
-          accent: 'index',
-        },
-      ]
+    ? (() => {
+        const gram = computeBuySell(markets.gramAltinTry, SPREAD_GOLD_PHYSICAL);
+        const ceyrek = computeBuySell(markets.ceyrekAltinTry, SPREAD_GOLD_PHYSICAL);
+        const ons = computeBuySell(markets.onsAltinUsd, SPREAD_METAL_SPOT);
+        const usd = computeBuySell(markets.usdTry, SPREAD_FX);
+        const eur = computeBuySell(markets.eurTry, SPREAD_FX);
+        const gbp = computeBuySell(markets.gbpTry, SPREAD_FX);
+        const chf = computeBuySell(markets.chfTry, SPREAD_FX);
+        const gumus = computeBuySell(markets.gramGumusTry, SPREAD_SILVER_GRAM);
+        const bist = markets.bist100 ? computeBuySell(markets.bist100.price, SPREAD_BIST) : null;
+        const btc = computeBuySell(markets.btcUsd, SPREAD_CRYPTO);
+
+        return [
+          {
+            label: 'GRAM ALTIN',
+            buy: `₺${formatTry(gram.buy, 0)}`,
+            sell: `₺${formatTry(gram.sell, 0)}`,
+            accent: 'gold' as const,
+          },
+          {
+            label: 'ÇEYREK ALTIN',
+            buy: `₺${formatTry(ceyrek.buy, 0)}`,
+            sell: `₺${formatTry(ceyrek.sell, 0)}`,
+            accent: 'gold' as const,
+          },
+          {
+            label: 'ALTIN ONS',
+            buy: `$${formatUsd(ons.buy, 0)}`,
+            sell: `$${formatUsd(ons.sell, 0)}`,
+            accent: 'gold' as const,
+          },
+          {
+            label: 'DOLAR (USD/TL)',
+            buy: `₺${formatTry(usd.buy, 2)}`,
+            sell: `₺${formatTry(usd.sell, 2)}`,
+            accent: 'fx' as const,
+          },
+          {
+            label: 'EURO (EUR/TL)',
+            buy: `₺${formatTry(eur.buy, 2)}`,
+            sell: `₺${formatTry(eur.sell, 2)}`,
+            accent: 'fx' as const,
+          },
+          {
+            label: 'STERLİN (GBP/TL)',
+            buy: `₺${formatTry(gbp.buy, 2)}`,
+            sell: `₺${formatTry(gbp.sell, 2)}`,
+            accent: 'fx' as const,
+          },
+          {
+            label: 'İSVİÇRE FRANGI',
+            buy: `₺${formatTry(chf.buy, 2)}`,
+            sell: `₺${formatTry(chf.sell, 2)}`,
+            accent: 'fx' as const,
+          },
+          {
+            label: 'GÜMÜŞ GRAM',
+            buy: `₺${formatTry(gumus.buy, 2)}`,
+            sell: `₺${formatTry(gumus.sell, 2)}`,
+            accent: 'gold' as const,
+          },
+          ...(markets.bist100 && bist
+            ? [
+                {
+                  label: 'BIST 100',
+                  buy: formatTry(bist.buy, 0),
+                  sell: formatTry(bist.sell, 0),
+                  changePercent: markets.bist100.changePercent,
+                  accent: 'index' as const,
+                },
+              ]
+            : []),
+          {
+            label: 'BITCOIN',
+            buy: `$${formatUsd(btc.buy, 0)}`,
+            sell: `$${formatUsd(btc.sell, 0)}`,
+            changePercent: markets.btcChange24h,
+            accent: 'index' as const,
+          },
+        ];
+      })()
     : [];
 
   const renderTrack = (copyIndex: number) => (
@@ -106,8 +139,12 @@ export function MarketsTickerBar({
             >
               {entry.label}
             </span>
-            <span className="font-mono tabular-nums text-xs font-semibold text-white">
-              {entry.value}
+            <span className="font-mono tabular-nums text-[11px] font-semibold text-white">
+              <span className="text-emerald-400 mr-1">Alış</span>
+              {entry.buy}
+              <span className="text-slate-600 mx-1">/</span>
+              <span className="text-amber-300 mr-1">Satış</span>
+              {entry.sell}
             </span>
             {hasChange && (
               <span

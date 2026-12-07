@@ -656,3 +656,68 @@ export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
   writeCached(cacheKey, payload);
   return payload;
 }
+
+export async function fetchTopicNews(
+  query: string,
+  keywords: string[] = [],
+  existingNews: NewsItem[] = []
+): Promise<NewsItem[]> {
+  const cleanQuery = query.trim();
+  const normalizedKeywords = keywords
+    .map((kw) => kw.toLocaleLowerCase('tr-TR').trim())
+    .filter(Boolean);
+
+  const localMatches = existingNews.filter((item) => {
+    if (normalizedKeywords.length === 0) return false;
+    const text = ` ${item.title} ${item.summary} `.toLocaleLowerCase('tr-TR');
+    return normalizedKeywords.some((kw) => text.includes(kw));
+  });
+
+  if (cleanQuery) {
+    try {
+      const res = await fetchApiJson<{ items?: NewsItem[] }>(
+        `/api/news/topic?q=${encodeURIComponent(cleanQuery)}`,
+        10000
+      );
+      if (Array.isArray(res.items) && res.items.length > 0) {
+        return deduplicateClientNews([...res.items, ...localMatches]).slice(0, 16);
+      }
+    } catch {
+      // fall through to RSS2Json fallback
+    }
+
+    try {
+      const rssResults = await Promise.all([
+        fetchRssViaRss2Json({
+          url: `https://news.google.com/rss/search?q=${encodeURIComponent(cleanQuery)}&hl=tr&gl=TR&ceid=TR:tr`,
+          source: 'Google Haberler',
+          region: 'piyasa',
+          regionLabel: 'Piyasa Haberleri',
+        }),
+        fetchRssViaRss2Json({
+          url: 'https://www.bloomberght.com/rss',
+          source: 'Bloomberg HT',
+          region: 'ekonomi',
+          regionLabel: 'Ekonomi',
+        }),
+      ]);
+      const filteredEconomy = rssResults[1].filter((item) => {
+        if (normalizedKeywords.length === 0) return true;
+        const text = ` ${item.title} ${item.summary} `.toLocaleLowerCase('tr-TR');
+        return normalizedKeywords.some((kw) => text.includes(kw));
+      });
+      const combined = deduplicateClientNews([
+        ...rssResults[0],
+        ...filteredEconomy,
+        ...localMatches,
+      ]);
+      if (combined.length > 0) {
+        return combined.slice(0, 16);
+      }
+    } catch {
+      // ignore fallback errors
+    }
+  }
+
+  return deduplicateClientNews(localMatches).slice(0, 12);
+}

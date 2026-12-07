@@ -71,6 +71,7 @@ interface ArticleDetailResult {
 }
 
 const newsCache = new Map<string, CacheEntry<NewsItem[]>>();
+const topicNewsCache = new Map<string, CacheEntry<NewsItem[]>>();
 const detailCache = new Map<string, CacheEntry<ArticleDetailResult>>();
 const imageEnrichCache = new Map<string, { url: string | null; expiresAt: number }>();
 let marketsCache: CacheEntry<Record<string, unknown>> | null = null;
@@ -78,6 +79,7 @@ const prayerCache = new Map<string, CacheEntry<Record<string, unknown>>>();
 let bursaCache: CacheEntry<Record<string, unknown>> | null = null;
 
 const NEWS_TTL_MS = 90 * 1000;
+const TOPIC_NEWS_TTL_MS = 3 * 60 * 1000;
 const FORCE_COOLDOWN_MS = 10 * 1000;
 const MARKETS_TTL_MS = 60 * 1000;
 const PRAYER_TTL_MS = 30 * 60 * 1000;
@@ -1010,6 +1012,104 @@ async function fetchRegionNews(regionKey: string, forceRefresh = false): Promise
       expiresAt: now + NEWS_TTL_MS,
     });
     return diversified;
+  }
+
+  if (cached) return cached.data;
+  return [];
+}
+
+const TOPIC_ECONOMY_FEEDS: string[] = [
+  'https://www.bloomberght.com/rss',
+  'https://www.ekonomim.com/export/rss',
+  'https://www.aa.com.tr/tr/rss/default?cat=ekonomi',
+  'https://www.trthaber.com/ekonomi_articles.rss',
+  'https://www.ntv.com.tr/ekonomi.rss',
+  'https://www.haberturk.com/rss/ekonomi.xml',
+];
+
+function sanitizeTopicQuery(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw
+    .trim()
+    .replace(/[^\p{L}\p{N}\s./-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .slice(0, 80)
+    .trim();
+}
+
+async function fetchTopicNews(rawQuery: string, forceRefresh = false): Promise<NewsItem[]> {
+  const safeQuery = sanitizeTopicQuery(rawQuery);
+  if (!safeQuery) return [];
+
+  const cacheKey = safeQuery.toLocaleLowerCase('tr-TR');
+  const cached = topicNewsCache.get(cacheKey);
+  const now = Date.now();
+  if (cached) {
+    const cooldownActive = now - cached.fetchedAt < FORCE_COOLDOWN_MS;
+    if ((!forceRefresh && cached.expiresAt > now) || (forceRefresh && cooldownActive)) {
+      return cached.data;
+    }
+  }
+
+  const encoded = encodeURIComponent(safeQuery);
+  const searchFeeds = [
+    `https://www.bing.com/news/search?q=${encoded}&format=rss&setlang=tr-TR&mkt=tr-TR`,
+    `https://news.google.com/rss/search?q=${encoded}&hl=tr&gl=TR&ceid=TR:tr`,
+  ];
+
+  const queryTokens = safeQuery
+    .toLocaleLowerCase('tr-TR')
+    .split(/\s+/)
+    .filter((w) => w.length >= 2);
+
+  const [searchResults, economyResults] = await Promise.all([
+    Promise.allSettled(searchFeeds.map((url) => fetchFeedUrl(url, 'piyasa', 'Piyasa Haberleri'))),
+    Promise.allSettled(TOPIC_ECONOMY_FEEDS.map((url) => fetchFeedUrl(url, 'ekonomi', 'Ekonomi'))),
+  ]);
+
+  const merged: NewsItem[] = [];
+  const seenTitles = new Set<string>();
+
+  for (const r of searchResults) {
+    if (r.status !== 'fulfilled') continue;
+    for (const item of r.value) {
+      const normKey = item.title
+        .toLocaleLowerCase('tr-TR')
+        .replace(/[^\p{L}\p{N}\s]/gu, '')
+        .slice(0, 56);
+      if (!normKey || seenTitles.has(normKey)) continue;
+      seenTitles.add(normKey);
+      merged.push(item);
+    }
+  }
+
+  for (const r of economyResults) {
+    if (r.status !== 'fulfilled') continue;
+    for (const item of r.value) {
+      if (queryTokens.length > 0 && !matchesKeywords(item, queryTokens)) {
+        continue;
+      }
+      const normKey = item.title
+        .toLocaleLowerCase('tr-TR')
+        .replace(/[^\p{L}\p{N}\s]/gu, '')
+        .slice(0, 56);
+      if (!normKey || seenTitles.has(normKey)) continue;
+      seenTitles.add(normKey);
+      merged.push(item);
+    }
+  }
+
+  const deduped = deduplicateSimilarNews(merged);
+  const interleaved = interleaveByAgency(deduped, 16);
+  const enriched = await enrichItemsWithOgImages(interleaved, 8);
+
+  if (enriched.length > 0) {
+    topicNewsCache.set(cacheKey, {
+      data: enriched,
+      fetchedAt: now,
+      expiresAt: now + TOPIC_NEWS_TTL_MS,
+    });
+    return enriched;
   }
 
   if (cached) return cached.data;
@@ -2107,6 +2207,26 @@ async function startServer() {
       });
     } catch {
       res.status(502).json({ error: 'Özet haberler yüklenemedi.' });
+    }
+  });
+
+  app.get('/api/news/topic', async (req: Request, res: Response) => {
+    try {
+      const rawQuery = typeof req.query.q === 'string' ? req.query.q : '';
+      const safeQuery = sanitizeTopicQuery(rawQuery);
+      if (!safeQuery) {
+        res.status(400).json({ error: 'Geçersiz arama sorgusu', items: [] });
+        return;
+      }
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
+      const items = await fetchTopicNews(safeQuery, force);
+      res.json({
+        query: safeQuery,
+        items,
+        updatedAt: new Date().toISOString(),
+      });
+    } catch {
+      res.status(502).json({ error: 'Konu haberleri şu anda yüklenemedi.', items: [] });
     }
   });
 

@@ -100,6 +100,101 @@
   }
 }
 
+@media screen {
+  html.kraft:not(.dark),
+  html.kraft:not(.dark) body {
+    background-color: #e8d8bd;
+    color: #2c2117;
+    color-scheme: light;
+  }
+
+  html.kraft:not(.dark) .bg-slate-50 {
+    background-color: #e8d8bd;
+  }
+
+  html.kraft:not(.dark) .bg-slate-100 {
+    background-color: #dec9a6;
+  }
+
+  html.kraft:not(.dark) .bg-slate-50\/70 {
+    background-color: rgba(230, 212, 182, 0.78);
+  }
+
+  html.kraft:not(.dark) .bg-slate-50\/80,
+  html.kraft:not(.dark) .bg-slate-50\/60,
+  html.kraft:not(.dark) .bg-slate-50\/50,
+  html.kraft:not(.dark) .bg-slate-50\/40,
+  html.kraft:not(.dark) .bg-slate-50\/30 {
+    background-color: rgba(230, 212, 182, 0.68);
+  }
+
+  html.kraft:not(.dark) .bg-white {
+    background-color: #f5ebd6;
+  }
+
+  html.kraft:not(.dark) .bg-white\/90 {
+    background-color: rgba(245, 235, 214, 0.92);
+  }
+
+  html.kraft:not(.dark) .hover\:bg-slate-50:hover,
+  html.kraft:not(.dark) .hover\:bg-slate-50\/70:hover {
+    background-color: #ebddc3;
+  }
+
+  html.kraft:not(.dark) .hover\:bg-slate-100:hover {
+    background-color: #e1cda9;
+  }
+
+  html.kraft:not(.dark) .border-slate-200,
+  html.kraft:not(.dark) .border-slate-200\/80 {
+    border-color: #cbb48c;
+  }
+
+  html.kraft:not(.dark) .border-slate-100,
+  html.kraft:not(.dark) .border-slate-100\/80 {
+    border-color: #d9c6a4;
+  }
+
+  html.kraft:not(.dark) .border-slate-300 {
+    border-color: #b79c71;
+  }
+
+  html.kraft:not(.dark) .divide-slate-100 > :not(:last-child),
+  html.kraft:not(.dark) .divide-slate-200 > :not(:last-child) {
+    border-color: #d9c6a4;
+  }
+
+  html.kraft:not(.dark) .text-slate-900,
+  html.kraft:not(.dark) .text-slate-950 {
+    color: #2b2016;
+  }
+
+  html.kraft:not(.dark) .text-slate-800 {
+    color: #3a2b1d;
+  }
+
+  html.kraft:not(.dark) .text-slate-700 {
+    color: #4d3b29;
+  }
+
+  html.kraft:not(.dark) .text-slate-600 {
+    color: #614b36;
+  }
+
+  html.kraft:not(.dark) .text-slate-500 {
+    color: #775e46;
+  }
+
+  html.kraft:not(.dark) .bg-teal-50,
+  html.kraft:not(.dark) .bg-teal-50\/70 {
+    background-color: #e4dec6;
+  }
+
+  html.kraft:not(.dark) .border-teal-200 {
+    border-color: #b5be9e;
+  }
+}
+
 @page {
   size: A4 portrait;
   margin: 9mm 10mm 9mm 10mm;

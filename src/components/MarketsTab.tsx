@@ -1,6 +1,18 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeftRight, Minus, RefreshCw, TrendingDown, TrendingUp } from './Icons';
+import { ArrowLeftRight, ChevronRight, Minus, RefreshCw, TrendingDown, TrendingUp } from './Icons';
 import type { MarketRates } from '../types';
+import {
+  buildBistStockCommodity,
+  buildCommoditySelection,
+  computeBuySell,
+  SPREAD_BIST,
+  SPREAD_CRYPTO,
+  SPREAD_FX,
+  SPREAD_GOLD_PHYSICAL,
+  SPREAD_METAL_SPOT,
+  SPREAD_SILVER_GRAM,
+  type CommodityTopicSelection,
+} from '../utils/commodities';
 import { formatTimeShort, formatTry, formatUsd } from '../utils/formatters';
 
 interface MarketsTabProps {
@@ -8,6 +20,7 @@ interface MarketsTabProps {
   loading: boolean;
   error: string | null;
   onRefresh: () => void;
+  onSelectCommodity: (commodity: CommodityTopicSelection) => void;
 }
 
 type CurrencyUnit =
@@ -61,7 +74,13 @@ function ChangeBadge({ value }: { value: number }) {
   );
 }
 
-export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabProps) {
+export function MarketsTab({
+  markets,
+  loading,
+  error,
+  onRefresh,
+  onSelectCommodity,
+}: MarketsTabProps) {
   const [amountInput, setAmountInput] = useState('1000');
   const [fromUnit, setFromUnit] = useState<CurrencyUnit>('USD');
   const [toUnit, setToUnit] = useState<CurrencyUnit>('TRY');
@@ -150,23 +169,60 @@ export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabPro
               <div className="absolute inset-0 bg-gradient-to-t from-slate-950/95 via-slate-950/60 to-slate-950/30" />
 
               <div className="relative p-5 flex items-center justify-between text-xs text-slate-300">
-                <span className="font-semibold text-amber-300">Altın Piyasası</span>
+                <span className="font-semibold text-amber-300">Altın Piyasası · Alış / Satış</span>
                 <span>Güncelleme: {formatTimeShort(markets.updatedAt)}</span>
               </div>
 
-              <div className="relative p-5 pt-8 grid grid-cols-2 gap-4">
-                <div>
-                  <span className="text-xs text-slate-300 block">Altın Ons (XAU/USD)</span>
-                  <span className="font-mono tabular-nums text-2xl md:text-3xl font-bold text-amber-300 mt-1 block">
-                    ${formatUsd(markets.onsAltinUsd)}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-xs text-slate-300 block">Gram Altın (TL)</span>
-                  <span className="font-mono tabular-nums text-2xl md:text-3xl font-bold text-white mt-1 block">
-                    ₺{formatTry(markets.gramAltinTry)}
-                  </span>
-                </div>
+              <div className="relative p-4 pt-6 grid grid-cols-2 gap-3">
+                {(() => {
+                  const onsPair = computeBuySell(markets.onsAltinUsd, SPREAD_METAL_SPOT);
+                  const gramPair = computeBuySell(markets.gramAltinTry, SPREAD_GOLD_PHYSICAL);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('ons_altin', markets))}
+                        className="text-left rounded-xl bg-slate-950/55 hover:bg-slate-950/75 border border-white/15 p-3 transition-colors"
+                      >
+                        <span className="text-xs text-slate-300 flex items-center justify-between gap-1">
+                          <span>Altın Ons (XAU)</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        </span>
+                        <div className="mt-2 space-y-1 font-mono tabular-nums text-xs sm:text-sm">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-sans text-emerald-300">Alış</span>
+                            <span className="font-bold text-amber-300">${formatUsd(onsPair.buy)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-sans text-amber-200">Satış</span>
+                            <span className="font-bold text-white">${formatUsd(onsPair.sell)}</span>
+                          </div>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('gram_altin', markets))}
+                        className="text-left rounded-xl bg-slate-950/55 hover:bg-slate-950/75 border border-white/15 p-3 transition-colors"
+                      >
+                        <span className="text-xs text-slate-300 flex items-center justify-between gap-1">
+                          <span>Gram Altın (TL)</span>
+                          <ChevronRight className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                        </span>
+                        <div className="mt-2 space-y-1 font-mono tabular-nums text-xs sm:text-sm">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-sans text-emerald-300">Alış</span>
+                            <span className="font-bold text-white">₺{formatTry(gramPair.buy)}</span>
+                          </div>
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-sans text-amber-200">Satış</span>
+                            <span className="font-bold text-white">₺{formatTry(gramPair.sell)}</span>
+                          </div>
+                        </div>
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
@@ -271,48 +327,91 @@ export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabPro
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
                   Borsa İstanbul (BIST · TL)
                 </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400">Türk Lirası</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Alış / Satış · Haberler</span>
               </div>
 
               {markets.bist100 || (markets.bistStocks && markets.bistStocks.length > 0) ? (
                 <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                  {markets.bist100 && (
-                    <div className="px-5 py-4 bg-slate-50/70 dark:bg-slate-800/40 flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-sm font-bold text-slate-900 dark:text-slate-50">
-                          {markets.bist100.symbol}
+                  {markets.bist100 && (() => {
+                    const pair = computeBuySell(markets.bist100.price, SPREAD_BIST);
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('bist100', markets))}
+                        className="w-full text-left px-5 py-4 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                            {markets.bist100.symbol}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {markets.bist100.name}
+                          </div>
+                          <div className="mt-1">
+                            <ChangeBadge value={markets.bist100.changePercent} />
+                          </div>
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {markets.bist100.name}
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                                {formatTry(pair.buy, 2)} ₺
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                                {formatTry(pair.sell, 2)} ₺
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-mono tabular-nums text-lg font-bold text-slate-900 dark:text-slate-50">
-                          {formatTry(markets.bist100.price, 2)} ₺
-                        </div>
-                        <ChangeBadge value={markets.bist100.changePercent} />
-                      </div>
-                    </div>
-                  )}
+                      </button>
+                    );
+                  })()}
 
-                  {markets.bistStocks.map((stock) => (
-                    <div key={stock.symbol} className="px-5 py-3.5 flex items-center justify-between gap-4">
-                      <div>
-                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                          {stock.symbol}
+                  {markets.bistStocks.map((stock) => {
+                    const pair = computeBuySell(stock.price, SPREAD_BIST);
+                    return (
+                      <button
+                        key={stock.symbol}
+                        type="button"
+                        onClick={() => onSelectCommodity(buildBistStockCommodity(stock))}
+                        className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            {stock.symbol}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                            {stock.name}
+                          </div>
+                          <div className="mt-0.5">
+                            <ChangeBadge value={stock.changePercent} />
+                          </div>
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400">
-                          {stock.name}
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(pair.buy, 2)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(pair.sell, 2)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                         </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-mono tabular-nums text-base font-bold text-slate-900 dark:text-slate-50">
-                          ₺{formatTry(stock.price, 2)}
-                        </div>
-                        <ChangeBadge value={stock.changePercent} />
-                      </div>
-                    </div>
-                  ))}
+                      </button>
+                    );
+                  })}
                 </div>
               ) : (
                 <p className="p-5 text-sm text-slate-500 dark:text-slate-400">
@@ -327,57 +426,91 @@ export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabPro
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
                   Kripto Varlıklar (USD)
                 </h2>
-                <span className="text-xs text-slate-500 dark:text-slate-400">ABD Doları</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Alış / Satış · Haberler</span>
               </div>
 
               <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                <div className="px-5 py-5 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-100">
-                      Bitcoin
-                    </div>
-                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                      BTC / USD
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-mono tabular-nums text-xl font-bold text-slate-900 dark:text-slate-50">
-                      {markets.btcUsd > 0 ? `$${formatUsd(markets.btcUsd, 2)}` : '—'}
-                    </div>
-                    <div className="flex items-center justify-end gap-2 mt-0.5">
-                      {markets.btcChange24h !== 0 && <ChangeBadge value={markets.btcChange24h} />}
-                      {markets.btcUsd > 0 && (
-                        <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                          ≈ ₺{formatTry(markets.btcUsd * markets.usdTry, 0)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                {(() => {
+                  const btcPair = computeBuySell(markets.btcUsd, SPREAD_CRYPTO);
+                  const ethPair = computeBuySell(markets.ethUsd, SPREAD_CRYPTO);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('btc', markets))}
+                        className="w-full text-left px-5 py-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                            Bitcoin
+                          </div>
+                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                            BTC / USD {markets.btcUsd > 0 ? `· ≈ ₺${formatTry(markets.btcUsd * markets.usdTry, 0)}` : ''}
+                          </div>
+                          {markets.btcChange24h !== 0 && (
+                            <div className="mt-1">
+                              <ChangeBadge value={markets.btcChange24h} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                {markets.btcUsd > 0 ? `$${formatUsd(btcPair.buy, 2)}` : '—'}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                {markets.btcUsd > 0 ? `$${formatUsd(btcPair.sell, 2)}` : '—'}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
 
-                <div className="px-5 py-5 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-100">
-                      Ethereum
-                    </div>
-                    <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                      ETH / USD
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="font-mono tabular-nums text-xl font-bold text-slate-900 dark:text-slate-50">
-                      {markets.ethUsd > 0 ? `$${formatUsd(markets.ethUsd, 2)}` : '—'}
-                    </div>
-                    <div className="flex items-center justify-end gap-2 mt-0.5">
-                      {markets.ethChange24h !== 0 && <ChangeBadge value={markets.ethChange24h} />}
-                      {markets.ethUsd > 0 && (
-                        <span className="font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400">
-                          ≈ ₺{formatTry(markets.ethUsd * markets.usdTry, 0)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('eth', markets))}
+                        className="w-full text-left px-5 py-5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-base font-bold text-slate-900 dark:text-slate-100">
+                            Ethereum
+                          </div>
+                          <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                            ETH / USD {markets.ethUsd > 0 ? `· ≈ ₺${formatTry(markets.ethUsd * markets.usdTry, 0)}` : ''}
+                          </div>
+                          {markets.ethChange24h !== 0 && (
+                            <div className="mt-1">
+                              <ChangeBadge value={markets.ethChange24h} />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                {markets.ethUsd > 0 ? `$${formatUsd(ethPair.buy, 2)}` : '—'}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                {markets.ethUsd > 0 ? `$${formatUsd(ethPair.sell, 2)}` : '—'}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             </section>
           </div>
@@ -386,117 +519,209 @@ export function MarketsTab({ markets, loading, error, onRefresh }: MarketsTabPro
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Altın ve Gümüş */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
                   Altın &amp; Gümüş Fiyatları
                 </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Alış / Satış</span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                <div className="px-5 py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Gram Altın (24 Ayar)
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Ons &amp; Dolar/TL bazlı
-                    </div>
-                  </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-50">
-                      ₺{formatTry(markets.gramAltinTry)}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      ${formatUsd(markets.gramAltinUsd)}
-                    </div>
-                  </div>
-                </div>
+                {(() => {
+                  const gramPair = computeBuySell(markets.gramAltinTry, SPREAD_GOLD_PHYSICAL);
+                  const onsPair = computeBuySell(markets.onsAltinUsd, SPREAD_METAL_SPOT);
+                  const ceyrekPair = computeBuySell(markets.ceyrekAltinTry, SPREAD_GOLD_PHYSICAL);
+                  const gumusGramPair = computeBuySell(markets.gramGumusTry, SPREAD_SILVER_GRAM);
+                  return (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('gram_altin', markets))}
+                        className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            Gram Altın (24 Ayar)
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            Ons &amp; Dolar/TL bazlı
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(gramPair.buy)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(gramPair.sell)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
 
-                <div className="px-5 py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Altın Ons (XAU)
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      Uluslararası spot ons
-                    </div>
-                  </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div className="text-base font-bold text-amber-700 dark:text-amber-400">
-                      ${formatUsd(markets.onsAltinUsd)}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      ₺{formatTry(markets.onsAltinUsd * markets.usdTry, 0)}
-                    </div>
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('ons_altin', markets))}
+                        className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            Altın Ons (XAU)
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            Uluslararası spot ons
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-amber-700 dark:text-amber-400">
+                                ${formatUsd(onsPair.buy)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-amber-700 dark:text-amber-400">
+                                ${formatUsd(onsPair.sell)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
 
-                <div className="px-5 py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Çeyrek Altın (Yaklaşık)
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      22 ayar 1,75 gr referans
-                    </div>
-                  </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-50">
-                      ₺{formatTry(markets.ceyrekAltinTry)}
-                    </div>
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('ceyrek_altin', markets))}
+                        className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            Çeyrek Altın (Yaklaşık)
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            22 ayar 1,75 gr referans
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(ceyrekPair.buy)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(ceyrekPair.sell)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
 
-                <div className="px-5 py-4 flex items-center justify-between gap-4">
-                  <div>
-                    <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                      Gümüş Ons / Gram
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      XAG spot değer
-                    </div>
-                  </div>
-                  <div className="text-right font-mono tabular-nums">
-                    <div className="text-base font-bold text-slate-900 dark:text-slate-50">
-                      ${formatUsd(markets.onsGumusUsd)}
-                    </div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">
-                      ₺{formatTry(markets.gramGumusTry)} / gr
-                    </div>
-                  </div>
-                </div>
+                      <button
+                        type="button"
+                        onClick={() => onSelectCommodity(buildCommoditySelection('gumus', markets))}
+                        className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                            Gümüş Gram / Ons (XAG)
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400">
+                            Ons ${formatUsd(markets.onsGumusUsd)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(gumusGramPair.buy)}
+                              </span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50">
+                                ₺{formatTry(gumusGramPair.sell)}
+                              </span>
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+                        </div>
+                      </button>
+                    </>
+                  );
+                })()}
               </div>
             </section>
 
             {/* Döviz Kurları */}
             <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
                   Döviz Kurları (TL Karşılığı)
                 </h2>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Alış / Satış</span>
               </div>
               <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-                {[
-                  { code: 'USD / TRY', name: 'ABD Doları', rate: markets.usdTry, symbol: '₺' },
-                  { code: 'EUR / TRY', name: 'Euro', rate: markets.eurTry, symbol: '₺' },
-                  { code: 'GBP / TRY', name: 'İngiliz Sterlini', rate: markets.gbpTry, symbol: '₺' },
-                  { code: 'CHF / TRY', name: 'İsviçre Frangı', rate: markets.chfTry, symbol: '₺' },
-                  { code: 'EUR / USD', name: 'Euro / Dolar Paritesi', rate: markets.eurUsd, symbol: '$' },
-                ].map((fx) => (
-                  <div key={fx.code} className="px-5 py-4 flex items-center justify-between gap-4">
-                    <div>
-                      <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                        {fx.name}
+                {(
+                  [
+                    { id: 'usd_try', code: 'USD / TRY', name: 'ABD Doları', rate: markets.usdTry, symbol: '₺' },
+                    { id: 'eur_try', code: 'EUR / TRY', name: 'Euro', rate: markets.eurTry, symbol: '₺' },
+                    { id: 'gbp_try', code: 'GBP / TRY', name: 'İngiliz Sterlini', rate: markets.gbpTry, symbol: '₺' },
+                    { id: 'chf_try', code: 'CHF / TRY', name: 'İsviçre Frangı', rate: markets.chfTry, symbol: '₺' },
+                    { id: 'eur_usd', code: 'EUR / USD', name: 'Euro / Dolar Paritesi', rate: markets.eurUsd, symbol: '$' },
+                  ] as const
+                ).map((fx) => {
+                  const pair = computeBuySell(fx.rate, SPREAD_FX);
+                  return (
+                    <button
+                      key={fx.code}
+                      type="button"
+                      onClick={() => onSelectCommodity(buildCommoditySelection(fx.id, markets))}
+                      className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                          {fx.name}
+                        </div>
+                        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+                          {fx.code}
+                        </div>
                       </div>
-                      <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                        {fx.code}
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div className="grid grid-cols-2 gap-3 text-right font-mono tabular-nums">
+                          <div>
+                            <span className="block text-[10px] font-sans font-semibold text-emerald-700 dark:text-emerald-400">Alış</span>
+                            <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                              {fx.symbol}
+                              {formatTry(pair.buy, 4)}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400">Satış</span>
+                            <span className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                              {fx.symbol}
+                              {formatTry(pair.sell, 4)}
+                            </span>
+                          </div>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                       </div>
-                    </div>
-                    <div className="font-mono tabular-nums text-base font-bold text-slate-900 dark:text-slate-50">
-                      {fx.symbol}
-                      {formatTry(fx.rate, 4)}
-                    </div>
-                  </div>
-                ))}
+                    </button>
+                  );
+                })}
               </div>
             </section>
           </div>

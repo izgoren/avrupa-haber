@@ -2236,8 +2236,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             <span
               className={`font-semibold underline decoration-2 underline-offset-4 rounded px-0.5 ${
                 isNegative
-                  ? 'decoration-amber-600 dark:decoration-amber-400 bg-amber-100/75 dark:bg-amber-950/55 text-amber-950 dark:text-amber-100'
-                  : 'decoration-teal-600 dark:decoration-teal-400 bg-teal-50/90 dark:bg-teal-950/45 text-teal-950 dark:text-teal-100'
+                  ? 'decoration-red-600 dark:decoration-red-400 bg-red-50/85 dark:bg-red-950/45 text-red-600 dark:text-red-400'
+                  : 'decoration-black/75 dark:decoration-white/75 text-black dark:text-white'
               }`}
             >
               {analysis.predicate}
@@ -2253,21 +2253,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             <span
               className={
                 isNegative
-                  ? 'font-semibold text-amber-800 dark:text-amber-300'
-                  : 'font-semibold text-teal-800 dark:text-teal-300'
+                  ? 'font-semibold text-red-600 dark:text-red-400'
+                  : 'font-semibold text-black dark:text-white'
               }
             >
               &ldquo;{analysis.predicateClean}&rdquo;
-            </span>
-            <span className="mx-1.5 text-slate-300 dark:text-slate-600">·</span>
-            <span
-              className={
-                isNegative
-                  ? 'text-amber-700 dark:text-amber-400 font-semibold'
-                  : 'text-slate-500 dark:text-slate-400'
-              }
-            >
-              {analysis.polarityLabel}
             </span>
           </p>
         )}

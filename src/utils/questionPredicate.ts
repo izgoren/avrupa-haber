@@ -16,6 +16,7 @@ const PREDICATE_PATTERNS: RegExp[] = [
   /(?:söz\s+konusu|mümkün|doğru|geçerli)\s+değildir\s*\??$/i,
   /(?:olarak\s+)?(?:nitelendirilemez|kabul\s+edilemez|değerlendirilemez|tanımlanamaz|sayılamaz|görülemez|düşünülemez|adlandırılamaz)\s*\??$/i,
   /(?:ile\s+)?(?:açıklanamaz|ilişkilendirilemez|bağdaşmaz|örtüşmez|uyuşmaz)\s*\??$/i,
+  /(?:yanlış\s+(?:olarak|biçimde|şekilde)\s+(?:verilmiştir|sıralanmıştır|tanımlanmıştır|ifade\s+edilmiştir))\s*\??$/i,
   // Multi-word positive predicates
   /(?:aşağıdakilerden\s+)?(?:hangisi|hangileri)\s+(?:doğrudur|en\s+etkindir|en\s+önemlidir|doğru\s+şekilde\s+tamamlar|tamamlar|oluşturulabilir|söylenebilir)\s*\??$/i,
   /(?:arasında|içinde|kapsamında)\s+yer\s+alır\s*\??$/i,
@@ -29,13 +30,13 @@ const PREDICATE_PATTERNS: RegExp[] = [
   /(?:aşağıdakilerden\s+)?hangileridir\s*\??$/i,
   /kaç\s+tanedir\s*\??$/i,
   // Single-word negative verb endings
-  /\b(?:değildir|yanlıştır|yoktur|olamaz|olmaz|etmez|yapmaz|almaz|vermez|kalmaz|taşımaz|içermez|sağlamaz|oluşturmaz|göstermez|uygulanmaz|aranmaz|istenmez|beklenmez|sayılmaz|bulunmaz|kapsamaz|söylenemez|ulaşılamaz|görülemez|edilemez|çıkarılamaz)\s*\??$/i,
+  /\b(?:değildir|yanlıştır|yoktur|olamaz|olmaz|etmez|yapmaz|almaz|vermez|kalmaz|taşımaz|içermez|sağlamaz|oluşturmaz|göstermez|uygulanmaz|aranmaz|istenmez|beklenmez|sayılmaz|bulunmaz|kapsamaz|söylenemez|ulaşılamaz|görülemez|edilemez|çıkarılamaz|kullanılmaz|gerekmez|gösterilmez|verilmemiştir|yapılmamıştır|edilmemiştir|olmamıştır|bulunmamaktadır|sayılmamaktadır|yer\s+almamaktadır)\s*\??$/i,
   // Common question endings
   /\b(?:hangisidir|hangileridir|nedir|kimdir|nerededir|hangisindedir|hangisine|hangisinden|doğrudur|amaçlanır|hedeflenir|tamamlar|oluşturulabilir|söylenebilir|sağlar|oluşturur|gösterir|belirler|ortaya\s+çıkar|gerçekleşir)\s*\??$/i,
 ];
 
 const NEGATIVE_HINT_RE =
-  /(?:değildir|yanlıştır|yoktur|olamaz|olmaz|almaz|vermez|etmez|kalmaz|taşımaz|içermez|sağlamaz|oluşturmaz|göstermez|uygulanmaz|aranmaz|istenmez|beklenmez|sayılmaz|bulunmaz|kapsamaz|söylenemez|ulaşılamaz|görülemez|edilemez|çıkarılamaz|nitelendirilemez|tanımlanamaz|adlandırılamaz|açıklanamaz|bağdaşmaz|örtüşmez|uyuşmaz|dışındadır|hariç)/i;
+  /(?:değildir|yanlıştır|yanlış\s+(?:olarak|biçimde|şekilde)|yoktur|olamaz|olmaz|almaz|vermez|etmez|kalmaz|taşımaz|içermez|sağlamaz|oluşturmaz|göstermez|uygulanmaz|aranmaz|istenmez|beklenmez|sayılmaz|bulunmaz|kapsamaz|söylenemez|ulaşılamaz|görülemez|edilemez|çıkarılamaz|kullanılmaz|gerekmez|gösterilmez|verilmemiştir|yapılmamıştır|edilmemiştir|olmamıştır|bulunmamaktadır|sayılmamaktadır|almamaktadır|nitelendirilemez|tanımlanamaz|adlandırılamaz|açıklanamaz|bağdaşmaz|örtüşmez|uyuşmaz|dışındadır|hariç)/i;
 
 export function analyzeQuestionPredicate(questionText: string): QuestionPredicateAnalysis {
   const trimmed = questionText.trim();

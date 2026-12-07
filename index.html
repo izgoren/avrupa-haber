@@ -23,8 +23,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
       try {
-        if (localStorage.getItem('pusula_theme') === 'dark') {
+        var savedTheme = localStorage.getItem('pusula_theme');
+        if (savedTheme === 'dark') {
           document.documentElement.classList.add('dark');
+        } else if (savedTheme === 'kraft') {
+          document.documentElement.classList.add('kraft');
         }
       } catch (e) {}
     </script>

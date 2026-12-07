@@ -42,6 +42,16 @@ import {
   formatUsd,
   isSafeHttpUrl,
 } from '../utils/formatters';
+import {
+  buildCommoditySelection,
+  computeBuySell,
+  SPREAD_BIST,
+  SPREAD_CRYPTO,
+  SPREAD_FX,
+  SPREAD_GOLD_PHYSICAL,
+  SPREAD_METAL_SPOT,
+  type CommodityTopicSelection,
+} from '../utils/commodities';
 import { PWAInstallButton } from './PWAInstallButton';
 import europeFallbackBanner from '../assets/images/europe_editorial_banner_1795502800465.jpg';
 import bursaFallbackBanner from '../assets/images/bursa_editorial_banner_1796028120398.jpg';
@@ -66,6 +76,7 @@ interface OverviewTabProps {
   onNavigate: (tab: AppTab) => void;
   onSelectNews: (item: NewsItem) => void;
   onSelectDish: (dish: DishRecipe) => void;
+  onSelectCommodity: (commodity: CommodityTopicSelection) => void;
 }
 
 const FALLBACK_BANNER = europeFallbackBanner;
@@ -91,6 +102,7 @@ export function OverviewTab({
   onNavigate,
   onSelectNews,
   onSelectDish,
+  onSelectCommodity,
 }: OverviewTabProps) {
   const streamItems = allNews.length > 0 ? allNews : europeNews;
   const bursaStreamItems: BursaEventItem[] =
@@ -185,13 +197,13 @@ export function OverviewTab({
     handleNextStream();
   };
 
-  const handleStreamTouchStart = (e: TouchEvent<HTMLButtonElement>) => {
+  const handleStreamTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 1) {
       touchStartXRef.current = e.touches[0].clientX;
     }
   };
 
-  const handleStreamTouchEnd = (e: TouchEvent<HTMLButtonElement>) => {
+  const handleStreamTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     if (touchStartXRef.current === null || e.changedTouches.length === 0) return;
     const dx = e.changedTouches[0].clientX - touchStartXRef.current;
     touchStartXRef.current = null;
@@ -227,13 +239,13 @@ export function OverviewTab({
     handleNextBursaStream();
   };
 
-  const handleBursaStreamTouchStart = (e: TouchEvent<HTMLButtonElement>) => {
+  const handleBursaStreamTouchStart = (e: TouchEvent<HTMLDivElement>) => {
     if (e.touches.length === 1) {
       bursaTouchStartXRef.current = e.touches[0].clientX;
     }
   };
 
-  const handleBursaStreamTouchEnd = (e: TouchEvent<HTMLButtonElement>) => {
+  const handleBursaStreamTouchEnd = (e: TouchEvent<HTMLDivElement>) => {
     if (bursaTouchStartXRef.current === null || e.changedTouches.length === 0) return;
     const dx = e.changedTouches[0].clientX - bursaTouchStartXRef.current;
     bursaTouchStartXRef.current = null;
@@ -307,41 +319,69 @@ export function OverviewTab({
               </div>
             ) : currentStreamItem ? (
               <article className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-                {/* Görsele tıklandığında veya dokunulduğunda sonraki habere geçer */}
-                <button
-                  type="button"
-                  onClick={handleStreamImageClick}
+                {/* Fotoğraf ekranı: soft şeffaf ileri/geri okları */}
+                <div
                   onTouchStart={handleStreamTouchStart}
                   onTouchEnd={handleStreamTouchEnd}
-                  aria-label="Sonraki habere geçmek için görsele tıklayın veya dokunun"
-                  className="group relative h-40 sm:h-44 md:h-48 w-full overflow-hidden bg-slate-800 block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 select-none"
+                  className="group relative h-44 sm:h-48 md:h-52 w-full overflow-hidden bg-slate-800 select-none"
                 >
-                  <img
-                    src={streamImage}
-                    alt={currentStreamItem.title}
-                    referrerPolicy="no-referrer"
-                    onError={() => setImgFailed(true)}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
-                  <span className="absolute top-2.5 right-2.5 text-[10px] font-medium text-white/90 bg-slate-950/60 backdrop-blur-xs px-2 py-0.5 rounded-md">
-                    Görsele dokun: sonraki haber
-                  </span>
-                  <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-4 text-white">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-200 mb-1">
-                      <span className="font-semibold text-teal-300">
-                        {currentStreamItem.regionLabel}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{currentStreamItem.source}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{formatRelativeTimeTr(currentStreamItem.publishedAt)}</span>
+                  <button
+                    type="button"
+                    onClick={handleStreamImageClick}
+                    aria-label="Sonraki habere geçmek için görsele dokunun"
+                    className="absolute inset-0 w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
+                  >
+                    <img
+                      src={streamImage}
+                      alt={currentStreamItem.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setImgFailed(true)}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
+                    <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-4 text-white">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-200 mb-1">
+                        <span className="font-semibold text-teal-300">
+                          {currentStreamItem.regionLabel}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{currentStreamItem.source}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>{formatRelativeTimeTr(currentStreamItem.publishedAt)}</span>
+                      </div>
+                      <h2 className="font-display text-base md:text-xl font-bold leading-snug line-clamp-2 [text-wrap:balance]">
+                        {currentStreamItem.title}
+                      </h2>
                     </div>
-                    <h2 className="font-display text-base md:text-xl font-bold leading-snug line-clamp-2 [text-wrap:balance]">
-                      {currentStreamItem.title}
-                    </h2>
-                  </div>
-                </button>
+                  </button>
+
+                  {streamItems.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePrevStream();
+                        }}
+                        aria-label="Önceki haber"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-950/25 hover:bg-slate-950/45 active:scale-95 backdrop-blur-[2px] border border-white/20 text-white/90 flex items-center justify-center transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleNextStream();
+                        }}
+                        aria-label="Sonraki haber"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-950/25 hover:bg-slate-950/45 active:scale-95 backdrop-blur-[2px] border border-white/20 text-white/90 flex items-center justify-center transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
 
                 {/* Başlık özeti / detay okuyucu alanı */}
                 <button
@@ -357,44 +397,6 @@ export function OverviewTab({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
-
-                {/* Stream Controls: Geri / İleri & 10s indicator */}
-                <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-medium text-slate-700 dark:text-slate-200">
-                      Haber Akışı
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
-                      {streamIndex + 1} / {streamItems.length}
-                    </span>
-                    <span aria-hidden="true" className="hidden sm:inline">·</span>
-                    <span className="hidden sm:inline">10 sn otomatik</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handlePrevStream}
-                      disabled={streamItems.length <= 1}
-                      aria-label="Önceki haber"
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      <span>Geri</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextStream}
-                      disabled={streamItems.length <= 1}
-                      aria-label="Sonraki haber"
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
-                    >
-                      <span>İleri</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
               </article>
             ) : null}
           </section>
@@ -403,7 +405,7 @@ export function OverviewTab({
           <section aria-label="Canlı Bursa Akış Ekranı">
             {bursaLoading && !currentBursaStreamItem ? (
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden animate-pulse">
-                <div className="h-40 sm:h-44 md:h-48 bg-slate-200 dark:bg-slate-800" />
+                <div className="h-44 sm:h-48 bg-slate-200 dark:bg-slate-800" />
                 <div className="p-3.5 space-y-2.5">
                   <div className="h-3.5 w-40 bg-slate-200 dark:bg-slate-800 rounded" />
                   <div className="h-5 w-4/5 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -412,47 +414,75 @@ export function OverviewTab({
               </div>
             ) : currentBursaStreamItem ? (
               <article className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
-                {/* Görsele tıklandığında veya dokunulduğunda sonraki Bursa akışına geçer */}
-                <button
-                  type="button"
-                  onClick={handleBursaStreamImageClick}
+                {/* Fotoğraf ekranı: soft şeffaf ileri/geri okları */}
+                <div
                   onTouchStart={handleBursaStreamTouchStart}
                   onTouchEnd={handleBursaStreamTouchEnd}
-                  aria-label="Sonraki Bursa haberine veya etkinliğine geçmek için görsele tıklayın veya dokunun"
-                  className="group relative h-40 sm:h-44 md:h-48 w-full overflow-hidden bg-slate-800 block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 select-none"
+                  className="group relative h-44 sm:h-48 md:h-52 w-full overflow-hidden bg-slate-800 select-none"
                 >
-                  <img
-                    src={bursaStreamImage}
-                    alt={currentBursaStreamItem.title}
-                    referrerPolicy="no-referrer"
-                    onError={() => setBursaImgFailed(true)}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
-                  <span className="absolute top-2.5 left-2.5 text-[10px] font-semibold text-white bg-teal-700/90 backdrop-blur-xs px-2 py-0.5 rounded-md">
-                    Bursa Yerel · Kültür &amp; Sahne
-                  </span>
-                  <span className="absolute top-2.5 right-2.5 text-[10px] font-medium text-white/90 bg-slate-950/60 backdrop-blur-xs px-2 py-0.5 rounded-md">
-                    Görsele dokun: sonraki
-                  </span>
-                  <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-4 text-white">
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-200 mb-1">
-                      <span className="font-semibold text-teal-300">
-                        {currentBursaStreamItem.categoryTag || currentBursaStreamItem.regionLabel}
-                      </span>
-                      <span aria-hidden="true">·</span>
-                      <span>{currentBursaStreamItem.source}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>
-                        {currentBursaStreamItem.dateText ||
-                          formatRelativeTimeTr(currentBursaStreamItem.publishedAt)}
-                      </span>
+                  <button
+                    type="button"
+                    onClick={handleBursaStreamImageClick}
+                    aria-label="Sonraki Bursa haberine veya etkinliğine geçmek için görsele dokunun"
+                    className="absolute inset-0 w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
+                  >
+                    <img
+                      src={bursaStreamImage}
+                      alt={currentBursaStreamItem.title}
+                      referrerPolicy="no-referrer"
+                      onError={() => setBursaImgFailed(true)}
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
+                    <span className="absolute top-2.5 left-2.5 text-[10px] font-semibold text-white bg-teal-700/90 backdrop-blur-xs px-2 py-0.5 rounded-md">
+                      Bursa Yerel · Kültür &amp; Sahne
+                    </span>
+                    <div className="absolute bottom-0 left-0 right-0 p-3.5 sm:p-4 text-white">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-200 mb-1">
+                        <span className="font-semibold text-teal-300">
+                          {currentBursaStreamItem.categoryTag || currentBursaStreamItem.regionLabel}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span>{currentBursaStreamItem.source}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          {currentBursaStreamItem.dateText ||
+                            formatRelativeTimeTr(currentBursaStreamItem.publishedAt)}
+                        </span>
+                      </div>
+                      <h2 className="font-display text-base md:text-xl font-bold leading-snug line-clamp-2 [text-wrap:balance]">
+                        {currentBursaStreamItem.title}
+                      </h2>
                     </div>
-                    <h2 className="font-display text-base md:text-xl font-bold leading-snug line-clamp-2 [text-wrap:balance]">
-                      {currentBursaStreamItem.title}
-                    </h2>
-                  </div>
-                </button>
+                  </button>
+
+                  {bursaStreamItems.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handlePrevBursaStream();
+                        }}
+                        aria-label="Önceki Bursa içeriği"
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-950/25 hover:bg-slate-950/45 active:scale-95 backdrop-blur-[2px] border border-white/20 text-white/90 flex items-center justify-center transition-all"
+                      >
+                        <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleNextBursaStream();
+                        }}
+                        aria-label="Sonraki Bursa içeriği"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 z-10 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-slate-950/25 hover:bg-slate-950/45 active:scale-95 backdrop-blur-[2px] border border-white/20 text-white/90 flex items-center justify-center transition-all"
+                      >
+                        <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+                    </>
+                  )}
+                </div>
 
                 {/* Başlık özeti / detay okuyucu alanı */}
                 <button
@@ -470,44 +500,6 @@ export function OverviewTab({
                     <ArrowRight className="w-3.5 h-3.5" />
                   </span>
                 </button>
-
-                {/* Bursa Stream Controls: Geri / İleri & 10s indicator */}
-                <div className="px-4 py-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                    <span className="font-medium text-slate-700 dark:text-slate-200">
-                      Bursa Akışı
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="font-mono tabular-nums">
-                      {bursaStreamIndex + 1} / {bursaStreamItems.length}
-                    </span>
-                    <span aria-hidden="true" className="hidden sm:inline">·</span>
-                    <span className="hidden sm:inline">10 sn otomatik</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={handlePrevBursaStream}
-                      disabled={bursaStreamItems.length <= 1}
-                      aria-label="Önceki Bursa içeriği"
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                      <span>Geri</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleNextBursaStream}
-                      disabled={bursaStreamItems.length <= 1}
-                      aria-label="Sonraki Bursa içeriği"
-                      className="min-h-[38px] px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-40 whitespace-nowrap"
-                    >
-                      <span>İleri</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
               </article>
             ) : null}
           </section>
@@ -677,105 +669,176 @@ export function OverviewTab({
             ) : markets ? (
               <div className="p-4 space-y-3">
                 <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('piyasalar')}
-                    className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                      Gram Altın
-                    </span>
-                    <span className="font-mono tabular-nums text-lg font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
-                      ₺{formatTry(markets.gramAltinTry)}
-                    </span>
-                  </button>
+                  {(() => {
+                    const gramPair = computeBuySell(markets.gramAltinTry, SPREAD_GOLD_PHYSICAL);
+                    const onsPair = computeBuySell(markets.onsAltinUsd, SPREAD_METAL_SPOT);
+                    const usdPair = computeBuySell(markets.usdTry, SPREAD_FX);
+                    const eurPair = computeBuySell(markets.eurTry, SPREAD_FX);
+                    const bistPair = markets.bist100
+                      ? computeBuySell(markets.bist100.price, SPREAD_BIST)
+                      : null;
+                    const btcPair = computeBuySell(markets.btcUsd, SPREAD_CRYPTO);
 
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('piyasalar')}
-                    className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                      Altın Ons
-                    </span>
-                    <span className="font-mono tabular-nums text-lg font-semibold text-amber-700 dark:text-amber-400 mt-1 block">
-                      ${formatUsd(markets.onsAltinUsd)}
-                    </span>
-                  </button>
+                    return (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => onSelectCommodity(buildCommoditySelection('gram_altin', markets))}
+                          className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                              Gram Altın
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </div>
+                          <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(gramPair.buy)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(gramPair.sell)}</span>
+                            </div>
+                          </div>
+                        </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('piyasalar')}
-                    className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                      Dolar (USD/TL)
-                    </span>
-                    <span className="font-mono tabular-nums text-lg font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
-                      ₺{formatTry(markets.usdTry, 4)}
-                    </span>
-                  </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectCommodity(buildCommoditySelection('ons_altin', markets))}
+                          className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                              Altın Ons
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </div>
+                          <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="font-semibold text-amber-700 dark:text-amber-400">${formatUsd(onsPair.buy)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="font-semibold text-amber-700 dark:text-amber-400">${formatUsd(onsPair.sell)}</span>
+                            </div>
+                          </div>
+                        </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onNavigate('piyasalar')}
-                    className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                  >
-                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                      Euro (EUR/TL)
-                    </span>
-                    <span className="font-mono tabular-nums text-lg font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
-                      ₺{formatTry(markets.eurTry, 4)}
-                    </span>
-                  </button>
+                        <button
+                          type="button"
+                          onClick={() => onSelectCommodity(buildCommoditySelection('usd_try', markets))}
+                          className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                              Dolar (USD/TL)
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </div>
+                          <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(usdPair.buy, 4)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(usdPair.sell, 4)}</span>
+                            </div>
+                          </div>
+                        </button>
 
-                  {markets.bist100 && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('piyasalar')}
-                      className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                        BIST 100 (TL)
-                      </span>
-                      <span className="font-mono tabular-nums text-base font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
-                        {formatTry(markets.bist100.price, 2)} ₺
-                      </span>
-                      <span
-                        className={`font-mono tabular-nums text-[11px] font-medium inline-flex items-center gap-1 mt-0.5 ${
-                          markets.bist100.changePercent >= 0
-                            ? 'text-emerald-700 dark:text-emerald-400'
-                            : 'text-rose-700 dark:text-rose-400'
-                        }`}
-                      >
-                        {markets.bist100.changePercent >= 0 ? (
-                          <TrendingUp className="w-3 h-3" />
-                        ) : (
-                          <TrendingDown className="w-3 h-3" />
+                        <button
+                          type="button"
+                          onClick={() => onSelectCommodity(buildCommoditySelection('eur_try', markets))}
+                          className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                              Euro (EUR/TL)
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                          </div>
+                          <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(eurPair.buy, 4)}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                              <span className="font-semibold text-slate-900 dark:text-slate-50">₺{formatTry(eurPair.sell, 4)}</span>
+                            </div>
+                          </div>
+                        </button>
+
+                        {markets.bist100 && bistPair && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectCommodity(buildCommoditySelection('bist100', markets))}
+                            className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                BIST 100
+                              </span>
+                              <span
+                                className={`font-mono tabular-nums text-[10px] font-medium inline-flex items-center gap-0.5 ${
+                                  markets.bist100.changePercent >= 0
+                                    ? 'text-emerald-700 dark:text-emerald-400'
+                                    : 'text-rose-700 dark:text-rose-400'
+                                }`}
+                              >
+                                {markets.bist100.changePercent >= 0 ? (
+                                  <TrendingUp className="w-3 h-3" />
+                                ) : (
+                                  <TrendingDown className="w-3 h-3" />
+                                )}
+                                {markets.bist100.changePercent >= 0 ? '+' : ''}
+                                {formatTry(markets.bist100.changePercent, 2)}%
+                              </span>
+                            </div>
+                            <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-50">{formatTry(bistPair.buy, 2)} ₺</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-50">{formatTry(bistPair.sell, 2)} ₺</span>
+                              </div>
+                            </div>
+                          </button>
                         )}
-                        {markets.bist100.changePercent >= 0 ? '+' : ''}
-                        {formatTry(markets.bist100.changePercent, 2)}%
-                      </span>
-                    </button>
-                  )}
 
-                  {markets.btcUsd > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('piyasalar')}
-                      className="text-left p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                    >
-                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block">
-                        Bitcoin &amp; ETH ($)
-                      </span>
-                      <span className="font-mono tabular-nums text-base font-semibold text-slate-900 dark:text-slate-50 mt-1 block">
-                        ${formatUsd(markets.btcUsd, 0)}
-                      </span>
-                      <span className="font-mono tabular-nums text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
-                        ETH ${formatUsd(markets.ethUsd, 0)}
-                      </span>
-                    </button>
-                  )}
+                        {markets.btcUsd > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => onSelectCommodity(buildCommoditySelection('btc', markets))}
+                            className="text-left p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                                Bitcoin (BTC)
+                              </span>
+                              <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            </div>
+                            <div className="mt-1.5 space-y-0.5 font-mono tabular-nums text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-sans font-medium text-emerald-700 dark:text-emerald-400">Alış</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-50">${formatUsd(btcPair.buy, 0)}</span>
+                              </div>
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-sans font-medium text-amber-700 dark:text-amber-400">Satış</span>
+                                <span className="font-semibold text-slate-900 dark:text-slate-50">${formatUsd(btcPair.sell, 0)}</span>
+                              </div>
+                            </div>
+                          </button>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
                 <div className="px-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">

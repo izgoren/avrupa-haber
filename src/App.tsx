@@ -7,12 +7,14 @@ import {
   LayoutGrid,
   Moon,
   RefreshCw,
+  ScrollText,
   Sun,
   TallArrowUp,
   UtensilsCrossed,
   X,
 } from './components/Icons';
 import { AboutSheet, APP_VERSION, RELEASE_NOTES } from './components/AboutSheet';
+import { CommodityNewsSheet } from './components/CommodityNewsSheet';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -21,6 +23,7 @@ import { OverviewTab } from './components/OverviewTab';
 import { PrayerAlertBanner } from './components/PrayerAlertBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { RecipeDetailSheet } from './components/RecipeDetailSheet';
+import type { CommodityTopicSelection } from './utils/commodities';
 
 const DersTab = lazy(() => import('./components/DersTab').then((m) => ({ default: m.DersTab })));
 const MarketsTab = lazy(() =>
@@ -52,6 +55,7 @@ import type {
 } from './types';
 
 const STORAGE_THEME_KEY = 'pusula_theme';
+type ThemeMode = 'light' | 'kraft' | 'dark';
 
 interface GeoCoords {
   lat: number;
@@ -66,9 +70,12 @@ export default function App() {
     return param && valid.includes(param as AppTab) ? (param as AppTab) : 'ozet';
   });
   const [geoCoords, setGeoCoords] = useState<GeoCoords | null>(null);
-  const [isDark, setIsDark] = useState<boolean>(() =>
-    typeof document !== 'undefined' ? document.documentElement.classList.contains('dark') : false
-  );
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
+    if (typeof document === 'undefined') return 'light';
+    if (document.documentElement.classList.contains('dark')) return 'dark';
+    if (document.documentElement.classList.contains('kraft')) return 'kraft';
+    return 'light';
+  });
 
   // Overview & region news state
   const [allNews, setAllNews] = useState<NewsItem[]>([]);
@@ -94,8 +101,9 @@ export default function App() {
   const [geolocating, setGeolocating] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
 
-  // News detail sheet, recipe detail sheet, about modal & in-PWA source reader
+  // News detail sheet, commodity news sheet, recipe detail sheet, about modal & in-PWA source reader
   const [selectedNews, setSelectedNews] = useState<NewsItem | null>(null);
+  const [selectedCommodity, setSelectedCommodity] = useState<CommodityTopicSelection | null>(null);
   const [selectedDish, setSelectedDish] = useState<DishRecipe | null>(null);
   const [readerNews, setReaderNews] = useState<NewsItem | null>(null);
   const [aboutOpen, setAboutOpen] = useState<boolean>(false);
@@ -192,12 +200,13 @@ export default function App() {
       .catch(() => {});
   }, []);
 
-  const toggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle('dark', next);
+  const cycleTheme = () => {
+    setThemeMode((prev) => {
+      const next: ThemeMode = prev === 'light' ? 'kraft' : prev === 'kraft' ? 'dark' : 'light';
+      document.documentElement.classList.toggle('dark', next === 'dark');
+      document.documentElement.classList.toggle('kraft', next === 'kraft');
       try {
-        localStorage.setItem(STORAGE_THEME_KEY, next ? 'dark' : 'light');
+        localStorage.setItem(STORAGE_THEME_KEY, next);
       } catch {
         // ignore
       }
@@ -433,25 +442,38 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Theme & Compact Top-Right PWA Update Button */}
+          {/* Zone 3: Icon-Only Theme Switcher & Compact PWA Update Button */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="hidden md:inline-flex min-h-[36px] px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+              onClick={cycleTheme}
+              title={
+                themeMode === 'light'
+                  ? 'Açık Tema · Kraft temaya geç'
+                  : themeMode === 'kraft'
+                  ? 'Kraft Tema · Koyu temaya geç'
+                  : 'Koyu Tema · Açık temaya geç'
+              }
+              aria-label={
+                themeMode === 'light'
+                  ? 'Tema: Açık. Kraft temaya geç'
+                  : themeMode === 'kraft'
+                  ? 'Tema: Kraft. Koyu temaya geç'
+                  : 'Tema: Koyu. Açık temaya geç'
+              }
+              className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
+                themeMode === 'kraft'
+                  ? 'border-amber-700/35 bg-amber-100/75 text-amber-900 hover:bg-amber-200/70'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+              }`}
             >
-              {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{isDark ? 'Açık Tema' : 'Koyu Tema'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={isDark ? 'Açık temaya geç' : 'Koyu temaya geç'}
-              className="md:hidden min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              {themeMode === 'light' ? (
+                <Sun className="w-4 h-4 shrink-0" />
+              ) : themeMode === 'kraft' ? (
+                <ScrollText className="w-4 h-4 shrink-0" />
+              ) : (
+                <Moon className="w-4 h-4 shrink-0" />
+              )}
             </button>
 
             <button
@@ -540,6 +562,7 @@ export default function App() {
             onNavigate={handleNavigate}
             onSelectNews={setSelectedNews}
             onSelectDish={setSelectedDish}
+            onSelectCommodity={setSelectedCommodity}
           />
         )}
 
@@ -559,6 +582,7 @@ export default function App() {
                 await fetchMarkets(true);
                 markUpdated();
               }}
+              onSelectCommodity={setSelectedCommodity}
             />
           )}
 
@@ -673,6 +697,15 @@ export default function App() {
           item={selectedNews}
           onClose={() => setSelectedNews(null)}
           onOpenReader={handleOpenInReader}
+        />
+        <CommodityNewsSheet
+          commodity={selectedCommodity}
+          allNews={allNews}
+          onClose={() => setSelectedCommodity(null)}
+          onSelectNews={(item) => {
+            setSelectedCommodity(null);
+            setSelectedNews(item);
+          }}
         />
         <NewsReaderModal
           item={readerNews}
