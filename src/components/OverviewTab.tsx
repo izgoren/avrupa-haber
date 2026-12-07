@@ -12,7 +12,6 @@ import {
   Clock,
   Coins,
   Globe,
-  Landmark,
   MapPin,
   Newspaper,
   Theater,
@@ -1006,10 +1005,10 @@ export function OverviewTab({
               <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-teal-700 dark:text-teal-400">
                 <span className="inline-flex items-center gap-1.5">
                   <Calendar className="w-3.5 h-3.5 shrink-0" />
-                  <span>Günün Tarifi · {dailyFeatured.dateLabel}</span>
+                  <span>Günün Ev Tarifi · {dailyFeatured.dateLabel}</span>
                 </span>
                 <span className="text-slate-500 dark:text-slate-400 font-medium">
-                  {dailyFeatured.dish.province} ({dailyFeatured.dish.plate})
+                  {dailyFeatured.dish.kitchenStyle}
                 </span>
               </div>
 
@@ -1039,19 +1038,18 @@ export function OverviewTab({
                     {dailyFeatured.dish.name}
                   </h3>
                   <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
-                    <Landmark className="w-3 h-3 inline mr-1 text-teal-700 dark:text-teal-400 -mt-0.5" />
-                    {dailyFeatured.dish.history}
+                    {dailyFeatured.dish.description}
                   </p>
                 </div>
               </div>
             </button>
 
-            {/* Günün 4 Çeşit Menü Özeti */}
+            {/* Günün 4 Çeşit Ev Menüsü Özeti */}
             <div className="p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
-                    {dailyMenu.primaryProvince} ({dailyMenu.primaryPlate}) · {dailyMenu.primaryRegion}
+                    {dailyMenu.styleLabel} · Her Gün Yenilenir
                   </p>
                   <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-100 truncate mt-0.5">
                     {dailyMenu.title}

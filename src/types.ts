@@ -1,6 +1,6 @@
 export type AppTab = 'ozet' | 'piyasalar' | 'vakitler' | 'yemek' | 'ders';
 
-export type DepartmentId = 'kamu-yonetimi' | 'emlak-yonetimi';
+export type DepartmentId = 'kamu-yonetimi' | 'emlak-yonetimi' | 'dsi-uds';
 
 export interface DepartmentDefinition {
   id: DepartmentId;
@@ -18,7 +18,8 @@ export type CourseId =
   | 'banka-kredi'
   | 'bina-yapim'
   | 'hukuk-temel'
-  | 'iktisada-giris';
+  | 'iktisada-giris'
+  | 'dsi-teknikerlik';
 
 export type ExamTermGroup = 'guz-ara' | 'guz-sonu' | 'yaz-okulu';
 
@@ -38,7 +39,9 @@ export type ExamTerm =
   | '2122-guz-ara'
   | '2122-guz-sonu'
   | '2122-yaz-okulu'
-  | '2021-yaz-okulu';
+  | '2021-yaz-okulu'
+  | '2018-dsi-uds'
+  | '2009-gys-memur';
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -86,15 +89,6 @@ export interface CourseDefinition {
   exams: CourseExamInfo[];
 }
 
-export type TurkishRegion =
-  | 'Doğu Anadolu'
-  | 'Güneydoğu Anadolu'
-  | 'İç Anadolu'
-  | 'Karadeniz'
-  | 'Akdeniz'
-  | 'Ege'
-  | 'Marmara';
-
 export type CourseCategory = 'ana-yemek' | 'ara-yemek' | 'salata' | 'tatli';
 
 export type DishVisualKey =
@@ -117,15 +111,16 @@ export type DishVisualKey =
   | 'firin_sutlac'
   | 'kabak_tahin_ceviz';
 
+export type MenuGenerationMode = 'klasik-ev' | 'pratik-hizli' | 'ekonomik-sebze';
+
 export interface DishRecipe {
   id: string;
   category: CourseCategory;
   categoryLabel: 'Ana Yemek' | 'Ara Yemek' | 'Salata' | 'Tatlı';
   visualKey: DishVisualKey;
   name: string;
-  province: string;
-  plate: string;
-  region: TurkishRegion;
+  kitchenStyle: string;
+  tags: MenuGenerationMode[];
   description: string;
   prepMinutes: number;
   servings: string;
@@ -133,7 +128,6 @@ export interface DishRecipe {
   ingredients: string[];
   steps: string[];
   tip: string;
-  history: string;
 }
 
 export interface DailyFeaturedRecipe {
@@ -143,29 +137,15 @@ export interface DailyFeaturedRecipe {
   dish: DishRecipe;
 }
 
-export interface ProvinceCuisine {
-  plate: string;
-  province: string;
-  region: TurkishRegion;
-  weight: number;
-  sofraTitle: string;
-  anaYemek: DishRecipe;
-  araYemek: DishRecipe;
-  salata: DishRecipe;
-  tatli: DishRecipe;
-}
-
-export type MenuGenerationMode = 'dogu-agirlikli' | 'karma-81' | 'tek-il';
-
 export interface GeneratedMenu {
   id: string;
+  dateKey: string;
   title: string;
   subtitle: string;
   heroImageUrl: string;
   mode: MenuGenerationMode;
-  primaryProvince: string;
-  primaryPlate: string;
-  primaryRegion: TurkishRegion;
+  styleLabel: string;
+  totalPrepMinutes: number;
   courses: [DishRecipe, DishRecipe, DishRecipe, DishRecipe];
 }
 

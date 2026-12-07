@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChefHat, Clock, Copy, Landmark, Share2, Users, UtensilsCrossed, X } from './Icons';
+import { Check, ChefHat, Clock, Copy, Share2, Users, UtensilsCrossed, X } from './Icons';
 import { formatDishShareText } from '../data/turkishCuisine';
 import type { DishRecipe } from '../types';
 
@@ -46,7 +46,7 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
     if (preferNativeShare && typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: `${dish.name} (${dish.province})`,
+          title: dish.name,
           text,
         });
         setShareFeedback('Paylaşıldı');
@@ -93,10 +93,8 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
             </span>
             <span aria-hidden="true">·</span>
             <span className="truncate font-medium text-slate-700 dark:text-slate-200">
-              {dish.province} ({dish.plate})
+              {dish.kitchenStyle}
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="hidden sm:inline">{dish.region}</span>
           </div>
           <button
             type="button"
@@ -115,7 +113,7 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
             {!imgFailed ? (
               <img
                 src={dish.imageUrl}
-                alt={`${dish.name} - ${dish.province}`}
+                alt={dish.name}
                 referrerPolicy="no-referrer"
                 onError={() => setImgFailed(true)}
                 className="w-full h-full object-cover"
@@ -152,19 +150,6 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
               </span>
             </div>
           </div>
-
-          {/* Culinary History */}
-          {dish.history && (
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 space-y-1.5">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-100">
-                <Landmark className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
-                <span>Yemeğin Tarihçesi &amp; Kökeni</span>
-              </div>
-              <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
-                {dish.history}
-              </p>
-            </div>
-          )}
 
           {/* Ingredients checklist */}
           <div className="space-y-2.5">
@@ -231,7 +216,7 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
           <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 space-y-1">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300">
               <ChefHat className="w-4 h-4" />
-              <span>Yöresel Püf Noktası</span>
+              <span>Ev Mutfağı Püf Noktası</span>
             </div>
             <p className="text-xs leading-relaxed text-amber-950 dark:text-amber-100">
               {dish.tip}

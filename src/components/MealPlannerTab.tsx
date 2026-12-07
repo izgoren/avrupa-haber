@@ -1,38 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Calendar,
   Check,
+  ChefHat,
   Clock,
-  Landmark,
   Share2,
   Shuffle,
   Users,
   UtensilsCrossed,
 } from './Icons';
 import {
-  ALL_PROVINCES_CUISINE,
-  TURKISH_REGIONS,
+  MENU_STYLE_OPTIONS,
   formatDishShareText,
   formatMenuShareText,
   generateDailyMenu,
   getDailyFeaturedRecipe,
+  getDailyFixedMenu,
   getIstanbulDateKey,
 } from '../data/turkishCuisine';
-import type {
-  DishRecipe,
-  GeneratedMenu,
-  MenuGenerationMode,
-  TurkishRegion,
-} from '../types';
+import type { DishRecipe, GeneratedMenu, MenuGenerationMode } from '../types';
 import { RecipeDetailSheet } from './RecipeDetailSheet';
 
 export function MealPlannerTab() {
-  const [mode, setMode] = useState<MenuGenerationMode>('dogu-agirlikli');
-  const [regionFilter, setRegionFilter] = useState<'Tümü' | TurkishRegion>('Tümü');
-  const [selectedPlate, setSelectedPlate] = useState<string>('25');
+  const [todayKey, setTodayKey] = useState<string>(() => getIstanbulDateKey());
+  const [mode, setMode] = useState<MenuGenerationMode>('klasik-ev');
   const [menu, setMenu] = useState<GeneratedMenu>(() =>
-    generateDailyMenu({ mode: 'dogu-agirlikli', regionFilter: 'Tümü' })
+    getDailyFixedMenu(new Date(), 'klasik-ev')
   );
   const [activeRecipe, setActiveRecipe] = useState<DishRecipe | null>(null);
   const [heroImgFailed, setHeroImgFailed] = useState<boolean>(false);
@@ -41,58 +35,54 @@ export function MealPlannerTab() {
   const [menuShareStatus, setMenuShareStatus] = useState<string | null>(null);
   const [dishShareStatusId, setDishShareStatusId] = useState<string | null>(null);
 
-  const todayKey = getIstanbulDateKey();
+  // Her gün (İstanbul saatiyle gün döndüğünde) otomatik yenile
+  useEffect(() => {
+    const syncDay = () => {
+      const nextKey = getIstanbulDateKey();
+      setTodayKey((prev) => {
+        if (prev !== nextKey) {
+          setMenu(getDailyFixedMenu(new Date(), mode));
+          setHeroImgFailed(false);
+          setDailyImgFailed(false);
+          setFailedCourseIds(new Set());
+        }
+        return nextKey;
+      });
+    };
+
+    const timer = window.setInterval(syncDay, 30_000);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') syncDay();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [mode]);
+
   const dailyFeatured = useMemo(() => {
     void todayKey;
     return getDailyFeaturedRecipe(new Date());
   }, [todayKey]);
 
-  const provincesInRegion = useMemo(() => {
-    if (regionFilter === 'Tümü') return ALL_PROVINCES_CUISINE;
-    return ALL_PROVINCES_CUISINE.filter((p) => p.region === regionFilter);
-  }, [regionFilter]);
-
-  const handleGenerateNew = (
-    nextMode: MenuGenerationMode = mode,
-    nextRegion: 'Tümü' | TurkishRegion = regionFilter,
-    nextPlate: string = selectedPlate,
-    advanceProvinceIfSingle: boolean = true
-  ) => {
+  const handleGenerateNew = (nextMode: MenuGenerationMode = mode) => {
     const generated = generateDailyMenu({
       mode: nextMode,
-      regionFilter: nextRegion,
-      selectedPlate: nextPlate,
-      previousMenuId: menu.id,
+      date: new Date(),
+      previousCourseIds: menu.courses.map((c) => c.id),
       previousHeroImage: menu.heroImageUrl,
-      previousCourseVisualKeys: menu.courses.map((c) => c.visualKey),
-      advanceProvinceIfSingle,
     });
     setMenu(generated);
-    setSelectedPlate(generated.primaryPlate);
     setHeroImgFailed(false);
     setFailedCourseIds(new Set());
   };
 
   const handleSelectMode = (nextMode: MenuGenerationMode) => {
     setMode(nextMode);
-    handleGenerateNew(nextMode, regionFilter, selectedPlate, false);
-  };
-
-  const handleSelectRegion = (nextRegion: 'Tümü' | TurkishRegion) => {
-    setRegionFilter(nextRegion);
-    const pool =
-      nextRegion === 'Tümü'
-        ? ALL_PROVINCES_CUISINE
-        : ALL_PROVINCES_CUISINE.filter((p) => p.region === nextRegion);
-    const firstPlate = pool[0]?.plate ?? '25';
-    setSelectedPlate(firstPlate);
-    handleGenerateNew(mode, nextRegion, firstPlate, false);
-  };
-
-  const handlePickProvince = (plate: string) => {
-    setMode('tek-il');
-    setSelectedPlate(plate);
-    handleGenerateNew('tek-il', regionFilter, plate, false);
+    setMenu(getDailyFixedMenu(new Date(), nextMode));
+    setHeroImgFailed(false);
+    setFailedCourseIds(new Set());
   };
 
   const handleShareMenu = async () => {
@@ -127,7 +117,7 @@ export function MealPlannerTab() {
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
         await navigator.share({
-          title: `${dish.name} (${dish.province})`,
+          title: dish.name,
           text,
         });
         setDishShareStatusId(shareKey);
@@ -157,7 +147,7 @@ export function MealPlannerTab() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-            81 İl Türk Mutfağı · Her Güne Bir Tarif, Tarihi Bilgiler &amp; 4 Çeşit Menü
+            Evde Yapılabilir Yemekler · Her Gün Otomatik Yenilenen Tarif &amp; 4 Çeşit Menü
           </p>
           <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50 mt-0.5">
             Bugün Ne Yiyelim
@@ -165,18 +155,18 @@ export function MealPlannerTab() {
         </div>
       </div>
 
-      {/* Hergüne Bir Tarif: Günün Seçili Tarifi Kartı */}
+      {/* Her Güne Bir Ev Yemeği Tarifi */}
       <section
-        aria-label="Günün Tarifi"
+        aria-label="Günün Ev Tarifi"
         className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
       >
         <div className="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70 dark:bg-slate-800/40">
           <div className="flex items-center gap-2 text-xs font-semibold text-teal-800 dark:text-teal-300">
             <Calendar className="w-4 h-4 shrink-0" />
-            <span>Günün Tarifi · {dailyFeatured.dateLabel}</span>
+            <span>Günün Ev Tarifi · {dailyFeatured.dateLabel}</span>
           </div>
           <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-            {dailyDish.province} ({dailyDish.plate}) · {dailyDish.categoryLabel}
+            {dailyDish.kitchenStyle} · {dailyDish.categoryLabel}
           </span>
         </div>
 
@@ -189,7 +179,7 @@ export function MealPlannerTab() {
             {!dailyImgFailed ? (
               <img
                 src={dailyDish.imageUrl}
-                alt={`${dailyDish.name} - ${dailyDish.province}`}
+                alt={dailyDish.name}
                 referrerPolicy="no-referrer"
                 onError={() => setDailyImgFailed(true)}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -211,7 +201,7 @@ export function MealPlannerTab() {
                   {dailyDish.categoryLabel}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span>{dailyDish.region}</span>
+                <span>{dailyDish.kitchenStyle}</span>
                 <span aria-hidden="true">·</span>
                 <span className="inline-flex items-center gap-1">
                   <Clock className="w-3 h-3" />
@@ -232,14 +222,14 @@ export function MealPlannerTab() {
                 {dailyDish.description}
               </p>
 
-              {/* Historical Note */}
+              {/* Mutfak Püf Noktası */}
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700/70 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                  <Landmark className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-                  <span>Tarihçe &amp; Köken</span>
+                  <ChefHat className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                  <span>Ev Mutfağı Püf Noktası</span>
                 </div>
                 <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  {dailyDish.history}
+                  {dailyDish.tip}
                 </p>
               </div>
             </div>
@@ -269,7 +259,7 @@ export function MealPlannerTab() {
 
       {/* Hero Menu Title Banner */}
       <section
-        aria-label="Türetilen Günün Menüsü"
+        aria-label="Türetilen Günün Ev Menüsü"
         className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
       >
         <div className="relative h-56 sm:h-64 w-full bg-slate-900 overflow-hidden">
@@ -292,7 +282,7 @@ export function MealPlannerTab() {
           <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6 text-white flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
               <p className="text-xs font-medium text-amber-300">
-                {menu.primaryProvince} ({menu.primaryPlate}) · {menu.primaryRegion}
+                {menu.styleLabel} · Her Gün Yenilenir
               </p>
               <h2 className="font-display text-xl sm:text-2xl md:text-3xl font-bold leading-snug [text-wrap:balance]">
                 {menu.title}
@@ -324,84 +314,33 @@ export function MealPlannerTab() {
           </div>
         </div>
 
-        {/* Mode, Region & 81-Province Controls */}
+        {/* Home Menu Style Controls */}
         <div className="p-4 md:p-5 border-t border-slate-100 dark:border-slate-800">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
-            {/* Segmented Mode Buttons */}
-            <div
-              className="lg:col-span-6 flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 overflow-x-auto no-scrollbar"
-              role="group"
-              aria-label="Menü türetme yöntemi"
-            >
+          <div
+            className="flex items-center gap-1.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 overflow-x-auto no-scrollbar"
+            role="group"
+            aria-label="Ev menüsü tarzı"
+          >
+            {MENU_STYLE_OPTIONS.map((opt) => (
               <button
+                key={opt.id}
                 type="button"
-                onClick={() => handleSelectMode('dogu-agirlikli')}
+                onClick={() => handleSelectMode(opt.id)}
                 className={`flex-1 min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  mode === 'dogu-agirlikli'
+                  mode === opt.id
                     ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Öne Çıkan Sofra
+                {opt.label}
               </button>
-              <button
-                type="button"
-                onClick={() => handleSelectMode('karma-81')}
-                className={`flex-1 min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  mode === 'karma-81'
-                    ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                81 İlden Karma
-              </button>
-              <button
-                type="button"
-                onClick={() => handleSelectMode('tek-il')}
-                className={`flex-1 min-h-[40px] px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                  mode === 'tek-il'
-                    ? 'bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-300 shadow-xs'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Seçili İl Menüsü
-              </button>
-            </div>
-
-            {/* Region & 81-Province Selectors */}
-            <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <select
-                aria-label="Bölge seçimi"
-                value={regionFilter}
-                onChange={(e) => handleSelectRegion(e.target.value as 'Tümü' | TurkishRegion)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-                {TURKISH_REGIONS.map((reg) => (
-                  <option key={reg.id} value={reg.id}>
-                    {reg.label}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                aria-label="81 İl içerisinden il seçimi"
-                value={selectedPlate}
-                onChange={(e) => handlePickProvince(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-teal-600"
-              >
-                {provincesInRegion.map((prov) => (
-                  <option key={prov.plate} value={prov.plate}>
-                    {prov.plate} · {prov.province}
-                  </option>
-                ))}
-              </select>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 4-Course Generated Menu Grid: Ana Yemek, Ara Yemek, Salata, Tatlı */}
-      <section aria-label="Menüdeki 4 Yemek ve Tarifleri" className="grid grid-cols-1 md:grid-cols-2 gap-5">
+      {/* 4-Course Generated Home Menu Grid: Ana Yemek, Ara Yemek, Salata, Tatlı */}
+      <section aria-label="Ev Menüsündeki 4 Yemek ve Tarifleri" className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {menu.courses.map((dish, idx) => {
           const isFailed = failedCourseIds.has(dish.id);
           const isCopied = dishShareStatusId === `course-${dish.id}`;
@@ -420,7 +359,7 @@ export function MealPlannerTab() {
                   {!isFailed ? (
                     <img
                       src={dish.imageUrl}
-                      alt={`${dish.name} - ${dish.province}`}
+                      alt={dish.name}
                       referrerPolicy="no-referrer"
                       onError={() =>
                         setFailedCourseIds((prev) => new Set(prev).add(dish.id))
@@ -441,7 +380,7 @@ export function MealPlannerTab() {
                       0{idx + 1}. {dish.categoryLabel}
                     </span>
                     <span className="font-medium text-slate-200">
-                      {dish.province} ({dish.plate})
+                      {dish.kitchenStyle}
                     </span>
                   </div>
                 </button>
@@ -453,7 +392,7 @@ export function MealPlannerTab() {
                       {dish.categoryLabel}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span>{dish.region}</span>
+                    <span>{dish.kitchenStyle}</span>
                     <span aria-hidden="true">·</span>
                     <span className="inline-flex items-center gap-1">
                       <Clock className="w-3 h-3" />
@@ -474,17 +413,15 @@ export function MealPlannerTab() {
                     {dish.description}
                   </p>
 
-                  {dish.history && (
-                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
-                      <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-                        <Landmark className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
-                        <span>Tarihçesi</span>
-                      </p>
-                      <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 line-clamp-2">
-                        {dish.history}
-                      </p>
-                    </div>
-                  )}
+                  <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 space-y-1">
+                    <p className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                      <ChefHat className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
+                      <span>Püf Noktası</span>
+                    </p>
+                    <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 line-clamp-2">
+                      {dish.tip}
+                    </p>
+                  </div>
 
                   {/* Concise Ingredients Preview */}
                   <div className="pt-0.5 space-y-1">
@@ -521,45 +458,6 @@ export function MealPlannerTab() {
             </article>
           );
         })}
-      </section>
-
-      {/* 81-Province Directory Summary */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-              81 İl Yöresel Mutfak Rehberi ({provincesInRegion.length} İl)
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              İstediğiniz ili seçerek o şehre özgü Ana Yemek, Ara Yemek, Salata ve Tatlı menüsünü görüntüleyin.
-            </p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-          {provincesInRegion.map((prov) => {
-            const isActive = menu.primaryPlate === prov.plate && mode !== 'karma-81';
-            return (
-              <button
-                key={prov.plate}
-                type="button"
-                onClick={() => handlePickProvince(prov.plate)}
-                className={`min-h-[44px] px-3 py-2 rounded-xl border text-left transition-colors ${
-                  isActive
-                    ? 'border-teal-700 bg-teal-50 dark:bg-teal-950/60 dark:border-teal-500 text-teal-900 dark:text-teal-100'
-                    : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200'
-                }`}
-              >
-                <span className="font-mono tabular-nums text-[11px] text-slate-400 dark:text-slate-500 block">
-                  {prov.plate} · {prov.region}
-                </span>
-                <span className="text-xs font-semibold block truncate mt-0.5">
-                  {prov.province}
-                </span>
-              </button>
-            );
-          })}
-        </div>
       </section>
 
       <RecipeDetailSheet dish={activeRecipe} onClose={() => setActiveRecipe(null)} />

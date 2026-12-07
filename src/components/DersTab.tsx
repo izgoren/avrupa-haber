@@ -74,6 +74,15 @@ const TERM_SCOPE_LABELS: Record<TermScope, string> = {
   'yaz-okulu': 'Yaz Okulu',
 };
 
+function getTermScopeLabel(courseId: CourseId, scope: TermScope): string {
+  if (courseId === 'dsi-teknikerlik') {
+    if (scope === 'guz-ara') return '2018 DSİ ÜDS';
+    if (scope === 'guz-sonu') return '2009 GYS';
+    if (scope === 'yaz-okulu') return 'Diğer';
+  }
+  return TERM_SCOPE_LABELS[scope];
+}
+
 interface CourseProgressState {
   answers: Record<string, OptionKey>;
   revealed: Record<string, boolean>;
@@ -371,6 +380,8 @@ const EXAM_TERM_SORT_ORDER: Record<ExamTerm, number> = {
   '2122-guz-sonu': 20212,
   '2122-guz-ara': 20211,
   '2021-yaz-okulu': 20203,
+  '2018-dsi-uds': 20181,
+  '2009-gys-memur': 20091,
 };
 
 const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
@@ -390,6 +401,8 @@ const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
   '2122-guz-sonu': '2021–2022',
   '2122-yaz-okulu': '2021–2022',
   '2021-yaz-okulu': '2020–2021',
+  '2018-dsi-uds': '2018 DSİ ÜDS',
+  '2009-gys-memur': '2009 GYS',
 };
 
 function getAcademicYear(examId: ExamTerm, examLabel: string): string {
@@ -1156,7 +1169,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     (opt) => opt.key === currentQuestion.correctAnswer
   );
 
-  const selectedTermLabel = TERM_SCOPE_LABELS[selectedTerm];
+  const selectedTermLabel = getTermScopeLabel(selectedCourseId, selectedTerm);
   const activeFilterLabel =
     focusFilter === 'tahmin'
       ? `${selectedTermLabel} · Çıkabilecek Sorular (İstatistiksel Tahmin)`
@@ -1168,7 +1181,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       ? 'Tüm Sınavlar'
       : selectedTermLabel;
 
-  const printTermLabel = TERM_SCOPE_LABELS[printTerm];
+  const printTermLabel = getTermScopeLabel(selectedCourseId, printTerm);
 
   const printActiveTermQuestions = useMemo(() => {
     if (printTerm === 'tumu') return courseQuestions;
@@ -2324,7 +2337,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </div>
 
         {/* Collapsible Department Dropdown Course Selectors */}
-        <div ref={departmentSelectorRef} className="mt-2.5 grid grid-cols-1 md:grid-cols-2 gap-2">
+        <div ref={departmentSelectorRef} className="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2">
           {DEPARTMENTS.map((dept) => {
             const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
             const deptTotalQuestions = deptCourses.reduce(
@@ -2574,6 +2587,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </button>
                   {EXAM_TERM_GROUP_TABS.map((tab) => {
                     const count = termGroupCounts[tab.id];
+                    if (selectedCourseId === 'dsi-teknikerlik' && count === 0) return null;
+                    const tabLabel = getTermScopeLabel(selectedCourseId, tab.id);
                     return (
                       <button
                         key={tab.id}
@@ -2587,7 +2602,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                             : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
                         }`}
                       >
-                        {tab.label} ({count})
+                        {tabLabel} ({count})
                       </button>
                     );
                   })}

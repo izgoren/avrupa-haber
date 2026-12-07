@@ -17,6 +17,7 @@ import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
 import { IKTISADA_GIRIS_QUESTIONS } from './iktisadaGiris';
 import { INGILIZCE_1_QUESTIONS } from './ingilizce1';
 import { SIYASET_BILIMI_QUESTIONS } from './siyasetBilimi';
+import { DSI_TEKNIKERLIK_QUESTIONS } from './dsiTeknikerlik';
 
 export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   'guz-ara': 'guz-ara',
@@ -35,6 +36,8 @@ export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   '2223-yaz-okulu': 'yaz-okulu',
   '2122-yaz-okulu': 'yaz-okulu',
   '2021-yaz-okulu': 'yaz-okulu',
+  '2018-dsi-uds': 'guz-ara',
+  '2009-gys-memur': 'guz-sonu',
 };
 
 export const EXAM_TERM_GROUP_TABS: { id: ExamTermGroup; label: string }[] = [
@@ -53,6 +56,11 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
     id: 'emlak-yonetimi',
     title: 'Emlak Yönetimi',
     subtitle: '4 Ders · AÖF Çıkmış Sınav Soruları',
+  },
+  {
+    id: 'dsi-uds',
+    title: 'DSİ ÜDS',
+    subtitle: '1 Ders · Ünvan Değişikliği ve GYS Soruları',
   },
 ];
 
@@ -962,6 +970,29 @@ export const COURSES: CourseDefinition[] = [
       },
     ],
   },
+  {
+    id: 'dsi-teknikerlik',
+    departmentId: 'dsi-uds',
+    title: 'DSİ Teknikerlik ÜDS',
+    shortTitle: 'DSİ Teknikerlik',
+    subtitle: '2018 DSİ ÜDS & 2009 Çevre ve Orman Bak. GYS Soruları',
+    exams: [
+      {
+        id: '2018-dsi-uds',
+        label: '27.10.2018 DSİ Teknikerlik Ünvan Değişikliği Sınavı',
+        shortLabel: '2018 DSİ ÜDS',
+        totalQuestions: 50,
+        note: '30 Ortak Alan + 20 Alan Bilgisi sorusundan oluşan 5 seçenekli sınav.',
+      },
+      {
+        id: '2009-gys-memur',
+        label: '15.03.2009 Çevre ve Orman Bak. GYS (1. Grup: Memur)',
+        shortLabel: '2009 GYS',
+        totalQuestions: 80,
+        note: 'B Kitapçığı · 4 seçenekli 80 soru ve resmi cevap anahtarı.',
+      },
+    ],
+  },
 ];
 
 // Aynı sorunun farklı sınavlarda küçük ifade farklarıyla tekrarlandığı doğrulanmış eşleştirmeler
@@ -1155,6 +1186,7 @@ export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'bina-yapim': BINA_YAPIM_QUESTIONS,
   'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
   'iktisada-giris': IKTISADA_GIRIS_QUESTIONS,
+  'dsi-teknikerlik': DSI_TEKNIKERLIK_QUESTIONS,
 };
 
 export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
@@ -1168,6 +1200,7 @@ export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'bina-yapim': deduplicateQuestions(BINA_YAPIM_QUESTIONS),
   'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
   'iktisada-giris': deduplicateQuestions(IKTISADA_GIRIS_QUESTIONS),
+  'dsi-teknikerlik': deduplicateQuestions(DSI_TEKNIKERLIK_QUESTIONS),
 };
 
 export const COURSE_DUPLICATE_STATS: Record<
@@ -1223,6 +1256,11 @@ export const COURSE_DUPLICATE_STATS: Record<
     rawCount: IKTISADA_GIRIS_QUESTIONS.length,
     uniqueCount: ALL_COURSE_QUESTIONS['iktisada-giris'].length,
     removedCount: IKTISADA_GIRIS_QUESTIONS.length - ALL_COURSE_QUESTIONS['iktisada-giris'].length,
+  },
+  'dsi-teknikerlik': {
+    rawCount: DSI_TEKNIKERLIK_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['dsi-teknikerlik'].length,
+    removedCount: DSI_TEKNIKERLIK_QUESTIONS.length - ALL_COURSE_QUESTIONS['dsi-teknikerlik'].length,
   },
 };
 

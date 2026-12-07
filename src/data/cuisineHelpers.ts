@@ -2,8 +2,7 @@ import type {
   CourseCategory,
   DishRecipe,
   DishVisualKey,
-  ProvinceCuisine,
-  TurkishRegion,
+  MenuGenerationMode,
 } from '../types';
 
 const assetUrl = (relativePath: string) =>
@@ -28,7 +27,7 @@ export const DISH_VISUAL_IMAGES: Record<DishVisualKey, string> = {
   kuymak_mucver: assetUrl('src/assets/images/arayemek_kuymak_mucver_1795759323598.jpg'),
   gavurdagi_bostana: assetUrl('src/assets/images/salata_gavurdagi_bostana_1795702324973.jpg'),
   sumak_sogan_coban: assetUrl('src/assets/images/salata_sumak_sogan_1795702954295.jpg'),
-  semizotu_otlu_peynir: assetUrl('src/assets/images/salata_semizotu_otlu_1795702954939.jpg'),
+  semizotu_otlu_peynir: assetUrl('src/assets/images/salata_semizotu_otlu_peynir_1795702954939.jpg'),
   baklava_kadayif: assetUrl('src/assets/images/tatli_fistikli_kadayif_1795702325690.jpg'),
   kunefe_tepsi: assetUrl('src/assets/images/tatli_kunefe_tepsi_1795702955177.jpg'),
   irmik_kayisi: assetUrl('src/assets/images/tatli_irmik_kayisi_1795702955953.jpg'),
@@ -51,67 +50,36 @@ const CATEGORY_LABELS: Record<CourseCategory, DishRecipe['categoryLabel']> = {
   tatli: 'Tatlı',
 };
 
-export interface DishInput {
+export interface HomeDishSeed {
+  id: string;
+  category: CourseCategory;
   name: string;
   visualKey: DishVisualKey;
+  kitchenStyle: string;
+  tags: MenuGenerationMode[];
   description: string;
   prepMinutes: number;
   servings: string;
   ingredients: string[];
   steps: string[];
   tip: string;
-  history: string;
 }
 
-export function buildDish(
-  plate: string,
-  province: string,
-  region: TurkishRegion,
-  category: CourseCategory,
-  input: DishInput
-): DishRecipe {
+export function buildHomeDish(seed: HomeDishSeed): DishRecipe {
   return {
-    id: `${plate}-${category}`,
-    category,
-    categoryLabel: CATEGORY_LABELS[category],
-    visualKey: input.visualKey,
-    name: input.name,
-    province,
-    plate,
-    region,
-    description: input.description,
-    prepMinutes: input.prepMinutes,
-    servings: input.servings,
-    imageUrl: DISH_VISUAL_IMAGES[input.visualKey],
-    ingredients: input.ingredients,
-    steps: input.steps,
-    tip: input.tip,
-    history: input.history,
-  };
-}
-
-export interface ProvinceSeed {
-  plate: string;
-  province: string;
-  region: TurkishRegion;
-  weight: number;
-  sofraTitle: string;
-  anaYemek: DishInput;
-  araYemek: DishInput;
-  salata: DishInput;
-  tatli: DishInput;
-}
-
-export function buildProvinceCuisine(seed: ProvinceSeed): ProvinceCuisine {
-  return {
-    plate: seed.plate,
-    province: seed.province,
-    region: seed.region,
-    weight: seed.weight,
-    sofraTitle: seed.sofraTitle,
-    anaYemek: buildDish(seed.plate, seed.province, seed.region, 'ana-yemek', seed.anaYemek),
-    araYemek: buildDish(seed.plate, seed.province, seed.region, 'ara-yemek', seed.araYemek),
-    salata: buildDish(seed.plate, seed.province, seed.region, 'salata', seed.salata),
-    tatli: buildDish(seed.plate, seed.province, seed.region, 'tatli', seed.tatli),
+    id: seed.id,
+    category: seed.category,
+    categoryLabel: CATEGORY_LABELS[seed.category],
+    visualKey: seed.visualKey,
+    name: seed.name,
+    kitchenStyle: seed.kitchenStyle,
+    tags: seed.tags,
+    description: seed.description,
+    prepMinutes: seed.prepMinutes,
+    servings: seed.servings,
+    imageUrl: DISH_VISUAL_IMAGES[seed.visualKey],
+    ingredients: seed.ingredients,
+    steps: seed.steps,
+    tip: seed.tip,
   };
 }

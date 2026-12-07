@@ -75,7 +75,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">Avrupa Pusula</strong>,{' '}
             <strong className="font-semibold text-slate-900 dark:text-slate-100">İzgören Harita</strong>{' '}
-            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, 81 İl Bugün Ne Yiyelim rehberini ve AÖF Dersler çalışma alanını bir araya getiren modern bir platformdur.
+            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, her gün yenilenen Evde Yapılabilir Yemekler menüsünü ve AÖF Dersler çalışma alanını bir araya getiren modern bir platformdur.
           </p>
 
           <div className="space-y-1.5">
@@ -98,10 +98,10 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
 
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              81 İl Yemek Rehberi ve AÖF Dersler
+              Günlük Ev Yemekleri ve AÖF Dersler
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Türkiye&apos;nin 81 iline özel yöresel yemek tariflerinin yanında AÖF dersleri için Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar varsayılan kaydı, Sadece Cevap Şıkları modu ve A4 iki sütunlu çıktı araçları yer alır.
+              Her gün otomatik yenilenen evde yapılabilir yemek tarifleri ve 4 çeşit ev menüsü önerilerinin yanında AÖF dersleri için Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar varsayılan kaydı, Sadece Cevap Şıkları modu ve A4 iki sütunlu çıktı araçları yer alır.
             </p>
           </div>
 

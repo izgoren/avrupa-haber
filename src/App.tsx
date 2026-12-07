@@ -633,7 +633,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, 81 il yemek rehberi ve AÖF Dersler çalışma alanıyla tek arayüzde sunan dijital platformdur.
+                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, günlük yenilenen ev yemekleri rehberi ve AÖF Dersler çalışma alanıyla tek arayüzde sunan dijital platformdur.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
@@ -652,7 +652,7 @@ export default function App() {
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, 81 İl Bugün Ne Yiyelim ve AÖF Dersler
+              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, günlük ev yemekleri ve AÖF Dersler
             </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
               © {new Date().getFullYear()} İzgören Harita · Sürüm v{APP_VERSION} · Tüm hakları İzgören Harita&apos;ya aittir.
