@@ -463,8 +463,14 @@ export default function App() {
                   ? 'Yeni uygulama sürümü hazır — sürüm notlarını görmek için dokunun'
                   : 'Sürüm notlarını görüntüle ve güncelle'
               }
-              aria-label="PWA uygulamasını güncelle"
-              className={`relative inline-flex items-center gap-1.5 h-8 md:h-9 px-2.5 rounded-lg border text-[11px] md:text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              aria-label={
+                checkingAppUpdate
+                  ? 'Güncelleme kontrol ediliyor'
+                  : updateCheckStatus === 'up-to-date'
+                  ? 'Uygulama güncel'
+                  : 'PWA uygulamasını güncelle'
+              }
+              className={`relative inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
                 appUpdateReady
                   ? 'border-amber-500 bg-amber-500 hover:bg-amber-600 dark:border-amber-400 dark:bg-amber-500 dark:hover:bg-amber-400 text-slate-950 animate-update-blink'
                   : updateCheckStatus === 'up-to-date'
@@ -473,19 +479,12 @@ export default function App() {
               }`}
             >
               {updateCheckStatus === 'up-to-date' ? (
-                <Check className="w-3.5 h-3.5 shrink-0" />
+                <Check className="w-4 h-4 shrink-0" />
               ) : (
                 <RefreshCw
-                  className={`w-3.5 h-3.5 shrink-0 ${checkingAppUpdate ? 'animate-spin' : ''}`}
+                  className={`w-4 h-4 shrink-0 ${checkingAppUpdate ? 'animate-spin' : ''}`}
                 />
               )}
-              <span>
-                {checkingAppUpdate
-                  ? 'Kontrol...'
-                  : updateCheckStatus === 'up-to-date'
-                  ? 'Güncel'
-                  : 'Güncelle'}
-              </span>
             </button>
           </div>
         </div>
