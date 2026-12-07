@@ -16,6 +16,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'I-II-III-IV' },
     ],
     correctAnswer: 'D',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      '6200 sayılı Kanun ve 4 No’lu CBK gereği DSİ; ülkemizdeki yerüstü ve yeraltı su kaynaklarının planlanması, geliştirilmesi, işletilmesi ve yönetimi aşamalarının tamamından (I-II-III-IV) sorumludur.',
   },
   {
     id: 'dsi-gys-a-2',
@@ -32,6 +35,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İşletme ve Bakım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'C',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      'Proje ve İnşaat, Hidroelektrik Enerjisi ile İşletme ve Bakım daireleri DSİ’nin ana hizmet birimlerindendir; Strateji Geliştirme Dairesi Başkanlığı ise danışma ve mali yönetim birimidir.',
   },
   {
     id: 'dsi-gys-a-3',
@@ -57,6 +63,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Yapı malzemelerinin termal/kimyasal analizi, su kalitesi belirleme ve izotop araştırmaları TAKK görevidir; kati ve tatbikat projelerinin müşavir ihale ve kontrol süreçleri ilgili proje dairelerince yürütülür.',
   },
   {
     id: 'dsi-gys-a-4',
@@ -72,6 +81,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Tek' },
     ],
     correctAnswer: 'B',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      'Resmî cevap anahtarında Kurmay (Merkez) ve Kumanda (Bölge) işlevsel ayrımı esas alınarak "İki" (B) kabul edilmiştir; 2015–2021 DSİ ders notlarında ise idari kademe bakımından Genel Müdürlük, Daire/Bölge ve Şube/Başmühendislik olmak üzere üç aşamalı yapı da belirtilir.',
   },
   {
     id: 'dsi-gys-a-5',
@@ -88,6 +100,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Çorum' },
     ],
     correctAnswer: 'D',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      'Samsun merkezli DSİ 7. Bölge Müdürlüğünün sorumluluk alanı Samsun, Sinop, Amasya, Tokat ve Ordu illerinden oluşur; Çorum ili DSİ 5. Bölge Müdürlüğü (Ankara) kapsamındadır.',
   },
   {
     id: 'dsi-gys-a-6',
@@ -104,6 +119,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Etüt, Planlama ve Tahsisler Dairesi Başkanlığı' },
     ],
     correctAnswer: 'B',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      '5018 sayılı Kanun ve DSİ teşkilat notlarına göre kurum faaliyetlerine değer katmak, iktisadilik-etkililik-verimlilik esaslarıyla objektif güvence ve danışma hizmeti sunmak İç Denetim Birimi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-gys-a-7',
@@ -120,6 +138,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Ilısu Barajı' },
     ],
     correctAnswer: 'C',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      '2021 DSİ ders notlarında Çoruh Nehri üzerindeki Yusufeli Barajı (275 m gövde yüksekliği) Türkiye’nin en yüksek barajı olarak geçer; Ilısu Prof. Dr. Veysel Eroğlu Barajı ise 2020’de işletmeye alınmıştır.',
   },
   {
     id: 'dsi-gys-a-8',
@@ -136,6 +157,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Proje ve İnşaat Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      '7139 sayılı Kanun (28.04.2018) sonrasında ihdas edilen Değerlendirme ve Destekleme Dairesi Başkanlığı; taşınmaz edinimi ve arazi düzenleme faaliyetlerini izler, tarla içi sulama ve geliştirme hizmetlerini destekler.',
   },
   {
     id: 'dsi-gys-a-9',
@@ -152,6 +176,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Makine İmalat ve Donatım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'DSİ makine parkının cins, miktar ve kapasite bakımından master planlaması, temini ve standardizasyonu Makine İmalat ve Donatım Dairesi Başkanlığının temel görev tanımıdır.',
   },
   {
     id: 'dsi-gys-a-10',
@@ -168,6 +195,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Regülatör' },
     ],
     correctAnswer: 'B',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Sulama ana kanalının bir nehir veya dere yatağını kesmesi durumunda suyun bu kesimden basınçlı borularla geçirilmesini sağlayan sanat yapısı sifondur.',
   },
   {
     id: 'dsi-gys-a-11',
@@ -184,6 +214,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'I - II - III - IV' },
     ],
     correctAnswer: 'C',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'GAP; Adıyaman, Batman, Diyarbakır, Gaziantep, Kilis, Mardin, Siirt, Şanlıurfa ve Şırnak olmak üzere 9 ili kapsar. Adıyaman (I), Kilis (II) ve Şırnak (IV) GAP illeridir; Hakkâri ise DAP kapsamındadır.',
   },
   {
     id: 'dsi-gys-a-12',
@@ -206,6 +239,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'C',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Baraj ve göletlerin CBS çalışmaları, ölçüm sistemlerinin seçimi/onayı ve projesine uygun yapımı Baraj Emniyeti ve Ölçüm Tesisleri Şb. Md. görevidir; elektromekanik ithalat işlemleri Elektrik ve Makina Tatbikat birimince yapılır.',
   },
   {
     id: 'dsi-gys-a-13',
@@ -222,6 +258,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Toprak zemini kazımak' },
     ],
     correctAnswer: 'C',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'Bu sorunun resmî cevap anahtarında C doğru kabul edilmiştir; DSİ ders notlarında (s. 96) ise taş tahkim seddesindeki taşları düzenlemek de ekskavatör işleri arasında, yumuşak zemin sıyırma işi ise yükleyici görevleri arasında sayılmaktadır.',
   },
   {
     id: 'dsi-gys-a-14',
@@ -238,6 +277,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Kanal ve dere yataklarını açmak, temizlemek ve ıslah etmek' },
     ],
     correctAnswer: 'D',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'Yükleyiciler ocaklardan malzeme çıkarma, kamyona yükleme/uzaklaştırma ve sert olmayan malzemeyi kazma işlerinde kullanılır; kanal ve dere yataklarını açmak, temizlemek ve ıslah etmek ekskavatörün görevidir.',
   },
   {
     id: 'dsi-gys-a-15',
@@ -254,6 +296,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Teknoloji Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'DSİ tesis ve malzemelerinde kalite kontrol ile araştırma-geliştirme (Ar-Ge) çalışmalarını yürütmek Teknik Araştırma ve Kalite Kontrol (TAKK) Dairesi Başkanlığının kuruluş amacıdır.',
   },
   {
     id: 'dsi-gys-a-16',
@@ -270,6 +315,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'I - II - IV' },
     ],
     correctAnswer: 'A',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'İnşaat İhale Şube Müdürlüğü; ihale öncesi firmaların ön seçimini yapar (I) ve yayımlanan rayiçlere göre birim fiyat cetvelini hazırlar (III). Temel etütler ve şantiye kati proje uygulaması diğer teknik şubelerin işidir.',
   },
   {
     id: 'dsi-gys-a-17',
@@ -285,6 +333,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Fırat' },
     ],
     correctAnswer: 'D',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'GAP kapsamındaki en büyük depolama ve hidroelektrik tesisi olan Atatürk Barajı, Adıyaman–Şanlıurfa sınırında Fırat Nehri üzerine inşa edilmiştir.',
   },
   {
     id: 'dsi-gys-a-18',
@@ -301,6 +352,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'I - II - III' },
     ],
     correctAnswer: 'D',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      '1053 ve 5625 sayılı Kanunlar gereği belediyelerin içmesuyu tesislerinin DSİ tarafından yapılabilmesi için Belediye Meclis Kararı ile başvuru, DSİ uygunluk onayı ve karşılıklı protokol imzalanması (I-II-III) zorunludur.',
   },
   {
     id: 'dsi-gys-a-19',
@@ -317,6 +371,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '50' },
     ],
     correctAnswer: 'B',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      'DSİ ders notlarına göre içmesuyu temin tesisleri ve kanalizasyon sistemlerinin ilk etabı 35 yıl sonraki nüfus ve su ihtiyacı projeksiyonuna göre planlanır.',
   },
   {
     id: 'dsi-gys-a-20',
@@ -342,6 +399,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      '662 s. KHK ile ayrılan Atıksu Dairesi yalnızca kullanılmış suların geri kazanımı ve arıtımıyla ilgili tesislerin ihale, yapım ve kati hesap denetimini yürütür; içmesuyu işleri İçmesuyu Dairesi Başkanlığındadır.',
   },
   {
     id: 'dsi-gys-a-21',
@@ -358,6 +418,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Teknoloji Dairesi Başkanlığı' },
     ],
     correctAnswer: 'C',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Hidrolik yapılardaki sorunları Hidrolik Model Laboratuvarı aracılığıyla fiziksel ve matematiksel modelleme yöntemleriyle incelemek TAKK Dairesi Başkanlığının görevleri arasındadır.',
   },
   {
     id: 'dsi-gys-a-22',
@@ -374,6 +437,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İşletme ve Bakım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'Sulama birliklerine devredilen sulamalardaki ortak tesis niteliğindeki servis yollarının bakımı ve stabilize serme işleri İşletme ve Bakım Dairesi Başkanlığının sorumluluğundadır.',
   },
   {
     id: 'dsi-gys-a-23',
@@ -390,6 +456,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Ticari/kurumsal' },
     ],
     correctAnswer: 'A',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      'Meskûn bölgede atıksu karakteristiğini evsel, endüstriyel, ticari/kurumsal su tüketimi ile sisteme sızan yağmursuyu belirler; hayvansal su tüketimi bu kriterler arasında değildir.',
   },
   {
     id: 'dsi-gys-a-24',
@@ -406,6 +475,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Basın hürriyeti' },
     ],
     correctAnswer: 'C',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Kamulaştırma ders notlarında (TMK m.683 ve Anayasa m.35) başkasının hakkına zarar vermeden eşya üzerinde kullanma, yararlanma ve tasarruf etme yetkisi mülkiyet hakkı olarak tanımlanır.',
   },
   {
     id: 'dsi-gys-a-25',
@@ -422,6 +494,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Etüt, Planlama ve Tahsisler Dairesi Başkanlığı' },
     ],
     correctAnswer: 'B',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Bütçe tertiplerinde ekonomik sınıflandırmanın son iki düzeyindeki kod değişiklikleri ve ödenek işlemlerinin koordinasyonu Strateji Geliştirme Dairesi Başkanlığının yetkisindedir.',
   },
   {
     id: 'dsi-gys-a-26',
@@ -450,6 +525,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'A',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Yatırım Programı uygulama esaslarına göre program yılında bitirilmesi öngörülen projeler dışındaki süre değişiklikleri, Cumhurbaşkanlığı Strateji ve Bütçe Başkanlığına (SBB) bilgi verilerek bağlı/ilgili Bakan onayıyla yapılır.',
   },
   {
     id: 'dsi-gys-a-27',
@@ -472,6 +550,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Personele olası kayıplar nedeniyle sorumluluk yüklemek' },
     ],
     correctAnswer: 'D',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Kurumsal Risk Yönetimi olumsuz olaylar oluşmadan önlem alarak kaynak etkinliği, hesap verebilirlik ve kurumsal aidiyeti artırır; personele olası kayıplar nedeniyle sorumluluk yükleme amacı taşımaz.',
   },
   {
     id: 'dsi-gys-a-28',
@@ -488,6 +569,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Eğitim Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      '15.07.2018 tarihli 4 No’lu CBK ile eski "Personel ve Eğitim Dairesi"nin adı "Personel Dairesi Başkanlığı" olmuş; kurum içi personel eğitimi (Eğitim Şb. Md. aracılığıyla) bu dairenin görev alanında kalmıştır.',
   },
   {
     id: 'dsi-gys-a-29',
@@ -504,6 +588,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '9' },
     ],
     correctAnswer: 'A',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Bu sınavın resmî cevap anahtarında A (3) yayımlanmıştır; ancak 2942 sayılı Kamulaştırma Kanununun 23. maddesinde ve DSİ ders notlarında mal sahibinin geri alma hakkı için kanuni bekleme süresi 5 yıl olarak düzenlenmiştir.',
   },
   {
     id: 'dsi-gys-a-30',
@@ -519,6 +606,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Çalı temizleme' },
     ],
     correctAnswer: 'A',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Drenaj, toprak ıslahı, tesviye, tarla içi yol ve ağaç/çalı/taş temizleme Tarla İçi Geliştirme Hizmeti (TİGH) kapsamında yer alır; birden fazla parseli birleştirme ise arazi toplulaştırmasıdır.',
   },
   {
     id: 'dsi-gys-a-31',
@@ -535,6 +625,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Arazi Toplulaştırma Şube Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Toplulaştırma sahalarında arazi değer tespitleri, değerleme haritaları, zarar-ziyan/ürün kayıp ödemeleri ile arazi arz-talep listelerinin oluşturulması Arazi Değerlendirme Şube Müdürlüğünün görevidir.',
   },
   {
     id: 'dsi-gys-a-32',
@@ -551,6 +644,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Makina İmalat ve Donatım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'C',
+    topic: 'Jeoteknik Hizmetler ve Yeraltısuları (YAS)',
+    noteSummary:
+      '167 sayılı Yeraltı Suları Kanunu kapsamındaki hidrojeolojik etütler, YAS işletme alanları, su sondaj/pompaj projeleri ile tüm jeoteknik ve kaya/zemin mekaniği hizmetleri Jeoteknik Hizmetler ve Yeraltısuları Dairesi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-gys-a-33',
@@ -576,6 +672,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Koruma alanlarının resmî gazetede ilanını yapmak' },
     ],
     correctAnswer: 'D',
+    topic: 'Jeoteknik Hizmetler ve Yeraltısuları (YAS)',
+    noteSummary:
+      'Karst haritalarını hazırlamak, ÇED raporlarını değerlendirmek ve yeraltısuyu yapılarının koruma alanlarını belirlemek bu şubenin görevidir; koruma alanlarının Resmî Gazete’de ilanını yapmak görevleri arasında sayılmaz.',
   },
   {
     id: 'dsi-gys-a-34',
@@ -592,6 +691,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İşletme ve Bakım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'Devredilen sulamalardaki ortak tesis niteliğindeki ana sulama ve drenaj kanallarının temizliği İşletme ve Bakım Dairesi Başkanlığı tarafından yerine getirilir.',
   },
   {
     id: 'dsi-gys-a-35',
@@ -608,6 +710,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Teknik Araştırma ve Kalite Kontrol Dairesi Başkanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Beton, çimento, agrega, kayaç ve diğer yapı malzemeleri üzerinde fiziksel, mekanik ve petrografik deneylerle projeci ve uygulayıcı birimlere teknik destek vermek TAKK Dairesi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-gys-a-36',
@@ -624,6 +729,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Taşkın Tesisleri Şube Müdürlüğü' },
     ],
     correctAnswer: 'C',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'Resmî sınav anahtarında Mali İşler Şefliği, İdari İşler Şefliği ve Taşkın Tesisleri Şb. Md. yer alırken C dışarıda bırakılmıştır; 2018/2021 ders notlarında ise Barajlar, HES ve Elektromekanik Şb. Md. İşletme ve Bakım Dairesi şemasında gösterilmektedir.',
   },
   {
     id: 'dsi-gys-a-37',
@@ -640,6 +748,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Tesis Devir ve Denetim Şube Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'İşletmeye açılan sulama tesislerinden azami faydayı sağlamak ve su-verim ilişkisini en üst düzeyde tutmak amacıyla Sulama ve Drenaj Tesisleri Şube Müdürlüğü teşkil edilmiştir.',
   },
   {
     id: 'dsi-gys-a-38',
@@ -662,6 +773,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Baraj yağış alanındaki kar potansiyelinin belirlemesi' },
     ],
     correctAnswer: 'D',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'Barajların hidrolojik işletmesi, akım tahmin yöntemleri ve yıllık işletme programları Havza İşletme Hidrolojisi Şb. Md. görevidir; yağış alanındaki kar derinliği/potansiyeli ölçümleri Etüt, Planlama ve Tahsisler Dairesinin rasat işidir.',
   },
   {
     id: 'dsi-gys-a-39',
@@ -678,6 +792,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İşletme ve Bakım Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Bu soruda resmî cevap anahtarı A (Hidroelektrik Enerji Dairesi) olarak yayımlanmıştır; 2018 ve 2021 DSİ ders notlarında (ve aynı sınavın 41. sorusunda) ise söz konusu şubenin İşletme ve Bakım Dairesi Başkanlığına bağlı olduğu belirtilir.',
   },
   {
     id: 'dsi-gys-a-40',
@@ -694,6 +811,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Barajlar ve HES Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Elektrik piyasasında üretim yapmak isteyen firmalarla Su Kullanım Hakkı Anlaşması Yönetmeliği çerçevesindeki başvuruları sonuçlandırmak ve anlaşma imzalamak Hidroelektrik Enerji Dairesi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-gys-a-41',
@@ -710,6 +830,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Su Yapıları Denetim Hizmetleri Şube Müdürlüğü' },
     ],
     correctAnswer: 'C',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Kabul ve Değerlendirme, Anlaşmalar ve Mevzuat ile Su Yapıları Denetim Hizmetleri şubeleri Hidroelektrik Enerji Dairesine bağlıdır; Barajlar, HES ve Elektromekanik Şb. Md. ise ders notlarına göre İşletme ve Bakım Dairesi altındadır.',
   },
   {
     id: 'dsi-gys-a-42',
@@ -738,6 +861,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Hidroelektrik potansiyelin geliştirilmesi, su yapıları denetim yetkilendirmesi ve çok maksatlı projelerin HES kısımlarının özel sektöre devri Hidroelektrik Enerji Dairesi görevidir; HES elektromekanik teçhizat ihale dokümanı ve ihalesi Barajlar ve HES Dairesi görevidir.',
   },
   {
     id: 'dsi-gys-a-43',
@@ -754,6 +880,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Personel Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sayılı Kanun ve DSİ teşkilat esaslarına göre kurumun yatırım programını, performans programını ve bütçesini hazırlamak Strateji Geliştirme Dairesi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-gys-a-44',
@@ -770,6 +899,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Stratejik Yönetim Şube Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Strateji Geliştirme Dairesi teşkilatında Planlama ve Program, Analiz ve Değerlendirme, Stratejik Yönetim ile Yönetim Sistemleri ve Performans İzleme şubeleri bulunur; Merkez Yönetim Şb. Md. adında bir birim yoktur.',
   },
   {
     id: 'dsi-gys-a-45',
@@ -786,6 +918,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Strateji Geliştirme Dairesi Başkanı' },
     ],
     correctAnswer: 'A',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sayılı Kanunun 9. maddesinde (2018 değişikliğiyle) stratejik plan hazırlayacak kamu idarelerini, takvimi ve kalkınma planı-program ilişkilendirme usul ve esaslarını belirleme yetkisi Cumhurbaşkanına verilmiştir.',
   },
   {
     id: 'dsi-gys-a-46',
@@ -802,6 +937,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Eşitlik' },
     ],
     correctAnswer: 'D',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'DSİ 2021 ders notlarında stratejik yönetim ve 5018 çerçevesindeki temel değerler arasında teknik ve bilimsellik, sürdürülebilirlik, katılımcılık, şeffaflık ve hesap verebilirlik yer alır; Eşitlik bu başlıklar arasında sayılmaz.',
   },
   {
     id: 'dsi-gys-a-47',
@@ -818,6 +956,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Hedef Programı' },
     ],
     correctAnswer: 'A',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sayılı Kanun kapsamında bir kamu idaresinin program dönemine ait öncelikli stratejik amaç ve hedeflerini, faaliyetlerini, kaynak ihtiyacını ve performans göstergelerini ortaya koyan belge Performans Programıdır.',
   },
   {
     id: 'dsi-gys-a-48',
@@ -834,6 +975,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '13-18 yaş' },
     ],
     correctAnswer: 'B',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Destek Hizmetleri Dairesi Başkanlığına bağlı Çocuk Bakımevi Şube Müdürlüğü, kurum personelinin 2–6 yaş grubundaki çocuklarına bakım hizmeti sunar.',
   },
   {
     id: 'dsi-gys-a-49',
@@ -850,6 +994,9 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Belgenet' },
     ],
     correctAnswer: 'C',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'DSİ bilgi teknolojileri notlarına göre YSN kurum içindeki her işe tekil numara atanmasını sağlar; BYS bilgi yönetim sistemi, SVT sulama veri tabanı, Belgenet ise elektronik belge yönetim sistemidir.',
   },
   {
     id: 'dsi-gys-a-50',
@@ -866,5 +1013,8 @@ export const DSI_TEKNIKERLIK_GYS_A_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Etüt, Planlama ve Tahsisler Dairesi Başkanlığı' },
     ],
     correctAnswer: 'B',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Su Yapıları Denetim Hizmetleri Yönetmeliği kapsamında denetim yetkisi talep eden gerçek ve tüzel kişilerin DSİ adına işlemlerini sevk, idare ve koordine etmek Hidroelektrik Enerji Dairesi Başkanlığının görevidir.',
   },
 ];

@@ -17,6 +17,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Risk Analizi Şube Müdürlüğü' },
     ],
     correctAnswer: 'E',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Strateji Geliştirme Dairesi altında Planlama ve Program, Analiz ve Değerlendirme, Stratejik Yönetim ile Yönetim Sistemleri ve Performans İzleme şubeleri bulunur; Risk Analizi Şb. Md. adında ayrı bir şube yoktur.',
   },
   {
     id: 'dsi-2018-2',
@@ -34,6 +37,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'DSİ Teknik Bülteni' },
     ],
     correctAnswer: 'A',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'İlk baskısı 1967’de yapılan ve 1975’ten beri tek yıllarda iki yılda bir yayımlanan Haritalı İstatistik Bülteni, 2017 baskısı ile 50. yılını doldurmuştur.',
   },
   {
     id: 'dsi-2018-3',
@@ -51,6 +57,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Analiz ve Değerlendirme Birimleri' },
     ],
     correctAnswer: 'C',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '24.12.2005 tarihli 5436 sayılı Kanun ile 5018 sayılı Kanunun öngördüğü mali yönetim ve stratejik planlama görevlerini yürütmek üzere tüm kamu idarelerinde Strateji Geliştirme Birimleri kurulmuştur.',
   },
   {
     id: 'dsi-2018-4',
@@ -80,6 +89,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'İç kontrol yalnızca mali işlemleri değil idarenin mali ve mali olmayan tüm işlem süreçlerini kapsar; yönetim sorumluluğunda yürütülür, riskli alanlara odaklanır ve yılda 2 kez değerlendirilir.',
   },
   {
     id: 'dsi-2018-5',
@@ -97,6 +109,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Muamelat Dairesi Başkanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      '2015 ders notlarında "Personel ve Eğitim Dairesi Başkanlığı" olarak yer alan birim, 15.07.2018 tarihli 4 No’lu CBK ile "Personel Dairesi Başkanlığı" adını almış ve DSİ Tarım ve Orman Bakanlığına bağlanmıştır.',
   },
   {
     id: 'dsi-2018-6',
@@ -114,6 +129,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Tahakkuk Şube Müdürlüğü' },
     ],
     correctAnswer: 'E',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Merkez teşkilatının maaş, özlük hakları ödemeleri ile kesenek ve primlerin ilgili kurumlara aktarılması işlemleri Personel Dairesi Başkanlığı altındaki Tahakkuk Şube Müdürlüğünce yürütülür.',
   },
   {
     id: 'dsi-2018-7',
@@ -131,6 +149,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Personel Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      '02.11.2011 tarihli 662 sayılı KHK ile DSİ özel bütçeli kuruluş haline getirilirken eski İdari ve Mali İşler Dairesi Başkanlığı "Destek Hizmetleri Dairesi Başkanlığı" adıyla yeniden yapılandırılmıştır.',
   },
   {
     id: 'dsi-2018-8',
@@ -148,6 +169,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'İdari İşler Şefliği' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Merkez Kampüs ile Etlik ve TAKK yerleşkelerinin elektrik, doğalgaz ve su ihtiyaçlarının temin ve takibi Destek Hizmetleri Dairesi bünyesindeki İşletme Bakım ve Onarım Şube Müdürlüğünün görevidir.',
   },
   {
     id: 'dsi-2018-9',
@@ -165,6 +189,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Elektronik Bilişim Yazı Sistemi' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'EBYS’nin açılımı Elektronik Belge Yönetim Sistemidir; DSİ’de bu sistem 2021 notlarında BELGENET ve ARŞİVNET olarak güncellenmiş biçimde kullanılmaktadır.',
   },
   {
     id: 'dsi-2018-10',
@@ -181,6 +208,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'www.dsi.org.tr' },
     ],
     correctAnswer: 'C',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Devlet Su İşleri Genel Müdürlüğü kamu kurumu olduğu için kurumsal genel web uygulaması ".gov.tr" uzantılı www.dsi.gov.tr adresidir.',
   },
   {
     id: 'dsi-2018-11',
@@ -204,6 +234,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'C',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      '1053 s.K. gereği belediye meclis kararı ile müracaat, DSİ uygunluğu, karşılıklı protokol ve yatırım programına alınma şarttır; belediye sınırları içinde halkoylaması yapılması mevzuatta öngörülmez.',
   },
   {
     id: 'dsi-2018-12',
@@ -221,6 +254,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Ülke bazında' },
     ],
     correctAnswer: 'A',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      '5625 sayılı Kanunla 1053 sayılı Kanunda yapılan değişiklik sonrası su kaynaklarının entegre değerlendirilmesi için içmesuyu projeleri Havza bazında tasarlanmaktadır.',
   },
   {
     id: 'dsi-2018-13',
@@ -238,6 +274,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: '50 yıl' },
     ],
     correctAnswer: 'D',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      'İçmesuyu tesislerinde olduğu gibi kanalizasyon sistemlerinin projelendirilmesinde de ilk etap için 35 yıl sonraki nüfus ve debi tahminleri esas alınır.',
   },
   {
     id: 'dsi-2018-14',
@@ -255,6 +294,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Musluk suyunun içilebilir nitelikte olması' },
     ],
     correctAnswer: 'E',
+    topic: 'İçmesuyu ve Atıksu Daireleri',
+    noteSummary:
+      'Atıksu karakteristiğini evsel, endüstriyel ve ticari/kurumsal su tüketimi ile sisteme karışan yağmur suyu miktarı belirler; musluk suyunun içilebilir nitelikte olması belirleyici etken değildir.',
   },
   {
     id: 'dsi-2018-15',
@@ -272,6 +314,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Uzlaştırma' },
     ],
     correctAnswer: 'B',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Anayasa m.46 ve 2942 sayılı Kanuna göre özel mülkiyetteki taşınmazın bedeli ödenerek kamu yararı amacıyla idarece rıza aranmaksızın devralınması kamulaştırmadır.',
   },
   {
     id: 'dsi-2018-16',
@@ -289,6 +334,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Tamamlayıcı Değer Kriteri' },
     ],
     correctAnswer: 'D',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Taşınmaz değerlemede Pazar Fiyatı, Maliyet, Gelirlerin Kapitalizasyonu (K=R/F), İkame Fiyatı, Dönüşüm Fiyatı ve Tamamlayıcı Değer kriterleri kullanılır; Fire Riski kriteri diye bir ölçüt yoktur.',
   },
   {
     id: 'dsi-2018-17',
@@ -315,6 +363,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      'Arazi toplulaştırması parçalı parselleri birleştirerek sulu tarımı, verimi ve kırsal yaşam kalitesini artırmayı hedefler; mülkiyetin devlete aktarılması amaçlarından biri değildir.',
   },
   {
     id: 'dsi-2018-18',
@@ -335,6 +386,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Projenin ihale edilmesi' },
     ],
     correctAnswer: 'C',
+    topic: 'Emlak, Kamulaştırma ve Arazi Toplulaştırma',
+    noteSummary:
+      '7139 sayılı Kanun sonrası DSİ’ye geçen arazi toplulaştırması sürecinde ilk aşama, sahanın teknik ve sosyal uygunluğunu ortaya koyan Ön Etüt Raporunun hazırlanmasıdır.',
   },
   {
     id: 'dsi-2018-19',
@@ -352,6 +406,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Yap-işlet-devret sulamaları' },
     ],
     correctAnswer: 'E',
+    topic: 'Jeoteknik Hizmetler ve Yeraltısuları (YAS)',
+    noteSummary:
+      'Yeraltı suyu sulamaları; Kamu sulamaları, DSİ sulamaları, Sulama kooperatifleri ve bireysel sulamalardan oluşur; yap-işlet-devret sulamaları YAS sulama türü değildir.',
   },
   {
     id: 'dsi-2018-20',
@@ -369,6 +426,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Temel Sondaj ve Enjeksiyon Şube Müdürlüğü' },
     ],
     correctAnswer: 'A',
+    topic: 'Jeoteknik Hizmetler ve Yeraltısuları (YAS)',
+    noteSummary:
+      '167 sayılı Kanun gereği yeraltı suyu sondajlarında görev yapacak sondörlere yeterlik belgesi verilmesi amacıyla yapılan sınavları Jeoteknik Hizmetler ve YAS Dairesine bağlı Su Sondaj Şube Müdürlüğü düzenler.',
   },
   {
     id: 'dsi-2018-21',
@@ -398,6 +458,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'E',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      '6200 sayılı Kanunda şehir ve kasabaların içmesuyu-kanalizasyon projelerini tetkik, tasdik ve murakabe etmek DSİ görevi iken büyükşehirlerin projelerini doğrudan hazırlamak asli görevleri arasında gösterilmez (1053 s.K. protokolle yapılır).',
   },
   {
     id: 'dsi-2018-22',
@@ -421,6 +484,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'DSİ Teşkilat Yapısı ve Mevzuat',
+    noteSummary:
+      'DSİ teşkilatında Emlak ve Kamulaştırma, Jeoteknik Hizmetler ve YAS ile 2018’de kurulan Arazi Toplulaştırma daireleri yer alır; Kanal İnşaat Dairesi Başkanlığı adında bir birim bulunmamaktadır.',
   },
   {
     id: 'dsi-2018-23',
@@ -438,6 +504,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Destek Hizmetleri Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'İnşa edilip işletmeye açılan sulama, drenaj ve taşkın kontrolü gibi tek veya çok amaçlı tesislerin işletme ve bakımından İşletme ve Bakım Dairesi Başkanlığı sorumludur.',
   },
   {
     id: 'dsi-2018-24',
@@ -461,6 +530,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Enkesit - boykesit çıkarmak' },
     ],
     correctAnswer: 'D',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Kot nakli, ortofoto/uydu görüntüsü üretimi, proje aplikasyonu ve enkesit-boykesit harita faaliyetleridir; problemli sahalarda arazi ıslahı yapmak harita faaliyetleri kapsamında değildir.',
   },
   {
     id: 'dsi-2018-25',
@@ -478,6 +550,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'İhale Şube Müdürlüğü' },
     ],
     correctAnswer: 'C',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Proje ve İnşaat Dairesi bünyesinde Sanat Yapıları, Taşkın Koruma Tesisleri ve Köprüler, Makina ve Elektrik ile İhale Şube Müdürlükleri yer alır; "Mali İşler Şube Müdürlüğü" bulunmaz (İdari/Mali İşler Şefliği şeklindedir).',
   },
   {
     id: 'dsi-2018-26',
@@ -495,6 +570,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'I-II-III-IV' },
     ],
     correctAnswer: 'E',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Proje ve İnşaat Dairesi Başkanlığı; sulama ve drenaj şebekesi, drenaj-kurutma, akarsu ıslahı ve taşkın koruma tesislerinin (I-II-III-IV) projelendirme ve inşaat işlerini yürütür.',
   },
   {
     id: 'dsi-2018-27',
@@ -512,6 +590,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Vantuz' },
     ],
     correctAnswer: 'D',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Cazibe ile su iletiminin mümkün veya ekonomik olmadığı kotlarda suya mekanik enerji vererek yükseltmeyi sağlayan tesis Pompa İstasyonu (Terfi Merkezi) olarak tanımlanır.',
   },
   {
     id: 'dsi-2018-28',
@@ -535,6 +616,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'E',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'İhale ilanı, sözleşme hazırlığı, ön seçim ve birim fiyat cetveli İnşaat İhale Şb. Md. görevidir; sahadaki uygulamanın kati projeye göre yürütülmesini sağlamak bu şubenin görev alanında değildir.',
   },
   {
     id: 'dsi-2018-29',
@@ -552,6 +636,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'II-III-IV' },
     ],
     correctAnswer: 'C',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'Elektrik ve Makina Tatbikat Şb. Md.; HES elektromekanik teçhizat ihalelerini (I), banka teminat mektubu işlemlerini (II) ve avans/hakediş/akreditif onaylarını (III) yürütür; ihale sonrası kesin proje uygunluk kontrolü (IV) diğer teknik birime aittir.',
   },
   {
     id: 'dsi-2018-30',
@@ -569,6 +656,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Harita Faaliyetleri' },
     ],
     correctAnswer: 'C',
+    topic: 'Proje ve İnşaat / Etüt, Planlama ve GAP',
+    noteSummary:
+      'Akım, sediment, göl seviyesi, iklim, kar derinliği/kar-su eşdeğeri ve yeraltısuyu periyodik seviye gözlemleri Etüt, Planlama ve Tahsisler Dairesinin Rasat Faaliyetleri kapsamında yer alır.',
   },
   // ALAN BİLGİSİ SORULARI (31-50)
   {
@@ -599,6 +689,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'Makina İmalat ve Donatım Dairesi parkın master planlamasını, teminini, standardizasyonunu ve verimli çalıştırılmasını sağlar; iş makinesi ekipmanlarının bizzat üretimini yapmaz.',
   },
   {
     id: 'dsi-2018-32',
@@ -616,6 +709,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: '% 50' },
     ],
     correctAnswer: 'C',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      '2018 DSİ ders notlarına göre 31.05.2018 itibarıyla 3.062 adet ana grup iş makinesinin %30’u 0–10 yaş grubundadır (2015’te %16 iken 2021 notunda Eylül 2020 itibarıyla 2.705 ekipmanda %31’e çıkmıştır).',
   },
   {
     id: 'dsi-2018-33',
@@ -633,6 +729,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Malzeme Şube Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'İkmal, Makina Etüt, Pompa İstasyonları ve Malzeme şubeleri Makine İmalat ve Donatım Dairesi altındadır; Doğal Yapı ve Gereçleri Şb. Md. ise Jeoteknik Hizmetler ve YAS Dairesine bağlıdır.',
   },
   {
     id: 'dsi-2018-34',
@@ -650,6 +749,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Makinaların tek tek çalıştırılması' },
     ],
     correctAnswer: 'E',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'DSİ makine işletme notlarına göre randıman için çalışma programına uyma, işe uygun pozisyon değişikliği, mevsimsel deplasman ve personel eğitimi şarttır; makinelerin tek tek çalıştırılması gerekmez.',
   },
   {
     id: 'dsi-2018-35',
@@ -667,6 +769,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Kanal ve dere yataklarını açmak, temizlemek ve ıslah etmek' },
     ],
     correctAnswer: 'A',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'Paletli traktör (dozer); hafriyat/serme, ripper çekme, ağaç kökü temizleme, kanal/menfez açma ile yarma ve şev kesme işlerinde kullanılır. Diğer seçenekler ekskavatör ve greyder görevleridir.',
   },
   {
     id: 'dsi-2018-36',
@@ -684,6 +789,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Termal ve Kimyasal Analiz Laboratuvarı Şefliği' },
     ],
     correctAnswer: 'C',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Basınç dayanımı, dinamik elastisite modülü, Poisson oranı ve çabuk donma-çözülme dayanıklılık deneyleri Beton Laboratuvarı Şb. Md. altındaki Tahribatsız Muayene Laboratuvarı Şefliğinin görevidir.',
   },
   {
     id: 'dsi-2018-37',
@@ -704,6 +812,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'C',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'Yükleyiciler malzeme kazıma/temizleme/sıyırma ve kamyona yükleme işlerini yapar; şev açmak ise greyder ve paletli traktör işleri arasında yer alır.',
   },
   {
     id: 'dsi-2018-38',
@@ -721,6 +832,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Basınç Kalibrasyonu Şefliği' },
     ],
     correctAnswer: 'D',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Deney eleklerinin göz açıklığı ve tel çapı ölçümleri Boyut Kalibrasyonu Laboratuvarı Şefliği tarafından TS ISO 3310-1/2 ve TS 9582 EN 933-3 standartlarına göre kalibre edilip sertifikalandırılır.',
   },
   {
     id: 'dsi-2018-39',
@@ -738,6 +852,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Paletli traktör' },
     ],
     correctAnswer: 'D',
+    topic: 'Makina İmalat ve İş Makineleri',
+    noteSummary:
+      'DSİ makine parkı ders notlarında zemin tesviyesi, hendek ve şev açma ile baraj ve gölet ulaşım yollarının bakımı Greyder ile yapılan işler arasında sayılır.',
   },
   {
     id: 'dsi-2018-40',
@@ -755,6 +872,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Hidroelektrik Enerji Dairesi Başkanlığı' },
     ],
     correctAnswer: 'B',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      '1960’larda UNESCO/IAEA işbirliğiyle kurulan ve D, O-18, Trityum ölçümleri yürüten İzotop Laboratuvarı Şube Müdürlüğü Teknik Araştırma ve Kalite Kontrol (TAKK) Dairesi Başkanlığına bağlıdır.',
   },
   {
     id: 'dsi-2018-41',
@@ -781,6 +901,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'E',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Malzeme inceleme, su kalitesi, radyoaktivite analizi ve muline/cihaz kalibrasyonu TAKK çalışma alanıdır; sulama tesislerinin gelişme durumunu izlemek İşletme ve Bakım Dairesinin görevidir.',
   },
   {
     id: 'dsi-2018-42',
@@ -798,6 +921,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Tahribatsız Muayene Laboratuvarı Şefliği' },
     ],
     correctAnswer: 'A',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Çimento, Petrografik İnceleme, Kaya Mekaniği ve Tahribatsız Muayene şeflikleri Beton Laboratuvarı Şb. Md. altındadır; Muline Kalibrasyonu ise Hidrolik Model Laboratuvarı Şb. Md. bünyesinde yürütülür.',
   },
   {
     id: 'dsi-2018-43',
@@ -830,6 +956,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Petrografik İnceleme Laboratuvarı Şefliği, tane büyüklüğü 2 mikrondan küçük kil mineralleri ile beton/kayaç/harç fazlarını XRD cihazıyla tanımlar (XRF analizi Çimento Lab., boru deneyleri Polimer Lab. görevidir).',
   },
   {
     id: 'dsi-2018-44',
@@ -847,6 +976,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Hidrolik Model Laboratuvarı Şube Müdürlüğü' },
     ],
     correctAnswer: 'D',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'Zeminlerin indeks/sınıflandırma ve kayma/konsolidasyon özelliklerini inceleyen Tanımlama Laboratuvarı ve Mühendislik Laboratuvarı Şeflikleri Zemin Mekaniği Laboratuvarı Şube Müdürlüğüne bağlıdır.',
   },
   {
     id: 'dsi-2018-45',
@@ -867,6 +999,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Yeraltı suyu eskilik derecelerinin belirlenmesi' },
     ],
     correctAnswer: 'A',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'İzotop teknikleri yeraltısuyu beslenme alanları, baraj/göl kaçakları, su kütlelerinin karışım ilişkileri ve yaş/eskilik tayininde kullanılır; muline kalibrasyonu Hidrolik Model Laboratuvarınca yapılır.',
   },
   {
     id: 'dsi-2018-46',
@@ -884,6 +1019,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Hidrolik Model Laboratuvarı Şube Müdürlüğü' },
     ],
     correctAnswer: 'C',
+    topic: 'TAKK Dairesi ve Laboratuvarlar',
+    noteSummary:
+      'TAKK Dairesi teşkilat yapısında Su Makinaları Deney Laboratuvarı Şefliği doğrudan Teknik Hizmetler Şube Müdürlüğüne bağlı olarak çalışır.',
   },
   {
     id: 'dsi-2018-47',
@@ -901,6 +1039,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Teknik Araştırma ve Kalite Kontrol Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'İşletmeye alınan sulama tesislerinin gelişme durumlarını izlemek, aksaklık ve yetersizlikleri saptayarak çözüm üretmek İşletme ve Bakım Dairesi Başkanlığının asli görevidir.',
   },
   {
     id: 'dsi-2018-48',
@@ -918,6 +1059,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: '% 3' },
     ],
     correctAnswer: 'B',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'DSİ ders notlarında Türkiye’nin 433 milyar kWh teorik, 216 milyar kWh teknik hidroelektrik potansiyelinin dünya teorik potansiyelinin %1,5’i (Avrupa potansiyelinin ise %17,6’sı) düzeyinde olduğu belirtilir.',
   },
   {
     id: 'dsi-2018-49',
@@ -935,6 +1079,9 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       { key: 'E', text: 'Park-Rekreasyon ve Bina Tesisleri Şube Müdürlüğü' },
     ],
     correctAnswer: 'D',
+    topic: 'İşletme ve Bakım Dairesi',
+    noteSummary:
+      'Sulama ve Drenaj, Taşkın Tesisleri, Havza İşletme Hidrolojisi ile Park-Rekreasyon ve Bina Tesisleri şubeleri İşletme ve Bakım Dairesi altındadır; Hidrolik Model Laboratuvarı Şb. Md. ise TAKK Dairesine bağlıdır.',
   },
   {
     id: 'dsi-2018-50',
@@ -964,5 +1111,8 @@ export const DSI_TEKNIKERLIK_2018_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'E',
+    topic: 'Hidroelektrik Enerji ve Barajlar-HES',
+    noteSummary:
+      'A, B, C ve D seçenekleri TAKK Dairesinin laboratuvar görevleridir; Su Yapıları Denetim Hizmetlerini yürütmek ve yetkili denetim firmalarının işlemlerini koordine etmek Hidroelektrik Enerji Dairesi Başkanlığının görevidir.',
   },
 ];

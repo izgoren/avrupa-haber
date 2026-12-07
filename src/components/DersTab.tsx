@@ -19,6 +19,8 @@ import {
   Printer,
   RotateCcw,
   Save,
+  ScrollText,
+  Search,
   Shuffle,
   SlidersHorizontal,
   TallArrowUp,
@@ -28,6 +30,7 @@ import {
   XCircle,
 } from './Icons';
 import { analyzeQuestionPredicate } from '../utils/questionPredicate';
+import { DSI_TOPICS } from '../data/courses/dsiNotes';
 import {
   ALL_COURSE_QUESTIONS,
   COURSE_DUPLICATE_STATS,
@@ -598,6 +601,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const [openDepartmentId, setOpenDepartmentId] = useState<string | null>(null);
   const departmentSelectorRef = useRef<HTMLDivElement | null>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
+  const [selectedTopic, setSelectedTopic] = useState<string>('tumu');
+  const [showDsiGuide, setShowDsiGuide] = useState<boolean>(true);
+  const [dsiGuideTab, setDsiGuideTab] = useState<'dagilim' | 'notlar'>('dagilim');
+  const [dsiNoteSearch, setDsiNoteSearch] = useState<string>('');
+  const [expandedNoteTopicId, setExpandedNoteTopicId] = useState<string>(DSI_TOPICS[0].id);
   const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(
     () => loadSavedDefaults().predictionLimit
   );
@@ -789,6 +797,36 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     [coursePrediction, predictionLimit]
   );
 
+  const dsiTopicStats = useMemo(() => {
+    if (selectedCourseId !== 'dsi-teknikerlik') return [];
+    const total2021 = courseQuestions.filter((q) => q.examId === 'dsi-gys-a').length || 50;
+    const total2018 = courseQuestions.filter((q) => q.examId === '2018-dsi-uds').length || 50;
+    const total2009 = courseQuestions.filter((q) => q.examId === '2009-gys-memur').length || 80;
+    const grandTotal = courseQuestions.length || 180;
+
+    return DSI_TOPICS.map((topic) => {
+      const matching = courseQuestions.filter((q) => q.topic === topic.title);
+      const y2021 = matching.filter((q) => q.examId === 'dsi-gys-a').length;
+      const y2018 = matching.filter((q) => q.examId === '2018-dsi-uds').length;
+      const y2009 = matching.filter((q) => q.examId === '2009-gys-memur').length;
+      const total = matching.length;
+      const recentTotal = y2021 + y2018;
+      return {
+        topic,
+        y2021,
+        y2018,
+        y2009,
+        total,
+        recentTotal,
+        pct2021: Math.round((y2021 / total2021) * 100),
+        pct2018: Math.round((y2018 / total2018) * 100),
+        pct2009: Math.round((y2009 / total2009) * 100),
+        pctTotal: Math.round((total / grandTotal) * 100),
+        pctRecent: Math.round((recentTotal / (total2021 + total2018)) * 100),
+      };
+    });
+  }, [selectedCourseId, courseQuestions]);
+
   const filteredQuestions = useMemo<QuizQuestion[]>(() => {
     let list = termQuestions;
     if (focusFilter === 'yanlislar') {
@@ -797,6 +835,9 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       list = predictedQuestions;
     } else if (focusFilter === 'farkli-yillar') {
       list = multiYearQuestions;
+    }
+    if (selectedCourseId === 'dsi-teknikerlik' && selectedTopic !== 'tumu') {
+      list = list.filter((q) => q.topic === selectedTopic);
     }
     if (isShuffled) {
       return seededShuffleArray(list, shuffleSeed);
@@ -808,6 +849,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     wrongQuestionIds,
     predictedQuestions,
     multiYearQuestions,
+    selectedCourseId,
+    selectedTopic,
     isShuffled,
     shuffleSeed,
   ]);
@@ -894,6 +937,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   const handleSelectCourse = (courseId: CourseId) => {
     setOpenDepartmentId(null);
+    setSelectedTopic('tumu');
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
@@ -1172,7 +1216,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   );
 
   const selectedTermLabel = getTermScopeLabel(selectedCourseId, selectedTerm);
-  const activeFilterLabel =
+  const baseFilterLabel =
     focusFilter === 'tahmin'
       ? `${selectedTermLabel} · Çıkabilecek Sorular (İstatistiksel Tahmin)`
       : focusFilter === 'farkli-yillar'
@@ -1182,6 +1226,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       : selectedTerm === 'tumu'
       ? 'Tüm Sınavlar'
       : selectedTermLabel;
+  const activeFilterLabel =
+    selectedCourseId === 'dsi-teknikerlik' && selectedTopic !== 'tumu'
+      ? `${baseFilterLabel} · Konu: ${selectedTopic}`
+      : baseFilterLabel;
 
   const printTermLabel = getTermScopeLabel(selectedCourseId, printTerm);
 
@@ -2526,6 +2574,17 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
                 ({filteredQuestions.length} soru)
               </span>
+              {selectedCourseId === 'dsi-teknikerlik' && selectedTopic !== 'tumu' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopic('tumu')}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-teal-300/80 dark:border-teal-700/70 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 text-[11px] font-medium hover:bg-teal-100/70 dark:hover:bg-teal-900/50 transition-colors"
+                  title="Konu filtresini kaldır"
+                >
+                  <span>Konu Filtresini Kaldır</span>
+                  <X className="w-3 h-3 shrink-0" />
+                </button>
+              )}
               {isShuffled && (
                 <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 text-[11px] font-medium">
                   Karışık
@@ -2933,6 +2992,350 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </div>
       </section>
 
+      {/* DSİ ÜDS Lecture Notes & Topic Distribution Panel */}
+      {selectedCourseId === 'dsi-teknikerlik' && (
+        <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden mb-3.5">
+          <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <ScrollText className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+                <h2 className="font-display text-sm md:text-base font-bold text-slate-900 dark:text-slate-50">
+                  DSİ ÜDS Ders Notları ve Son Yıllara Göre Konu Dağılımı
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                2021 DSİ GYS (50) · 2018 DSİ ÜDS (50) · 2009 GYS (80) · 2015–2021 Resmî Ders Notları
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {selectedTopic !== 'tumu' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopic('tumu')}
+                  className="min-h-[32px] px-3 py-1 rounded-full border border-teal-300 dark:border-teal-700 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 text-xs font-semibold hover:bg-teal-100/70 dark:hover:bg-teal-900/50 transition-colors"
+                >
+                  Tüm Konular (180)
+                </button>
+              )}
+              <button
+                type="button"
+                aria-expanded={showDsiGuide}
+                onClick={() => setShowDsiGuide((prev) => !prev)}
+                className="min-h-[32px] px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              >
+                <span>{showDsiGuide ? 'Paneli Gizle' : 'Not & Dağılımı Göster'}</span>
+                <ChevronDown
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    showDsiGuide ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
+            </div>
+          </div>
+
+          {showDsiGuide && (
+            <div className="p-3.5 md:p-4 space-y-3">
+              {/* Sub-tab Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-100 dark:border-slate-800 pb-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setDsiGuideTab('dagilim')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                      dsiGuideTab === 'dagilim'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                    <span>Son Yıllara Göre Konu Dağılımı</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDsiGuideTab('notlar')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                      dsiGuideTab === 'notlar'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Ders Notları (2015–2021)</span>
+                  </button>
+                </div>
+
+                {dsiGuideTab === 'notlar' && (
+                  <div className="relative w-full sm:w-64">
+                    <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={dsiNoteSearch}
+                      onChange={(e) => setDsiNoteSearch(e.target.value)}
+                      placeholder="Notlarda ara (ör. 5018, TAKK, 35 yıl)..."
+                      className="w-full min-h-[34px] pl-8 pr-7 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400"
+                    />
+                    {dsiNoteSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setDsiNoteSearch('')}
+                        aria-label="Aramayı temizle"
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {dsiGuideTab === 'dagilim' ? (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                    <span className="font-semibold text-slate-900 dark:text-slate-50">
+                      Sınav Eğilimi:
+                    </span>{' '}
+                    2018 ve 2021 sınavlarındaki 100 sorunun tamamı DSİ teşkilat birimleri, HES/Barajlar, 5018/Strateji, İşletme-Bakım, TAKK laboratuvarları, İş Makineleri, Kamulaştırma-Toplulaştırma ve İçmesuyu/Atıksu mevzuatından sorulmuştur. Genel mevzuat-Anayasa-657 soruları yalnızca 2009 sınavında (66 soru) yer almıştır.
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                          <th className="py-2 pr-3">Konu Başlığı</th>
+                          <th className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                            2021 GYS
+                          </th>
+                          <th className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                            2018 ÜDS
+                          </th>
+                          <th className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                            2009 GYS
+                          </th>
+                          <th className="py-2 px-2 text-right font-mono tabular-nums whitespace-nowrap">
+                            Son 2 Sınav
+                          </th>
+                          <th className="py-2 pl-3 text-right whitespace-nowrap">İşlem</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                        {dsiTopicStats.map((row) => {
+                          const isActiveTopic = selectedTopic === row.topic.title;
+                          const priorityColor =
+                            row.topic.priorityLabel === 'Çok Yüksek'
+                              ? 'text-teal-700 dark:text-teal-300'
+                              : row.topic.priorityLabel === 'Yüksek'
+                              ? 'text-amber-700 dark:text-amber-300'
+                              : row.topic.priorityLabel === 'Orta'
+                              ? 'text-slate-600 dark:text-slate-300'
+                              : 'text-slate-400 dark:text-slate-500';
+                          return (
+                            <tr
+                              key={row.topic.id}
+                              className={`transition-colors ${
+                                isActiveTopic
+                                  ? 'bg-teal-50/70 dark:bg-teal-950/35'
+                                  : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40'
+                              }`}
+                            >
+                              <td className="py-2.5 pr-3 min-w-[210px]">
+                                <div className="space-y-1">
+                                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                                    <span className="font-semibold text-slate-900 dark:text-slate-100">
+                                      {row.topic.title}
+                                    </span>
+                                    <span className={`text-[11px] font-semibold ${priorityColor}`}>
+                                      · {row.topic.priorityLabel}
+                                    </span>
+                                  </div>
+                                  <div className="h-1.5 w-full max-w-[240px] rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                    <div
+                                      className="h-full bg-teal-700 dark:bg-teal-400 transition-all"
+                                      style={{ width: `${Math.min(100, row.pctRecent * 4)}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-800 dark:text-slate-200">
+                                <span className="font-semibold">{row.y2021}</span>{' '}
+                                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                  (%{row.pct2021})
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-800 dark:text-slate-200">
+                                <span className="font-semibold">{row.y2018}</span>{' '}
+                                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                  (%{row.pct2018})
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap text-slate-600 dark:text-slate-400">
+                                <span>{row.y2009}</span>{' '}
+                                <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                                  (%{row.pct2009})
+                                </span>
+                              </td>
+                              <td className="py-2.5 px-2 text-right font-mono tabular-nums whitespace-nowrap font-semibold text-teal-800 dark:text-teal-300">
+                                {row.recentTotal} / 100
+                              </td>
+                              <td className="py-2.5 pl-3 text-right whitespace-nowrap">
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setExpandedNoteTopicId(row.topic.id);
+                                      setDsiGuideTab('notlar');
+                                    }}
+                                    className="px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-[11px] font-medium transition-colors"
+                                  >
+                                    Notu Gör
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedTopic((prev) =>
+                                        prev === row.topic.title ? 'tumu' : row.topic.title
+                                      );
+                                      setCurrentIndex(0);
+                                      if (focusFilter !== 'tum') {
+                                        handleSelectFocusFilter('tum');
+                                      }
+                                    }}
+                                    className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border font-mono tabular-nums transition-colors ${
+                                      isActiveTopic
+                                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                                        : 'border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40'
+                                    }`}
+                                  >
+                                    {isActiveTopic ? 'Seçili ×' : `Çöz (${row.total})`}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {dsiTopicStats
+                    .filter(({ topic }) => {
+                      const q = dsiNoteSearch.trim().toLocaleLowerCase('tr-TR');
+                      if (!q) return true;
+                      return (
+                        topic.title.toLocaleLowerCase('tr-TR').includes(q) ||
+                        topic.summary.toLocaleLowerCase('tr-TR').includes(q) ||
+                        topic.evolutionNote.toLocaleLowerCase('tr-TR').includes(q) ||
+                        topic.keyPoints.some((p) => p.toLocaleLowerCase('tr-TR').includes(q)) ||
+                        topic.statuteOrNumbers.some((s) => s.toLocaleLowerCase('tr-TR').includes(q))
+                      );
+                    })
+                    .map(({ topic, y2021, y2018, y2009, total }) => {
+                      const isExpanded =
+                        dsiNoteSearch.trim().length > 0 || expandedNoteTopicId === topic.id;
+                      const isActiveTopic = selectedTopic === topic.title;
+                      return (
+                        <article
+                          key={topic.id}
+                          className={`rounded-xl border transition-colors ${
+                            isActiveTopic
+                              ? 'border-teal-500/70 dark:border-teal-600/70 bg-teal-50/20 dark:bg-teal-950/20'
+                              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900'
+                          }`}
+                        >
+                          <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              aria-expanded={isExpanded}
+                              onClick={() =>
+                                setExpandedNoteTopicId((prev) =>
+                                  prev === topic.id ? '' : topic.id
+                                )
+                              }
+                              className="flex-1 min-w-0 text-left flex items-start gap-2"
+                            >
+                              <ChevronDown
+                                className={`w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 mt-0.5 transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-180' : ''
+                                }`}
+                              />
+                              <div className="min-w-0 space-y-0.5">
+                                <h3 className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
+                                  {topic.title}
+                                </h3>
+                                <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                  Öncelik: {topic.priorityLabel} · 2021: {y2021} · 2018: {y2018} · 2009:{' '}
+                                  {y2009}
+                                </p>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedTopic((prev) =>
+                                  prev === topic.title ? 'tumu' : topic.title
+                                );
+                                setCurrentIndex(0);
+                                if (focusFilter !== 'tum') {
+                                  handleSelectFocusFilter('tum');
+                                }
+                              }}
+                              className={`px-3 py-1 rounded-full text-[11px] font-semibold border font-mono tabular-nums transition-colors shrink-0 ${
+                                isActiveTopic
+                                  ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                                  : 'border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40'
+                              }`}
+                            >
+                              {isActiveTopic
+                                ? `Seçili (${total} Soru)`
+                                : `Bu Konudan Çöz (${total})`}
+                            </button>
+                          </div>
+
+                          {isExpanded && (
+                            <div className="px-3.5 pb-3.5 pt-1 border-t border-slate-100 dark:border-slate-800 space-y-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                              <p className="text-slate-600 dark:text-slate-300">
+                                {topic.summary}{' '}
+                                <span className="font-medium text-teal-800 dark:text-teal-300">
+                                  ({topic.recentTrend})
+                                </span>
+                              </p>
+
+                              <ul className="space-y-1.5 list-disc pl-4 marker:text-teal-600 dark:marker:text-teal-400">
+                                {topic.keyPoints.map((point) => (
+                                  <li key={point}>{point}</li>
+                                ))}
+                              </ul>
+
+                              <div className="rounded-lg border border-slate-200/80 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2 space-y-1">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                  Kritik Mevzuat &amp; Sayılar
+                                </p>
+                                <p className="font-mono tabular-nums text-[11px] text-slate-700 dark:text-slate-200">
+                                  {topic.statuteOrNumbers.join(' · ')}
+                                </p>
+                              </div>
+
+                              <div className="rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/25 px-3 py-2 text-[11px] text-amber-950 dark:text-amber-100">
+                                <span className="font-semibold">
+                                  2015 → 2018 → 2021 Güncelleme Notu:
+                                </span>{' '}
+                                {topic.evolutionNote}
+                              </div>
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Main Two-Zone Interactive Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
         {/* Left Zone: Active Question Card OR Full Unified List View */}
@@ -2947,6 +3350,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <button
                 type="button"
                 onClick={() => {
+                  setSelectedTopic('tumu');
                   handleSelectTerm('tumu');
                   handleSelectFocusFilter('tum');
                 }}
@@ -3231,6 +3635,21 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                           )}
                         </div>
                       )}
+
+                      {showItemFeedback && q.noteSummary && (
+                        <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/40 dark:bg-teal-950/25 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                            <ScrollText className="w-3.5 h-3.5 shrink-0" />
+                            <span>Not Özeti</span>
+                            {q.topic && (
+                              <span className="font-normal text-slate-500 dark:text-slate-400">
+                                · {q.topic}
+                              </span>
+                            )}
+                          </div>
+                          <p>{q.noteSummary}</p>
+                        </div>
+                      )}
                     </article>
                   );
                 })}
@@ -3510,6 +3929,25 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                     </div>
                   </div>
                 )}
+
+                {/* Answer-Based Lecture Note Summary Below Answer */}
+                {(showFeedback ||
+                  (showOnlyCorrectOption &&
+                    (studyMode === 'soru-cevap' || courseState.examSubmitted))) &&
+                  currentQuestion.noteSummary && (
+                    <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/40 dark:bg-teal-950/25 px-3.5 py-2.5 text-xs md:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
+                        <ScrollText className="w-3.5 h-3.5 shrink-0" />
+                        <span>Not Özeti</span>
+                        {currentQuestion.topic && (
+                          <span className="font-normal text-slate-500 dark:text-slate-400">
+                            · {currentQuestion.topic}
+                          </span>
+                        )}
+                      </div>
+                      <p>{currentQuestion.noteSummary}</p>
+                    </div>
+                  )}
 
                 {/* Exam Mode Summary Banner if Submitted */}
                 {studyMode === 'deneme' && courseState.examSubmitted && (

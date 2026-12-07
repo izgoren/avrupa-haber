@@ -16,6 +16,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Onda bir' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 sınavı dönemindeki 1982 Anayasası m.100’e göre Başbakan ve bakanlar için Meclis soruşturması önergesi TBMM üye tam sayısının en az onda biri (1/10) ile verilirdi. Güncel (2017 sonrası) Anayasa m.106’da Cumhurbaşkanı yardımcıları ve bakanlar için salt çoğunluk önergesi gerekir.',
   },
   {
     id: 'dsi-2009-2',
@@ -32,6 +35,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '15' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.85 uyarınca dokunulmazlığın kaldırılması kararına 7 gün içinde itiraz edilebilir; Anayasa Mahkemesi iptal istemini 15 gün içerisinde kesin karara bağlar.',
   },
   {
     id: 'dsi-2009-3',
@@ -48,6 +54,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Uyuşmazlık Mahkemesi' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası’nın yargı bölümünde yüksek mahkemeler Anayasa Mahkemesi, Yargıtay, Danıştay ve Uyuşmazlık Mahkemesi olarak sayılır; Sayıştay yüksek mahkeme değildir, mali denetim ve hesap yargısı organıdır.',
   },
   {
     id: 'dsi-2009-4',
@@ -64,6 +73,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Genelgeyle' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.88 ve m.95 uyarınca TBMM’nin çalışma düzeni ile kanun tekliflerinin görüşülme usul ve esasları TBMM İçtüzüğü ile düzenlenir.',
   },
   {
     id: 'dsi-2009-5',
@@ -80,6 +92,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Yasama dokunulmazlığı' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.138’de hâkimlerin görevlerinde bağımsız olduğu, Anayasa, kanun ve hukuka uygun vicdani kanaatle hüküm verecekleri ve mahkemelere emir/talimat verilemeyeceği Yargı Bağımsızlığı (Mahkemelerin Bağımsızlığı) ilkesiyle güvence altına alınmıştır.',
   },
   {
     id: 'dsi-2009-6',
@@ -96,6 +111,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Türkiye Büyük Millet Meclisi' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.69 uyarınca siyasi partilerin mal edinimleri ile gelir ve giderlerinin kanuna uygunluğunun mali denetimini (Sayıştay’dan yardım alarak) Anayasa Mahkemesi yapar.',
   },
   {
     id: 'dsi-2009-7',
@@ -115,6 +133,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.67 gereği silâh altında bulunan er ve erbaşlar, askerî öğrenciler ve taksirli suçlardan hüküm giyenler hariç ceza infaz kurumlarında bulunan hükümlüler oy kullanamaz (tutuklular ve taksirli hükümlüler kullanabilir).',
   },
   {
     id: 'dsi-2009-8',
@@ -131,6 +152,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Devletin şekli' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '1982 Anayasası m.4 uyarınca yalnızca m.1 (Devletin şekli), m.2 (Cumhuriyetin nitelikleri) ve m.3 (Devletin bütünlüğü, resmî dil, bayrak, millî marş, başkent) değiştirilemez; m.5’teki Devletin temel amaç ve görevleri değiştirilebilir hükümler arasındadır.',
   },
   {
     id: 'dsi-2009-9',
@@ -147,6 +171,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Laiklik' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Atatürk ilkelerinden Cumhuriyetçilik; egemenliğin kayıtsız şartsız millete ait olduğu, yönetimin seçimle belirlenen temsilcilerce yürütüldüğü devlet rejimini esas alır.',
   },
   {
     id: 'dsi-2009-10',
@@ -163,6 +190,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Hukuk kurallarının dine dayanması' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Laiklik din ve devlet işlerinin ayrılmasını, din-vicdan özgürlüğünü ve devlet yönetiminin akıl ve bilimsel esaslara dayanmasını öngörür; hukuk kurallarının dine dayanması laiklik ilkesiyle bağdaşmaz.',
   },
   {
     id: 'dsi-2009-11',
@@ -179,6 +209,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Çok partili hayata geçişi' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '29 Ekim 1923’te Cumhuriyetin ilanıyla birlikte devletin rejimi belirlenmiş, Cumhurbaşkanlığı makamı oluşturularak Devlet Başkanlığı ve kabine sistemi sorunu çözülmüştür.',
   },
   {
     id: 'dsi-2009-12',
@@ -195,6 +228,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Tevhid-i Tedrisat Kanunu’nun kabul edilmesi' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Saltanatın kaldırılması (1 Kasım 1922), Lozan Barış Konferansı’na (20 Kasım 1922) İstanbul Hükümetinin de davet edilmesi üzerine konferansta iki başlılığı önlemek için Lozan öncesinde gerçekleştirilmiştir.',
   },
   {
     id: 'dsi-2009-13',
@@ -211,6 +247,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Amasya Genelgesi’nde' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Manda ve himaye ilk kez Erzurum Kongresi’nde (23 Temmuz–7 Ağustos 1919) reddedilmiş, Sivas Kongresi’nde ise kesin ve tartışmasız biçimde reddi yinelenmiştir.',
   },
   {
     id: 'dsi-2009-14',
@@ -226,6 +265,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '10 Ocak 1921' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Son Osmanlı Mebusan Meclisi 12 Ocak 1920’de toplanmış, millî sınırları ve tam bağımsızlığı ilan eden Misakımillî kararlarını 28 Ocak 1920 tarihli gizli oturumda kabul etmiştir.',
   },
   {
     id: 'dsi-2009-15',
@@ -242,6 +284,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'I – III' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Kriz Yönetimi mevzuatına göre dış tehdit içeren krizin birinci aşamasında iç ve dış kamuoyu oluşturma tedbirleri alınır (II) ve diğer ülke/uluslararası kuruluşlar bilgilendirilir (III); diplomatik uyarı sonraki aşamalardadır.',
   },
   {
     id: 'dsi-2009-16',
@@ -258,6 +303,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Tabii afetler' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Devlet güvenliğini, kamu düzenini veya toplum yaşamını olağanüstü etkileyen tabii afetler, salgınlar ve ağır güvenlik tehditleri kriz yönetimini gerektiren haller arasındadır.',
   },
   {
     id: 'dsi-2009-17',
@@ -277,6 +325,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Bakanlar Kurulu kararı' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '5393 sayılı Belediye Kanunu m.44 gereği belediye başkanlığının düşmesi (görevde yetersizlik, mazeretsiz devamsızlık vb. hallerde) İçişleri Bakanlığının başvurusu üzerine Danıştay kararıyla gerçekleşir.',
   },
   {
     id: 'dsi-2009-18',
@@ -293,6 +344,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Şeflik' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '3046 sayılı Kanun (ve güncel 1 No’lu CBK) taşra yapılanmasında bölge kuruluşlarının hiyerarşisi Bölge Müdürlüğü → Şube Müdürlüğü/Başmühendislik → Şeflik biçimindedir; İl Müdürlüğü il teşkilatı kademesidir.',
   },
   {
     id: 'dsi-2009-19',
@@ -309,6 +363,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İşletme' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '233 sayılı KHK gereği İktisadi Devlet Teşekkülleri (İDT) ile Kamu İktisadi Kuruluşlarının (KİK) ortak üst adı Kamu İktisadi Teşebbüsü (KİT)’dür.',
   },
   {
     id: 'dsi-2009-20',
@@ -331,6 +388,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '657 DMK m.125’e göre özürsüz ve izinsiz göreve geç gelmek, erken ayrılmak veya görev mahallini terk etmek kınama değil Uyarma cezasını gerektirir; diğer seçenekler kınama cezası kapsamındadır.',
   },
   {
     id: 'dsi-2009-21',
@@ -347,6 +407,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Devlet memurluğundan çıkarma' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '657 DMK m.125’te disiplin cezaları Uyarma, Kınama, Aylıktan Kesme, Kademe İlerlemesinin Durdurulması ve Devlet Memurluğundan Çıkarma olarak sayılır; görevden uzaklaştırma bir ceza değil ihtiyati tedbirdir.',
   },
   {
     id: 'dsi-2009-22',
@@ -363,6 +426,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Sicil raporları' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 sınavında 657 s.K.’ya göre sicil dosyasına sicil raporları, müfettiş denetleme raporları ve mal beyannameleri konur; izin onay belgeleri özlük dosyasında tutulurdu (2011’deki 6111 s.K. ile sicil dosyası kaldırılıp tek özlük dosyasına geçilmiştir).',
   },
   {
     id: 'dsi-2009-23',
@@ -379,6 +445,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '7' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 sınavı tarihinde yürürlükte olan 657 DMK m.104/B gereği babalık izni 3 gündü. 2011 tarihli 6111 sayılı Kanun değişikliğiyle güncel mevzuatta erkek memurun doğum izni 10 gün olarak uygulanmaktadır.',
   },
   {
     id: 'dsi-2009-24',
@@ -395,6 +464,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '4' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '657 DMK m.95 ve m.97 uyarınca devir-teslim yükümlülüğüne uymadan görevinden ayrılan memurlar 3 yıl geçmedikçe yeniden Devlet memurluğuna atanamazlar (usulsüz çekilmede 1 yıl, olağanüstü halde çekilmede hiç alınmaz).',
   },
   {
     id: 'dsi-2009-25',
@@ -411,6 +483,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Hâkimlik ve Savcılık Hizmetleri' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '657 DMK m.36’da Din, Avukatlık ve Millî İstihbarat Hizmetleri sınıfları mevcuttur; Hâkimlik ve Savcılık mesleği 2802 sayılı özel kanuna tabi olduğundan 657 hizmet sınıfları içinde yer almaz.',
   },
   {
     id: 'dsi-2009-26',
@@ -427,6 +502,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Sadakat' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Sadakat, tarafsızlık ve devlete bağlılık ile davranış ve işbirliği memurun ödev ve sorumlulukları arasındadır; sendika kurma ise 657 DMK m.22’de düzenlenen genel bir haktır.',
   },
   {
     id: 'dsi-2009-27',
@@ -443,6 +521,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Liyakat' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '657 DMK m.3’e göre Kanunun üç temel ilkesi Sınıflandırma, Kariyer ve Liyakattir; Değerlendirme bu temel ilkeler arasında yer almaz.',
   },
   {
     id: 'dsi-2009-28',
@@ -465,6 +546,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Resmî Yazışmalarda Uygulanacak Usul ve Esaslar Hakkında Yönetmelik uyarınca imza, ad ve soyadın altında değil metin bitimi ile ad-soyad arasında bırakılan üst boşluğa atılır.',
   },
   {
     id: 'dsi-2009-29',
@@ -481,6 +565,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Hayat' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Kebap (kebabı), taç (tacı) ve kabak (kabağı) sözcükleri ünlüyle başlayan ek aldığında sert ünsüzler yumuşar; Arapça kökenli "hayat" (hayatı) sözcüğünde ünsüz yumuşaması gerçekleşmez.',
   },
   {
     id: 'dsi-2009-30',
@@ -496,6 +583,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Ahmet’inki, Orhan’ın resminden daha güzeldi.' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'C şıkkındaki "ki" sıfat ya da ilgi zamiri değil bağlaç olduğundan fiilden sonra ayrı yazılmalıdır ("Bana bilgi ver ki..."). A sıfat yapan, D ise ilgi zamiri olan "-ki"dir.',
   },
   {
     id: 'dsi-2009-31',
@@ -512,6 +602,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Duyuru' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Reklam, propaganda ve duyuru tek yönlü bilgilendirme/ikna süreçleri iken Halkla İlişkiler kurum ile hedef kitle arasında karşılıklı anlayışa dayalı iki yönlü iletişimi esas alır.',
   },
   {
     id: 'dsi-2009-32',
@@ -528,6 +621,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Uygulama' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Halkla ilişkiler sürecinin 4 temel aşamasından (Bilgi Toplama → Planlama → Uygulama → Değerlendirme) bütçe, personel, araçlar, süre ve mesajların belirlendiği aşama Planlama aşamasıdır.',
   },
   {
     id: 'dsi-2009-33',
@@ -544,6 +640,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Çayır ve mera alanları' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 dönemindeki mülga Çevre ve Orman Bakanlığı ile Tarım ve Köyişleri Bakanlığı arasında anız yangınları, hayvan hastalıkları ve çayır-mera alanlarında ortak yetkiler bulunurken gürültü ve çevre yönetimi doğrudan Çevre birimlerine aitti (2018’de Tarım ve Orman Bakanlığı altında birleşilmiştir).',
   },
   {
     id: 'dsi-2009-34',
@@ -560,6 +659,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Devlet Su İşleri Genel Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 GYS ders notlarındaki kurumlar arası ilişki tablosunda doğal gaz ve petrol boru hatları konusu Ulaştırma Bakanlığıyla (güncel adı Ulaştırma ve Altyapı Bakanlığı) eşleştirilmiştir.',
   },
   {
     id: 'dsi-2009-35',
@@ -576,6 +678,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Dışişleri Bakanlığı' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Türkiye’de nüfus ve çevre konularında İçişleri Bakanlığı, belediyeler ve diğer mahalli idareler doğrudan yetkili/ilişkili iken Dışişleri Bakanlığı bu iç idari konu başlığında yer almaz.',
   },
   {
     id: 'dsi-2009-36',
@@ -591,6 +696,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '2003' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4856 sayılı Kanun ile 2003 yılında Çevre Bakanlığı ve Orman Bakanlığı birleştirilerek Çevre ve Orman Bakanlığı kurulmuş; 2011’de Orman ve Su İşleri Bakanlığı, 2018’de ise Tarım ve Orman Bakanlığı adını almıştır.',
   },
   {
     id: 'dsi-2009-37',
@@ -607,6 +715,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Özel Kalem Müdürlüğü' },
     ],
     correctAnswer: 'C',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sayılı Kanun ve 5436 sayılı Kanun gereğince bakanlık ve kurumlarda ön mali kontrol görevini mali hizmetler birimi olan Strateji Geliştirme Başkanlığı / Dairesi Başkanlığı yürütür.',
   },
   {
     id: 'dsi-2009-38',
@@ -622,6 +733,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Doğa Koruma ve Millî Parklar Genel Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 yılında mülga Çevre ve Orman Bakanlığının bağlı kuruluşu olan Devlet Meteoroloji İşleri Genel Müdürlüğü hava tahminlerini yapmaktaydı (2011 sonrasında Meteoroloji Genel Müdürlüğü adını almıştır).',
   },
   {
     id: 'dsi-2009-39',
@@ -641,6 +755,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Araştırma faaliyetlerini izlemek ve denetlemek' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Araştırma programlarını belirlemek, izlemek, denetlemek ve değerlendirmek Ar-Ge Dairesinin görevidir; personel atanmasına ilişkin onayları hazırlamak Personel Dairesi Başkanlığının görevidir.',
   },
   {
     id: 'dsi-2009-40',
@@ -657,6 +774,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Doğa Koruma ve Milli Parklar Genel Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4856 sayılı mülga Bakanlık Kuruluş Kanununa göre atık ve kimyasalların yönetimine dair hedef ve politikaları belirlemek merkez ana hizmet birimi olan Çevre Yönetimi Genel Müdürlüğünün görevidir (günümüzde Çevre, Şehircilik ve İklim Değişikliği Bak. bünyesindedir).',
   },
   {
     id: 'dsi-2009-41',
@@ -679,6 +799,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Yürütülen proje faaliyetlerinin sonuçlarını değerlendirmek' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4856 sayılı Kanun döneminde Eğitim ve Yayın Dairesi Başkanlığı; kamu ve özel kuruluşlarla çevre ve orman konularında yayın ve bilinçlendirme işbirliği yapmakla görevliydi.',
   },
   {
     id: 'dsi-2009-42',
@@ -695,6 +818,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Doğa Koruma ve Millî Parklar Genel Müdürlüğü' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Millî parklar, tabiat parkları, tabiat anıtları ve tabiatı koruma alanlarının planlanması, korunması ve işletilmesi Doğa Koruma ve Millî Parklar Genel Müdürlüğünün görevidir.',
   },
   {
     id: 'dsi-2009-43',
@@ -714,6 +840,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4856 sayılı Kanuna göre çevre envanteri ve çevre durum raporlarını hazırlamak mülga Bakanlığın Çevresel Etki Değerlendirmesi ve Planlama Genel Müdürlüğünün göreviydi.',
   },
   {
     id: 'dsi-2009-44',
@@ -733,6 +862,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 teşkilatında orman köylülerinin desteklenmesi Orman-Köy İlişkileri (ORKÖY) Genel Müdürlüğünün göreviydi (2011 sonrasında ORKÖY hizmetleri Orman Genel Müdürlüğü bünyesine devredilmiştir).',
   },
   {
     id: 'dsi-2009-45',
@@ -749,6 +881,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Korunan alanlarda' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 dönemindeki mülga Ağaçlandırma ve Erozyon Kontrolü Genel Müdürlüğü (AGM) erozyon kontrolü çalışmalarını orman alanlarında yürütmekteydi (daha sonra görevleri Orman Genel Müdürlüğü ve Çölleşme ve Erozyonla Mücadele GM arasında paylaşıldı).',
   },
   {
     id: 'dsi-2009-46',
@@ -765,6 +900,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '11' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 yılı mülga Çevre ve Orman Bakanlığı taşra ve bağlı araştırma yapılanması kapsamında 10 adet Ormancılık Araştırma Enstitüsü/Müdürlüğü bulunmaktaydı.',
   },
   {
     id: 'dsi-2009-47',
@@ -780,6 +918,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İdari ve Mali İşler Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '3046 sayılı Kanun (ve güncel 1 No’lu CBK) sınıflandırmasında Hukuk Müşavirliği danışma ve denetim birimi iken Personel, Bilgi İşlem ve İdari-Mali İşler yardımcı hizmet birimleridir.',
   },
   {
     id: 'dsi-2009-48',
@@ -795,6 +936,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Strateji Geliştirme Başkanı' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '3046 sayılı Kanun döneminde Teftiş Kurulu Başkanı doğrudan Bakana bağlı çalıştığından Müsteşar Teftiş Kurulu Başkanına emir veremezdi (2018 CBK sistemiyle Müsteşarlık makamı kaldırılmıştır).',
   },
   {
     id: 'dsi-2009-49',
@@ -810,6 +954,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '4' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 dönemindeki mülga Çevre ve Orman Bakanlığı teşkilat kanununa göre Bakanlık merkezinde 4 Müsteşar Yardımcısı kadrosu bulunmaktaydı (2018’de Müsteşarlık yerine Bakan Yardımcılığına geçilmiştir).',
   },
   {
     id: 'dsi-2009-50',
@@ -826,6 +973,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Devlet Meteoroloji İşleri Genel Müdürlüğü' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 teşkilatında Orman, DSİ ve Devlet Meteoroloji İşleri Genel Müdürlükleri ayrı tüzel kişiliğe/bütçeye sahip bağlı kuruluşlar iken Çevre Yönetimi Genel Müdürlüğü Bakanlık Merkez Teşkilatı ana hizmet birimiydi.',
   },
   {
     id: 'dsi-2009-51',
@@ -842,6 +992,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Demokrasi' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Kamu etiği notlarında yasalara ve etik ilkelere aykırı olmamak kaydıyla farklı görüş ve davranışlara anlayışla tahammül gösterilmesi Hoşgörü kavramı ile ifade edilir.',
   },
   {
     id: 'dsi-2009-52',
@@ -858,6 +1011,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İmtiyazlı grup eşitliği' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Kamu etiği öğretisinde eşitlik kavramı temel bireysel eşitlik, kısmi eşitlik ve blokların eşitliği olmak üzere üçe ayrılır; imtiyazlı grup eşitliği bu sınıflandırmada yer almaz.',
   },
   {
     id: 'dsi-2009-53',
@@ -874,6 +1030,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Sürekli özeleştiri yapmak' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Mesleki etik ilkelerinin üç temel işlevi; yetersiz ve ilkesiz üyeleri ayıklamak, meslek içi rekabeti düzenlemek ve hizmet ideallerini korumaktır. Sürekli özeleştiri yapmak bu üç işlevden biri değildir.',
   },
   {
     id: 'dsi-2009-54',
@@ -890,6 +1049,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Altı' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '5176 sayılı Kanuna dayalı Etik Davranış İlkeleri Yönetmeliği gereği kamu görevlileri göreve başladıktan sonra bir ay içinde Kamu Görevlileri Etik Sözleşmesini imzalayarak özlük dosyasına koyar.',
   },
   {
     id: 'dsi-2009-55',
@@ -915,6 +1077,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Etik Yönetmeliği m.15’e göre tanıtım amaçlı, herkese dağıtılan ve sembolik değeri olan reklam/el sanatları ürünleri hediye alma yasağı kapsamı dışındadır; kol saati, komisyon veya ayrıcalıklı kredi yasaktır.',
   },
   {
     id: 'dsi-2009-56',
@@ -930,6 +1095,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Başbakan' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009’daki 5176 sayılı Kanun m.2 metnine göre 11 üyeli Kamu Görevlileri Etik Kurulu üyelerini Bakanlar Kurulu seçerdi. 2018 tarihli 703 sayılı KHK ile güncel mevzuatta atama yetkisi Cumhurbaşkanına geçmiştir.',
   },
   {
     id: 'dsi-2009-57',
@@ -948,6 +1116,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '25.05.2004 tarihli 5176 sayılı Kanun, Kamu Görevlileri Etik Kurulu Kurulması ve Bazı Kanunlarda Değişiklik Yapılması Hakkında Kanundur (5018 KMYKK, 4856 ise mülga Bakanlık kuruluş kanunudur).',
   },
   {
     id: 'dsi-2009-58',
@@ -976,6 +1147,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4734 sayılı KİK m.3’te savunma/istihbarat alımları, DMO ana statüsündeki mal alımları ve yurt dışı teşkilat alımları istisna sayılır; piyasadan alınan genel demirbaş ve sarf malzemeleri Kanuna tabidir.',
   },
   {
     id: 'dsi-2009-59',
@@ -991,6 +1165,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Şube Müdürü' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Döner Sermayeli İşletmeler Bütçe ve Muhasebe Yönetmeliği gereği bakanlık döner sermaye bütçesi ita/harcama üst onayı olarak ilgili Bakan tarafından onaylanıp imzalanır.',
   },
   {
     id: 'dsi-2009-60',
@@ -1007,6 +1184,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Bağlı oldukları daire başkanlıkları' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      'Döner sermayeli işletmeler Sayıştay dış denetimine, kurum iç denetçilerinin iç denetimine ve Bakanlık denetim elemanlarının teftişine tabidir; bağlı oldukları daire başkanlıklarınca resmî mali denetime tabi tutulmazlar.',
   },
   {
     id: 'dsi-2009-61',
@@ -1023,6 +1203,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Muhasebe yetkilisi yardımcısı' },
     ],
     correctAnswer: 'B',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sayılı Kanun m.31 ve Döner Sermayeli İşletmeler mevzuatına göre bütçeyle ödenek tahsis edilen her bir harcama biriminin veya işletmenin en üst yöneticisi Harcama Yetkilisidir.',
   },
   {
     id: 'dsi-2009-62',
@@ -1045,6 +1228,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Taşınır sayım ve döküm cetveli' },
     ],
     correctAnswer: 'C',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      'Taşınır Mal Yönetmeliği m.34 gereği taşınır yönetim hesabı; son TİF sıra no tutanağı, taşınır sayım ve döküm cetveli ile harcama birimi/müze-kütüphane yönetim hesabı cetvelinden oluşur. "Dayanıklı taşınırlar sayım tutanağı" bu sayılan cetvellerden değildir.',
   },
   {
     id: 'dsi-2009-63',
@@ -1061,6 +1247,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Demirbaş listesi' },
     ],
     correctAnswer: 'D',
+    topic: 'Strateji Geliştirme, Bütçe ve 5018',
+    noteSummary:
+      '5018 sonrası yürürlüğe giren Taşınır Mal Yönetmeliği ile "demirbaş listesi" yerine "Dayanıklı Taşınırlar Listesi", "Kayıttan Düşme Teklif ve Onay Tutanağı" ile "Taşınır Geçici Alındısı" kullanılmaktadır.',
   },
   {
     id: 'dsi-2009-64',
@@ -1077,6 +1266,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '42' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009 dönemi Devlet Memurlarının Tedavi Yardımı ve Cenaze Giderleri Yönetmeliği uyarınca acil vaka nedeniyle sevksiz başvuran personelin taburculuk sonrası 30 iş günü içinde sevk belgesi götürmesi gerekirdi (güncel uygulamada tüm kamu personeli GSS/MEDULA kapsamındadır).',
   },
   {
     id: 'dsi-2009-65',
@@ -1093,6 +1285,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '35' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '6245 sayılı Harcırah Kanunu ve 5018 sayılı Kanun ön ödeme usulüne göre geçici görev veya seyahat için alınan avanslar, görevin tamamlanıp dönüş tarihinden itibaren en geç 30 gün (1 ay) içinde mahsup edilerek kapatılır.',
   },
   {
     id: 'dsi-2009-66',
@@ -1109,6 +1304,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '20-70' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '7126 sayılı Sivil Savunma Kanunu m.13 gereğince askerlik çağı dışındaki 15 yaşını bitirip 65 yaşını doldurmamış kadın ve erkek tüm vatandaşlar sivil savunma hizmetleriyle mükelleftir.',
   },
   {
     id: 'dsi-2009-67',
@@ -1125,6 +1323,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İlçe Kriz Yönetimi' },
     ],
     correctAnswer: 'B',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009’daki Başbakanlık Kriz Yönetim Merkezi Yönetmeliği gereği bakanlar Başbakanlık Kriz Yönetim Kurulunun doğal üyesiydi (günümüzde afet/kriz koordinasyonu Cumhurbaşkanlığı ve AFAD bünyesinde yürütülür).',
   },
   {
     id: 'dsi-2009-68',
@@ -1141,6 +1342,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Millî Güvenlik Siyaseti' },
     ],
     correctAnswer: 'D',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2945 sayılı MGK ve MGK Genel Sekreterliği Kanunu m.2’de millî güvenliğin sağlanması ve millî hedeflere ulaşılması için tespit edilen iç, dış ve savunma hareket tarzlarına ait esasları kapsayan siyaset Millî Güvenlik Siyaseti olarak tanımlanır.',
   },
   {
     id: 'dsi-2009-69',
@@ -1157,6 +1361,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Tüzük' },
     ],
     correctAnswer: 'C',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '2009’daki bakanlık teşkilatında Savunma Sekreterliği 7126 sayılı Sivil Savunma Kanunu ve 3046 sayılı Kanun hükümlerine (Kanun) dayanılarak kurulmuştu (sonrasında yerini Afet ve Acil Durum/Sivil Savunma birimlerine bıraktı).',
   },
   {
     id: 'dsi-2009-70',
@@ -1173,6 +1380,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'İlgili kuruluş' },
     ],
     correctAnswer: 'A',
+    topic: 'Genel Mevzuat, Anayasa, 657 DMK ve İdare (2009)',
+    noteSummary:
+      '4856 sayılı mülga Bakanlık Kuruluş Kanununa göre Savunma Sekreterliği doğrudan Bakana bağlı olarak görev yapan Merkez birimi (danışma/denetim birimi) statüsündeydi.',
   },
   {
     id: 'dsi-2009-71',
@@ -1189,6 +1399,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'www (World Wide Web)' },
     ],
     correctAnswer: 'D',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Web tarayıcıları (browser) aracılığıyla metin, görsel ve multimedya içeriklerin HTTP/HTML üzerinden görüntülenebildiği küresel bilgi ağı www (World Wide Web)’dir.',
   },
   {
     id: 'dsi-2009-72',
@@ -1205,6 +1418,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Video konferans' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Kamu bilgi işlem ders notlarında internetin temel iletişim ve bilgi hizmetleri arasında e-posta, sohbet, dosya aktarımı ve video konferans sayılır; oyun temel kamu/internet hizmeti sayılmaz.',
   },
   {
     id: 'dsi-2009-73',
@@ -1221,6 +1437,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Windows' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Unix, MS-DOS ve Windows birer işletim sistemidir; MSN ise bir işletim sistemi değil anlık mesajlaşma ve internet portali uygulamasıdır.',
   },
   {
     id: 'dsi-2009-74',
@@ -1237,6 +1456,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Yazıcı' },
     ],
     correctAnswer: 'B',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Basılı belge, yazı veya fotoğrafları sayısal görüntü/veri olarak bilgisayar ortamına aktaran giriş aygıtı Tarayıcı (Scanner)’dır; yazıcı ve çizici ise çıkış aygıtıdır.',
   },
   {
     id: 'dsi-2009-75',
@@ -1253,6 +1475,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Muhasebe Yazılımı' },
     ],
     correctAnswer: 'C',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Bilgisayar donanım kaynaklarını yöneten ve kullanıcı ile donanım arasındaki iletişimi kuran temel sistem yazılımı İşletim Sistemidir.',
   },
   {
     id: 'dsi-2009-76',
@@ -1268,6 +1493,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: '160 GB' },
     ],
     correctAnswer: 'B',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Standart yüksek yoğunluklu 3,5 inçlik bir disketin (floppy disk) depolama kapasitesi 1,44 MB’tır.',
   },
   {
     id: 'dsi-2009-77',
@@ -1284,6 +1512,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Ekran Kartı' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'CPU, sabit disk (harddisk) ve ekran kartı kasa içi temel donanım bileşenleridir; Yazıcı bilgisayara dışarıdan bağlanan bir çevre (çıkış) birimidir.',
   },
   {
     id: 'dsi-2009-78',
@@ -1299,6 +1530,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'CPU (İşlemci)' },
     ],
     correctAnswer: 'D',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Aritmetik, mantık ve kontrol işlemlerini yürüten Merkezi İşlem Biriminin İngilizce kısaltması CPU (Central Processing Unit / İşlemci)’dur.',
   },
   {
     id: 'dsi-2009-79',
@@ -1315,6 +1549,9 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Yazılım' },
     ],
     correctAnswer: 'B',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Bilgisayarı oluşturan elle tutulabilir fiziksel ve elektronik parçaların tamamı Donanım (Hardware), programlar ve komutlar bütünü ise Yazılım (Software) olarak adlandırılır.',
   },
   {
     id: 'dsi-2009-80',
@@ -1331,5 +1568,8 @@ export const DSI_TEKNIKERLIK_2009_QUESTIONS: QuizQuestion[] = [
       { key: 'D', text: 'Araştırma ve Geliştirme Dairesi Başkanlığı' },
     ],
     correctAnswer: 'A',
+    topic: 'Personel, Destek Hizmetleri ve Bilgi Teknolojileri',
+    noteSummary:
+      'Bakanlık ve kurumların merkez-taşra otomasyon, ağ, yazılım ve bilgi işlem planlamasını yapmak Bilgi İşlem Dairesi Başkanlığının (DSİ teşkilatında Teknoloji Dairesi / Bilgi İşlem birimlerinin) görevidir.',
   },
 ];

@@ -71,6 +71,8 @@ export interface QuizQuestion {
   correctAnswer: OptionKey;
   termGroup?: ExamTermGroup;
   appearedIn?: QuestionAppearance[];
+  topic?: string;
+  noteSummary?: string;
 }
 
 export interface CourseExamInfo {
