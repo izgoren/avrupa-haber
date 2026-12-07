@@ -5,6 +5,8 @@ import { createHash } from 'node:crypto';
 import { createServer as createHttpServer } from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
+import { Readable } from 'node:stream';
+import type { ReadableStream as NodeWebReadableStream } from 'node:stream/web';
 import { fileURLToPath } from 'node:url';
 
 dotenv.config();
@@ -2275,6 +2277,69 @@ async function startServer() {
       res.json(data);
     } catch {
       res.status(502).json({ error: 'Bursa bilgileri şu anda alınamıyor.' });
+    }
+  });
+
+  const ALLOWED_RADIO_STREAMS: Record<string, { url: string; fallbackContentType: string }> = {
+    powerfm: {
+      url: 'https://live.powerapp.com.tr/powerfmadver/mpeg/icecast.audio',
+      fallbackContentType: 'audio/mpeg',
+    },
+    trthaber: {
+      url: 'https://trt.radyotvonline.net/trthaber',
+      fallbackContentType: 'audio/aacp',
+    },
+  };
+
+  app.get('/api/radio/stream', async (req: Request, res: Response) => {
+    const stationParam = typeof req.query.station === 'string' ? req.query.station.toLowerCase() : '';
+    if (!Object.prototype.hasOwnProperty.call(ALLOWED_RADIO_STREAMS, stationParam)) {
+      res.status(400).json({ error: 'Geçersiz radyo istasyonu.' });
+      return;
+    }
+
+    const target = ALLOWED_RADIO_STREAMS[stationParam];
+    const controller = new AbortController();
+    let streamClosed = false;
+    req.on('close', () => {
+      streamClosed = true;
+      controller.abort();
+    });
+
+    try {
+      const upstream = await fetch(target.url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'AvrupaPusula/1.0 (+https://avrupapusula.local)',
+          Accept: 'audio/*,*/*;q=0.8',
+        },
+      });
+      if (!upstream.ok || !upstream.body) {
+        if (!res.headersSent) {
+          res.status(502).json({ error: 'Radyo akışı alınamadı.' });
+        }
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type') || target.fallbackContentType;
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'no-store, no-cache');
+      res.setHeader('X-Accel-Buffering', 'no');
+
+      const nodeStream = Readable.fromWeb(upstream.body as unknown as NodeWebReadableStream<Uint8Array>);
+      nodeStream.on('error', () => {
+        if (!streamClosed && !res.writableEnded) {
+          res.end();
+        }
+      });
+      res.on('close', () => {
+        nodeStream.destroy();
+      });
+      nodeStream.pipe(res);
+    } catch {
+      if (!streamClosed && !res.headersSent) {
+        res.status(502).json({ error: 'Radyo yayınına bağlanılamadı.' });
+      }
     }
   });
 

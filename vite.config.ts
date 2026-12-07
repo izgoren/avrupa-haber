@@ -104,6 +104,10 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
           runtimeCaching: [
             {
+              urlPattern: /\/api\/radio\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {

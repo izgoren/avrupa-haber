@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutGrid,
   Moon,
+  Radio,
   RefreshCw,
   ScrollText,
   Sun,
@@ -38,6 +39,7 @@ const PrayerTab = lazy(() =>
 import { TurkishFlagLogo } from './components/TurkishFlagLogo';
 import { useAppAutoUpdate } from './hooks/useAppAutoUpdate';
 import { usePrayerNotifications } from './hooks/usePrayerNotifications';
+import { useRadioPlayer } from './hooks/useRadioPlayer';
 import {
   fetchApiJson,
   fetchBursaDirect,
@@ -116,6 +118,14 @@ export default function App() {
   const dersScrollYRef = useRef<number>(0);
   const geoCoordsRef = useRef(geoCoords);
   geoCoordsRef.current = geoCoords;
+
+  const {
+    station: radioStation,
+    activeMeta: activeRadioMeta,
+    status: radioStatus,
+    notice: radioNotice,
+    cycleRadio,
+  } = useRadioPlayer();
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -442,7 +452,7 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Icon-Only Theme Switcher & Compact PWA Update Button */}
+          {/* Zone 3: Icon-Only Theme Switcher, Radio Switcher & Compact PWA Update Button */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
@@ -473,6 +483,42 @@ export default function App() {
                 <ScrollText className="w-4 h-4 shrink-0" />
               ) : (
                 <Moon className="w-4 h-4 shrink-0" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={cycleRadio}
+              title={
+                radioStation === 'off'
+                  ? 'Radyo Aç · 1. basış: Power FM, 2. basış: TRT Haber Radyo'
+                  : radioStation === 'powerfm'
+                  ? 'Power FM yayında · TRT Haber Radyo için basın'
+                  : 'TRT Haber Radyo yayında · Kapatmak için basın'
+              }
+              aria-label={
+                radioStation === 'off'
+                  ? 'Radyo kapalı. Power FM yayınını açmak için basın'
+                  : radioStation === 'powerfm'
+                  ? 'Power FM yayında. TRT Haber Radyo yayınına geçmek için basın'
+                  : 'TRT Haber Radyo yayında. Radyoyu kapatmak için basın'
+              }
+              aria-pressed={radioStation !== 'off'}
+              className={`inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
+                radioStation === 'powerfm'
+                  ? 'w-9 sm:w-auto sm:px-2.5 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
+                  : radioStation === 'trthaber'
+                  ? 'w-9 sm:w-auto sm:px-2.5 border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60'
+                  : 'w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+              }`}
+            >
+              <Radio
+                className={`w-4 h-4 shrink-0 ${radioStatus === 'loading' ? 'animate-pulse' : ''}`}
+              />
+              {activeRadioMeta && (
+                <span className="hidden sm:inline text-xs font-semibold leading-none whitespace-nowrap">
+                  {activeRadioMeta.shortName}
+                </span>
               )}
             </button>
 
@@ -799,6 +845,26 @@ export default function App() {
           </div>
         )}
       </div>
+
+      {/* Radio Station Switch Toast */}
+      {radioNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="print:hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+        >
+          <Radio
+            className={`w-3.5 h-3.5 shrink-0 ${
+              radioStation === 'powerfm'
+                ? 'text-rose-600 dark:text-rose-400'
+                : radioStation === 'trthaber'
+                ? 'text-teal-700 dark:text-teal-400'
+                : 'text-slate-500 dark:text-slate-400'
+            }`}
+          />
+          <span>{radioNotice}</span>
+        </div>
+      )}
 
       {/* Floating Back-to-Top Arrow Button */}
       {showScrollTop && (
