@@ -55,17 +55,7 @@ import type {
   MarketRates,
   NewsItem,
   PrayerTimesResponse,
-  PrayerTimings,
 } from './types';
-
-const PRAYER_INITIALS: Record<keyof PrayerTimings, string> = {
-  Imsak: 'İ',
-  Sunrise: 'G',
-  Dhuhr: 'Ö',
-  Asr: 'İ',
-  Maghrib: 'A',
-  Isha: 'Y',
-};
 
 const STORAGE_THEME_KEY = 'pusula_theme';
 type ThemeMode = 'light' | 'kraft' | 'dark';
@@ -425,56 +415,23 @@ export default function App() {
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
       <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl mx-auto h-full px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 md:gap-6">
-          {/* Zone 1: Brand Wordmark + Turkish Flag with Live Prayer Countdown Below */}
-          <div className="flex items-center gap-1.5 sm:gap-2 md:gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNavigate('ozet')}
-              className="inline-flex items-center gap-1.5 sm:gap-2 md:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-0.5 sm:px-1"
-            >
-              <img
-                src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
-                alt="Avrupa Pusula İkonu"
-                className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
-              />
-              <span className="flex flex-col leading-[1.04] font-display font-bold tracking-tight text-slate-900 dark:text-slate-50">
-                <span className="text-[14px] sm:text-[15px] md:text-[17px]">Avrupa</span>
-                <span className="text-[14px] sm:text-[15px] md:text-[17px]">Pusula</span>
-              </span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNavigate('vakitler')}
-              title={
-                headerPrayerState && prayer
-                  ? `${headerPrayerState.nextLabel} ezanına kalan vakit: ${headerPrayerState.countdownText} (${prayer.city} · ${headerPrayerState.nextTime})`
-                  : 'Namaz vakitleri'
-              }
-              aria-label={
-                headerPrayerState && prayer
-                  ? `${headerPrayerState.nextLabel} ezanına kalan süre ${headerPrayerState.countdownText}. Vakitler sekmesini aç`
-                  : 'Namaz vakitleri sekmesini aç'
-              }
-              className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-0.5 rounded-lg hover:bg-slate-100/80 dark:hover:bg-slate-800/70 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
-            >
-              <TurkishFlagLogo className="w-6 h-4 md:w-7 md:h-[18px]" />
-              {headerPrayerState ? (
-                <span className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] leading-none font-semibold whitespace-nowrap">
-                  <span className="text-slate-600 dark:text-slate-300">
-                    {PRAYER_INITIALS[headerPrayerState.nextKey]}
-                  </span>
-                  <span className="font-mono tabular-nums text-teal-700 dark:text-teal-400">
-                    {headerPrayerState.countdownText.slice(0, 5)}
-                  </span>
-                </span>
-              ) : (
-                <span className="font-mono tabular-nums text-[10px] leading-none text-slate-400 dark:text-slate-500">
-                  --:--
-                </span>
-              )}
-            </button>
-          </div>
+          {/* Zone 1: Stacked Brand Wordmark with Adjacent Turkish Flag */}
+          <button
+            type="button"
+            onClick={() => handleNavigate('ozet')}
+            className="inline-flex items-center gap-1.5 sm:gap-2 md:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-0.5 sm:px-1"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
+              alt="Avrupa Pusula İkonu"
+              className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
+            />
+            <span className="flex flex-col leading-[1.04] font-display font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              <span className="text-[14px] sm:text-[15px] md:text-[17px]">Avrupa</span>
+              <span className="text-[14px] sm:text-[15px] md:text-[17px]">Pusula</span>
+            </span>
+            <TurkishFlagLogo className="ml-0.5 w-6 h-4 md:w-7 md:h-[18px]" />
+          </button>
 
           {/* Zone 2: Desktop Single-Line Text Navigation */}
           <nav
@@ -500,8 +457,39 @@ export default function App() {
             })}
           </nav>
 
-          {/* Zone 3: Icon-Only Theme Switcher, Radio Switcher & Compact PWA Update Button */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Zone 3: Prayer Countdown, Theme Switcher, Radio Switcher & Compact PWA Update Button */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleNavigate('vakitler')}
+              title={
+                headerPrayerState && prayer
+                  ? `${headerPrayerState.nextLabel} ezanına kalan vakit: ${headerPrayerState.countdownText} (${prayer.city} · ${headerPrayerState.nextTime})`
+                  : 'Namaz vakitleri'
+              }
+              aria-label={
+                headerPrayerState && prayer
+                  ? `${headerPrayerState.nextLabel} ezanına kalan süre ${headerPrayerState.countdownText.slice(0, 5)}. Vakitler sekmesini aç`
+                  : 'Namaz vakitleri sekmesini aç'
+              }
+              className="inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            >
+              {headerPrayerState ? (
+                <>
+                  <span className="text-[11px] sm:text-xs font-bold leading-none text-slate-900 dark:text-slate-50">
+                    {headerPrayerState.nextLabel}
+                  </span>
+                  <span className="font-mono tabular-nums text-[11px] sm:text-xs font-bold leading-none text-teal-700 dark:text-teal-400">
+                    {headerPrayerState.countdownText.slice(0, 5)}
+                  </span>
+                </>
+              ) : (
+                <span className="font-mono tabular-nums text-[11px] font-bold leading-none text-slate-400 dark:text-slate-500">
+                  --:--
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={cycleTheme}

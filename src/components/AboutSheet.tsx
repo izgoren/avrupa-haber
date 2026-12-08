@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.1';
+export const APP_VERSION = '2.7.2';
 
 export const RELEASE_NOTES: string[] = [
-  'Türk bayrağı altındaki ezan sayacı sadeleştirildi: vakit baş harfi (ör. A · Akşam) ve saat:dakika biçiminde (saniyesiz) gösterilir.',
+  'Ezana kalan vakit sayacı tema butonunun hemen soluna taşındı; tam vakit adı ve saat:dakika bilgisi kalın yazı tipiyle (saniyesiz) gösterilir.',
   'Sayfa başına dönüş sağlayan "Yukarı" butonu hem mobil hem masaüstü görünümde bir kademe yukarı taşındı.',
   'Evde Yapılabilir Yemekler görselleri tariflerle birebir uyumlu hale getirildi; çorbalar, fırında tavuk, balık, börek/fırın makarna ve günün menü kapakları ilgili fotoğrafla eşleştirildi.',
   'Haber akışı, haber özet listeleri ve okuma ekranlarındaki görseller emlak, ekonomi, kültür/sahne, Bursa ve Avrupa konularına göre uyumlu hale getirildi.',
@@ -93,7 +93,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
               Piyasalar ve Namaz Vakitleri
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için ana ekranda Türk bayrağı altındaki canlı geri sayım ve sesli ezan bildirimleriyle sunulur.
+              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için üst çubukta tema butonunun solundaki canlı geri sayım ve sesli ezan bildirimleriyle sunulur.
             </p>
           </div>
 
