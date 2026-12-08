@@ -345,9 +345,23 @@ function stripHtmlTags(raw: string): string {
     .trim();
 }
 
+const CLIENT_BAD_IMAGE_PATTERN =
+  /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i;
+
+function sanitizeClientImageUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (lower.endsWith('.svg') || lower.includes('.svg?') || CLIENT_BAD_IMAGE_PATTERN.test(lower)) {
+    return undefined;
+  }
+  return trimmed.replace(/^http:\/\//i, 'https://');
+}
+
 function extractImgFromHtml(html: string): string | undefined {
-  const match = html.match(/<img[^>]+src=["'](https?:\/\/[^"']+)["']/i);
-  return match?.[1];
+  const match = html.match(/<img[^>]+(?:data-src|src)=["'](https?:\/\/[^"']+)["']/i);
+  return sanitizeClientImageUrl(match?.[1]);
 }
 
 function makeClientItemId(prefix: string, input: string): string {
@@ -379,12 +393,10 @@ async function fetchRssViaRss2Json(config: {
 
       const bodyText = stripHtmlTags(raw.content || raw.description || '');
       const summary = bodyText.slice(0, 750) || title;
-      const candidateImg =
-        raw.enclosure?.link ||
-        raw.thumbnail ||
-        extractImgFromHtml(raw.content || raw.description || '');
       const imageUrl =
-        candidateImg && /^https?:\/\//i.test(candidateImg) ? candidateImg : undefined;
+        sanitizeClientImageUrl(raw.enclosure?.link) ||
+        sanitizeClientImageUrl(raw.thumbnail) ||
+        extractImgFromHtml(raw.content || raw.description || '');
 
       const parsedDate = raw.pubDate ? new Date(raw.pubDate.replace(' ', 'T') + 'Z') : new Date();
       const publishedAt = Number.isNaN(parsedDate.getTime())

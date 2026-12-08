@@ -39,7 +39,6 @@ import {
   formatTimeShort,
   formatTry,
   formatUsd,
-  isSafeHttpUrl,
 } from '../utils/formatters';
 import {
   buildCommoditySelection,
@@ -52,8 +51,7 @@ import {
   type CommodityTopicSelection,
 } from '../utils/commodities';
 import { PWAInstallButton } from './PWAInstallButton';
-import europeFallbackBanner from '../assets/images/europe_editorial_banner_1795502800465.jpg';
-import bursaFallbackBanner from '../assets/images/bursa_editorial_banner_1796028120398.jpg';
+import { getContextualNewsFallback, resolveNewsImage } from '../utils/newsImages';
 
 interface OverviewTabProps {
   allNews: NewsItem[];
@@ -78,8 +76,29 @@ interface OverviewTabProps {
   onSelectCommodity: (commodity: CommodityTopicSelection) => void;
 }
 
-const FALLBACK_BANNER = europeFallbackBanner;
-const BURSA_FALLBACK_BANNER = bursaFallbackBanner;
+function NewsRowThumb({ item }: { item: NewsItem }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [item.id, item.imageUrl]);
+
+  const src = resolveNewsImage(item, failed);
+  return (
+    <div className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 mt-0.5">
+      <img
+        src={src}
+        alt={item.title}
+        loading="lazy"
+        referrerPolicy="no-referrer"
+        onError={() => {
+          if (!failed) setFailed(true);
+        }}
+        className="w-full h-full object-cover"
+      />
+    </div>
+  );
+}
 
 export function OverviewTab({
   allNews,
@@ -172,11 +191,15 @@ export function OverviewTab({
 
   useEffect(() => {
     setImgFailed(false);
-  }, [currentStreamItem?.id]);
+  }, [currentStreamItem?.id, currentStreamItem?.imageUrl]);
 
   useEffect(() => {
     setBursaImgFailed(false);
-  }, [currentBursaStreamItem?.id]);
+  }, [currentBursaStreamItem?.id, currentBursaStreamItem?.imageUrl]);
+
+  useEffect(() => {
+    setDailyDishImgFailed(false);
+  }, [dailyFeatured.dish.imageUrl]);
 
   const handlePrevStream = () => {
     if (streamItems.length <= 1) return;
@@ -265,15 +288,17 @@ export function OverviewTab({
   const secondaryEurope = europeNews.slice(0, 6);
   const prayerState = prayer ? computePrayerCountdown(prayer.timings, prayer.timezone, now) : null;
 
-  const streamImage =
-    !imgFailed && currentStreamItem?.imageUrl && isSafeHttpUrl(currentStreamItem.imageUrl)
-      ? currentStreamItem.imageUrl
-      : FALLBACK_BANNER;
+  const streamImage = resolveNewsImage(currentStreamItem, imgFailed);
 
-  const bursaStreamImage =
-    !bursaImgFailed && currentBursaStreamItem?.imageUrl && isSafeHttpUrl(currentBursaStreamItem.imageUrl)
-      ? currentBursaStreamItem.imageUrl
-      : BURSA_FALLBACK_BANNER;
+  const bursaStreamImage = currentBursaStreamItem
+    ? resolveNewsImage(currentBursaStreamItem, bursaImgFailed)
+    : getContextualNewsFallback({
+        title: 'Bursa',
+        summary: '',
+        region: 'bursa',
+        regionLabel: 'Bursa Yerel',
+        source: 'Bursa',
+      });
 
   return (
     <div className="space-y-6">
@@ -532,9 +557,10 @@ export function OverviewTab({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectNews(item)}
-                    className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
+                    className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3.5"
                   >
-                    <div className="space-y-1.5 min-w-0">
+                    <NewsRowThumb item={item} />
+                    <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-medium text-slate-700 dark:text-slate-300">{item.source}</span>
                         <span aria-hidden="true">·</span>
@@ -543,7 +569,7 @@ export function OverviewTab({
                       <h3 className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 leading-snug">
                         {item.title}
                       </h3>
-                      <p className="text-[13px] text-slate-600 dark:text-slate-400 line-clamp-4 leading-relaxed">
+                      <p className="text-[13px] text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed">
                         {item.summary}
                       </p>
                     </div>
@@ -576,9 +602,10 @@ export function OverviewTab({
                     key={item.id}
                     type="button"
                     onClick={() => onSelectNews(item)}
-                    className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
+                    className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3.5"
                   >
-                    <div className="min-w-0 space-y-1.5">
+                    <NewsRowThumb item={item} />
+                    <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                         <span className="font-semibold text-teal-700 dark:text-teal-400">Emlak Haberleri</span>
                         <span aria-hidden="true">·</span>
@@ -614,9 +641,10 @@ export function OverviewTab({
                   key={item.id}
                   type="button"
                   onClick={() => onSelectNews(item)}
-                  className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3"
+                  className="w-full text-left px-5 py-4 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start justify-between gap-3.5"
                 >
-                  <div className="min-w-0 space-y-1.5">
+                  <NewsRowThumb item={item} />
+                  <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                       <span className="font-semibold text-teal-700 dark:text-teal-400">{item.regionLabel}</span>
                       <span aria-hidden="true">·</span>

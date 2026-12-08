@@ -37,7 +37,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-tavuk-patates',
     category: 'ana-yemek',
     name: 'Fırında Soslu Tavuk Baget & Patates',
-    visualKey: 'cag_tandir_sis',
+    visualKey: 'firin_tavuk',
     kitchenStyle: 'Pratik Ev Mutfağı',
     tags: ['klasik-ev', 'pratik-hizli'],
     description:
@@ -115,7 +115,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-tavuk-sote',
     category: 'ana-yemek',
     name: 'Sebzeli Tavuk Sote',
-    visualKey: 'tepsi_tava',
+    visualKey: 'firin_tavuk',
     kitchenStyle: 'Pratik Ev Mutfağı',
     tags: ['klasik-ev', 'pratik-hizli'],
     description:
@@ -166,7 +166,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-firin-makarna',
     category: 'ana-yemek',
     name: 'Beşamel Soslu Fırın Makarna',
-    visualKey: 'tepsi_tava',
+    visualKey: 'firin_borek_makarna',
     kitchenStyle: 'Pratik Ev Mutfağı',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -217,7 +217,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-patates-oturtma',
     category: 'ana-yemek',
     name: 'Kıymalı Patates Oturtma',
-    visualKey: 'izgara_kofte',
+    visualKey: 'tepsi_tava',
     kitchenStyle: 'Klasik Ev Yemeği',
     tags: ['klasik-ev', 'ekonomik-sebze'],
     description:
@@ -269,7 +269,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-ispanakli-borek',
     category: 'ana-yemek',
     name: 'Ispanaklı Peynirli Ev Böreği',
-    visualKey: 'tepsi_tava',
+    visualKey: 'firin_borek_makarna',
     kitchenStyle: 'Ekonomik & Pratik',
     tags: ['klasik-ev', 'ekonomik-sebze'],
     description:
@@ -295,7 +295,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-mantarli-tavuk',
     category: 'ana-yemek',
     name: 'Mantarlı Kremalı Tavuk & Makarna',
-    visualKey: 'tepsi_tava',
+    visualKey: 'firin_tavuk',
     kitchenStyle: 'Pratik Ev Mutfağı',
     tags: ['pratik-hizli'],
     description:
@@ -396,7 +396,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-firin-balik',
     category: 'ana-yemek',
     name: 'Fırında Limonlu Somon veya Levrek',
-    visualKey: 'cag_tandir_sis',
+    visualKey: 'firin_balik',
     kitchenStyle: 'Pratik Ev Mutfağı',
     tags: ['pratik-hizli'],
     description:
@@ -420,7 +420,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ana-tavuklu-guvec',
     category: 'ana-yemek',
     name: 'Patates Püreli Tavuk Kapama',
-    visualKey: 'tepsi_tava',
+    visualKey: 'firin_tavuk',
     kitchenStyle: 'Klasik Ev Yemeği',
     tags: ['klasik-ev'],
     description:
@@ -472,7 +472,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-mercimek-corbasi',
     category: 'ara-yemek',
     name: 'Süzme Kırmızı Mercimek Çorbası',
-    visualKey: 'sulu_kofte',
+    visualKey: 'corba_mercimek',
     kitchenStyle: 'Klasik Ev Çorbası',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -496,7 +496,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-ezogelin-corbasi',
     category: 'ara-yemek',
     name: 'Naneli Ezogelin Çorbası',
-    visualKey: 'sulu_kofte',
+    visualKey: 'corba_mercimek',
     kitchenStyle: 'Klasik Ev Çorbası',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -544,7 +544,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-sehriye-tavuk',
     category: 'ara-yemek',
     name: 'Tavuk Suyuna Şehriye Çorbası',
-    visualKey: 'sulu_kofte',
+    visualKey: 'corba_mercimek',
     kitchenStyle: 'Pratik Ev Çorbası',
     tags: ['klasik-ev', 'pratik-hizli'],
     description:
@@ -568,7 +568,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-tarhana-corbasi',
     category: 'ara-yemek',
     name: 'Sarımsaklı Ev Tarhana Çorbası',
-    visualKey: 'sulu_kofte',
+    visualKey: 'corba_mercimek',
     kitchenStyle: 'Pratik & Ekonomik',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -616,7 +616,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-sigara-boregi',
     category: 'ara-yemek',
     name: 'Peynirli Çıtır Sigara Böreği',
-    visualKey: 'icli_kofte_borek',
+    visualKey: 'firin_borek_makarna',
     kitchenStyle: 'Pratik Ara Sıcak',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -736,7 +736,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'ara-domates-corbasi',
     category: 'ara-yemek',
     name: 'Fırın Kaşarlı Domates Çorbası',
-    visualKey: 'sulu_kofte',
+    visualKey: 'corba_mercimek',
     kitchenStyle: 'Pratik Ev Çorbası',
     tags: ['klasik-ev', 'pratik-hizli'],
     description:
@@ -979,7 +979,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'sal-koz-biber-yogurt',
     category: 'salata',
     name: 'Köz Biberli Yoğurtlu Meze',
-    visualKey: 'gavurdagi_bostana',
+    visualKey: 'semizotu_otlu_peynir',
     kitchenStyle: 'Pratik Meze',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -1105,7 +1105,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'tat-mozaik-pasta',
     category: 'tatli',
     name: 'Fırınsız Pratik Mozaik Pasta',
-    visualKey: 'baklava_kadayif',
+    visualKey: 'irmik_kayisi',
     kitchenStyle: 'Pratik Ev Tatlısı',
     tags: ['klasik-ev', 'pratik-hizli', 'ekonomik-sebze'],
     description:
@@ -1153,7 +1153,7 @@ const HOME_DISH_SEEDS: HomeDishSeed[] = [
     id: 'tat-sekerpare',
     category: 'tatli',
     name: 'Fındıklı Ev Şekerparesi',
-    visualKey: 'baklava_kadayif',
+    visualKey: 'kunefe_tepsi',
     kitchenStyle: 'Klasik Ev Tatlısı',
     tags: ['klasik-ev'],
     description:

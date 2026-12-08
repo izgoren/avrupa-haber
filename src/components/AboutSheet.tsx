@@ -2,15 +2,14 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.6.3';
+export const APP_VERSION = '2.7.1';
 
 export const RELEASE_NOTES: string[] = [
-  'GitHub Pages yayın iş akışı güncellendi: takılı kalan önceki Pages dağıtımları yayın öncesinde otomatik iptal edilir ve eşzamanlı dağıtım çakışmaları engellenir.',
-  'Dersler giriş ekranı sadeleştirildi: yalnızca AÖF, DSİ ve ÖSYM kategori kartları gösterilir; alt ders detayları şifre girişi öncesinde gizlenir.',
-  'Kategori bazlı tam ayrıştırma uygulandı: AÖF girişinde yalnızca Kamu Yönetimi ve Emlak Yönetimi, DSİ girişinde yalnızca DSİ ÜDS, ÖSYM girişinde ise yalnızca DGS bölümleri görüntülenir.',
-  'DSİ ÜDS 2015, 2018, 2021 ve 2026 konu kitapçıkları (32 kitapçık) salt okunur, indirme ve kopyalama korumalı tek arşivde toplandı.',
-  '2026 güncel mevzuat soru bankası 734 soruya çıkarıldı; 5 Temel · 10 Orta · 5 Zor kalıbıyla anında çevrimdışı soru türetme ve İhtimalli Deneme Sınavı eklendi.',
-  'İhtimalli Deneme, Geçmiş Sorular (180), Kitapçıklar, Soru Türet, Konu Dağılımı ve Aktif / Pasif yıl seçimi Seçim & Ayarlar menüsünde toplandı.',
+  'Türk bayrağı altındaki ezan sayacı sadeleştirildi: vakit baş harfi (ör. A · Akşam) ve saat:dakika biçiminde (saniyesiz) gösterilir.',
+  'Sayfa başına dönüş sağlayan "Yukarı" butonu hem mobil hem masaüstü görünümde bir kademe yukarı taşındı.',
+  'Evde Yapılabilir Yemekler görselleri tariflerle birebir uyumlu hale getirildi; çorbalar, fırında tavuk, balık, börek/fırın makarna ve günün menü kapakları ilgili fotoğrafla eşleştirildi.',
+  'Haber akışı, haber özet listeleri ve okuma ekranlarındaki görseller emlak, ekonomi, kültür/sahne, Bursa ve Avrupa konularına göre uyumlu hale getirildi.',
+  'Dersler giriş ekranı AÖF (1236), DSİ (1235) ve ÖSYM (1237) şifre korumalı sade kategori yapısıyla ayrıştırıldı.',
 ];
 
 interface AboutSheetProps {
@@ -85,7 +84,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
               Haber, Bursa Gündemi ve Canlı Radyo
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri ile Bursa yerel nabzı düzenli olarak taranır; Radyo 45&apos;lik ve canlı radyo akışlarıyla kesintisiz takip edilebilir.
+              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri konu ve kaynak görselleriyle eşleştirilerek sunulur; Bursa yerel nabzı, Radyo 45&apos;lik ve canlı radyo akışlarıyla kesintisiz takip edilebilir.
             </p>
           </div>
 
@@ -94,7 +93,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
               Piyasalar ve Namaz Vakitleri
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için sesli ezan bildirimleriyle sunulur.
+              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için ana ekranda Türk bayrağı altındaki canlı geri sayım ve sesli ezan bildirimleriyle sunulur.
             </p>
           </div>
 

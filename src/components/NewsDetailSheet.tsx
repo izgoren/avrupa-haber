@@ -3,6 +3,7 @@ import { BookOpen, X } from './Icons';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
 import { fetchApiJson } from '../utils/api';
+import { resolveNewsImage } from '../utils/newsImages';
 
 interface NewsDetailSheetProps {
   item: NewsItem | null;
@@ -13,6 +14,7 @@ interface NewsDetailSheetProps {
 export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheetProps) {
   const [expandedText, setExpandedText] = useState<string | null>(null);
   const [expanding, setExpanding] = useState<boolean>(false);
+  const [imgFailed, setImgFailed] = useState<boolean>(false);
 
   useEffect(() => {
     if (!item) return;
@@ -25,6 +27,7 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
 
   useEffect(() => {
     setExpandedText(null);
+    setImgFailed(false);
     if (!item || !isSafeHttpUrl(item.link)) return;
     if (item.summary.length >= 480) return;
 
@@ -94,19 +97,17 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
         </div>
 
         <div className="p-5 overflow-y-auto space-y-4">
-          {item.imageUrl && isSafeHttpUrl(item.imageUrl) && (
-            <div className="rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 aspect-video">
-              <img
-                src={item.imageUrl}
-                alt={item.title}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.currentTarget.parentElement as HTMLElement).style.display = 'none';
-                }}
-              />
-            </div>
-          )}
+          <div className="rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 aspect-video">
+            <img
+              src={resolveNewsImage(item, imgFailed)}
+              alt={item.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+              onError={() => {
+                if (!imgFailed) setImgFailed(true);
+              }}
+            />
+          </div>
 
           <h2
             id="news-sheet-title"

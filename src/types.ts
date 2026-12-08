@@ -143,7 +143,11 @@ export type DishVisualKey =
   | 'kunefe_tepsi'
   | 'irmik_kayisi'
   | 'firin_sutlac'
-  | 'kabak_tahin_ceviz';
+  | 'kabak_tahin_ceviz'
+  | 'corba_mercimek'
+  | 'firin_tavuk'
+  | 'firin_balik'
+  | 'firin_borek_makarna';
 
 export type MenuGenerationMode = 'klasik-ev' | 'pratik-hizli' | 'ekonomik-sebze';
 

@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, ExternalLink } from './Icons';
 import type { ArticleReaderContent, NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
 import { fetchApiJson } from '../utils/api';
+import { resolveNewsImage } from '../utils/newsImages';
 
 interface NewsReaderModalProps {
   item: NewsItem | null;
@@ -53,11 +54,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
   if (!item) return null;
 
   const safeLink = isSafeHttpUrl(item.link) ? item.link : '';
-  const heroImage =
-    !imgHidden &&
-    ((article?.imageUrl && isSafeHttpUrl(article.imageUrl) && article.imageUrl) ||
-      (item.imageUrl && isSafeHttpUrl(item.imageUrl) && item.imageUrl) ||
-      '');
+  const heroImage = resolveNewsImage(item, imgHidden, article?.imageUrl);
 
   let domainLabel = item.source;
   try {
@@ -141,17 +138,17 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
             {article?.lead && article.lead.length > item.summary.length ? article.lead : item.summary}
           </p>
 
-          {heroImage && (
-            <div className="rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
-              <img
-                src={heroImage}
-                alt={item.title}
-                referrerPolicy="no-referrer"
-                onError={() => setImgHidden(true)}
-                className="w-full max-h-[420px] object-cover"
-              />
-            </div>
-          )}
+          <div className="rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
+            <img
+              src={heroImage}
+              alt={item.title}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!imgHidden) setImgHidden(true);
+              }}
+              className="w-full max-h-[420px] object-cover"
+            />
+          </div>
 
           {loading ? (
             <div className="space-y-3 pt-2 animate-pulse">

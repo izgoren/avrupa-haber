@@ -482,23 +482,28 @@ function isPublicSafeUrl(rawUrl: string): URL | null {
 function isBadOrPlaceholderImageUrl(url: string): boolean {
   const lower = url.toLowerCase();
   return (
-    /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post)|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo)/i.test(
+    /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(
       lower
-    ) || lower.endsWith('.svg')
+    ) ||
+    lower.endsWith('.svg') ||
+    lower.includes('.svg?')
   );
 }
 
 function sanitizeImageCandidate(raw: string): string | undefined {
   const valid = sanitizeHttpUrl(raw);
   if (!valid || isBadOrPlaceholderImageUrl(valid)) return undefined;
-  return valid;
+  return valid.replace(/^http:\/\//i, 'https://');
 }
 
 function extractImageFromItem(block: string): string | undefined {
-  const mediaMatch = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+url=["']([^"']+)["']/i);
-  if (mediaMatch) {
-    const valid = sanitizeImageCandidate(mediaMatch[1]);
-    if (valid) return valid;
+  const mediaTags = block.match(/<(?:media:content|media:thumbnail|enclosure)[^>]+>/gi) || [];
+  for (const tag of mediaTags) {
+    const urlMatch = tag.match(/\burl=["']([^"']+)["']/i);
+    if (urlMatch) {
+      const valid = sanitizeImageCandidate(urlMatch[1]);
+      if (valid) return valid;
+    }
   }
   const directImgTag = cleanText(extractTag(block, 'image'));
   if (directImgTag && directImgTag.startsWith('http')) {
@@ -507,11 +512,11 @@ function extractImageFromItem(block: string): string | undefined {
   }
   const newsImg = cleanText(extractTag(block, 'News:Image'));
   if (newsImg) {
-    const valid = sanitizeImageCandidate(newsImg.replace(/^http:\/\//i, 'https://'));
+    const valid = sanitizeImageCandidate(newsImg);
     if (valid) return valid;
   }
   const desc = stripCdata(extractTag(block, 'description') || extractTag(block, 'content:encoded'));
-  const imgMatch = desc.match(/<img[^>]+src=["']([^"']+)["']/i);
+  const imgMatch = desc.match(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/i);
   if (imgMatch) {
     const valid = sanitizeImageCandidate(imgMatch[1]);
     if (valid) return valid;

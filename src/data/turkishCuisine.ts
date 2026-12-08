@@ -4,7 +4,6 @@ import type {
   GeneratedMenu,
   MenuGenerationMode,
 } from '../types';
-import { HERO_IMAGES, pickAlternateHeroImage } from './cuisineHelpers';
 import {
   ALL_HOME_DISHES,
   HOME_ANA_YEMEK,
@@ -157,7 +156,6 @@ export function getDailyFixedMenu(
   const courses = buildDailyCoursesForEpoch(epochDay, mode, avoidYesterdayIds);
 
   const styleMeta = MENU_STYLE_OPTIONS.find((m) => m.id === mode) ?? MENU_STYLE_OPTIONS[0];
-  const heroIndex = ((epochDay % HERO_IMAGES.length) + HERO_IMAGES.length) % HERO_IMAGES.length;
   const totalPrepMinutes = courses.reduce((sum, c) => sum + c.prepMinutes, 0);
 
   return {
@@ -165,7 +163,7 @@ export function getDailyFixedMenu(
     dateKey,
     title: `${courses[0].name} & ${courses[3].name}`,
     subtitle: `${dateLabel} · ${styleMeta.subtitleSuffix}`,
-    heroImageUrl: HERO_IMAGES[heroIndex],
+    heroImageUrl: courses[0].imageUrl,
     mode,
     styleLabel: styleMeta.label,
     totalPrepMinutes,
@@ -205,8 +203,10 @@ export function generateDailyMenu(options: GenerateMenuOptions): GeneratedMenu {
     dessert,
   ];
   const styleMeta = MENU_STYLE_OPTIONS.find((m) => m.id === mode) ?? MENU_STYLE_OPTIONS[0];
-  const heroImageUrl = pickAlternateHeroImage(previousHeroImage);
+  const heroImageUrl = main.imageUrl;
   const totalPrepMinutes = courses.reduce((sum, c) => sum + c.prepMinutes, 0);
+
+  void previousHeroImage;
 
   return {
     id: `ev-${dateKey}-${mode}-${Date.now()}`,

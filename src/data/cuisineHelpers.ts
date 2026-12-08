@@ -33,6 +33,10 @@ export const DISH_VISUAL_IMAGES: Record<DishVisualKey, string> = {
   irmik_kayisi: assetUrl('src/assets/images/tatli_irmik_kayisi_1795702955953.jpg'),
   firin_sutlac: assetUrl('src/assets/images/tatli_firin_sutlac_1795759324238.jpg'),
   kabak_tahin_ceviz: assetUrl('src/assets/images/tatli_kabak_ceviz_1795759323598.jpg'),
+  corba_mercimek: assetUrl('src/assets/images/corba_mercimek_ev_1796744580037.jpg'),
+  firin_tavuk: assetUrl('src/assets/images/anayemek_firin_tavuk_1796744581817.jpg'),
+  firin_balik: assetUrl('src/assets/images/anayemek_firin_balik_1796744580598.jpg'),
+  firin_borek_makarna: assetUrl('src/assets/images/anayemek_firin_borek_makarna_1796744581836.jpg'),
 };
 
 export function pickAlternateHeroImage(excludeUrl?: string): string {
