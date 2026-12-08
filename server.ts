@@ -16,7 +16,7 @@ import {
   DSI_BOOKLETS_2026,
   type DsiBooklet2026,
   type DsiBookletCategory,
-} from './src/data/courses/dsiBooklets2026';
+} from './src/data/courses/dsiBooklets2026.ts';
 
 dotenv.config();
 

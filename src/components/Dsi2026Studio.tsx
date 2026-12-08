@@ -260,7 +260,9 @@ export function Dsi2026Studio({
       if (!response.ok) {
         throw new Error(
           payload.error ||
-            (response.status === 504
+            (response.status === 405
+              ? "Bu adres statik sunucu (ör. GitHub Pages) üzerinden çalıştığı için sunucu taraflı Soru Türet servisi yanıt veremiyor (HTTP 405). Soru türetmek için uygulamayı sunucu destekli adresten (AI Studio / Cloud Run) açın veya VITE_API_BASE_URL tanımlayın."
+              : response.status === 504
               ? 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin.'
               : `Soru türetme isteği başarısız oldu (HTTP ${response.status}).`)
         );
