@@ -685,7 +685,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, Radyo 45&apos;lik dahil canlı radyo akışları, günlük ev yemekleri rehberi ve AÖF · DGS · DSİ ÜDS (2015–2026 kitapçıkları ve ihtimalli deneme) çalışma alanıyla tek arayüzde sunan dijital platformdur.
+                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, Radyo 45&apos;lik dahil canlı radyo akışları, günlük ev yemekleri rehberi ve şifre korumalı AÖF · DSİ ÜDS · ÖSYM (DGS) çalışma alanıyla tek arayüzde sunan dijital platformdur.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
@@ -704,7 +704,7 @@ export default function App() {
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
             <p>
-              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, canlı radyo, ev yemekleri ve AÖF · DGS · DSİ ÜDS
+              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, canlı radyo, ev yemekleri ve AÖF · DSİ ÜDS · ÖSYM (DGS)
             </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
               © {new Date().getFullYear()} İzgören Harita · Sürüm v{APP_VERSION} · Tüm hakları İzgören Harita&apos;ya aittir.
