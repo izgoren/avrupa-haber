@@ -102,6 +102,7 @@ export default defineConfig(() => {
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
+          globIgnores: ['assets/aistudio/**', '_tmp_verify/**'],
           runtimeCaching: [
             {
               urlPattern: /\/api\/radio\/.*/i,

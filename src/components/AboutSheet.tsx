@@ -2,15 +2,15 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.6.1';
+export const APP_VERSION = '2.6.2';
 
 export const RELEASE_NOTES: string[] = [
+  'GitHub Pages yayın iş akışı güçlendirildi: geçici dosyalar derleme paketinden temizlendi ve deploy zaman aşımı sınırı artırıldı.',
   'Dersler giriş ekranı sadeleştirildi: yalnızca AÖF, DSİ ve ÖSYM kategori kartları gösterilir; alt ders detayları şifre girişi öncesinde gizlenir.',
   'Kategori bazlı tam ayrıştırma uygulandı: AÖF girişinde yalnızca Kamu Yönetimi ve Emlak Yönetimi, DSİ girişinde yalnızca DSİ ÜDS, ÖSYM girişinde ise yalnızca DGS bölümleri görüntülenir.',
   'DSİ ÜDS 2015, 2018, 2021 ve 2026 konu kitapçıkları (32 kitapçık) salt okunur, indirme ve kopyalama korumalı tek arşivde toplandı.',
   '2026 güncel mevzuat soru bankası 734 soruya çıkarıldı; 5 Temel · 10 Orta · 5 Zor kalıbıyla anında çevrimdışı soru türetme ve İhtimalli Deneme Sınavı eklendi.',
   'İhtimalli Deneme, Geçmiş Sorular (180), Kitapçıklar, Soru Türet, Konu Dağılımı ve Aktif / Pasif yıl seçimi Seçim & Ayarlar menüsünde toplandı.',
-  'İhtimalli denemelerde soru yüklemleri metin içinde vurgulandı; alt "SORU YÜKLEMİ:" ibaresi kaldırıldı ve canlı radyo listesine Radyo 45\'lik eklendi.',
 ];
 
 interface AboutSheetProps {
