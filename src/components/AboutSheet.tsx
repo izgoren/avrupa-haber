@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.6.2';
+export const APP_VERSION = '2.6.3';
 
 export const RELEASE_NOTES: string[] = [
-  'GitHub Pages yayın iş akışı güçlendirildi: geçici dosyalar derleme paketinden temizlendi ve deploy zaman aşımı sınırı artırıldı.',
+  'GitHub Pages yayın iş akışı güncellendi: takılı kalan önceki Pages dağıtımları yayın öncesinde otomatik iptal edilir ve eşzamanlı dağıtım çakışmaları engellenir.',
   'Dersler giriş ekranı sadeleştirildi: yalnızca AÖF, DSİ ve ÖSYM kategori kartları gösterilir; alt ders detayları şifre girişi öncesinde gizlenir.',
   'Kategori bazlı tam ayrıştırma uygulandı: AÖF girişinde yalnızca Kamu Yönetimi ve Emlak Yönetimi, DSİ girişinde yalnızca DSİ ÜDS, ÖSYM girişinde ise yalnızca DGS bölümleri görüntülenir.',
   'DSİ ÜDS 2015, 2018, 2021 ve 2026 konu kitapçıkları (32 kitapçık) salt okunur, indirme ve kopyalama korumalı tek arşivde toplandı.',

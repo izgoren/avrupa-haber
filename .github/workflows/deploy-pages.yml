@@ -9,10 +9,11 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  deployments: read
 
 concurrency:
   group: pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -60,12 +61,43 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     needs: build
     steps:
+      - name: Cancel stuck GitHub Pages deployment (if any)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CANCELLED=0
+          # Explicitly cancel previously wedged deployment if still stuck
+          if gh api -X POST "repos/${{ github.repository }}/pages/deployments/112ba69bc4818c735e31a2cd4a3ce9622d1a4c26/cancel" >/dev/null 2>&1; then
+            echo "Cancelled stuck deployment 112ba69bc4818c735e31a2cd4a3ce9622d1a4c26"
+            CANCELLED=1
+          fi
+          # Check recent github-pages deployments for any other in-progress/queued lock
+          SHAS=$(gh api "repos/${{ github.repository }}/deployments?environment=github-pages&per_page=8" --jq '.[].sha' 2>/dev/null | awk '!seen[$0]++' || true)
+          for sha in $SHAS; do
+            if [ -n "$sha" ] && [ "$sha" != "${{ github.sha }}" ] && [ "$sha" != "112ba69bc4818c735e31a2cd4a3ce9622d1a4c26" ]; then
+              STATUS=$(gh api "repos/${{ github.repository }}/pages/deployments/${sha}" --jq '.status // empty' 2>/dev/null || true)
+              case "$STATUS" in
+                ""|succeed|deployment_failed|deployment_cancelled|deployment_content_failed|deployment_attempt_error|deployment_lost)
+                  ;;
+                *)
+                  echo "Cancelling active Pages deployment ${sha} (status: ${STATUS})..."
+                  if gh api -X POST "repos/${{ github.repository }}/pages/deployments/${sha}/cancel" >/dev/null 2>&1; then
+                    CANCELLED=1
+                  fi
+                  ;;
+              esac
+            fi
+          done
+          if [ "$CANCELLED" = "1" ]; then
+            sleep 5
+          fi
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
         with:
-          timeout: 900000
+          timeout: 600000
           error_count: 15
