@@ -108,8 +108,18 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /\/api\/dsi\/.*/i,
-              handler: 'NetworkOnly',
+              urlPattern: /\/data\/dsi2026\/.*\.json$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'dsi-2026-data-cache',
+                expiration: {
+                  maxEntries: 35,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
             },
             {
               urlPattern: /\/api\/.*/i,

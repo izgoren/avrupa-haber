@@ -22,7 +22,11 @@ import {
   type DsiBookletCategory,
 } from '../data/courses/dsiBooklets2026';
 import type { DsiQuestionDifficulty, GeneratedDsiQuestion, OptionKey } from '../types';
-import { apiUrl } from '../utils/api';
+import {
+  generateDsi2026QuestionsOffline,
+  loadDsi2026BookletContent,
+  type DsiBookletContent,
+} from '../utils/dsi2026QuestionEngine';
 
 const STORAGE_GENERATED_KEY = 'pusula_dsi_2026_generated_v1';
 const STORAGE_ANSWERS_KEY = 'pusula_dsi_2026_answers_v1';
@@ -32,12 +36,6 @@ const DIFFICULTY_LABELS: Record<DsiQuestionDifficulty, string> = {
   orta: 'Orta (ÜDS)',
   zor: 'Zor',
 };
-
-function withBaseUrl(path: string): string {
-  const base = import.meta.env.BASE_URL || '/';
-  const normalizedBase = base.endsWith('/') ? base : `${base}/`;
-  return `${normalizedBase}${path.replace(/^\/+/, '')}`;
-}
 
 function loadGeneratedQuestions(): GeneratedDsiQuestion[] {
   if (typeof window === 'undefined') return [];
@@ -83,10 +81,14 @@ export function Dsi2026Studio({
   onSwitchSubTab,
   onPrintGeneratedQuestions,
 }: Dsi2026StudioProps) {
-  // Booklets filter state
+  // Booklets filter & structured reader state
   const [bookletCategory, setBookletCategory] = useState<'tumu' | DsiBookletCategory>('tumu');
   const [bookletSearch, setBookletSearch] = useState<string>('');
   const [previewBooklet, setPreviewBooklet] = useState<DsiBooklet2026 | null>(null);
+  const [readerContent, setReaderContent] = useState<DsiBookletContent | null>(null);
+  const [readerLoading, setReaderLoading] = useState<boolean>(false);
+  const [readerError, setReaderError] = useState<string | null>(null);
+  const [readerSearch, setReaderSearch] = useState<string>('');
 
   // Generator controls state
   const [selectedBookletId, setSelectedBookletId] = useState<string>(DSI_BOOKLETS_2026[0].id);
@@ -96,7 +98,6 @@ export function Dsi2026Studio({
   const [difficulty, setDifficulty] = useState<DsiQuestionDifficulty>('orta');
   const [focusNote, setFocusNote] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [lastBatchNotice, setLastBatchNotice] = useState<string | null>(null);
 
@@ -125,25 +126,41 @@ export function Dsi2026Studio({
     }
   }, [answers]);
 
+  // Load structured JSON content whenever previewBooklet changes
   useEffect(() => {
-    if (!isGenerating) {
-      setElapsedSeconds(0);
+    if (!previewBooklet) {
+      setReaderContent(null);
+      setReaderError(null);
+      setReaderSearch('');
       return;
     }
-    setElapsedSeconds(0);
-    const timer = window.setInterval(() => {
-      setElapsedSeconds((prev) => prev + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [isGenerating]);
 
-  useEffect(() => {
-    if (!previewBooklet) return;
+    let cancelled = false;
+    setReaderLoading(true);
+    setReaderError(null);
+    setReaderSearch('');
+
+    loadDsi2026BookletContent(previewBooklet.id)
+      .then((content) => {
+        if (!cancelled) setReaderContent(content);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setReaderError(err instanceof Error ? err.message : 'Kitapçık metni yüklenemedi.');
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setReaderLoading(false);
+      });
+
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPreviewBooklet(null);
     };
     window.addEventListener('keydown', handleEsc);
-    return () => window.removeEventListener('keydown', handleEsc);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('keydown', handleEsc);
+    };
   }, [previewBooklet]);
 
   const categoryCounts = useMemo(() => {
@@ -179,6 +196,17 @@ export function Dsi2026Studio({
       return haystack.includes(query);
     });
   }, [bookletCategory, bookletSearch]);
+
+  const filteredReaderSections = useMemo(() => {
+    if (!readerContent) return [];
+    const q = readerSearch.trim().toLocaleLowerCase('tr-TR');
+    if (!q) return readerContent.sections;
+    return readerContent.sections.filter(
+      (sec) =>
+        sec.ref.toLocaleLowerCase('tr-TR').includes(q) ||
+        sec.body.toLocaleLowerCase('tr-TR').includes(q)
+    );
+  }, [readerContent, readerSearch]);
 
   const bankBookletOptions = useMemo(() => {
     const seen = new Set<string>();
@@ -221,6 +249,33 @@ export function Dsi2026Studio({
     onSwitchSubTab('soru-turet');
   };
 
+  const handleDownloadBookletText = async (booklet: DsiBooklet2026) => {
+    try {
+      const content =
+        readerContent && readerContent.id === booklet.id
+          ? readerContent
+          : await loadDsi2026BookletContent(booklet.id);
+      const lines = [
+        `${String(booklet.order).padStart(2, '0')}. ${booklet.title}`,
+        `${booklet.code} · ${booklet.categoryLabel} · DSİ ÜDS 2026 Güncel Mevzuat`,
+        '='.repeat(64),
+        '',
+        ...content.sections.flatMap((sec) => [`[${sec.ref}]`, sec.body, '']),
+      ];
+      const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${String(booklet.order).padStart(2, '0')}-${booklet.id}.txt`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      // ignore download error
+    }
+  };
+
   const handleGenerateQuestions = async () => {
     if (isGenerating) return;
     setIsGenerating(true);
@@ -230,67 +285,33 @@ export function Dsi2026Studio({
     try {
       const excludeStems = generatedQuestions
         .filter((q) => selectedBookletId === 'karma' || q.bookletId === selectedBookletId)
-        .slice(0, 24)
         .map((q) => q.question);
 
-      const response = await fetch(apiUrl('/api/dsi/generate-questions'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          bookletId: selectedBookletId,
-          category: selectedBookletId === 'karma' ? karmaCategory : undefined,
-          count: questionCount,
-          optionCount,
-          difficulty,
-          focusNote: focusNote.trim() || undefined,
-          excludeStems,
-        }),
+      const result = await generateDsi2026QuestionsOffline({
+        bookletId: selectedBookletId,
+        category: selectedBookletId === 'karma' ? karmaCategory : undefined,
+        count: questionCount,
+        optionCount,
+        difficulty,
+        focusNote: focusNote.trim() || undefined,
+        excludeStems,
       });
 
-      const contentType = response.headers.get('content-type') || '';
-      const payload = contentType.includes('application/json')
-        ? ((await response.json().catch(() => ({}))) as {
-            error?: string;
-            questions?: GeneratedDsiQuestion[];
-            sourceBooklets?: { id: string; order: number; shortTitle: string }[];
-            booklets?: { id: string; order: number; shortTitle: string }[];
-          })
-        : {};
-
-      if (!response.ok) {
-        throw new Error(
-          payload.error ||
-            (response.status === 405
-              ? "Bu adres statik sunucu (ör. GitHub Pages) üzerinden çalıştığı için sunucu taraflı Soru Türet servisi yanıt veremiyor (HTTP 405). Soru türetmek için uygulamayı sunucu destekli adresten (AI Studio / Cloud Run) açın veya VITE_API_BASE_URL tanımlayın."
-              : response.status === 504
-              ? 'İstek zaman aşımına uğradı. Lütfen tekrar deneyin.'
-              : `Soru türetme isteği başarısız oldu (HTTP ${response.status}).`)
-        );
-      }
-
-      if (!contentType.includes('application/json')) {
-        throw new Error(
-          'Soru türetme sunucu servisine ulaşılamadı. Uygulamanın sunucu destekli sürümde açık olduğundan emin olun.'
-        );
-      }
-
-      const incoming = Array.isArray(payload.questions) ? payload.questions : [];
-      if (incoming.length === 0) {
-        throw new Error('Modelden geçerli soru döndürülemedi. Lütfen tekrar deneyin.');
-      }
-
-      setGeneratedQuestions((prev) => [...incoming, ...prev]);
+      setGeneratedQuestions((prev) => [...result.questions, ...prev]);
       if (selectedBookletId !== 'karma') {
         setBankFilterBookletId(selectedBookletId);
       } else {
         setBankFilterBookletId('tumu');
       }
-      const sources = payload.sourceBooklets || payload.booklets;
+
       const sourceNames =
-        sources && sources.length > 0
-          ? sources.map((s) => `${String(s.order).padStart(2, '0')}. ${s.shortTitle}`).join(' + ')
+        result.sourceBooklets.length > 0
+          ? result.sourceBooklets
+              .slice(0, 3)
+              .map((s) => `${String(s.order).padStart(2, '0')}. ${s.shortTitle}`)
+              .join(' + ') + (result.sourceBooklets.length > 3 ? ` (+${result.sourceBooklets.length - 3})` : '')
           : '2026 Mevzuat Kitapçığı';
-      setLastBatchNotice(`${incoming.length} yeni soru türetildi · Kaynak: ${sourceNames}`);
+      setLastBatchNotice(`${result.questions.length} yeni soru türetildi · Kaynak: ${sourceNames}`);
     } catch (err) {
       setGenerateError(
         err instanceof Error ? err.message : 'Soru türetilirken beklenmeyen bir hata oluştu.'
@@ -414,7 +435,6 @@ export function Dsi2026Studio({
           ) : (
             <div className="rounded-xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden bg-white dark:bg-slate-900">
               {filteredBooklets.map((booklet) => {
-                const pdfUrl = withBaseUrl(booklet.pdfPath);
                 const genCount = generatedCountByBooklet[booklet.id] || 0;
                 return (
                   <article
@@ -433,7 +453,8 @@ export function Dsi2026Studio({
                           {booklet.summary}
                         </p>
                         <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                          {booklet.code} · {booklet.categoryLabel} · PDF {booklet.sizeLabel}
+                          {booklet.code} · {booklet.categoryLabel} · {booklet.sectionCount} madde/bölüm ·{' '}
+                          {booklet.sizeLabel}
                           {genCount > 0 && (
                             <span className="text-teal-700 dark:text-teal-300 font-semibold">
                               {' '}
@@ -453,14 +474,14 @@ export function Dsi2026Studio({
                         <FileText className="w-3.5 h-3.5 shrink-0" />
                         <span>Oku</span>
                       </button>
-                      <a
-                        href={pdfUrl}
-                        download={booklet.fileName}
+                      <button
+                        type="button"
+                        onClick={() => void handleDownloadBookletText(booklet)}
                         className="min-h-[30px] px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
                       >
                         <Download className="w-3.5 h-3.5 shrink-0" />
-                        <span>İndir</span>
-                      </a>
+                        <span>Metin İndir</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => handleOpenGeneratorForBooklet(booklet.id)}
@@ -501,7 +522,7 @@ export function Dsi2026Studio({
                     <option value="karma">Karma · Seçili Kategoriden Rastgele 2026 Kitapçıkları</option>
                     {DSI_BOOKLETS_2026.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {String(b.order).padStart(2, '0')}. {b.title} ({b.sizeLabel})
+                        {String(b.order).padStart(2, '0')}. {b.title} ({b.sectionCount} madde)
                       </option>
                     ))}
                   </select>
@@ -512,7 +533,7 @@ export function Dsi2026Studio({
                       className="min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
                     >
                       <FileText className="w-3.5 h-3.5 shrink-0" />
-                      <span>PDF İncele</span>
+                      <span>Mevzuatı Oku</span>
                     </button>
                   )}
                 </div>
@@ -626,8 +647,8 @@ export function Dsi2026Studio({
                 value={focusNote}
                 onChange={(e) => setFocusNote(e.target.value)}
                 disabled={isGenerating}
-                maxLength={180}
-                placeholder="İsteğe bağlı odak konu/madde (ör. süreler, disiplin cezaları, doğrudan temin sınırları)..."
+                maxLength={140}
+                placeholder="İsteğe bağlı odak konu/madde (ör. süreler, disiplin, Madde 120, doğrudan temin)..."
                 className="flex-1 min-h-[38px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400"
               />
               <button
@@ -638,9 +659,7 @@ export function Dsi2026Studio({
               >
                 <RefreshCw className={`w-4 h-4 shrink-0 ${isGenerating ? 'animate-spin' : ''}`} />
                 <span>
-                  {isGenerating
-                    ? `Kitapçık İnceleniyor... (${elapsedSeconds} sn)`
-                    : `${questionCount} Özgün Soru Türet`}
+                  {isGenerating ? 'Sorular Hazırlanıyor...' : `${questionCount} Özgün Soru Türet`}
                 </span>
               </button>
             </div>
@@ -686,9 +705,15 @@ export function Dsi2026Studio({
                 </h3>
                 {visibleGeneratedQuestions.length > 0 && (
                   <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                    Doğru: <strong className="text-emerald-700 dark:text-emerald-400">{solverStats.correct}</strong> ·
-                    Yanlış: <strong className="text-rose-700 dark:text-rose-400">{solverStats.wrong}</strong> ·
-                    Boş: <strong>{solverStats.unanswered}</strong>
+                    Doğru:{' '}
+                    <strong className="text-emerald-700 dark:text-emerald-400">
+                      {solverStats.correct}
+                    </strong>{' '}
+                    · Yanlış:{' '}
+                    <strong className="text-rose-700 dark:text-rose-400">
+                      {solverStats.wrong}
+                    </strong>{' '}
+                    · Boş: <strong>{solverStats.unanswered}</strong>
                   </span>
                 )}
               </div>
@@ -780,8 +805,8 @@ export function Dsi2026Studio({
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
                   Yukarıdan 29 güncel 2026 mevzuat kitapçığından birini veya karma modu seçip{' '}
-                  <strong>Özgün Soru Türet</strong> düğmesine basarak doğrudan PDF metnine dayalı
-                  çözümlü sorular oluşturabilirsiniz.
+                  <strong>Özgün Soru Türet</strong> düğmesine basarak anında çözümlü ve madde
+                  dayanaklı sorular oluşturabilirsiniz.
                 </p>
               </div>
             ) : (
@@ -850,9 +875,7 @@ export function Dsi2026Studio({
                               onClick={() => handleSelectOption(q.id, opt.key)}
                               className={`w-full text-left px-3 py-2 rounded-lg border text-xs sm:text-[13px] leading-snug flex items-start gap-2.5 transition-colors ${optionStyle}`}
                             >
-                              <span className="font-mono font-bold shrink-0 w-5">
-                                {opt.key})
-                              </span>
+                              <span className="font-mono font-bold shrink-0 w-5">{opt.key})</span>
                               <span className="flex-1 min-w-0">{opt.text}</span>
                               {isRevealed && isCorrectOption && (
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
@@ -896,7 +919,7 @@ export function Dsi2026Studio({
         </div>
       )}
 
-      {/* In-App PDF Reader Modal */}
+      {/* Lightweight Structured Text & Article Reader Modal */}
       {previewBooklet && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex flex-col p-2 sm:p-4 md:p-6"
@@ -904,54 +927,110 @@ export function Dsi2026Studio({
           aria-modal="true"
           aria-label={previewBooklet.title}
         >
-          <div className="w-full max-w-5xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full max-h-[92vh] overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-              <div className="min-w-0 space-y-0.5">
-                <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
-                  {String(previewBooklet.order).padStart(2, '0')}. {previewBooklet.title}
-                </h2>
-                <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                  {previewBooklet.code} · {previewBooklet.categoryLabel} · PDF {previewBooklet.sizeLabel}
-                </p>
+          <div className="w-full max-w-4xl mx-auto bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col h-full max-h-[92vh] overflow-hidden">
+            {/* Modal Header */}
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <h2 className="font-display text-sm sm:text-base font-bold text-slate-900 dark:text-slate-50 truncate">
+                    {String(previewBooklet.order).padStart(2, '0')}. {previewBooklet.title}
+                  </h2>
+                  <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                    {previewBooklet.code} · {previewBooklet.categoryLabel} ·{' '}
+                    {previewBooklet.sectionCount} madde/bölüm · {previewBooklet.sizeLabel}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const id = previewBooklet.id;
+                      setPreviewBooklet(null);
+                      handleOpenGeneratorForBooklet(id);
+                    }}
+                    className="min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Bu Kitapçıktan Soru Türet</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDownloadBookletText(previewBooklet)}
+                    className="min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5 shrink-0" />
+                    <span>Metin İndir</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewBooklet(null)}
+                    aria-label="Kapat"
+                    className="min-h-[34px] min-w-[34px] rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const id = previewBooklet.id;
-                    setPreviewBooklet(null);
-                    handleOpenGeneratorForBooklet(id);
-                  }}
-                  className="min-h-[34px] px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Bu Kitapçıktan Soru Türet</span>
-                </button>
-                <a
-                  href={withBaseUrl(previewBooklet.pdfPath)}
-                  download={previewBooklet.fileName}
-                  className="min-h-[34px] px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5 shrink-0" />
-                  <span>PDF İndir</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => setPreviewBooklet(null)}
-                  aria-label="Kapat"
-                  className="min-h-[34px] min-w-[34px] rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+
+              {/* In-booklet live article search */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={readerSearch}
+                    onChange={(e) => setReaderSearch(e.target.value)}
+                    placeholder="Kitapçık içinde madde veya kelime ara (ör. Madde 14, 15 iş günü, disiplin)..."
+                    className="w-full min-h-[34px] pl-8 pr-7 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 dark:focus:border-teal-400"
+                  />
+                  {readerSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setReaderSearch('')}
+                      aria-label="Aramayı temizle"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+                {readerContent && (
+                  <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    {filteredReaderSections.length} / {readerContent.sections.length} bölüm
+                  </span>
+                )}
               </div>
             </div>
 
-            <div className="flex-1 min-h-0 bg-slate-100 dark:bg-slate-950">
-              <iframe
-                src={withBaseUrl(previewBooklet.pdfPath)}
-                title={previewBooklet.title}
-                className="w-full h-full border-0"
-              />
+            {/* Structured Article Body */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3 bg-slate-50/40 dark:bg-slate-950/40">
+              {readerLoading ? (
+                <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+                  Mevzuat maddeleri yükleniyor...
+                </div>
+              ) : readerError ? (
+                <div className="rounded-xl border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/35 p-4 text-xs text-rose-900 dark:text-rose-100">
+                  {readerError}
+                </div>
+              ) : filteredReaderSections.length === 0 ? (
+                <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
+                  "{readerSearch}" aramasıyla eşleşen madde bulunamadı.
+                </div>
+              ) : (
+                filteredReaderSections.map((sec, idx) => (
+                  <article
+                    key={`${sec.ref}-${idx}`}
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 sm:p-4 space-y-1.5"
+                  >
+                    <h3 className="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">
+                      {sec.ref}
+                    </h3>
+                    <p className="text-xs sm:text-[13px] text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-line">
+                      {sec.body}
+                    </p>
+                  </article>
+                ))
+              )}
             </div>
           </div>
         </div>

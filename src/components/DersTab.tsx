@@ -3189,7 +3189,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                29 Güncel 2026 Mevzuat PDF · Soru Türet · 2021 GYS (50) · 2018 ÜDS (50) · 2009 GYS (80)
+                29 Güncel 2026 Mevzuat · 252+ Soru & Çevrimdışı Türet · 2021 GYS (50) · 2018 ÜDS (50) · 2009 GYS (80)
               </p>
             </div>
 

@@ -83,7 +83,7 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
   {
     id: 'dsi-uds',
     title: 'DSİ ÜDS',
-    subtitle: '2026 Güncel Kitapçıklar (29 PDF), Soru Türet & Çıkmış Sorular',
+    subtitle: '29 Güncel 2026 Mevzuat · Çevrimdışı Soru Türet & Çıkmış Sorular',
   },
   {
     id: 'dgs',
@@ -1003,7 +1003,7 @@ export const COURSES: CourseDefinition[] = [
     departmentId: 'dsi-uds',
     title: 'DSİ Teknikerlik ÜDS',
     shortTitle: 'DSİ Teknikerlik',
-    subtitle: '2026 Güncel Kitapçıklar (29 PDF) · Soru Türet · 2021/2018/2009 Soruları',
+    subtitle: '29 Güncel 2026 Mevzuat · Çevrimdışı Soru Türet · 2021/2018/2009 Soruları',
     exams: [
       {
         id: 'dsi-gys-a',
