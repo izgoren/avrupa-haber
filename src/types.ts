@@ -55,6 +55,7 @@ export type ExamTerm =
   | '2018-dsi-uds'
   | '2009-gys-memur'
   | 'dsi-gys-a'
+  | '2026-dsi-turetilmis'
   | DgsExamTerm;
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';

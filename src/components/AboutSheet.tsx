@@ -2,13 +2,15 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 
 export const RELEASE_NOTES: string[] = [
-  'Varsayılan namaz vakti şehri Bursa olarak güncellendi.',
-  'Dersler mod butonları tek satıra sığdırılıp gereksiz boşluklar daraltıldı.',
-  'Seçim & Ayarlar paneline "Sadece Cevap Şıklarını Göster" seçeneği eklendi.',
-  'Üst logo görünümü, sade şifre ekranı ve sürüm notlu güncelleme akışı yenilendi.',
+  'DSİ ÜDS 2015, 2018, 2021 ve 2026 konu kitapçıkları (32 kitapçık) salt okunur, indirme ve kopyalama korumalı tek arşivde toplandı.',
+  '2026 güncel mevzuat soru bankası 734 soruya çıkarıldı; 5 Temel · 10 Orta · 5 Zor kalıbıyla anında çevrimdışı soru türetme ve İhtimalli Deneme Sınavı eklendi.',
+  'İhtimalli Deneme, Geçmiş Sorular (180), Kitapçıklar, Soru Türet ve Konu Dağılımı Seçim & Ayarlar menüsüne taşındı; ayrı ikinci panel kaldırıldı.',
+  'Seçim & Ayarlar ekranına 2026, 2021, 2018 ve 2009 yılları için çoklu Aktif / Pasif yıl seçimi eklendi.',
+  'İhtimalli denemelerde soru yüklemleri metin içinde vurgulandı; tüm sınavlarda alt "SORU YÜKLEMİ:" ibaresi ve A4 çıktı ekranındaki AÖF başlığı kaldırıldı.',
+  'Canlı yayın menüsüne Radyo 45\'lik eklendi.',
 ];
 
 interface AboutSheetProps {
@@ -75,15 +77,15 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">Avrupa Pusula</strong>,{' '}
             <strong className="font-semibold text-slate-900 dark:text-slate-100">İzgören Harita</strong>{' '}
-            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, her gün yenilenen Evde Yapılabilir Yemekler menüsünü ve AÖF Dersler çalışma alanını bir araya getiren modern bir platformdur.
+            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, Radyo 45&apos;lik dahil canlı radyo yayınlarını, her gün yenilenen Evde Yapılabilir Yemekler menüsünü ve AÖF · DGS · DSİ ÜDS çalışma alanını bir araya getiren modern bir platformdur.
           </p>
 
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Haber, Bursa Gündemi ve Ajans Akışı
+              Haber, Bursa Gündemi ve Canlı Radyo
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri ile Bursa yerel nabzı düzenli olarak taranır ve akış ekranında güncellenir.
+              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri ile Bursa yerel nabzı düzenli olarak taranır; Radyo 45&apos;lik ve canlı radyo akışlarıyla kesintisiz takip edilebilir.
             </p>
           </div>
 
@@ -98,10 +100,10 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
 
           <div className="space-y-1.5">
             <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Günlük Ev Yemekleri ve AÖF Dersler
+              Günlük Ev Yemekleri ve AÖF · DGS · DSİ ÜDS Dersler
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Her gün otomatik yenilenen evde yapılabilir yemek tarifleri ve 4 çeşit ev menüsü önerilerinin yanında AÖF dersleri için Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar varsayılan kaydı, Sadece Cevap Şıkları modu ve A4 iki sütunlu çıktı araçları yer alır.
+              Her gün yenilenen ev yemekleri menülerinin yanında AÖF, DGS ve DSİ ÜDS için Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar içinde Aktif/Pasif yıl filtreleri, 2015–2026 korumalı DSİ konu kitapçıkları (32 kitapçık), 734 soruluk 2026 mevzuat havuzuyla 5 Temel · 10 Orta · 5 Zor soru türetme, İhtimalli Deneme Sınavı, Konu Dağılımı ve A4 çıktı araçları yer alır.
             </p>
           </div>
 

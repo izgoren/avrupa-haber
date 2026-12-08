@@ -4,7 +4,14 @@ import {
   type DsiBooklet2026,
   type DsiBookletCategory,
 } from '../data/courses/dsiBooklets2026';
-import type { DsiQuestionDifficulty, GeneratedDsiQuestion, OptionKey } from '../types';
+import { DSI_TOPICS } from '../data/courses/dsiNotes';
+import type {
+  DsiQuestionDifficulty,
+  GeneratedDsiQuestion,
+  OptionKey,
+  QuizOption,
+  QuizQuestion,
+} from '../types';
 
 export interface DsiBookletSection {
   ref: string;
@@ -100,7 +107,7 @@ function normalizeStemKey(text: string): string {
     .toLocaleLowerCase('tr-TR')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
-    .slice(0, 72);
+    .slice(0, 180);
 }
 
 function adaptQuestionOptionCount(
@@ -186,9 +193,9 @@ function extractCleanSentences(sections: DsiBookletSection[]): Array<{ ref: stri
       .map(cleanSentence);
 
     for (const part of rawParts) {
-      if (part.length < 75 || part.length > 260) continue;
+      if (part.length < 48 || part.length > 320) continue;
       if (/mülga|yürürlükten kaldırılmıştır|değişik:|ek:/i.test(part)) continue;
-      if ((part.match(/\d/g) || []).length > 18) continue;
+      if ((part.match(/\d/g) || []).length > 24) continue;
       out.push({ ref: sec.ref, text: part });
     }
   }
@@ -393,7 +400,7 @@ function synthesizeQuestionsFromContent(
   const seenRefPass3 = new Set<string>();
   for (const item of ordered) {
     if (seenRefPass3.has(item.ref)) continue;
-    if (item.text.length < 85 || item.text.length > 200) continue;
+    if (item.text.length < 52 || item.text.length > 240) continue;
     seenRefPass3.add(item.ref);
     distinctRefItems.push(item);
   }
@@ -567,3 +574,471 @@ export async function generateDsi2026QuestionsOffline(
     sourceBooklets,
   };
 }
+
+export interface DsiMixSegment {
+  difficulty: DsiQuestionDifficulty;
+  count: number;
+}
+
+export interface GenerateDsi2026MixParams {
+  bookletId: string; // specific booklet id or 'karma'
+  category?: 'tumu' | DsiBookletCategory;
+  segments: DsiMixSegment[]; // e.g. [{difficulty:'temel', count:5}, {difficulty:'orta', count:10}, {difficulty:'zor', count:5}]
+  optionCount: 4 | 5;
+  focusNote?: string;
+  excludeStems?: string[];
+}
+
+export const DSI_2026_DEFAULT_MIX_SEGMENTS: DsiMixSegment[] = [
+  { difficulty: 'temel', count: 5 },
+  { difficulty: 'orta', count: 10 },
+  { difficulty: 'zor', count: 5 },
+];
+
+export async function generateDsi2026StructuredMixOffline(
+  params: GenerateDsi2026MixParams
+): Promise<GenerateDsi2026Result> {
+  const {
+    bookletId,
+    category = 'tumu',
+    segments,
+    optionCount,
+    focusNote = '',
+    excludeStems = [],
+  } = params;
+
+  const bank = await loadDsi2026Bank();
+  const seenStems = new Set(excludeStems.map(normalizeStemKey));
+  const focusTerms = focusNote
+    .toLocaleLowerCase('tr-TR')
+    .split(/[\s,;:/-]+/)
+    .filter((t) => t.length >= 2)
+    .slice(0, 6);
+
+  let targetBooklets: DsiBooklet2026[];
+  if (bookletId === 'karma') {
+    const pool =
+      category === 'tumu'
+        ? DSI_BOOKLETS_2026
+        : DSI_BOOKLETS_2026.filter((b) => b.category === category);
+    targetBooklets = shuffleArray(pool);
+  } else {
+    const matched = DSI_BOOKLET_MAP[bookletId];
+    if (!matched) {
+      throw new Error('Geçersiz 2026 konu kitapçığı seçimi.');
+    }
+    targetBooklets = [matched];
+  }
+
+  const targetIds = new Set(targetBooklets.map((b) => b.id));
+  const batchTag = `dsi26mix-${Date.now().toString(36)}`;
+  const orderedQuestions: GeneratedDsiQuestion[] = [];
+
+  for (let segIdx = 0; segIdx < segments.length; segIdx++) {
+    const seg = segments[segIdx];
+    const segCollected: GeneratedDsiQuestion[] = [];
+
+    // 1. Strict difficulty match from verified 2026 bank first
+    const strictCandidates = bank
+      .filter(
+        (q) =>
+          targetIds.has(q.bookletId) &&
+          q.difficulty === seg.difficulty &&
+          !seenStems.has(normalizeStemKey(q.question))
+      )
+      .map((q) => {
+        const haystack = `${q.question} ${q.sourceRef} ${q.explanation} ${q.bookletTitle}`.toLocaleLowerCase(
+          'tr-TR'
+        );
+        const focusScore =
+          focusTerms.length > 0
+            ? focusTerms.reduce((acc, term) => acc + (haystack.includes(term) ? 10 : 0), 0)
+            : 0;
+        return { q, focusScore, tie: Math.random() };
+      })
+      .filter((entry) => focusTerms.length === 0 || entry.focusScore >= 10)
+      .sort((a, b) => b.focusScore - a.focusScore || a.tie - b.tie);
+
+    for (const entry of strictCandidates) {
+      if (segCollected.length >= seg.count) break;
+      const key = normalizeStemKey(entry.q.question);
+      if (seenStems.has(key)) continue;
+      seenStems.add(key);
+      segCollected.push({
+        ...adaptQuestionOptionCount(
+          entry.q,
+          optionCount,
+          `${batchTag}-s${segIdx + 1}-b${segCollected.length + 1}`
+        ),
+        difficulty: seg.difficulty,
+      });
+    }
+
+    // 2. If single booklet or focusNote ran short for this difficulty, synthesize directly from 2026 JSON articles
+    if (segCollected.length < seg.count) {
+      const bookletsToRead = shuffleArray(targetBooklets).slice(0, bookletId === 'karma' ? 4 : 1);
+      for (const booklet of bookletsToRead) {
+        const remaining = seg.count - segCollected.length;
+        if (remaining <= 0) break;
+        try {
+          const content = await loadDsi2026BookletContent(booklet.id);
+          const synthesized = synthesizeQuestionsFromContent(
+            content,
+            booklet,
+            remaining,
+            optionCount,
+            seg.difficulty,
+            focusTerms,
+            seenStems,
+            `${batchTag}-s${segIdx + 1}-${booklet.order}`
+          );
+          segCollected.push(...synthesized);
+        } catch {
+          // continue with next booklet
+        }
+      }
+    }
+
+    // 3. Final fallback: relax focus filter or pool across same difficulty in bank (ignoring excludeStems only if totally exhausted)
+    if (segCollected.length < seg.count) {
+      const relaxed = shuffleArray(
+        bank.filter(
+          (q) =>
+            targetIds.has(q.bookletId) &&
+            !seenStems.has(normalizeStemKey(q.question))
+        )
+      ).sort((a, b) => (a.difficulty === seg.difficulty ? -1 : b.difficulty === seg.difficulty ? 1 : 0));
+
+      for (const q of relaxed) {
+        if (segCollected.length >= seg.count) break;
+        const key = normalizeStemKey(q.question);
+        if (seenStems.has(key)) continue;
+        seenStems.add(key);
+        segCollected.push({
+          ...adaptQuestionOptionCount(
+            q,
+            optionCount,
+            `${batchTag}-s${segIdx + 1}-r${segCollected.length + 1}`
+          ),
+          difficulty: seg.difficulty,
+        });
+      }
+    }
+
+    // 4. If user repeatedly generated from the same small booklet and exhausted all non-excluded items, allow fresh reshuffled draw from bank
+    if (segCollected.length < seg.count) {
+      const localSeen = new Set(orderedQuestions.concat(segCollected).map((q) => normalizeStemKey(q.question)));
+      const recycled = shuffleArray(
+        bank.filter(
+          (q) =>
+            (targetIds.has(q.bookletId) || bookletId === 'karma') &&
+            !localSeen.has(normalizeStemKey(q.question))
+        )
+      ).sort((a, b) => (a.difficulty === seg.difficulty ? -1 : b.difficulty === seg.difficulty ? 1 : 0));
+
+      for (const q of recycled) {
+        if (segCollected.length >= seg.count) break;
+        const key = normalizeStemKey(q.question);
+        if (localSeen.has(key)) continue;
+        localSeen.add(key);
+        segCollected.push({
+          ...adaptQuestionOptionCount(
+            q,
+            optionCount,
+            `${batchTag}-s${segIdx + 1}-c${segCollected.length + 1}`
+          ),
+          difficulty: seg.difficulty,
+        });
+      }
+    }
+
+    orderedQuestions.push(...segCollected);
+  }
+
+  if (orderedQuestions.length === 0) {
+    throw new Error('2026 konu kitapçıklarından soru türetilemedi. Lütfen tekrar deneyin.');
+  }
+
+  const usedBookletIds = Array.from(new Set(orderedQuestions.map((q) => q.bookletId)));
+  const sourceBooklets = usedBookletIds
+    .map((id) => DSI_BOOKLET_MAP[id])
+    .filter((b): b is DsiBooklet2026 => Boolean(b))
+    .map((b) => ({
+      id: b.id,
+      order: b.order,
+      title: b.title,
+      shortTitle: b.shortTitle,
+    }));
+
+  return {
+    questions: orderedQuestions,
+    sourceBooklets,
+  };
+}
+
+// --- Probability-Weighted DSİ ÜDS Mock Exam Builder (Past Exams + 2026 Booklets) ---
+
+export type ProbableExamSourceGroup = '2021' | '2018' | '2009' | '2026';
+
+export interface ProbableExamQuestion {
+  id: string;
+  number: number;
+  question: string;
+  options: QuizOption[];
+  correctAnswer: OptionKey;
+  sourceGroup: ProbableExamSourceGroup;
+  sourceLabel: string;
+  topicLabel: string;
+  probabilityLabel: string;
+  difficulty?: DsiQuestionDifficulty;
+  explanation?: string;
+}
+
+export interface ProbableMockExamResult {
+  id: string;
+  title: string;
+  durationMinutes: number;
+  questions: ProbableExamQuestion[];
+  breakdown: {
+    y2021: number;
+    y2018: number;
+    y2009: number;
+    y2026Temel: number;
+    y2026Orta: number;
+    y2026Zor: number;
+  };
+  createdAt: string;
+}
+
+const TOPIC_PROBABILITY_WEIGHT: Record<string, { weight: number; label: string }> = Object.fromEntries(
+  DSI_TOPICS.map((t) => {
+    if (t.priorityLabel === 'Çok Yüksek') return [t.title, { weight: 3.0, label: 'Çok Yüksek İhtimal' }];
+    if (t.priorityLabel === 'Yüksek') return [t.title, { weight: 2.2, label: 'Yüksek İhtimal' }];
+    if (t.priorityLabel === 'Orta') return [t.title, { weight: 1.4, label: 'Orta İhtimal' }];
+    return [t.title, { weight: 0.9, label: 'Temel Mevzuat' }];
+  })
+);
+
+function pickWeightedPastQuestions(
+  pool: QuizQuestion[],
+  needed: number,
+  seenStems: Set<string>
+): QuizQuestion[] {
+  const candidates = pool
+    .filter((q) => !seenStems.has(normalizeStemKey(q.question)))
+    .map((q) => {
+      const meta = (q.topic && TOPIC_PROBABILITY_WEIGHT[q.topic]) || { weight: 1.2, label: 'Yüksek İhtimal' };
+      // Weighted random key (Efraimidis-Spirakis style)
+      const score = Math.pow(Math.random() || 0.0001, 1 / meta.weight);
+      return { q, score };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const picked: QuizQuestion[] = [];
+  for (const entry of candidates) {
+    if (picked.length >= needed) break;
+    const key = normalizeStemKey(entry.q.question);
+    if (seenStems.has(key)) continue;
+    seenStems.add(key);
+    picked.push(entry.q);
+  }
+  return picked;
+}
+
+export async function buildProbableDsiMockExam(params: {
+  pastQuestions: QuizQuestion[];
+  size: 50 | 20;
+  excludeStems?: string[];
+}): Promise<ProbableMockExamResult> {
+  const { pastQuestions, size, excludeStems = [] } = params;
+  const seenStems = new Set(excludeStems.map(normalizeStemKey));
+
+  const pool2021 = pastQuestions.filter((q) => q.examId === 'dsi-gys-a');
+  const pool2018 = pastQuestions.filter((q) => q.examId === '2018-dsi-uds');
+  const pool2009 = pastQuestions.filter((q) => q.examId === '2009-gys-memur');
+
+  const targets =
+    size === 50
+      ? {
+          y2021: 14,
+          y2018: 11,
+          y2009: 5,
+          mix2026: DSI_2026_DEFAULT_MIX_SEGMENTS, // 5 Temel + 10 Orta + 5 Zor = 20
+          durationMinutes: 60,
+        }
+      : {
+          y2021: 6,
+          y2018: 4,
+          y2009: 2,
+          mix2026: [
+            { difficulty: 'temel' as const, count: 2 },
+            { difficulty: 'orta' as const, count: 4 },
+            { difficulty: 'zor' as const, count: 2 },
+          ],
+          durationMinutes: 25,
+        };
+
+  let picked2021 = pickWeightedPastQuestions(pool2021, targets.y2021, seenStems);
+  if (picked2021.length < targets.y2021) {
+    picked2021 = [
+      ...picked2021,
+      ...pickWeightedPastQuestions(
+        pool2021.filter((q) => !picked2021.includes(q)),
+        targets.y2021 - picked2021.length,
+        new Set(picked2021.map((q) => normalizeStemKey(q.question)))
+      ),
+    ];
+  }
+
+  let picked2018 = pickWeightedPastQuestions(pool2018, targets.y2018, seenStems);
+  if (picked2018.length < targets.y2018) {
+    picked2018 = [
+      ...picked2018,
+      ...pickWeightedPastQuestions(
+        pool2018.filter((q) => !picked2018.includes(q)),
+        targets.y2018 - picked2018.length,
+        new Set(picked2018.map((q) => normalizeStemKey(q.question)))
+      ),
+    ];
+  }
+
+  let picked2009 = pickWeightedPastQuestions(pool2009, targets.y2009, seenStems);
+  if (picked2009.length < targets.y2009) {
+    picked2009 = [
+      ...picked2009,
+      ...pickWeightedPastQuestions(
+        pool2009.filter((q) => !picked2009.includes(q)),
+        targets.y2009 - picked2009.length,
+        new Set(picked2009.map((q) => normalizeStemKey(q.question)))
+      ),
+    ];
+  }
+
+  const mix2026Result = await generateDsi2026StructuredMixOffline({
+    bookletId: 'karma',
+    category: 'tumu',
+    segments: targets.mix2026,
+    optionCount: 5,
+    excludeStems,
+  });
+
+  const examId = `dsi-deneme-${Date.now().toString(36)}`;
+  const pastMapped: ProbableExamQuestion[] = [
+    ...picked2021.map((q) => ({
+      id: `${examId}-2021-${q.id}`,
+      number: 0,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      sourceGroup: '2021' as const,
+      sourceLabel: '2021 DSİ GYS',
+      topicLabel: q.topic || 'DSİ Alan Bilgisi',
+      probabilityLabel:
+        (q.topic && TOPIC_PROBABILITY_WEIGHT[q.topic]?.label) || 'Çok Yüksek İhtimal',
+      explanation: q.noteSummary,
+    })),
+    ...picked2018.map((q) => ({
+      id: `${examId}-2018-${q.id}`,
+      number: 0,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      sourceGroup: '2018' as const,
+      sourceLabel: '2018 DSİ ÜDS',
+      topicLabel: q.topic || 'DSİ Alan Bilgisi',
+      probabilityLabel:
+        (q.topic && TOPIC_PROBABILITY_WEIGHT[q.topic]?.label) || 'Yüksek İhtimal',
+      explanation: q.noteSummary,
+    })),
+    ...picked2009.map((q) => ({
+      id: `${examId}-2009-${q.id}`,
+      number: 0,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      sourceGroup: '2009' as const,
+      sourceLabel: '2009 GYS',
+      topicLabel: q.topic || 'Genel Mevzuat',
+      probabilityLabel: 'Ortak Mevzuat İhtimali',
+      explanation: q.noteSummary,
+    })),
+  ];
+
+  const mapped2026: ProbableExamQuestion[] = mix2026Result.questions.map((q) => ({
+    id: `${examId}-2026-${q.id}`,
+    number: 0,
+    question: q.question,
+    options: q.options,
+    correctAnswer: q.correctAnswer,
+    sourceGroup: '2026' as const,
+    sourceLabel: `2026 Mevzuat · ${q.bookletShortTitle}`,
+    topicLabel: q.sourceRef || q.bookletShortTitle,
+    probabilityLabel:
+      q.difficulty === 'zor'
+        ? '2026 Güncel · Zor'
+        : q.difficulty === 'temel'
+        ? '2026 Güncel · Temel'
+        : '2026 Güncel · Orta',
+    difficulty: q.difficulty,
+    explanation: q.explanation,
+  }));
+
+  // Interleave realistically: Past high-probability exam core first (shuffled), followed by 2026 5 Temel · 10 Orta · 5 Zor block
+  const combined = [...shuffleArray(pastMapped), ...mapped2026].map((q, idx) => ({
+    ...q,
+    number: idx + 1,
+  }));
+
+  const y2026Temel = mapped2026.filter((q) => q.difficulty === 'temel').length;
+  const y2026Orta = mapped2026.filter((q) => q.difficulty === 'orta').length;
+  const y2026Zor = mapped2026.filter((q) => q.difficulty === 'zor').length;
+
+  return {
+    id: examId,
+    title:
+      size === 50
+        ? 'DSİ ÜDS 2026 İhtimalli Deneme Sınavı (50 Soru)'
+        : 'DSİ ÜDS Hızlı İhtimalli Deneme (20 Soru)',
+    durationMinutes: targets.durationMinutes,
+    questions: combined,
+    breakdown: {
+      y2021: picked2021.length,
+      y2018: picked2018.length,
+      y2009: picked2009.length,
+      y2026Temel,
+      y2026Orta,
+      y2026Zor,
+    },
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export function mapDsi2026BankToQuizQuestions(bank: GeneratedDsiQuestion[]): QuizQuestion[] {
+  const diffLabels: Record<DsiQuestionDifficulty, string> = {
+    temel: 'Temel',
+    orta: 'Orta',
+    zor: 'Zor',
+  };
+  return bank.map((q, idx) => ({
+    id: `dsi26-bank-${q.id}`,
+    courseId: 'dsi-teknikerlik',
+    examId: '2026-dsi-turetilmis',
+    examLabel: `2026 Türetilmiş · ${diffLabels[q.difficulty] || 'Orta'}`,
+    termGroup: 'guz-ara',
+    number: idx + 1,
+    question: q.question,
+    options: q.options,
+    correctAnswer: q.correctAnswer,
+    topic: q.bookletShortTitle || '2026 Güncel Mevzuat',
+    noteSummary: q.sourceRef ? `[Dayanak: ${q.sourceRef}] ${q.explanation || ''}`.trim() : q.explanation,
+    appearedIn: [
+      {
+        examId: '2026-dsi-turetilmis',
+        examLabel: '2026 Türetilmiş',
+        termGroup: 'guz-ara',
+        number: idx + 1,
+      },
+    ],
+  }));
+}
+

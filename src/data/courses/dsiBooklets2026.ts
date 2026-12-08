@@ -1,3 +1,5 @@
+import { DSI_TOPICS } from './dsiNotes';
+
 export type DsiBookletCategory = 'ortak-mevzuat' | 'dsi-mevzuati' | 'mali-ihale-idari';
 
 export interface DsiBooklet2026 {
@@ -405,3 +407,135 @@ export const DSI_BOOKLETS_2026: DsiBooklet2026[] = [
 export const DSI_BOOKLET_MAP: Record<string, DsiBooklet2026> = Object.fromEntries(
   DSI_BOOKLETS_2026.map((b) => [b.id, b])
 );
+
+export type DsiBookletYear = '2026' | '2021' | '2018' | '2015';
+
+export const DSI_BOOKLET_YEARS: { id: 'tumu' | DsiBookletYear; label: string }[] = [
+  { id: 'tumu', label: 'Tümü' },
+  { id: '2026', label: '2026 (29)' },
+  { id: '2021', label: '2021' },
+  { id: '2018', label: '2018' },
+  { id: '2015', label: '2015' },
+];
+
+export interface DsiHistoricalBookletSection {
+  ref: string;
+  body: string;
+}
+
+export interface DsiHistoricalBooklet {
+  id: string;
+  year: '2021' | '2018' | '2015';
+  code: string;
+  title: string;
+  shortTitle: string;
+  categoryLabel: string;
+  sectionCount: number;
+  summary: string;
+  linkedTermScope?: 'yaz-okulu' | 'guz-ara';
+  linkedExamLabel?: string;
+  sections: DsiHistoricalBookletSection[];
+}
+
+function buildHistoricalSections(
+  year: '2021' | '2018' | '2015',
+  overviewRef: string,
+  overviewBody: string
+): DsiHistoricalBookletSection[] {
+  const topicSections = DSI_TOPICS.filter((topic) => topic.id !== 'genel-mevzuat-2009').map(
+    (topic, index) => {
+      const lines = [
+        topic.summary,
+        '',
+        'Temel Ders & Mevzuat Maddeleri:',
+        ...topic.keyPoints.map((pt) => `• ${pt}`),
+        '',
+        `Kritik Mevzuat & Sayısal Veriler: ${topic.statuteOrNumbers.join(' · ')}`,
+        '',
+        year === '2015'
+          ? `2015 Dönemi Karşılaştırma Notu: ${topic.evolutionNote}`
+          : year === '2018'
+          ? `2018 Geçiş & Güncelleme Notu: ${topic.evolutionNote}`
+          : `2021 Güncel Durum & Sınav Notu: ${topic.evolutionNote}`,
+      ];
+      return {
+        ref: `Bölüm ${String(index + 1).padStart(2, '0')} · ${topic.title}`,
+        body: lines.join('\n'),
+      };
+    }
+  );
+
+  return [{ ref: overviewRef, body: overviewBody }, ...topicSections];
+}
+
+export const DSI_HISTORICAL_BOOKLETS: DsiHistoricalBooklet[] = [
+  {
+    id: 'dsi-2021-kitapcik',
+    year: '2021',
+    code: '2021 DSİ ÜDS / GYS',
+    title: '2021 DSİ Teknikerlik GYS / ÜDS Ders Notları ve Sınav Kitapçığı',
+    shortTitle: '2021 DSİ Ders Kitapçığı',
+    categoryLabel: '2021 Dönemi · Tarım ve Orman Bakanlığı',
+    sectionCount: DSI_TOPICS.length,
+    summary:
+      '4 No’lu CBK sonrası teşkilat yapısı, 712 HES (31.374 MW), 592 TAKK laboratuvarı, 2019–2023 4. Stratejik Plan ve 2021 GYS 50 soruluk kapsam özeti.',
+    linkedTermScope: 'yaz-okulu',
+    linkedExamLabel: '2021 GYS Sorularını Çöz (50)',
+    sections: buildHistoricalSections(
+      '2021',
+      'Genel Kapsam · 2021 DSİ GYS / ÜDS Dönem Özeti',
+      [
+        '2021 DSİ Teknikerlik GYS (A Kitapçığı · 50 soru) döneminde DSİ, 15.07.2018 tarihli 4 No’lu CBK uyarınca Tarım ve Orman Bakanlığına bağlı özel bütçeli kuruluş statüsündedir.',
+        'Sayısal Referanslar (2020 Sonu / 2021 Kitapçığı): 712 HES (31.374 MW kurulu güç, DSİ yapımı 68 HES · 13.766 MW = %43,9), 592 laboratuvar (8 merkez + 25 bölge + 559 şube), 2.705 ana grup iş makinesi (%31 genç park), 6,69 M ha sulamaya açılan alan ve 26 Bölge Müdürlüğü.',
+        '2021 Sınav Ağırlığı: Barajlar & HES (%18), Strateji & 5018 (%16), İşletme & Bakım (%10), Kamulaştırma & AT (%10), DSİ Teşkilatı (%10), TAKK (%8), İçmesuyu & Atıksu (%8), Makina (%6), Personel/Destek/BT (%6).',
+      ].join('\n\n')
+    ),
+  },
+  {
+    id: 'dsi-2018-kitapcik',
+    year: '2018',
+    code: '2018 DSİ ÜDS',
+    title: '2018 DSİ Teknikerlik Ünvan Değişikliği Ders Notları ve Sınav Kitapçığı',
+    shortTitle: '2018 DSİ Ders Kitapçığı',
+    categoryLabel: '2018 Dönemi · 4 No’lu CBK & 7139 Geçişi',
+    sectionCount: DSI_TOPICS.length,
+    summary:
+      '27.10.2018 ÜDS (30 Ortak + 20 Alan), 7139 s.K. ile Arazi Toplulaştırma devri, 3.062 iş makinesi (%30 genç park), TAKK ve Makina ağırlıklı alan kitapçığı.',
+    linkedTermScope: 'guz-ara',
+    linkedExamLabel: '2018 ÜDS Sorularını Çöz (50)',
+    sections: buildHistoricalSections(
+      '2018',
+      'Genel Kapsam · 2018 DSİ ÜDS Dönem Özeti',
+      [
+        '27.10.2018 DSİ Teknikerlik Ünvan Değişikliği Sınavı (50 soru · 5 seçenekli) 30 Ortak Alan + 20 Alan Bilgisi yapısıyla uygulanmıştır.',
+        '2018 Mevzuat Dönüşümü: 15.07.2018 tarihli 4 No’lu CBK ile DSİ Tarım ve Orman Bakanlığına bağlanmış, "Personel ve Eğitim Dairesi" adı "Personel Dairesi Başkanlığı" olmuş; 28.04.2018 tarihli 7139 sayılı Kanun ile Arazi Toplulaştırması ve TİGH görevleri DSİ’ye devredilmiştir.',
+        '2018 Sınav Ağırlığı: TAKK & Laboratuvarlar (%18), Makina & İş Makineleri (%14), Personel/Destek/BT (%12), Proje/Etüt/GAP (%10), Barajlar & HES (%8), Strateji & 5018 (%8), Kamulaştırma & AT (%8), İçmesuyu & Atıksu (%8).',
+      ].join('\n\n')
+    ),
+  },
+  {
+    id: 'dsi-2015-kitapcik',
+    year: '2015',
+    code: '2015 DSİ Ders Notu',
+    title: '2015 DSİ GYS / ÜDS Temel Ders Kitapçığı ve Mevzuat Karşılaştırması',
+    shortTitle: '2015 DSİ Ders Kitapçığı',
+    categoryLabel: '2015 Dönemi · Orman ve Su İşleri Bakanlığı',
+    sectionCount: DSI_TOPICS.length,
+    summary:
+      '662 s.KHK sonrası daire teşkilatı, 458 HES (22.804 MW), 280 laboratuvar, 3.298 iş makinesi, 1M/6M TL ön mali kontrol limitleri ve 2015→2021 farkları.',
+    sections: buildHistoricalSections(
+      '2015',
+      'Genel Kapsam · 2015 DSİ Ders Kitapçığı Referans Özeti',
+      [
+        '2015 DSİ GYS / ÜDS ders kitapçığı Orman ve Su İşleri Bakanlığı dönemine ait olup 2018 ve 2021 sınav sorularının temel mühendislik ve teşkilat omurgasını oluşturur.',
+        '2015 Referans Verileri: 458 HES (22.804 MW, DSİ payı %53,9), 280 laboratuvar (7 merkez + 25 bölge + 248 şube), 3.298 ana grup iş makinesi (%16 0–10 yaş), 6 Su Ürünleri İstasyonu, ön mali kontrol limitleri (Mal/Hizmet 1.000.000 TL · Yapım 6.000.000 TL).',
+        'Güncelleme Uyarısı: 2015 notundaki Kalkınma Bakanlığı yetkileri 2018 sonrasında Strateji ve Bütçe Başkanlığına (SBB), Personel ve Eğitim Dairesi ise Personel Dairesi Başkanlığına dönüşmüştür. Her bölümün sonunda 2015→2018→2021 güncel farkı belirtilmiştir.',
+      ].join('\n\n')
+    ),
+  },
+];
+
+export const DSI_HISTORICAL_BOOKLET_MAP: Record<string, DsiHistoricalBooklet> = Object.fromEntries(
+  DSI_HISTORICAL_BOOKLETS.map((b) => [b.id, b])
+);
+

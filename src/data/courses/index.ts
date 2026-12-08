@@ -42,6 +42,7 @@ export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   '2018-dsi-uds': 'guz-ara',
   '2009-gys-memur': 'guz-sonu',
   'dsi-gys-a': 'yaz-okulu',
+  '2026-dsi-turetilmis': 'guz-ara',
   '2021-dgs': 'guz-ara',
   '2020-dgs': 'guz-ara',
   '2019-dgs': 'guz-ara',
@@ -83,7 +84,7 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
   {
     id: 'dsi-uds',
     title: 'DSİ ÜDS',
-    subtitle: '29 Güncel 2026 Mevzuat · Çevrimdışı Soru Türet & Çıkmış Sorular',
+    subtitle: '2015–2026 Kitapçıkları (32) · 5T·10O·5Z Soru Türet & İhtimalli Deneme',
   },
   {
     id: 'dgs',
@@ -1003,7 +1004,7 @@ export const COURSES: CourseDefinition[] = [
     departmentId: 'dsi-uds',
     title: 'DSİ Teknikerlik ÜDS',
     shortTitle: 'DSİ Teknikerlik',
-    subtitle: '29 Güncel 2026 Mevzuat · Çevrimdışı Soru Türet · 2021/2018/2009 Soruları',
+    subtitle: '2015 · 2018 · 2021 · 2026 Kitapçıkları · 5T·10O·5Z Türet · İhtimalli Deneme',
     exams: [
       {
         id: 'dsi-gys-a',
