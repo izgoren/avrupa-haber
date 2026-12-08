@@ -2,6 +2,7 @@ import type {
   CourseDefinition,
   CourseId,
   DepartmentDefinition,
+  DgsExamTerm,
   ExamTerm,
   ExamTermGroup,
   QuestionAppearance,
@@ -11,6 +12,8 @@ import { ATATURK_ILKELERI_QUESTIONS } from './ataturkIlkeleri';
 import { BANKA_KREDI_QUESTIONS } from './bankaKredi';
 import { BINA_YAPIM_QUESTIONS } from './binaYapim';
 import { DAVRANIS_BILIMLERI_QUESTIONS } from './davranisBilimleri';
+import { DGS_SAYISAL_QUESTIONS } from './dgsSayisal';
+import { DGS_SOZEL_QUESTIONS } from './dgsSozel';
 import { GENEL_ISLETME_QUESTIONS } from './genelIsletme';
 import { GENEL_MUHASEBE_QUESTIONS } from './genelMuhasebe';
 import { HUKUK_TEMEL_QUESTIONS } from './hukukTemel';
@@ -39,12 +42,31 @@ export const EXAM_TERM_GROUP_MAP: Record<ExamTerm, ExamTermGroup> = {
   '2018-dsi-uds': 'guz-ara',
   '2009-gys-memur': 'guz-sonu',
   'dsi-gys-a': 'yaz-okulu',
+  '2021-dgs': 'guz-ara',
+  '2020-dgs': 'guz-ara',
+  '2019-dgs': 'guz-ara',
+  '2018-dgs': 'guz-ara',
+  '2017-dgs': 'guz-ara',
+  '2016-dgs': 'guz-ara',
+  '2015-dgs': 'guz-ara',
+  '2014-dgs': 'guz-ara',
 };
 
 export const EXAM_TERM_GROUP_TABS: { id: ExamTermGroup; label: string }[] = [
   { id: 'guz-ara', label: 'Güz Ara' },
   { id: 'guz-sonu', label: 'Güz Dönem Sonu' },
   { id: 'yaz-okulu', label: 'Yaz Okulu' },
+];
+
+export const DGS_EXAM_TERM_TABS: { id: DgsExamTerm; label: string }[] = [
+  { id: '2021-dgs', label: '2021 DGS' },
+  { id: '2020-dgs', label: '2020 DGS' },
+  { id: '2019-dgs', label: '2019 DGS' },
+  { id: '2018-dgs', label: '2018 DGS' },
+  { id: '2017-dgs', label: '2017 DGS' },
+  { id: '2016-dgs', label: '2016 DGS' },
+  { id: '2015-dgs', label: '2015 DGS' },
+  { id: '2014-dgs', label: '2014 DGS' },
 ];
 
 export const DEPARTMENTS: DepartmentDefinition[] = [
@@ -61,7 +83,12 @@ export const DEPARTMENTS: DepartmentDefinition[] = [
   {
     id: 'dsi-uds',
     title: 'DSİ ÜDS',
-    subtitle: '1 Ders · Ünvan Değişikliği ve GYS Soruları',
+    subtitle: '2026 Güncel Kitapçıklar (29 PDF), Soru Türet & Çıkmış Sorular',
+  },
+  {
+    id: 'dgs',
+    title: 'DGS',
+    subtitle: '2 Ders · 2014–2021 ÖSYM Çıkmış Sınav Soruları',
   },
 ];
 
@@ -976,7 +1003,7 @@ export const COURSES: CourseDefinition[] = [
     departmentId: 'dsi-uds',
     title: 'DSİ Teknikerlik ÜDS',
     shortTitle: 'DSİ Teknikerlik',
-    subtitle: '2021 DSİ GYS (A), 2018 DSİ ÜDS & 2009 GYS Soruları',
+    subtitle: '2026 Güncel Kitapçıklar (29 PDF) · Soru Türet · 2021/2018/2009 Soruları',
     exams: [
       {
         id: 'dsi-gys-a',
@@ -999,6 +1026,40 @@ export const COURSES: CourseDefinition[] = [
         totalQuestions: 80,
         note: 'B Kitapçığı · 4 seçenekli 80 soru ve resmi cevap anahtarı.',
       },
+    ],
+  },
+  {
+    id: 'dgs-sayisal',
+    departmentId: 'dgs',
+    title: 'DGS Sayısal Bölüm',
+    shortTitle: 'DGS Sayısal',
+    subtitle: '2014–2021 ÖSYM Çıkmış Sınav Soruları (480 Soru)',
+    exams: [
+      { id: '2021-dgs', label: '2021 DGS Sayısal Bölüm', shortLabel: '2021 DGS', totalQuestions: 60 },
+      { id: '2020-dgs', label: '2020 DGS Sayısal Bölüm', shortLabel: '2020 DGS', totalQuestions: 60 },
+      { id: '2019-dgs', label: '2019 DGS Sayısal Bölüm', shortLabel: '2019 DGS', totalQuestions: 60 },
+      { id: '2018-dgs', label: '2018 DGS Sayısal Bölüm', shortLabel: '2018 DGS', totalQuestions: 60 },
+      { id: '2017-dgs', label: '2017 DGS Sayısal Bölüm', shortLabel: '2017 DGS', totalQuestions: 60 },
+      { id: '2016-dgs', label: '2016 DGS Sayısal Bölüm', shortLabel: '2016 DGS', totalQuestions: 60 },
+      { id: '2015-dgs', label: '2015 DGS Sayısal Bölüm', shortLabel: '2015 DGS', totalQuestions: 60 },
+      { id: '2014-dgs', label: '2014 DGS Sayısal Bölüm', shortLabel: '2014 DGS', totalQuestions: 60 },
+    ],
+  },
+  {
+    id: 'dgs-sozel',
+    departmentId: 'dgs',
+    title: 'DGS Sözel Bölüm',
+    shortTitle: 'DGS Sözel',
+    subtitle: '2014–2021 ÖSYM Çıkmış Sınav Soruları (480 Soru)',
+    exams: [
+      { id: '2021-dgs', label: '2021 DGS Sözel Bölüm', shortLabel: '2021 DGS', totalQuestions: 60 },
+      { id: '2020-dgs', label: '2020 DGS Sözel Bölüm', shortLabel: '2020 DGS', totalQuestions: 60 },
+      { id: '2019-dgs', label: '2019 DGS Sözel Bölüm', shortLabel: '2019 DGS', totalQuestions: 60 },
+      { id: '2018-dgs', label: '2018 DGS Sözel Bölüm', shortLabel: '2018 DGS', totalQuestions: 60 },
+      { id: '2017-dgs', label: '2017 DGS Sözel Bölüm', shortLabel: '2017 DGS', totalQuestions: 60 },
+      { id: '2016-dgs', label: '2016 DGS Sözel Bölüm', shortLabel: '2016 DGS', totalQuestions: 60 },
+      { id: '2015-dgs', label: '2015 DGS Sözel Bölüm', shortLabel: '2015 DGS', totalQuestions: 60 },
+      { id: '2014-dgs', label: '2014 DGS Sözel Bölüm', shortLabel: '2014 DGS', totalQuestions: 60 },
     ],
   },
 ];
@@ -1195,6 +1256,8 @@ export const RAW_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'hukuk-temel': HUKUK_TEMEL_QUESTIONS,
   'iktisada-giris': IKTISADA_GIRIS_QUESTIONS,
   'dsi-teknikerlik': DSI_TEKNIKERLIK_QUESTIONS,
+  'dgs-sayisal': DGS_SAYISAL_QUESTIONS,
+  'dgs-sozel': DGS_SOZEL_QUESTIONS,
 };
 
 export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
@@ -1209,6 +1272,8 @@ export const ALL_COURSE_QUESTIONS: Record<CourseId, QuizQuestion[]> = {
   'hukuk-temel': deduplicateQuestions(HUKUK_TEMEL_QUESTIONS),
   'iktisada-giris': deduplicateQuestions(IKTISADA_GIRIS_QUESTIONS),
   'dsi-teknikerlik': deduplicateQuestions(DSI_TEKNIKERLIK_QUESTIONS),
+  'dgs-sayisal': deduplicateQuestions(DGS_SAYISAL_QUESTIONS),
+  'dgs-sozel': deduplicateQuestions(DGS_SOZEL_QUESTIONS),
 };
 
 export const COURSE_DUPLICATE_STATS: Record<
@@ -1269,6 +1334,16 @@ export const COURSE_DUPLICATE_STATS: Record<
     rawCount: DSI_TEKNIKERLIK_QUESTIONS.length,
     uniqueCount: ALL_COURSE_QUESTIONS['dsi-teknikerlik'].length,
     removedCount: DSI_TEKNIKERLIK_QUESTIONS.length - ALL_COURSE_QUESTIONS['dsi-teknikerlik'].length,
+  },
+  'dgs-sayisal': {
+    rawCount: DGS_SAYISAL_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['dgs-sayisal'].length,
+    removedCount: DGS_SAYISAL_QUESTIONS.length - ALL_COURSE_QUESTIONS['dgs-sayisal'].length,
+  },
+  'dgs-sozel': {
+    rawCount: DGS_SOZEL_QUESTIONS.length,
+    uniqueCount: ALL_COURSE_QUESTIONS['dgs-sozel'].length,
+    removedCount: DGS_SOZEL_QUESTIONS.length - ALL_COURSE_QUESTIONS['dgs-sozel'].length,
   },
 };
 

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="240" height="200" fill="#ffffff"/>
+  <!-- 6-8-10 right triangle scaled x18: A(40,170), B(184,170), C(40,62) -->
+  <!-- Inradius r=2 -> 36px, center (76, 134), D(76,170), F(40,98), E=(76+36*0.6, 134-36*0.8)=(97.6, 105.2) -->
+  <!-- Semicircle on EC (from C(40,62) to E(97.6,105.2), r=36) exterior (sweep=1) -->
+  <!-- Semicircle on BE (from E(97.6,105.2) to B(184,170), r=54) exterior (sweep=1) -->
+  <path d="M 40 62 A 36 36 0 0 1 97.6 105.2 Z" fill="#9ca3af" stroke="#111827" stroke-width="1.5"/>
+  <path d="M 97.6 105.2 A 54 54 0 0 1 184 170 Z" fill="#9ca3af" stroke="#111827" stroke-width="1.5"/>
+  <circle cx="76" cy="134" r="36" fill="#9ca3af" stroke="#111827" stroke-width="1.5"/>
+  <polygon points="40,170 184,170 40,62" fill="none" stroke="#111827" stroke-width="1.8"/>
+  <!-- Right angle symbol at A -->
+  <rect x="40" y="158" width="12" height="12" fill="none" stroke="#111827" stroke-width="1.2"/>
+  <circle cx="46" cy="164" r="1.5" fill="#111827"/>
+  <!-- Labels -->
+  <text x="26" y="176" font-size="13" font-weight="600" fill="#111827">A</text>
+  <text x="190" y="176" font-size="13" font-weight="600" fill="#111827">B</text>
+  <text x="26" y="62" font-size="13" font-weight="600" fill="#111827">C</text>
+  <text x="72" y="186" font-size="13" font-weight="600" fill="#111827">D</text>
+  <text x="103" y="102" font-size="13" font-weight="600" fill="#111827">E</text>
+  <text x="26" y="102" font-size="13" font-weight="600" fill="#111827">F</text>
+  <text x="130" y="186" text-anchor="middle" font-size="12" fill="#111827">6</text>
+  <text x="28" y="82" text-anchor="middle" font-size="12" fill="#111827">4</text>
+</svg>

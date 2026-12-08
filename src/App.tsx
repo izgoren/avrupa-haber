@@ -491,17 +491,21 @@ export default function App() {
               onClick={cycleRadio}
               title={
                 radioStation === 'off'
-                  ? 'Radyo Aç · 1. basış: Power FM, 2. basış: TRT Haber Radyo'
+                  ? "Radyo Aç · 1. basış: Power FM, 2. basış: TRT Haber, 3. basış: Radyo 45'lik"
                   : radioStation === 'powerfm'
                   ? 'Power FM yayında · TRT Haber Radyo için basın'
-                  : 'TRT Haber Radyo yayında · Kapatmak için basın'
+                  : radioStation === 'trthaber'
+                  ? "TRT Haber Radyo yayında · Radyo 45'lik için basın"
+                  : "Radyo 45'lik yayında · Kapatmak için basın"
               }
               aria-label={
                 radioStation === 'off'
                   ? 'Radyo kapalı. Power FM yayınını açmak için basın'
                   : radioStation === 'powerfm'
                   ? 'Power FM yayında. TRT Haber Radyo yayınına geçmek için basın'
-                  : 'TRT Haber Radyo yayında. Radyoyu kapatmak için basın'
+                  : radioStation === 'trthaber'
+                  ? "TRT Haber Radyo yayında. Radyo 45'lik yayınına geçmek için basın"
+                  : "Radyo 45'lik yayında. Radyoyu kapatmak için basın"
               }
               aria-pressed={radioStation !== 'off'}
               className={`inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
@@ -509,6 +513,8 @@ export default function App() {
                   ? 'w-9 sm:w-auto sm:px-2.5 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
                   : radioStation === 'trthaber'
                   ? 'w-9 sm:w-auto sm:px-2.5 border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60'
+                  : radioStation === 'radyo45'
+                  ? 'w-9 sm:w-auto sm:px-2.5 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                   : 'w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
               }`}
             >
@@ -859,6 +865,8 @@ export default function App() {
                 ? 'text-rose-600 dark:text-rose-400'
                 : radioStation === 'trthaber'
                 ? 'text-teal-700 dark:text-teal-400'
+                : radioStation === 'radyo45'
+                ? 'text-amber-600 dark:text-amber-400'
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           />

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 190" width="220" height="190" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="220" height="190" fill="#ffffff"/>
+  <!-- Pie: sarı 60 deg (from -150 to -90), mavi 100 deg (-90 to +10), kırmızı 200 deg (10 to 210) -->
+  <g transform="translate(110, 95)">
+    <circle cx="0" cy="0" r="76" fill="#ffffff" stroke="#111827" stroke-width="1.8"/>
+    <line x1="0" y1="0" x2="0" y2="-76" stroke="#111827" stroke-width="1.4"/>
+    <line x1="0" y1="0" x2="-65.8" y2="-38" stroke="#111827" stroke-width="1.4"/>
+    <line x1="0" y1="0" x2="74.8" y2="13.2" stroke="#111827" stroke-width="1.4"/>
+    <text x="-28" y="-36" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">sarı</text>
+    <text x="-20" y="-18" text-anchor="middle" font-size="12" fill="#111827">60°</text>
+    <text x="32" y="-32" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">mavi</text>
+    <text x="26" y="-14" text-anchor="middle" font-size="12" fill="#111827">100°</text>
+    <text x="-2" y="42" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">kırmızı</text>
+  </g>
+</svg>

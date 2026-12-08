@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type RadioStationId = 'off' | 'powerfm' | 'trthaber';
+export type RadioStationId = 'off' | 'powerfm' | 'trthaber' | 'radyo45';
 export type RadioPlaybackStatus = 'idle' | 'loading' | 'playing' | 'error';
 
 export interface RadioStationMeta {
@@ -29,6 +29,16 @@ export const RADIO_STATIONS: Record<Exclude<RadioStationId, 'off'>, RadioStation
       'https://trt.radyotvonline.net/trthaber',
       '/api/radio/stream?station=trthaber',
       'https://radio-trtradyohaber.live.trt.com.tr/master.m3u8',
+    ],
+  },
+  radyo45: {
+    id: 'radyo45',
+    name: "Radyo 45'lik",
+    shortName: 'Radyo 45',
+    streamUrls: [
+      'https://stream.radyo45lik.com:4545/stream',
+      '/api/radio/stream?station=radyo45',
+      'https://stream.radyo45lik.com:4545/',
     ],
   },
 };
@@ -185,6 +195,8 @@ export function useRadioPlayer() {
       playStation('powerfm');
     } else if (current === 'powerfm') {
       playStation('trthaber');
+    } else if (current === 'trthaber') {
+      playStation('radyo45');
     } else {
       stopAudio(false);
     }

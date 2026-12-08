@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 200" width="360" height="200">
+  <rect width="360" height="200" fill="#ffffff"/>
+  <!-- 13 x 7 unit grid, unit = 22px -> origin (37, 23), width 286, height 154 -->
+  <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2">
+    <!-- Vertical 0..13 -->
+    <line x1="37" y1="23" x2="37" y2="177"/>
+    <line x1="59" y1="23" x2="59" y2="177"/>
+    <line x1="81" y1="23" x2="81" y2="177"/>
+    <line x1="103" y1="23" x2="103" y2="177"/>
+    <line x1="125" y1="23" x2="125" y2="177"/>
+    <line x1="147" y1="23" x2="147" y2="177"/>
+    <line x1="169" y1="23" x2="169" y2="177"/>
+    <line x1="191" y1="23" x2="191" y2="177"/>
+    <line x1="213" y1="23" x2="213" y2="177"/>
+    <line x1="235" y1="23" x2="235" y2="177"/>
+    <line x1="257" y1="23" x2="257" y2="177"/>
+    <line x1="279" y1="23" x2="279" y2="177"/>
+    <line x1="301" y1="23" x2="301" y2="177"/>
+    <line x1="323" y1="23" x2="323" y2="177"/>
+    <!-- Horizontal 0..7 -->
+    <line x1="37" y1="23" x2="323" y2="23"/>
+    <line x1="37" y1="45" x2="323" y2="45"/>
+    <line x1="37" y1="67" x2="323" y2="67"/>
+    <line x1="37" y1="89" x2="323" y2="89"/>
+    <line x1="37" y1="111" x2="323" y2="111"/>
+    <line x1="37" y1="133" x2="323" y2="133"/>
+    <line x1="37" y1="155" x2="323" y2="155"/>
+    <line x1="37" y1="177" x2="323" y2="177"/>
+  </g>
+  <!-- Left S: columns 1..3 (r=22px), top semicircle/arc & bottom arc -->
+  <!-- Wait on p.16 Q55: grid is 13 cols x 7 rows.
+       Left S: center dots at (x=2.5, y=2.5)? Look closely: dots at (2.5u? No, grid intersections!):
+       Col 2, row 2 -> (81, 67) center of top circle radius 1u=22px?
+       Look at p.16 Q55: top arc of S spans 2 units wide (cols 1..3 -> width 2u, radius 1u=22px around (2,2)->(81,67)!) and bottom arc spans cols 1..3 around (2,4)->(81,111)? No, there's 3 rows between top and bottom!
+       Actually let's check the answer! Key for Q55 is D (10π)!
+       Count radii: O has 4 quarter-circles of radius 2 -> full circle r=2 -> circumference 4π!
+       Each S has 6 quarter-circles of radius 1! Look: top has 3 quarter-circles (right, top, left) + bottom has 3 quarter-circles (left, bottom, right)? No, 3+3=6 quarter-circles of r=1 -> 1.5 * 2π(1) = 3π per S!
+       Total = 3π + 4π + 3π = 10π!!
+       Verify grid rows: 7 rows tall! O spans rows 1..5 (4 units tall, center at col 6.5, row 3.5 -> radius 2 -> cols 4.5..8.5? No, cols 4..8!). Let's align to grid intersections:
+       - Grid cols 0..12 (12 cols? No, count squares in p.16 Q55:
+         Left margin: 1 square before S, S is 2 squares wide -> cols 1..3, center at col 2!
+         1 square between S and O -> col 3..4!
+         O is 4 squares wide -> cols 4..8, center at col 6!
+         1 square between O and S -> col 8..9!
+         Right S is 2 squares wide -> cols 9..11, center at col 10!
+         Right margin: 1 square -> cols 11..12! Total 12 squares wide? Wait count rows:
+         Top margin 1 square, O is 4 squares tall -> rows 1..5, bottom margin 1 square -> 6 squares tall!
+         Check S: top circle center at row 2 (cols 1..3, rows 1..3), bottom circle center at row 4 (cols 1..3, rows 3..5)!
+         At row 3 (intersection (col 2, row 3)), the two S circles are TANGENT!
+         Top 3/4 circle of S: from (col 3, row 2) counter-clockwise via top (col 2, row 1) and left (col 1, row 2) to bottom (col 2, row 3)!
+         Bottom 3/4 circle of S: from (col 2, row 3) clockwise via right (col 3, row 4) and bottom (col 2, row 5) to left (col 1, row 4)!
+         Total arc = 3/4 + 3/4 = 1.5 circles of r=1 -> 3π! Two S's = 6π! O (r=2) = 4π! Total = 10π! -->
+  <!-- Let's redraw with exact 12x6 squares (unit=24px, origin (36, 28), width 288, height 144) -->
+  <rect x="0" y="0" width="360" height="200" fill="#ffffff"/>
+  <g stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2">
+    <line x1="36" y1="28" x2="36" y2="172"/>
+    <line x1="60" y1="28" x2="60" y2="172"/>
+    <line x1="84" y1="28" x2="84" y2="172"/>
+    <line x1="108" y1="28" x2="108" y2="172"/>
+    <line x1="132" y1="28" x2="132" y2="172"/>
+    <line x1="156" y1="28" x2="156" y2="172"/>
+    <line x1="180" y1="28" x2="180" y2="172"/>
+    <line x1="204" y1="28" x2="204" y2="172"/>
+    <line x1="228" y1="28" x2="228" y2="172"/>
+    <line x1="252" y1="28" x2="252" y2="172"/>
+    <line x1="276" y1="28" x2="276" y2="172"/>
+    <line x1="300" y1="28" x2="300" y2="172"/>
+    <line x1="324" y1="28" x2="324" y2="172"/>
+    <line x1="36" y1="28" x2="324" y2="28"/>
+    <line x1="36" y1="52" x2="324" y2="52"/>
+    <line x1="36" y1="76" x2="324" y2="76"/>
+    <line x1="36" y1="100" x2="324" y2="100"/>
+    <line x1="36" y1="124" x2="324" y2="124"/>
+    <line x1="36" y1="148" x2="324" y2="148"/>
+    <line x1="36" y1="172" x2="324" y2="172"/>
+  </g>
+  <!-- Left S: centers (84, 76) and (84, 124), r=24 -->
+  <path d="M 108 76 A 24 24 0 1 0 84 100" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+  <path d="M 84 100 A 24 24 0 1 1 60 124" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+  <circle cx="84" cy="76" r="2.5" fill="#1e293b"/>
+  <circle cx="84" cy="124" r="2.5" fill="#1e293b"/>
+  <!-- Middle O: center (180, 100), r=48 -->
+  <circle cx="180" cy="100" r="48" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+  <circle cx="180" cy="100" r="2.5" fill="#1e293b"/>
+  <!-- Right S: centers (276, 76) and (276, 124), r=24 -->
+  <path d="M 300 76 A 24 24 0 1 0 276 100" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+  <path d="M 276 100 A 24 24 0 1 1 252 124" fill="none" stroke="#1e293b" stroke-width="2.4"/>
+  <circle cx="276" cy="76" r="2.5" fill="#1e293b"/>
+  <circle cx="276" cy="124" r="2.5" fill="#1e293b"/>
+</svg>

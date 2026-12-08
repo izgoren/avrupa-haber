@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 185" width="280" height="185" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="280" height="185" fill="#ffffff"/>
+  <g transform="translate(20, 14)">
+    <rect x="0" y="0" width="240" height="156" fill="#ffffff" stroke="#111827" stroke-width="1.5"/>
+    <rect x="0" y="0" width="240" height="36" fill="#f3f4f6" stroke="#111827" stroke-width="1.5"/>
+    <!-- Vertical dividers -->
+    <line x1="80" y1="0" x2="80" y2="156" stroke="#111827" stroke-width="1.2"/>
+    <line x1="150" y1="0" x2="150" y2="156" stroke="#111827" stroke-width="1.2"/>
+    <!-- Horizontal dividers -->
+    <line x1="0" y1="60" x2="240" y2="60" stroke="#111827" stroke-width="1.2"/>
+    <line x1="0" y1="84" x2="240" y2="84" stroke="#111827" stroke-width="1.2"/>
+    <line x1="0" y1="108" x2="240" y2="108" stroke="#111827" stroke-width="1.2"/>
+    <line x1="0" y1="132" x2="240" y2="132" stroke="#111827" stroke-width="1.2"/>
+    <!-- Headers -->
+    <g font-size="11.5" font-weight="600" fill="#111827" text-anchor="middle">
+      <text x="40" y="15">Sıra</text>
+      <text x="40" y="29">numarası</text>
+      <text x="115" y="15">Şarkı</text>
+      <text x="115" y="29">adı</text>
+      <text x="195" y="15">Süre</text>
+      <text x="195" y="29">(dakika)</text>
+    </g>
+    <!-- Rows -->
+    <g font-size="12.5" fill="#111827" text-anchor="middle">
+      <text x="40" y="53">1</text><text x="115" y="53">A</text><text x="195" y="53">3</text>
+      <text x="40" y="77">2</text><text x="115" y="77">B</text><text x="195" y="77">2,5</text>
+      <text x="40" y="101">3</text><text x="115" y="101">C</text><text x="195" y="101">2</text>
+      <text x="40" y="125">4</text><text x="115" y="125">D</text><text x="195" y="125">1,5</text>
+      <text x="40" y="149">5</text><text x="115" y="149">E</text><text x="195" y="149">4</text>
+    </g>
+  </g>
+</svg>

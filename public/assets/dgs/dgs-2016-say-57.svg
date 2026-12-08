@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 150" width="280" height="150" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="280" height="150" fill="#ffffff"/>
+  <!-- Rectangle ABCD: A(50,115), B(230,115), C(230,35), D(50,35) -->
+  <!-- Equal 3 areas by EB and FB -> DE = (1/3)DC, DF = (1/3)DA? Wait: Area(ABF) = 1/3 => AF = 2/3 AD => DF = 1/3 AD; Area(EBC) = 1/3 => EC = 2/3 DC => DE = 1/3 DC -->
+  <rect x="50" y="35" width="180" height="80" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+  <!-- E at (110, 35), F at (50, 61.7) -->
+  <line x1="110" y1="35" x2="230" y2="115" stroke="#111827" stroke-width="1.6"/>
+  <line x1="50" y1="62" x2="230" y2="115" stroke="#111827" stroke-width="1.6"/>
+  <!-- Labels -->
+  <text x="44" y="132" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">A</text>
+  <text x="234" y="132" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">B</text>
+  <text x="234" y="28" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">C</text>
+  <text x="46" y="28" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">D</text>
+  <text x="110" y="27" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">E</text>
+  <text x="36" y="66" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">F</text>
+  <text x="80" y="28" text-anchor="middle" font-size="12" fill="#111827">2</text>
+  <text x="176" y="70" font-size="12" fill="#111827">5</text>
+</svg>

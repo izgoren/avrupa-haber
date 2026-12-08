@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 140" width="320" height="140" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="320" height="140" fill="#ffffff"/>
+  <!-- Left: Örnek -->
+  <g transform="translate(26, 26)">
+    <text x="51" y="-8" text-anchor="middle" font-size="12" font-weight="600" fill="#4b5563">Örnek</text>
+    <g stroke="#111827" stroke-width="1.3">
+      <rect x="0" y="0" width="34" height="32" fill="#ffffff"/>
+      <rect x="34" y="0" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="68" y="0" width="34" height="32" fill="#ffffff"/>
+      <rect x="0" y="32" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="34" y="32" width="34" height="32" fill="#ffffff"/>
+      <rect x="68" y="32" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="0" y="64" width="34" height="32" fill="#ffffff"/>
+      <rect x="34" y="64" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="68" y="64" width="34" height="32" fill="#ffffff"/>
+    </g>
+    <g font-size="13" font-weight="600" fill="#111827" text-anchor="middle">
+      <text x="17" y="21">2</text><text x="51" y="21">24</text><text x="85" y="21">4</text>
+      <text x="17" y="53">30</text><text x="51" y="53">3</text><text x="85" y="53">36</text>
+      <text x="17" y="85">5</text><text x="51" y="85">45</text><text x="85" y="85">3</text>
+    </g>
+  </g>
+  <!-- Right: Soru 51 -->
+  <g transform="translate(186, 26)">
+    <text x="51" y="-8" text-anchor="middle" font-size="12" font-weight="600" fill="#111827">Soru Tablosu</text>
+    <g stroke="#111827" stroke-width="1.3">
+      <rect x="0" y="0" width="34" height="32" fill="#ffffff"/>
+      <rect x="34" y="0" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="68" y="0" width="34" height="32" fill="#ffffff"/>
+      <rect x="0" y="32" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="34" y="32" width="34" height="32" fill="#ffffff"/>
+      <rect x="68" y="32" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="0" y="64" width="34" height="32" fill="#ffffff"/>
+      <rect x="34" y="64" width="34" height="32" fill="#bfdbfe"/>
+      <rect x="68" y="64" width="34" height="32" fill="#ffffff"/>
+    </g>
+    <g font-size="13" font-weight="600" fill="#111827" text-anchor="middle">
+      <text x="17" y="21">1</text><text x="85" y="21">2</text>
+      <text x="51" y="53">3</text>
+      <text x="17" y="85">4</text><text x="85" y="85">5</text>
+    </g>
+  </g>
+</svg>

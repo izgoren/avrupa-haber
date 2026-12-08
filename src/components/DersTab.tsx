@@ -11,6 +11,7 @@ import {
   Download,
   Eye,
   EyeOff,
+  FileText,
   GraduationCap,
   HelpCircle,
   KeyRound,
@@ -29,6 +30,7 @@ import {
   X,
   XCircle,
 } from './Icons';
+import { Dsi2026Studio } from './Dsi2026Studio';
 import { analyzeQuestionPredicate } from '../utils/questionPredicate';
 import { DSI_TOPICS } from '../data/courses/dsiNotes';
 import {
@@ -36,6 +38,7 @@ import {
   COURSE_DUPLICATE_STATS,
   COURSES,
   DEPARTMENTS,
+  DGS_EXAM_TERM_TABS,
   EXAM_TERM_GROUP_TABS,
   TOTAL_ACTIVE_QUESTIONS,
   TOTAL_DUPLICATES_REMOVED,
@@ -47,14 +50,16 @@ import {
 import type {
   CourseDefinition,
   CourseId,
+  DgsExamTerm,
   ExamTerm,
   ExamTermGroup,
+  GeneratedDsiQuestion,
   OptionKey,
   QuestionAppearance,
   QuizQuestion,
 } from '../types';
 
-type TermScope = 'tumu' | ExamTermGroup;
+type TermScope = 'tumu' | ExamTermGroup | DgsExamTerm;
 type FocusFilter = 'tum' | 'tahmin' | 'farkli-yillar' | 'yanlislar';
 type LegacyExamFilter = 'tumu' | ExamTermGroup | 'farkli-yillar' | 'tahmin' | 'yanlislar';
 type StudyMode = 'soru-cevap' | 'liste' | 'deneme';
@@ -70,12 +75,57 @@ type PrintAnswerMode = 'anahtar-sonda' | 'soru-ici' | 'cevapsiz';
 type PrintDensity = 'kompakt' | 'siki' | 'standart';
 type PrintLayoutMode = 'sayfali' | 'cift-12' | 'tek-sayfa';
 
+const ALL_VALID_TERMS: TermScope[] = [
+  'tumu',
+  'guz-ara',
+  'guz-sonu',
+  'yaz-okulu',
+  '2021-dgs',
+  '2020-dgs',
+  '2019-dgs',
+  '2018-dgs',
+  '2017-dgs',
+  '2016-dgs',
+  '2015-dgs',
+  '2014-dgs',
+];
+
 const TERM_SCOPE_LABELS: Record<TermScope, string> = {
   tumu: 'Tümü',
   'guz-ara': 'Güz Ara',
   'guz-sonu': 'Güz Dönem Sonu',
   'yaz-okulu': 'Yaz Okulu',
+  '2021-dgs': '2021 DGS',
+  '2020-dgs': '2020 DGS',
+  '2019-dgs': '2019 DGS',
+  '2018-dgs': '2018 DGS',
+  '2017-dgs': '2017 DGS',
+  '2016-dgs': '2016 DGS',
+  '2015-dgs': '2015 DGS',
+  '2014-dgs': '2014 DGS',
 };
+
+function isDgsExamTerm(scope: TermScope): scope is DgsExamTerm {
+  return scope.endsWith('-dgs');
+}
+
+function isDgsCourse(courseId: CourseId): boolean {
+  return courseId === 'dgs-sayisal' || courseId === 'dgs-sozel';
+}
+
+function normalizeTermForCourse(courseId: CourseId, term: TermScope): TermScope {
+  if (term === 'tumu') return 'tumu';
+  if (isDgsCourse(courseId)) {
+    return isDgsExamTerm(term) ? term : 'tumu';
+  }
+  return isDgsExamTerm(term) ? 'tumu' : term;
+}
+
+function getCourseKicker(course: CourseDefinition): string {
+  if (course.departmentId === 'dgs') return 'ÖSYM · DGS Çıkmış Sınav Soruları';
+  if (course.departmentId === 'dsi-uds') return 'DSİ · ÜDS ve GYS Sınav Soruları';
+  return '';
+}
 
 function getTermScopeLabel(courseId: CourseId, scope: TermScope): string {
   if (courseId === 'dsi-teknikerlik') {
@@ -83,7 +133,7 @@ function getTermScopeLabel(courseId: CourseId, scope: TermScope): string {
     if (scope === 'guz-sonu') return '2009 GYS';
     if (scope === 'yaz-okulu') return '2021 DSİ GYS';
   }
-  return TERM_SCOPE_LABELS[scope];
+  return TERM_SCOPE_LABELS[scope] || 'Tümü';
 }
 
 interface CourseProgressState {
@@ -164,7 +214,6 @@ function loadSavedDefaults(): DersDefaultSettings {
     const parsed = JSON.parse(raw) as Partial<DersDefaultSettings>;
     if (!parsed || typeof parsed !== 'object') return FACTORY_DEFAULTS;
 
-    const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
     const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
     const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
     const validAnswerModes: PrintAnswerMode[] = ['anahtar-sonda', 'soru-ici', 'cevapsiz'];
@@ -174,7 +223,7 @@ function loadSavedDefaults(): DersDefaultSettings {
 
     return {
       selectedTerm:
-        parsed.selectedTerm && validTerms.includes(parsed.selectedTerm)
+        parsed.selectedTerm && ALL_VALID_TERMS.includes(parsed.selectedTerm)
           ? parsed.selectedTerm
           : FACTORY_DEFAULTS.selectedTerm,
       focusFilter:
@@ -283,12 +332,11 @@ function loadSavedSession(): DersSessionState {
     const parsed = JSON.parse(raw) as Partial<DersSessionState> & { examFilter?: LegacyExamFilter };
     if (!parsed || typeof parsed !== 'object') return baseSession;
     const validCourses: CourseId[] = COURSES.map((c) => c.id);
-    const validTerms: TermScope[] = ['tumu', 'guz-ara', 'guz-sonu', 'yaz-okulu'];
     const validFocus: FocusFilter[] = ['tum', 'tahmin', 'farkli-yillar', 'yanlislar'];
     const validModes: StudyMode[] = ['soru-cevap', 'liste', 'deneme'];
 
     let resolvedTerm: TermScope = baseSession.selectedTerm;
-    if (parsed.selectedTerm && validTerms.includes(parsed.selectedTerm)) {
+    if (parsed.selectedTerm && ALL_VALID_TERMS.includes(parsed.selectedTerm)) {
       resolvedTerm = parsed.selectedTerm;
     } else if (
       parsed.examFilter === 'guz-ara' ||
@@ -309,12 +357,14 @@ function loadSavedSession(): DersSessionState {
       resolvedFocus = parsed.examFilter;
     }
 
+    const resolvedCourseId =
+      parsed.selectedCourseId && validCourses.includes(parsed.selectedCourseId)
+        ? parsed.selectedCourseId
+        : baseSession.selectedCourseId;
+
     return {
-      selectedCourseId:
-        parsed.selectedCourseId && validCourses.includes(parsed.selectedCourseId)
-          ? parsed.selectedCourseId
-          : baseSession.selectedCourseId,
-      selectedTerm: resolvedTerm,
+      selectedCourseId: resolvedCourseId,
+      selectedTerm: normalizeTermForCourse(resolvedCourseId, resolvedTerm),
       focusFilter: resolvedFocus,
       studyMode:
         parsed.studyMode && validModes.includes(parsed.studyMode)
@@ -366,6 +416,18 @@ function questionBelongsToGroup(q: QuizQuestion, group: ExamTermGroup): boolean 
   return q.termGroup === group;
 }
 
+function questionBelongsToScope(q: QuizQuestion, scope: TermScope): boolean {
+  if (scope === 'tumu') return true;
+  if (isDgsExamTerm(scope)) {
+    return (
+      q.examId === scope ||
+      (q.appearedIn ? q.appearedIn.some((app) => app.examId === scope) : false)
+    );
+  }
+  if (isDgsCourse(q.courseId)) return false;
+  return questionBelongsToGroup(q, scope);
+}
+
 const EXAM_TERM_SORT_ORDER: Record<ExamTerm, number> = {
   'yaz-okulu': 20253,
   'guz-sonu': 20252,
@@ -386,6 +448,14 @@ const EXAM_TERM_SORT_ORDER: Record<ExamTerm, number> = {
   '2018-dsi-uds': 20181,
   '2009-gys-memur': 20091,
   'dsi-gys-a': 20211,
+  '2021-dgs': 20219,
+  '2020-dgs': 20209,
+  '2019-dgs': 20199,
+  '2018-dgs': 20189,
+  '2017-dgs': 20179,
+  '2016-dgs': 20169,
+  '2015-dgs': 20159,
+  '2014-dgs': 20149,
 };
 
 const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
@@ -408,6 +478,14 @@ const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
   '2018-dsi-uds': '2018 DSİ ÜDS',
   '2009-gys-memur': '2009 GYS',
   'dsi-gys-a': '2021 DSİ GYS',
+  '2021-dgs': '2021 DGS',
+  '2020-dgs': '2020 DGS',
+  '2019-dgs': '2019 DGS',
+  '2018-dgs': '2018 DGS',
+  '2017-dgs': '2017 DGS',
+  '2016-dgs': '2016 DGS',
+  '2015-dgs': '2015 DGS',
+  '2014-dgs': '2014 DGS',
 };
 
 function getAcademicYear(examId: ExamTerm, examLabel: string): string {
@@ -417,7 +495,7 @@ function getAcademicYear(examId: ExamTerm, examLabel: string): string {
 }
 
 function getExamTermSuffix(examLabel: string): string {
-  return examLabel.replace(/^\d{4}[–-]\d{4}\s*/, '').trim();
+  return examLabel.replace(/^(\d{4}[–-]\d{4}|\d{4}\s+DGS)\s*/, '').trim();
 }
 
 interface QuestionAppearanceMeta {
@@ -603,13 +681,19 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
   const [selectedTopic, setSelectedTopic] = useState<string>('tumu');
   const [showDsiGuide, setShowDsiGuide] = useState<boolean>(true);
-  const [dsiGuideTab, setDsiGuideTab] = useState<'dagilim' | 'notlar'>('dagilim');
+  const [dsiGuideTab, setDsiGuideTab] = useState<'kitapciklar' | 'soru-turet' | 'dagilim' | 'notlar'>(
+    'kitapciklar'
+  );
   const [dsiNoteSearch, setDsiNoteSearch] = useState<string>('');
   const [expandedNoteTopicId, setExpandedNoteTopicId] = useState<string>(DSI_TOPICS[0].id);
   const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(
     () => loadSavedDefaults().predictionLimit
   );
   const [showPrintModal, setShowPrintModal] = useState<boolean>(false);
+  const [customPrintOverride, setCustomPrintOverride] = useState<{
+    title: string;
+    questions: QuizQuestion[];
+  } | null>(null);
   const [printTerm, setPrintTerm] = useState<TermScope>(() => loadSavedDefaults().selectedTerm);
   const [printScope, setPrintScope] = useState<PrintScope>('aktif-ders-donem');
   const [printAnswerMode, setPrintAnswerMode] = useState<PrintAnswerMode>(
@@ -743,17 +827,38 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
       'guz-sonu': 0,
       'yaz-okulu': 0,
     };
+    if (isDgsCourse(selectedCourseId)) return counts;
     for (const q of courseQuestions) {
       if (questionBelongsToGroup(q, 'guz-ara')) counts['guz-ara']++;
       if (questionBelongsToGroup(q, 'guz-sonu')) counts['guz-sonu']++;
       if (questionBelongsToGroup(q, 'yaz-okulu')) counts['yaz-okulu']++;
     }
     return counts;
-  }, [courseQuestions]);
+  }, [courseQuestions, selectedCourseId]);
+
+  const dgsTermCounts = useMemo<Record<DgsExamTerm, number>>(() => {
+    const counts: Record<DgsExamTerm, number> = {
+      '2021-dgs': 0,
+      '2020-dgs': 0,
+      '2019-dgs': 0,
+      '2018-dgs': 0,
+      '2017-dgs': 0,
+      '2016-dgs': 0,
+      '2015-dgs': 0,
+      '2014-dgs': 0,
+    };
+    if (!isDgsCourse(selectedCourseId)) return counts;
+    for (const q of courseQuestions) {
+      if (q.examId in counts) {
+        counts[q.examId as DgsExamTerm]++;
+      }
+    }
+    return counts;
+  }, [courseQuestions, selectedCourseId]);
 
   const termQuestions = useMemo(() => {
     if (selectedTerm === 'tumu') return courseQuestions;
-    return courseQuestions.filter((q) => questionBelongsToGroup(q, selectedTerm));
+    return courseQuestions.filter((q) => questionBelongsToScope(q, selectedTerm));
   }, [courseQuestions, selectedTerm]);
 
   const wrongQuestionIds = useMemo(() => {
@@ -917,7 +1022,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   const handleApplySavedDefaults = useCallback(() => {
     setSession((prev) => ({
       ...prev,
-      selectedTerm: savedDefaults.selectedTerm,
+      selectedTerm: normalizeTermForCourse(prev.selectedCourseId, savedDefaults.selectedTerm),
       focusFilter: savedDefaults.focusFilter,
       studyMode: savedDefaults.studyMode,
       isShuffled: savedDefaults.isShuffled,
@@ -941,7 +1046,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     setSession((prev) => ({
       ...prev,
       selectedCourseId: courseId,
-      selectedTerm: savedDefaults.selectedTerm,
+      selectedTerm: normalizeTermForCourse(courseId, savedDefaults.selectedTerm),
       focusFilter: savedDefaults.focusFilter,
       showAllAnswersInList: savedDefaults.showAllAnswersInList,
       showOnlyCorrectOption: savedDefaults.showOnlyCorrectOption,
@@ -1120,6 +1225,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     if (!showPrintModal) {
       setOneOffPrintPage(null);
       setPrintNotice(null);
+      setCustomPrintOverride(null);
       return;
     }
     const onEsc = (e: KeyboardEvent) => {
@@ -1235,7 +1341,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
   const printActiveTermQuestions = useMemo(() => {
     if (printTerm === 'tumu') return courseQuestions;
-    return courseQuestions.filter((q) => questionBelongsToGroup(q, printTerm));
+    return courseQuestions.filter((q) => questionBelongsToScope(q, printTerm));
   }, [courseQuestions, printTerm]);
 
   const printActiveMultiYearQuestions = useMemo(
@@ -1265,7 +1371,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         return {
           course,
           questions:
-            printTerm === 'tumu' ? qs : qs.filter((q) => questionBelongsToGroup(q, printTerm)),
+            printTerm === 'tumu' ? qs : qs.filter((q) => questionBelongsToScope(q, printTerm)),
         };
       }).filter((entry) => entry.questions.length > 0),
     [printTerm]
@@ -1318,6 +1424,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     const maybeShuffle = (qs: QuizQuestion[]) =>
       printShuffled ? seededShuffleArray(qs, printShuffleSeed) : qs;
 
+    if (customPrintOverride) {
+      const list = maybeShuffle(customPrintOverride.questions);
+      return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
+    }
+
     if (printScope === 'tum-dersler-donem') {
       return printAllByCourseTerm
         .map((entry) => ({
@@ -1357,6 +1468,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     const list = maybeShuffle(printActiveMultiYearQuestions);
     return list.length > 0 ? [{ course: activeCourse, questions: list }] : [];
   }, [
+    customPrintOverride,
     printScope,
     printShuffled,
     printShuffleSeed,
@@ -1375,20 +1487,21 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     [printSections]
   );
 
-  const printTitleText =
-    printScope === 'tum-dersler-donem'
-      ? `Tüm Dersler · ${printTermLabel} Sınav Soruları`
-      : printScope === 'tum-dersler-tahmin'
-      ? `Tüm Dersler · ${printTermLabel} İstatistiksel Tahmin (İlk 20)`
-      : printScope === 'aktif-ders-tahmin'
-      ? `${activeCourse.title} · ${printTermLabel} İstatistiksel Tahmin (İlk ${printActivePredictedQuestions.length} Soru)`
-      : printScope === 'tum-dersler-farkli'
-      ? `Tüm Dersler · ${printTermLabel} Farklı Yıllarda Çıkanlar`
-      : printScope === 'aktif-filtre'
-      ? `${activeCourse.title} · ${activeFilterLabel}`
-      : printScope === 'aktif-ders-donem'
-      ? `${activeCourse.title} · ${printTerm === 'tumu' ? 'Karma (Tüm Dönemler)' : `${printTermLabel} Soruları`}`
-      : `${activeCourse.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`;
+  const printTitleText = customPrintOverride
+    ? customPrintOverride.title
+    : printScope === 'tum-dersler-donem'
+    ? `Tüm Dersler · ${printTermLabel} Sınav Soruları`
+    : printScope === 'tum-dersler-tahmin'
+    ? `Tüm Dersler · ${printTermLabel} İstatistiksel Tahmin (İlk 20)`
+    : printScope === 'aktif-ders-tahmin'
+    ? `${activeCourse.title} · ${printTermLabel} İstatistiksel Tahmin (İlk ${printActivePredictedQuestions.length} Soru)`
+    : printScope === 'tum-dersler-farkli'
+    ? `Tüm Dersler · ${printTermLabel} Farklı Yıllarda Çıkanlar`
+    : printScope === 'aktif-filtre'
+    ? `${activeCourse.title} · ${activeFilterLabel}`
+    : printScope === 'aktif-ders-donem'
+    ? `${activeCourse.title} · ${printTerm === 'tumu' ? 'Karma (Tüm Dönemler)' : `${printTermLabel} Soruları`}`
+    : `${activeCourse.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`;
 
   interface A4QuestionEntry {
     question: QuizQuestion;
@@ -1635,7 +1748,8 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
   }, [printSections, printDensity, printAnswerMode, printLayoutMode, showQuestionMeta]);
 
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
-    setPrintTerm(selectedTerm);
+    setCustomPrintOverride(null);
+    setPrintTerm(normalizeTermForCourse(selectedCourseId, selectedTerm));
     if (preferredScope) {
       setPrintScope(preferredScope);
     } else if (focusFilter === 'tahmin') {
@@ -1647,6 +1761,29 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
     } else {
       setPrintScope('aktif-ders-donem');
     }
+    setPrintSinglePageOnly(null);
+    setOneOffPrintPage(null);
+    setPrintNotice(null);
+    setShowPrintModal(true);
+  };
+
+  const handleOpenGeneratedPrintModal = (
+    questions: GeneratedDsiQuestion[],
+    title: string
+  ) => {
+    const mapped: QuizQuestion[] = questions.map((q, idx) => ({
+      id: q.id,
+      courseId: 'dsi-teknikerlik',
+      examId: '2018-dsi-uds',
+      examLabel: `2026 Mevzuat · ${q.sourceRef || q.bookletTitle}`,
+      termGroup: 'guz-ara',
+      number: idx + 1,
+      question: q.question,
+      options: q.options,
+      correctAnswer: q.correctAnswer,
+      topic: q.bookletTitle,
+    }));
+    setCustomPrintOverride({ title, questions: mapped });
     setPrintSinglePageOnly(null);
     setOneOffPrintPage(null);
     setPrintNotice(null);
@@ -1774,10 +1911,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 ? `${section.course.title} · ${printTermLabel} Tahmin (İlk 20)`
                 : `${section.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
               : printTitleText;
+          const kicker = customPrintOverride
+            ? 'DSİ ÜDS 2026 · Güncel Mevzuat Türetilmiş Sorular'
+            : getCourseKicker(section.course);
           return `<section class="sheet ${idx > 0 ? 'page-break' : ''}">
             <header class="sheet-head">
               <div>
-                <div class="kicker">Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları</div>
+                ${kicker ? `<div class="kicker">${escapeHtml(kicker)}</div>` : ''}
                 <h1>${escapeHtml(title)}</h1>
               </div>
               <div class="meta-right">
@@ -1822,10 +1962,14 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 : `${page.course.title} · ${printTermLabel} Farklı Yıllarda Çıkanlar`
               : printTitleText;
 
+          const kicker = customPrintOverride
+            ? 'DSİ ÜDS 2026 · Güncel Mevzuat Türetilmiş Sorular'
+            : getCourseKicker(page.course);
+
           return `<section class="sheet ${idx < targetPages.length - 1 ? 'page-break' : ''}">
             <header class="sheet-head">
               <div>
-                <div class="kicker">Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları</div>
+                ${kicker ? `<div class="kicker">${escapeHtml(kicker)}</div>` : ''}
                 <h1>${escapeHtml(title)}</h1>
               </div>
               <div class="meta-right">
@@ -2080,9 +2224,16 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             >
               <header className="border-b-2 border-slate-900 pb-1.5 mb-2.5 flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
-                    Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
-                  </p>
+                  {(() => {
+                    const kicker = customPrintOverride
+                      ? 'DSİ ÜDS 2026 · Güncel Mevzuat Türetilmiş Sorular'
+                      : getCourseKicker(section.course);
+                    return kicker ? (
+                      <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
+                        {kicker}
+                      </p>
+                    ) : null;
+                  })()}
                   <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                     {printSections.length > 1
                       ? printScope === 'tum-dersler-donem'
@@ -2183,9 +2334,16 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
             {/* Page Header */}
             <header className="border-b-2 border-slate-900 pb-1.5 mb-2.5 flex flex-wrap items-end justify-between gap-2 shrink-0">
               <div>
-                <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
-                  Anadolu Üniversitesi AÖF · Çıkmış Sınav Soruları
-                </p>
+                {(() => {
+                  const kicker = customPrintOverride
+                    ? 'DSİ ÜDS 2026 · Güncel Mevzuat Türetilmiş Sorular'
+                    : getCourseKicker(page.course);
+                  return kicker ? (
+                    <p className="text-[7.5pt] font-semibold uppercase tracking-wider text-slate-600">
+                      {kicker}
+                    </p>
+                  ) : null;
+                })()}
                 <h2 className="font-display text-[11.5pt] font-bold text-slate-950 leading-tight mt-0.5">
                   {printSections.length > 1
                     ? printScope === 'tum-dersler-donem'
@@ -2337,7 +2495,14 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
           <div className="space-y-0.5">
             <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
               <GraduationCap className="w-4 h-4 shrink-0" />
-              <span>Anadolu Üniversitesi AÖF · {activeCourse.subtitle}</span>
+              <span>
+                {activeCourse.departmentId === 'dgs'
+                  ? 'ÖSYM · DGS Çıkmış Sınav Soruları'
+                  : activeCourse.departmentId === 'dsi-uds'
+                  ? 'DSİ · ÜDS ve GYS Sınav Soruları'
+                  : 'Anadolu Üniversitesi AÖF'}{' '}
+                · {activeCourse.subtitle}
+              </span>
             </div>
             <h1 className="font-display text-lg md:text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
               Dersler &amp; Soru-Cevap Çalışma Alanı
@@ -2387,7 +2552,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </div>
 
         {/* Collapsible Department Dropdown Course Selectors */}
-        <div ref={departmentSelectorRef} className="mt-2.5 grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div ref={departmentSelectorRef} className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
           {DEPARTMENTS.map((dept) => {
             const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
             const deptTotalQuestions = deptCourses.reduce(
@@ -2632,7 +2797,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               {/* 1. Dönem Seçimi */}
               <div className="space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  Dönem Seçimi
+                  {isDgsCourse(selectedCourseId) ? 'Sınav Yılı Seçimi' : 'Dönem Seçimi'}
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -2646,27 +2811,47 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   >
                     Tümü ({courseQuestions.length})
                   </button>
-                  {EXAM_TERM_GROUP_TABS.map((tab) => {
-                    const count = termGroupCounts[tab.id];
-                    if (selectedCourseId === 'dsi-teknikerlik' && count === 0) return null;
-                    const tabLabel = getTermScopeLabel(selectedCourseId, tab.id);
-                    return (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => handleSelectTerm(tab.id)}
-                        className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
-                          selectedTerm === tab.id
-                            ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
-                            : count === 0
-                            ? 'border-slate-200/70 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
-                        }`}
-                      >
-                        {tabLabel} ({count})
-                      </button>
-                    );
-                  })}
+                  {isDgsCourse(selectedCourseId)
+                    ? DGS_EXAM_TERM_TABS.map((tab) => {
+                        const count = dgsTermCounts[tab.id];
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => handleSelectTerm(tab.id)}
+                            className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                              selectedTerm === tab.id
+                                ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                                : count === 0
+                                ? 'border-slate-200/70 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {tab.label} ({count})
+                          </button>
+                        );
+                      })
+                    : EXAM_TERM_GROUP_TABS.map((tab) => {
+                        const count = termGroupCounts[tab.id];
+                        if (selectedCourseId === 'dsi-teknikerlik' && count === 0) return null;
+                        const tabLabel = getTermScopeLabel(selectedCourseId, tab.id);
+                        return (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => handleSelectTerm(tab.id)}
+                            className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
+                              selectedTerm === tab.id
+                                ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                                : count === 0
+                                ? 'border-slate-200/70 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
+                            }`}
+                          >
+                            {tabLabel} ({count})
+                          </button>
+                        );
+                      })}
                 </div>
               </div>
 
@@ -2992,7 +3177,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
         </div>
       </section>
 
-      {/* DSİ ÜDS Lecture Notes & Topic Distribution Panel */}
+      {/* DSİ ÜDS 2026 Booklets, Question Generator, Lecture Notes & Topic Distribution Panel */}
       {selectedCourseId === 'dsi-teknikerlik' && (
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden mb-3.5">
           <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30 flex flex-wrap items-center justify-between gap-2.5">
@@ -3000,11 +3185,11 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
               <div className="flex flex-wrap items-center gap-2">
                 <ScrollText className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
                 <h2 className="font-display text-sm md:text-base font-bold text-slate-900 dark:text-slate-50">
-                  DSİ ÜDS Ders Notları ve Son Yıllara Göre Konu Dağılımı
+                  DSİ ÜDS 2026 Güncel Konu Kitapçıkları, Soru Türetme ve Sınav Analizi
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                2021 DSİ GYS (50) · 2018 DSİ ÜDS (50) · 2009 GYS (80) · 2015–2021 Resmî Ders Notları
+                29 Güncel 2026 Mevzuat PDF · Soru Türet · 2021 GYS (50) · 2018 ÜDS (50) · 2009 GYS (80)
               </p>
             </div>
 
@@ -3024,7 +3209,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 onClick={() => setShowDsiGuide((prev) => !prev)}
                 className="min-h-[32px] px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
               >
-                <span>{showDsiGuide ? 'Paneli Gizle' : 'Not & Dağılımı Göster'}</span>
+                <span>{showDsiGuide ? 'Paneli Gizle' : '2026 Kitapçık & Notları Göster'}</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     showDsiGuide ? 'rotate-180' : ''
@@ -3041,26 +3226,50 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
+                    onClick={() => setDsiGuideTab('kitapciklar')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      dsiGuideTab === 'kitapciklar'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span>2026 Konu Kitapçıkları (29)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDsiGuideTab('soru-turet')}
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
+                      dsiGuideTab === 'soru-turet'
+                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <span>Soru Türet (2026)</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setDsiGuideTab('dagilim')}
-                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                       dsiGuideTab === 'dagilim'
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                    <span>Son Yıllara Göre Konu Dağılımı</span>
+                    <span>Konu Dağılımı</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setDsiGuideTab('notlar')}
-                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors ${
+                    className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors ${
                       dsiGuideTab === 'notlar'
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
-                    <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                    <ScrollText className="w-3.5 h-3.5 shrink-0" />
                     <span>Ders Notları (2015–2021)</span>
                   </button>
                 </div>
@@ -3089,7 +3298,13 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                 )}
               </div>
 
-              {dsiGuideTab === 'dagilim' ? (
+              {dsiGuideTab === 'kitapciklar' || dsiGuideTab === 'soru-turet' ? (
+                <Dsi2026Studio
+                  activeSubTab={dsiGuideTab}
+                  onSwitchSubTab={(tab) => setDsiGuideTab(tab)}
+                  onPrintGeneratedQuestions={handleOpenGeneratedPrintModal}
+                />
+              ) : dsiGuideTab === 'dagilim' ? (
                 <div className="space-y-3">
                   <div className="rounded-xl border border-slate-200/90 dark:border-slate-700/80 bg-slate-50/60 dark:bg-slate-800/40 px-3.5 py-2.5 text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
                     <span className="font-semibold text-slate-900 dark:text-slate-50">
@@ -3728,7 +3943,7 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                                 })
                               )}
                               <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                A Grubu
+                                {activeCourse.departmentId === 'dgs' ? 'ÖSYM Kitapçığı' : 'A Grubu'}
                               </span>
                             </>
                           )}
@@ -4252,7 +4467,10 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setShowPrintModal(false)}
+                    onClick={() => {
+                      setShowPrintModal(false);
+                      setCustomPrintOverride(null);
+                    }}
                     aria-label="Kapat"
                     className="min-h-[40px] min-w-[40px] rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   >
@@ -4282,126 +4500,150 @@ function DersTabContent({ isActive, onLock }: DersTabContentProps) {
 
               {/* Term, Scope, Layout, Answer Mode, Density & Order Controls */}
               <div className="space-y-2 pt-1 text-xs">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
-                    Dönem:
-                  </span>
-                  {(
-                    [
-                      { id: 'tumu', label: `Tümü (${courseQuestions.length})` },
-                      {
-                        id: 'guz-ara',
-                        label: `${getTermScopeLabel(selectedCourseId, 'guz-ara')} (${termGroupCounts['guz-ara']})`,
-                      },
-                      {
-                        id: 'guz-sonu',
-                        label: `${getTermScopeLabel(selectedCourseId, 'guz-sonu')} (${termGroupCounts['guz-sonu']})`,
-                      },
-                      {
-                        id: 'yaz-okulu',
-                        label: `${getTermScopeLabel(selectedCourseId, 'yaz-okulu')} (${termGroupCounts['yaz-okulu']})`,
-                      },
-                    ] as const
-                  ).map((tOpt) => (
+                {customPrintOverride ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border border-teal-200 dark:border-teal-800/70 bg-teal-50/60 dark:bg-teal-950/35 text-teal-900 dark:text-teal-100">
+                    <span className="font-semibold">
+                      {customPrintOverride.title} ({customPrintOverride.questions.length} soru)
+                    </span>
                     <button
-                      key={tOpt.id}
                       type="button"
-                      onClick={() => setPrintTerm(tOpt.id)}
-                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                        printTerm === tOpt.id
-                          ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                      }`}
+                      onClick={() => setCustomPrintOverride(null)}
+                      className="px-2.5 py-1 rounded-md border border-teal-700/30 bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-200 font-semibold hover:bg-teal-50 dark:hover:bg-slate-800 transition-colors"
                     >
-                      {tOpt.label}
+                      Çıkmış Sorulara Geç
                     </button>
-                  ))}
-                </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                        {isDgsCourse(selectedCourseId) ? 'Sınav:' : 'Dönem:'}
+                      </span>
+                      {(isDgsCourse(selectedCourseId)
+                        ? [
+                            { id: 'tumu' as const, label: `Tümü (${courseQuestions.length})` },
+                            ...DGS_EXAM_TERM_TABS.map((tab) => ({
+                              id: tab.id,
+                              label: `${tab.label} (${dgsTermCounts[tab.id]})`,
+                            })),
+                          ]
+                        : [
+                            { id: 'tumu' as const, label: `Tümü (${courseQuestions.length})` },
+                            {
+                              id: 'guz-ara' as const,
+                              label: `${getTermScopeLabel(selectedCourseId, 'guz-ara')} (${termGroupCounts['guz-ara']})`,
+                            },
+                            {
+                              id: 'guz-sonu' as const,
+                              label: `${getTermScopeLabel(selectedCourseId, 'guz-sonu')} (${termGroupCounts['guz-sonu']})`,
+                            },
+                            {
+                              id: 'yaz-okulu' as const,
+                              label: `${getTermScopeLabel(selectedCourseId, 'yaz-okulu')} (${termGroupCounts['yaz-okulu']})`,
+                            },
+                          ]
+                      ).map((tOpt) => (
+                        <button
+                          key={tOpt.id}
+                          type="button"
+                          onClick={() => setPrintTerm(tOpt.id)}
+                          className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                            printTerm === tOpt.id
+                              ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          {tOpt.label}
+                        </button>
+                      ))}
+                    </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
-                    Kapsam:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-donem')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-donem'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {activeCourse.shortTitle} · {printTermLabel} ({printActiveTermQuestions.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-tahmin')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-tahmin'
-                        ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Çıkabilecek · {printTermLabel} ({printActivePredictedQuestions.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('aktif-ders-farkli')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'aktif-ders-farkli'
-                        ? 'border-amber-600 bg-amber-600 text-white'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Farklı Yıllar · {printTermLabel} ({printActiveMultiYearQuestions.length})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('tum-dersler-tahmin')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'tum-dersler-tahmin'
-                        ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Tüm {COURSES.length} Ders · Tahmin ({printAllPredictedCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('tum-dersler-farkli')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'tum-dersler-farkli'
-                        ? 'border-amber-600 bg-amber-600 text-white'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Tüm {COURSES.length} Ders · Farklı Yıllar ({printAllMultiYearCount})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPrintScope('tum-dersler-donem')}
-                    className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                      printScope === 'tum-dersler-donem'
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    Tüm {COURSES.length} Ders · {printTermLabel} ({printAllTermCount})
-                  </button>
-                  {focusFilter === 'yanlislar' && (
-                    <button
-                      type="button"
-                      onClick={() => setPrintScope('aktif-filtre')}
-                      className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
-                        printScope === 'aktif-filtre'
-                          ? 'border-rose-700 bg-rose-700 text-white'
-                          : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
-                      }`}
-                    >
-                      Yanlışlarım ({filteredQuestions.length})
-                    </button>
-                  )}
-                </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-semibold text-slate-600 dark:text-slate-300 mr-0.5">
+                        Kapsam:
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('aktif-ders-donem')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'aktif-ders-donem'
+                            ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        {activeCourse.shortTitle} · {printTermLabel} ({printActiveTermQuestions.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('aktif-ders-tahmin')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'aktif-ders-tahmin'
+                            ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Çıkabilecek · {printTermLabel} ({printActivePredictedQuestions.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('aktif-ders-farkli')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'aktif-ders-farkli'
+                            ? 'border-amber-600 bg-amber-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Farklı Yıllar · {printTermLabel} ({printActiveMultiYearQuestions.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('tum-dersler-tahmin')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'tum-dersler-tahmin'
+                            ? 'border-indigo-700 bg-indigo-700 text-white dark:border-indigo-500 dark:bg-indigo-600'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Tüm {COURSES.length} Ders · Tahmin ({printAllPredictedCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('tum-dersler-farkli')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'tum-dersler-farkli'
+                            ? 'border-amber-600 bg-amber-600 text-white'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Tüm {COURSES.length} Ders · Farklı Yıllar ({printAllMultiYearCount})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPrintScope('tum-dersler-donem')}
+                        className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                          printScope === 'tum-dersler-donem'
+                            ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                            : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                        }`}
+                      >
+                        Tüm {COURSES.length} Ders · {printTermLabel} ({printAllTermCount})
+                      </button>
+                      {focusFilter === 'yanlislar' && (
+                        <button
+                          type="button"
+                          onClick={() => setPrintScope('aktif-filtre')}
+                          className={`px-2.5 py-1.5 rounded-lg border font-semibold transition-colors ${
+                            printScope === 'aktif-filtre'
+                              ? 'border-rose-700 bg-rose-700 text-white'
+                              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          Yanlışlarım ({filteredQuestions.length})
+                        </button>
+                      )}
+                    </div>
+                  </>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex flex-wrap items-center gap-1.5">

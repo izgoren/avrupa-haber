@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 220" width="230" height="220">
+  <rect width="230" height="220" fill="#ffffff"/>
+  <!-- Square side s=135 -> A(45,180), B(180,180), C(180,45), D(45,45) -->
+  <!-- F on AD, E on BC with |AE|=|EF|=|FC|=10 -> |AE| horizontal=135, vertical=(135/sqrt(9)*...):
+       Actually if s^2 + y^2 = 100 and s^2 + (s-2y)^2 = 100 -> y = 2s/3? Wait: (s-2y)^2 = y^2 -> s - 2y = y or 2y - s = y -> y = s/3 or y = s!
+       With y=s/3: s^2 + s^2/9 = 100 -> 10s^2/9 = 100 -> s^2 = 90! (Key = E = 90!) -->
+  <!-- So E is 1/3 up from B: E=(180, 135), F is 1/3 down from D: F=(45, 90) -->
+  <rect x="45" y="45" width="135" height="135" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <polyline points="45,180 180,135 45,90 180,45" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <!-- Tick marks on AE, EF, FC -->
+  <line x1="111" y1="152" x2="115" y2="162" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="111" y1="107" x2="115" y2="117" stroke="#1e293b" stroke-width="1.5"/>
+  <line x1="111" y1="62" x2="115" y2="72" stroke="#1e293b" stroke-width="1.5"/>
+  <text x="33" y="187" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">A</text>
+  <text x="186" y="187" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">B</text>
+  <text x="186" y="45" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">C</text>
+  <text x="33" y="45" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">D</text>
+  <text x="188" y="140" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">E</text>
+  <text x="30" y="95" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">F</text>
+  <text x="115" y="172" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">10</text>
+</svg>

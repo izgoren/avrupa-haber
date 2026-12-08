@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220" width="220" height="220">
+  <rect width="220" height="220" fill="#ffffff"/>
+  <!-- Top hexagonal face (tilted perspective):
+       L(45,65), TL(80,35), TR(145,35), R(180,65), BR(145,95), BL(80,95) -->
+  <!-- Bottom hexagonal face (+95 in y):
+       L(45,160), TL(80,130), TR(145,130), R(180,160), BR(145,190), BL(80,190) -->
+  <!-- Hidden back/internal edges dashed -->
+  <polyline points="45,160 80,130 145,130 180,160" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="80" y1="35" x2="80" y2="190" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <line x1="145" y1="35" x2="145" y2="190" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <!-- Partition lines on top face -->
+  <line x1="80" y1="35" x2="80" y2="95" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="145" y1="35" x2="145" y2="95" stroke="#1e293b" stroke-width="1.8"/>
+  <!-- Visible top & side outline -->
+  <polygon points="45,65 80,35 145,35 180,65 145,95 80,95" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <polyline points="45,65 45,160 80,190 145,190 180,160 180,65" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <line x1="80" y1="95" x2="80" y2="190" stroke="#1e293b" stroke-width="2"/>
+  <line x1="145" y1="95" x2="145" y2="190" stroke="#1e293b" stroke-width="2"/>
+</svg>

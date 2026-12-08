@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 180" width="380" height="180">
+  <rect width="380" height="180" fill="#ffffff"/>
+  <!-- Şekil 1: Die Net -->
+  <!-- Row of 4 squares: (40,65), (72,65), (104,65), (136,65), size 32 -->
+  <!-- Shaded 3 at left? Screenshot shows square 3 slightly shaded light gray -->
+  <rect x="40" y="65" width="32" height="32" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="72" y="33" width="32" height="32" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="72" y="65" width="32" height="32" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="72" y="97" width="32" height="32" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="104" y="65" width="32" height="32" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <rect x="136" y="65" width="32" height="32" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <text x="56" y="86" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">3</text>
+  <text x="88" y="54" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">4</text>
+  <text x="88" y="86" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">1</text>
+  <text x="88" y="118" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">5</text>
+  <text x="120" y="86" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">2</text>
+  <text x="152" y="86" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">6</text>
+  <text x="104" y="158" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">Şekil 1</text>
+
+  <!-- Şekil 2: 3D Cube -->
+  <!-- Front face: (245,70) to (293,118) -->
+  <polygon points="245,70 293,70 293,118 245,118" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <!-- Top face: (245,70)-(269,50)-(317,50)-(293,70) -->
+  <polygon points="245,70 269,50 317,50 293,70" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <!-- Right face: (293,70)-(317,50)-(317,98)-(293,118) -->
+  <polygon points="293,70 317,50 317,98 293,118" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <text x="269" y="99" font-family="Arial, sans-serif" font-size="15" text-anchor="middle" fill="#1e293b">x</text>
+  <text x="305" y="90" font-family="Arial, sans-serif" font-size="15" text-anchor="middle" fill="#1e293b">y</text>
+  <text x="281" y="65" font-family="Arial, sans-serif" font-size="15" text-anchor="middle" fill="#1e293b">z</text>
+  <text x="278" y="158" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">Şekil 2</text>
+</svg>

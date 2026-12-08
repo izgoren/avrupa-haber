@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 230" width="500" height="230">
+  <rect width="500" height="230" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+  </defs>
+  <!-- 1. grafik: Pie chart center (115, 110), radius 65 -->
+  <!-- B: 90 deg right (top 0 deg to right 90 deg -> SVG angles -90 to 0) -->
+  <!-- A: 60 deg top-left (SVG angles -150 to -90) -->
+  <!-- C: 210 deg remaining -->
+  <circle cx="115" cy="110" r="65" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <line x1="115" y1="110" x2="115" y2="45" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="115" y1="110" x2="180" y2="110" stroke="#1e293b" stroke-width="1.8"/>
+  <line x1="115" y1="110" x2="58.7" y2="77.5" stroke="#1e293b" stroke-width="1.8"/>
+  <!-- 90 deg mark for B -->
+  <polyline points="115,98 127,98 127,110" fill="none" stroke="#1e293b" stroke-width="1.3"/>
+  <circle cx="121" cy="104" r="1.4" fill="#1e293b"/>
+  <!-- 60 deg arc for A -->
+  <path d="M 96 99 A 22 22 0 0 1 115 88" fill="none" stroke="#1e293b" stroke-width="1.2"/>
+  <text x="98" y="84" font-family="Arial, sans-serif" font-size="12" text-anchor="middle" fill="#1e293b">60°</text>
+  <text x="95" y="67" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">A</text>
+  <text x="144" y="85" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">B</text>
+  <text x="108" y="152" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">C</text>
+  <text x="115" y="205" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">1. grafik</text>
+
+  <!-- 2. grafik: Scatter plot -->
+  <text x="290" y="22" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">Satış</text>
+  <text x="290" y="38" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">fiyatı</text>
+  <text x="290" y="54" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">(TL)</text>
+  <line x1="290" y1="185" x2="290" y2="62" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="275" y1="165" x2="430" y2="165" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <!-- x=30->355, x=35->385; y=50->105, y=60->80 -->
+  <line x1="290" y1="80" x2="355" y2="80" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="290" y1="105" x2="385" y2="105" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="355" y1="80" x2="355" y2="165" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <line x1="385" y1="105" x2="385" y2="165" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3"/>
+  <circle cx="355" cy="80" r="3.5" fill="#1e293b"/>
+  <circle cx="355" cy="105" r="3.5" fill="#1e293b"/>
+  <circle cx="385" cy="105" r="3.5" fill="#1e293b"/>
+  <text x="342" y="75" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">A</text>
+  <text x="342" y="118" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">B</text>
+  <text x="392" y="118" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">C</text>
+  <text x="268" y="84" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">60</text>
+  <text x="268" y="109" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">50</text>
+  <text x="355" y="182" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">30</text>
+  <text x="385" y="182" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">35</text>
+  <text x="436" y="160" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">Maliyet</text>
+  <text x="436" y="176" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">fiyatı</text>
+  <text x="436" y="192" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">(TL)</text>
+  <text x="360" y="205" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">2. grafik</text>
+</svg>

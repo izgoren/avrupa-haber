@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 190" width="260" height="190">
+  <rect width="260" height="190" fill="#ffffff"/>
+  <polygon points="105,28 35,155 225,155" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <line x1="63" y1="104" x2="177" y2="104" stroke="#1e293b" stroke-width="2"/>
+  <text x="105" y="20" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">A</text>
+  <text x="23" y="162" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">B</text>
+  <text x="231" y="162" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">C</text>
+  <text x="48" y="106" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">D</text>
+  <text x="184" y="106" font-family="Arial, sans-serif" font-size="14" fill="#1e293b">E</text>
+  <text x="74" y="66" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">x</text>
+  <text x="148" y="66" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">9</text>
+  <text x="38" y="136" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">4</text>
+  <text x="205" y="136" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">6</text>
+</svg>

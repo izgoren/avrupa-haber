@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 185" width="280" height="185">
+  <rect width="280" height="185" fill="#ffffff"/>
+  <!-- Chain of 4 right isosceles triangles:
+       Largest (shaded) at left: base P0(30,155) to P1(190,155) [hyp=160], right angle at P2(110,75)
+       Next: hyp P2(110,75)-P1(190,155) [len 113.1], leg-to-right-angle at P3(190,75)
+       Next: hyp P3(190,75)-P1(190,155) [len 80], right angle at P4(230,115)
+       Smallest: hyp P4(230,115)-P1(190,155) [len 56.6], right angle at P5(230,155) -->
+  <polygon points="30,155 190,155 110,75" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/>
+  <polygon points="110,75 190,75 190,155" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <polygon points="190,75 230,115 190,155" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <polygon points="230,115 230,155 190,155" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <!-- Right angle boxes -->
+  <polyline points="103,82 110,89 117,82" fill="none" stroke="#1e293b" stroke-width="1.3"/>
+  <circle cx="110" cy="82" r="1.2" fill="#1e293b"/>
+  <polyline points="180,75 180,85 190,85" fill="none" stroke="#1e293b" stroke-width="1.3"/>
+  <circle cx="185" cy="80" r="1.2" fill="#1e293b"/>
+  <polyline points="223,108 216,115 223,122" fill="none" stroke="#1e293b" stroke-width="1.3"/>
+  <circle cx="223" cy="115" r="1.2" fill="#1e293b"/>
+  <polyline points="222,155 222,147 230,147" fill="none" stroke="#1e293b" stroke-width="1.3"/>
+  <circle cx="226" cy="151" r="1.2" fill="#1e293b"/>
+</svg>

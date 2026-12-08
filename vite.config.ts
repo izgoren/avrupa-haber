@@ -108,6 +108,10 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
+              urlPattern: /\/api\/dsi\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {

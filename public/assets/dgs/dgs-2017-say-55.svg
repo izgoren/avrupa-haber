@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 220" width="240" height="220" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="240" height="220" fill="#ffffff"/>
+  <!-- Square ABCD: A(40,190), B(190,190), C(190,40), D(40,40), side=150 (|BF|=37.5, |AF|=112.5) -->
+  <!-- E(40, 77.5), F(152.5, 190), G(190, 152.5), H(77.5, 40) -->
+  <!-- Shaded regions: AEF and BFG -->
+  <polygon points="40,190 40,77.5 152.5,190" fill="#9ca3af"/>
+  <polygon points="152.5,190 190,190 190,152.5" fill="#9ca3af"/>
+  <rect x="40" y="40" width="150" height="150" fill="none" stroke="#111827" stroke-width="1.8"/>
+  <polygon points="40,77.5 152.5,190 190,152.5 77.5,40" fill="none" stroke="#111827" stroke-width="1.6"/>
+  <!-- Double tick marks on AE and AF -->
+  <line x1="36" y1="131" x2="44" y2="131" stroke="#111827" stroke-width="1.3"/>
+  <line x1="36" y1="136" x2="44" y2="136" stroke="#111827" stroke-width="1.3"/>
+  <line x1="94" y1="186" x2="94" y2="194" stroke="#111827" stroke-width="1.3"/>
+  <line x1="99" y1="186" x2="99" y2="194" stroke="#111827" stroke-width="1.3"/>
+  <!-- Labels -->
+  <text x="26" y="198" font-size="13" font-weight="600" fill="#111827">A</text>
+  <text x="196" y="198" font-size="13" font-weight="600" fill="#111827">B</text>
+  <text x="196" y="42" font-size="13" font-weight="600" fill="#111827">C</text>
+  <text x="26" y="42" font-size="13" font-weight="600" fill="#111827">D</text>
+  <text x="24" y="82" font-size="13" font-weight="600" fill="#111827">E</text>
+  <text x="150" y="206" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">F</text>
+  <text x="198" y="156" font-size="13" font-weight="600" fill="#111827">G</text>
+  <text x="77" y="30" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">H</text>
+</svg>

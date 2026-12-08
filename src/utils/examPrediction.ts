@@ -1,4 +1,4 @@
-import type { CourseId, ExamTerm, ExamTermGroup, QuestionAppearance, QuizQuestion } from '../types';
+import type { CourseId, DgsExamTerm, ExamTerm, ExamTermGroup, QuestionAppearance, QuizQuestion } from '../types';
 
 export type PredictionTier = 'cok-yuksek' | 'yuksek' | 'orta';
 
@@ -55,6 +55,14 @@ const EXAM_ACADEMIC_YEAR_INDEX: Record<ExamTerm, number> = {
   '2018-dsi-uds': 2018,
   '2009-gys-memur': 2009,
   'dsi-gys-a': 2021,
+  '2021-dgs': 2021,
+  '2020-dgs': 2020,
+  '2019-dgs': 2019,
+  '2018-dgs': 2018,
+  '2017-dgs': 2017,
+  '2016-dgs': 2016,
+  '2015-dgs': 2015,
+  '2014-dgs': 2014,
 };
 
 const EXAM_ACADEMIC_YEAR_LABEL: Record<ExamTerm, string> = {
@@ -77,6 +85,14 @@ const EXAM_ACADEMIC_YEAR_LABEL: Record<ExamTerm, string> = {
   '2018-dsi-uds': '2018 DSİ ÜDS',
   '2009-gys-memur': '2009 GYS',
   'dsi-gys-a': '2021 DSİ GYS',
+  '2021-dgs': '2021 DGS',
+  '2020-dgs': '2020 DGS',
+  '2019-dgs': '2019 DGS',
+  '2018-dgs': '2018 DGS',
+  '2017-dgs': '2017 DGS',
+  '2016-dgs': '2016 DGS',
+  '2015-dgs': '2015 DGS',
+  '2014-dgs': '2014 DGS',
 };
 
 const TURKISH_STOPWORDS = new Set([
@@ -227,6 +243,40 @@ const TURKISH_STOPWORDS = new Set([
   'değil',
   'vardır',
   'yoktur',
+  'parçadaki',
+  'parçaya',
+  'parçadan',
+  'altı',
+  'çizili',
+  'sözle',
+  'numaralanmış',
+  'cümlelerin',
+  'cümleden',
+  'anlamlı',
+  'kurallı',
+  'biçimde',
+  'sıralandığında',
+  'baştan',
+  'dördüncü',
+  'beşinci',
+  'değinilmemiştir',
+  'ulaşılamaz',
+  'ulaşılabilir',
+  'çıkarılabilecek',
+  'boşluğu',
+  'boşluğa',
+  'birim',
+  'kare',
+  'toplam',
+  'kaçtır',
+  'değeri',
+  'sayısı',
+  'oranı',
+  'soruları',
+  'bilgilere',
+  'cevaplayınız',
+  'kesinlikle',
+  'olduğuna',
 ]);
 
 function normalizeTurkishWord(word: string): string {
@@ -375,12 +425,37 @@ const TERM_GROUP_DISPLAY_NAME: Record<ExamTermGroup, string> = {
   'yaz-okulu': 'Yaz Okulu',
 };
 
-function questionMatchesTermGroup(q: QuizQuestion, targetTermGroup?: ExamTermGroup): boolean {
-  if (!targetTermGroup) return true;
-  if (q.appearedIn && q.appearedIn.length > 0) {
-    return q.appearedIn.some((app) => app.termGroup === targetTermGroup);
+const DGS_TERM_DISPLAY_NAME: Record<DgsExamTerm, string> = {
+  '2021-dgs': '2021 DGS',
+  '2020-dgs': '2020 DGS',
+  '2019-dgs': '2019 DGS',
+  '2018-dgs': '2018 DGS',
+  '2017-dgs': '2017 DGS',
+  '2016-dgs': '2016 DGS',
+  '2015-dgs': '2015 DGS',
+  '2014-dgs': '2014 DGS',
+};
+
+function isDgsExamTerm(term?: ExamTermGroup | DgsExamTerm): term is DgsExamTerm {
+  return Boolean(term && term in DGS_TERM_DISPLAY_NAME);
+}
+
+function questionMatchesTermFilter(
+  q: QuizQuestion,
+  targetTerm?: ExamTermGroup | DgsExamTerm
+): boolean {
+  if (!targetTerm) return true;
+  if (isDgsExamTerm(targetTerm)) {
+    if (q.appearedIn && q.appearedIn.length > 0) {
+      return q.appearedIn.some((app) => app.examId === targetTerm);
+    }
+    return q.examId === targetTerm;
   }
-  return q.termGroup === targetTermGroup;
+  if (q.courseId.startsWith('dgs-')) return false;
+  if (q.appearedIn && q.appearedIn.length > 0) {
+    return q.appearedIn.some((app) => app.termGroup === targetTerm);
+  }
+  return q.termGroup === targetTerm;
 }
 
 /**
@@ -389,15 +464,19 @@ function questionMatchesTermGroup(q: QuizQuestion, targetTermGroup?: ExamTermGro
  * 2) Multi-Year & Cross-Term Consistency (years & termGroups diversity)
  * 3) Bayesian Laplace-smoothed Repeat Prior
  * 4) Corpus TF-IDF Concept Centrality (topical alignment with the most frequently tested curriculum terms)
- * When targetTermGroup is specified, restricts candidates and topic centrality to that term while leveraging full cross-exam history.
+ * When targetTerm is specified, restricts candidates and topic centrality to that term while leveraging full cross-exam history.
  */
 export function buildCoursePredictionSummary(
   courseId: CourseId,
   questions: QuizQuestion[],
-  targetTermGroup?: ExamTermGroup
+  targetTerm?: ExamTermGroup | DgsExamTerm
 ): CoursePredictionSummary {
-  const candidateQuestions = targetTermGroup
-    ? questions.filter((q) => questionMatchesTermGroup(q, targetTermGroup))
+  const isDgs = courseId.startsWith('dgs-');
+  const isDgsTermTarget = isDgsExamTerm(targetTerm);
+  const targetTermGroup = targetTerm && !isDgsTermTarget ? targetTerm : undefined;
+
+  const candidateQuestions = targetTerm
+    ? questions.filter((q) => questionMatchesTermFilter(q, targetTerm))
     : questions;
 
   if (candidateQuestions.length === 0) {
@@ -413,7 +492,7 @@ export function buildCoursePredictionSummary(
     };
   }
 
-  const latestYear = 2025;
+  const latestYear = isDgs ? 2021 : 2025;
   const decayLambda = 0.32;
 
   // Step 1: Term-scoped keyword document frequency & weighted recurrence frequency
@@ -428,8 +507,8 @@ export function buildCoursePredictionSummary(
 
   for (const q of candidateQuestions) {
     const apps = getAppearances(q);
-    const termApps = targetTermGroup
-      ? apps.filter((a) => a.termGroup === targetTermGroup)
+    const termApps = targetTerm
+      ? apps.filter((a) => (isDgsTermTarget ? a.examId === targetTerm : a.termGroup === targetTermGroup))
       : apps;
     totalExamAppearances += termApps.length;
     if (apps.length > 1) repeatedQuestionCount++;
@@ -509,11 +588,13 @@ export function buildCoursePredictionSummary(
       if (yLabel) yearSet.add(yLabel);
       termGroupSet.add(app.termGroup);
 
-      const yNum = EXAM_ACADEMIC_YEAR_INDEX[app.examId] ?? 2023;
+      const yNum = EXAM_ACADEMIC_YEAR_INDEX[app.examId] ?? (isDgs ? 2019 : 2023);
       const age = Math.max(0, latestYear - yNum);
       const decay = Math.exp(-decayLambda * age);
-      const isSameTerm = Boolean(targetTermGroup && app.termGroup === targetTermGroup);
-      decayedIntensity += targetTermGroup ? decay * (isSameTerm ? 1.2 : 0.72) : decay;
+      const isSameTerm = Boolean(
+        targetTerm && (isDgsTermTarget ? app.examId === targetTerm : app.termGroup === targetTermGroup)
+      );
+      decayedIntensity += targetTerm ? decay * (isSameTerm ? 1.2 : 0.72) : decay;
 
       if (isSameTerm) {
         sameTermCount++;
@@ -528,7 +609,7 @@ export function buildCoursePredictionSummary(
     const termGroupsCount = termGroupSet.size;
 
     // 1. Bayesian Laplace-smoothed Repeat Intensity (0..1)
-    const effectiveRepeatBoost = targetTermGroup
+    const effectiveRepeatBoost = targetTerm
       ? appearanceCount - 1 + Math.max(0, sameTermCount - 1) * 0.5
       : appearanceCount - 1;
     const bayesianRepeat = Math.min(1, (effectiveRepeatBoost + 0.35) / 3.35);
@@ -549,7 +630,7 @@ export function buildCoursePredictionSummary(
     const topicNorm = Math.min(1, (rawTopicScores.get(q.id) || 0) / maxRawTopic);
 
     // 5. Target term alignment bonus
-    const termMatchNorm = targetTermGroup
+    const termMatchNorm = targetTerm
       ? sameTermYearsCount >= 2
         ? 1
         : sameTermCount > 0
@@ -596,11 +677,11 @@ export function buildCoursePredictionSummary(
     } else if (appearanceCount >= 2) {
       reasons.push(`${appearanceCount} farklı sınavda tekrarlandı`);
     }
-    if (termGroupsCount >= 2) {
+    if (!isDgs && termGroupsCount >= 2) {
       reasons.push('Ara / Dönem Sonu / Yaz arasında geçişli');
     }
     if (recencyNorm >= 0.42) {
-      reasons.push('Son dönem sınavlarında aktif');
+      reasons.push(isDgs ? 'Son DGS dönemlerinde aktif' : 'Son dönem sınavlarında aktif');
     }
     const topicCentralityPct = Math.round(topicNorm * 100);
     if (topicCentralityPct >= 62 && topKeywords.length > 0) {
@@ -608,8 +689,12 @@ export function buildCoursePredictionSummary(
     }
     if (reasons.length === 0) {
       reasons.push(
-        targetTermGroup
+        isDgsTermTarget
+          ? `${DGS_TERM_DISPLAY_NAME[targetTerm]} müfredatıyla uyumlu`
+          : targetTermGroup
           ? `${TERM_GROUP_DISPLAY_NAME[targetTermGroup]} müfredatıyla uyumlu`
+          : isDgs
+          ? 'DGS soru dağılımıyla uyumlu'
           : 'Müfredat kavram dağılımıyla uyumlu'
       );
     }

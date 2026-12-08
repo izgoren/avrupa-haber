@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" width="240" height="200" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="240" height="200" fill="#ffffff"/>
+  <!-- Regular hexagon center (120,100), R=76: A(82,165.8), B(158,165.8), C(196,100), D(158,34.2), E(82,34.2), F(44,100) -->
+  <!-- Midpoints: K of AF=(63,132.9), L of BC=(177,132.9), M of CD=(177,67.1), N of EF=(63,67.1) -->
+  <polygon points="82,165.8 158,165.8 196,100 158,34.2 82,34.2 44,100" fill="#ffffff" stroke="#111827" stroke-width="1.8"/>
+  <rect x="63" y="67.1" width="114" height="65.8" fill="#9ca3af" stroke="#111827" stroke-width="1.6"/>
+  <!-- Labels -->
+  <text x="74" y="182" font-size="13" font-weight="600" fill="#111827">A</text>
+  <text x="158" y="182" font-size="13" font-weight="600" fill="#111827">B</text>
+  <text x="204" y="104" font-size="13" font-weight="600" fill="#111827">C</text>
+  <text x="158" y="26" font-size="13" font-weight="600" fill="#111827">D</text>
+  <text x="74" y="26" font-size="13" font-weight="600" fill="#111827">E</text>
+  <text x="28" y="104" font-size="13" font-weight="600" fill="#111827">F</text>
+  <text x="48" y="142" font-size="13" font-weight="600" fill="#111827">K</text>
+  <text x="184" y="142" font-size="13" font-weight="600" fill="#111827">L</text>
+  <text x="184" y="66" font-size="13" font-weight="600" fill="#111827">M</text>
+  <text x="48" y="66" font-size="13" font-weight="600" fill="#111827">N</text>
+  <text x="120" y="180" text-anchor="middle" font-size="12" fill="#111827">12</text>
+</svg>

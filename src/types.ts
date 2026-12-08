@@ -1,6 +1,6 @@
 export type AppTab = 'ozet' | 'piyasalar' | 'vakitler' | 'yemek' | 'ders';
 
-export type DepartmentId = 'kamu-yonetimi' | 'emlak-yonetimi' | 'dsi-uds';
+export type DepartmentId = 'kamu-yonetimi' | 'emlak-yonetimi' | 'dsi-uds' | 'dgs';
 
 export interface DepartmentDefinition {
   id: DepartmentId;
@@ -19,9 +19,21 @@ export type CourseId =
   | 'bina-yapim'
   | 'hukuk-temel'
   | 'iktisada-giris'
-  | 'dsi-teknikerlik';
+  | 'dsi-teknikerlik'
+  | 'dgs-sayisal'
+  | 'dgs-sozel';
 
 export type ExamTermGroup = 'guz-ara' | 'guz-sonu' | 'yaz-okulu';
+
+export type DgsExamTerm =
+  | '2021-dgs'
+  | '2020-dgs'
+  | '2019-dgs'
+  | '2018-dgs'
+  | '2017-dgs'
+  | '2016-dgs'
+  | '2015-dgs'
+  | '2014-dgs';
 
 export type ExamTerm =
   | 'guz-ara'
@@ -42,7 +54,8 @@ export type ExamTerm =
   | '2021-yaz-okulu'
   | '2018-dsi-uds'
   | '2009-gys-memur'
-  | 'dsi-gys-a';
+  | 'dsi-gys-a'
+  | DgsExamTerm;
 
 export type OptionKey = 'A' | 'B' | 'C' | 'D' | 'E';
 
@@ -73,6 +86,23 @@ export interface QuizQuestion {
   appearedIn?: QuestionAppearance[];
   topic?: string;
   noteSummary?: string;
+}
+
+export type DsiQuestionDifficulty = 'temel' | 'orta' | 'zor';
+
+export interface GeneratedDsiQuestion {
+  id: string;
+  bookletId: string;
+  bookletOrder: number;
+  bookletTitle: string;
+  bookletShortTitle: string;
+  question: string;
+  options: QuizOption[];
+  correctAnswer: OptionKey;
+  sourceRef: string;
+  explanation: string;
+  difficulty: DsiQuestionDifficulty;
+  createdAt: string;
 }
 
 export interface CourseExamInfo {

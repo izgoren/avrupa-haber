@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 220" width="540" height="220">
+  <rect width="540" height="220" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+  </defs>
+  <!-- Left Graph -->
+  <text x="65" y="22" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">Ham madde</text>
+  <text x="65" y="38" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">miktarı (kg)</text>
+  <line x1="65" y1="185" x2="65" y2="50" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="40" y1="170" x2="215" y2="170" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="65" y1="170" x2="180" y2="68" stroke="#1e293b" stroke-width="2.2"/>
+  <line x1="65" y1="88" x2="158" y2="88" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <line x1="158" y1="88" x2="158" y2="170" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <circle cx="158" cy="88" r="3" fill="#1e293b"/>
+  <text x="34" y="92" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">100</text>
+  <text x="150" y="188" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">40</text>
+  <text x="220" y="166" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">Ürün</text>
+  <text x="220" y="182" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">adedi</text>
+
+  <!-- Right Graph -->
+  <text x="340" y="22" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">Toplam maliyet</text>
+  <text x="340" y="38" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">(bin TL)</text>
+  <line x1="340" y1="185" x2="340" y2="50" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="315" y1="170" x2="485" y2="170" stroke="#1e293b" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="340" y1="145" x2="455" y2="62" stroke="#1e293b" stroke-width="2.2"/>
+  <line x1="340" y1="95" x2="409" y2="95" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <line x1="409" y1="95" x2="409" y2="170" stroke="#64748b" stroke-width="1.3" stroke-dasharray="4 3"/>
+  <circle cx="340" cy="145" r="3" fill="#1e293b"/>
+  <circle cx="409" cy="95" r="3" fill="#1e293b"/>
+  <text x="316" y="149" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">10</text>
+  <text x="316" y="99" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">30</text>
+  <text x="401" y="188" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">20</text>
+  <text x="490" y="166" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">Ürün</text>
+  <text x="490" y="182" font-family="Arial, sans-serif" font-size="13" fill="#1e293b">adedi</text>
+</svg>

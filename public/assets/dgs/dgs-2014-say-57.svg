@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 165" width="280" height="165">
+  <rect width="280" height="165" fill="#ffffff"/>
+  <!-- Outer semicircle O=(140,130), R=108 (scale 18 px/cm) -->
+  <!-- M=(86,130), N=(194,130), r=54 -->
+  <!-- Tangent circle center (140, 130 - 72) = (140, 58), r_small = 36 (2 cm) -->
+  <path d="M 32 130 A 108 108 0 0 1 248 130 Z" fill="none" stroke="#1e293b" stroke-width="2"/>
+  <path d="M 32 130 A 54 54 0 0 1 140 130" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <path d="M 140 130 A 54 54 0 0 1 248 130" fill="none" stroke="#1e293b" stroke-width="1.8"/>
+  <circle cx="140" cy="58" r="36" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.8"/>
+  <circle cx="86" cy="130" r="2.2" fill="#1e293b"/>
+  <circle cx="140" cy="130" r="2.2" fill="#1e293b"/>
+  <circle cx="194" cy="130" r="2.2" fill="#1e293b"/>
+  <text x="86" y="148" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">M</text>
+  <text x="113" y="148" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">3</text>
+  <text x="140" y="148" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">O</text>
+  <text x="167" y="148" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">3</text>
+  <text x="194" y="148" font-family="Arial, sans-serif" font-size="13" text-anchor="middle" fill="#1e293b">N</text>
+</svg>

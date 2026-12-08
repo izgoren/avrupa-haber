@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" width="260" height="220" style="background:#ffffff;font-family:Inter,Arial,sans-serif">
+  <rect width="260" height="220" fill="#ffffff"/>
+  <!-- Regular pentagon ABCDE: A(80,192), B(180,192), C(210.9,96.9), D(130,38.1), E(49.1,96.9) -->
+  <!-- Equilateral triangle ABF: side=100, F(130, 105.4) -->
+  <!-- G = intersection of AC and FB -->
+  <polygon points="80,192 180,192 210.9,96.9 130,38.1 49.1,96.9" fill="#f9fafb" stroke="#111827" stroke-width="1.8"/>
+  <polygon points="80,192 180,192 130,105.4" fill="none" stroke="#111827" stroke-width="1.6"/>
+  <line x1="80" y1="192" x2="210.9" y2="96.9" stroke="#111827" stroke-width="1.6"/>
+  <!-- Angle x arc at G (approx 156,136.9) between GC and GB -->
+  <path d="M 164 131 A 11 11 0 0 1 162 146" fill="none" stroke="#111827" stroke-width="1.4"/>
+  <text x="172" y="144" font-size="13" font-weight="600" fill="#111827">x</text>
+  <!-- Vertex labels -->
+  <text x="70" y="206" font-size="13" font-weight="600" fill="#111827">A</text>
+  <text x="184" y="206" font-size="13" font-weight="600" fill="#111827">B</text>
+  <text x="220" y="99" font-size="13" font-weight="600" fill="#111827">C</text>
+  <text x="130" y="28" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">D</text>
+  <text x="34" y="99" font-size="13" font-weight="600" fill="#111827">E</text>
+  <text x="130" y="94" text-anchor="middle" font-size="13" font-weight="600" fill="#111827">F</text>
+  <text x="147" y="156" font-size="13" font-weight="600" fill="#111827">G</text>
+</svg>

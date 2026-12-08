@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 150" width="460" height="150">
+  <rect width="460" height="150" fill="#ffffff"/>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e293b"/>
+    </marker>
+  </defs>
+  <!-- Chain of 4 double-bordered track loops centered at x = 75, 165, 255, 345 -->
+  <!-- Underpass segments (\) drawn first with white halo gaps, then overpass (/) -->
+  <!-- Track centerline paths -->
+  <!-- Down-right (\) curves: P(75)->R(165), S(255)->T(345) via bottom-top? -->
+  <!-- Specifically: P(top)->B1->R(bot), R(bot)->B2->S(top), S(top)->B3->T(bot), T(bot)->T(top)->B3->S(bot), S(bot)->B2->R(top), R(top)->B1->P(bot) -->
+  <!-- Let's draw clean double-track ribbon with SVG strokes: outer #1e293b width 11, inner #ffffff width 7 -->
+  <!-- Group 1: UNDERPASS curves (\): (85,48)->(155,112), (265,48)->(335,112), and wait at B2: (245,112)->(175,48) is (\) from R(top) to S(bot)! -->
+  <g fill="none" stroke-linecap="round">
+    <!-- Left end cap P -->
+    <path d="M 85 48 C 30 48, 30 112, 85 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 85 48 C 30 48, 30 112, 85 112" stroke="#ffffff" stroke-width="7"/>
+    <!-- Right end cap T -->
+    <path d="M 335 48 C 390 48, 390 112, 335 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 335 48 C 390 48, 390 112, 335 112" stroke="#ffffff" stroke-width="7"/>
+    <!-- UNDERPASS (\) segments at B1, B2, B3 -->
+    <path d="M 85 48 C 110 48, 130 112, 155 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 85 48 C 110 48, 130 112, 155 112" stroke="#ffffff" stroke-width="7"/>
+    <path d="M 175 48 C 200 48, 220 112, 245 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 175 48 C 200 48, 220 112, 245 112" stroke="#ffffff" stroke-width="7"/>
+    <path d="M 265 48 C 290 48, 310 112, 335 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 265 48 C 290 48, 310 112, 335 112" stroke="#ffffff" stroke-width="7"/>
+    <!-- Top/bottom arcs of R and S -->
+    <path d="M 155 48 L 175 48 M 155 112 L 175 112 M 245 48 L 265 48 M 245 112 L 265 112" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 155 48 L 175 48 M 155 112 L 175 112 M 245 48 L 265 48 M 245 112 L 265 112" stroke="#ffffff" stroke-width="7"/>
+    <!-- OVERPASS (/) segments at B1, B2, B3 -->
+    <path d="M 85 112 C 110 112, 130 48, 155 48" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 85 112 C 110 112, 130 48, 155 48" stroke="#ffffff" stroke-width="7"/>
+    <path d="M 175 112 C 200 112, 220 48, 245 48" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 175 112 C 200 112, 220 48, 245 48" stroke="#ffffff" stroke-width="7"/>
+    <path d="M 265 112 C 290 112, 310 48, 335 48" stroke="#1e293b" stroke-width="11"/>
+    <path d="M 265 112 C 290 112, 310 48, 335 48" stroke="#ffffff" stroke-width="7"/>
+  </g>
+  <!-- Direction arrows along track -->
+  <path d="M 92 112 L 72 112" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <path d="M 155 112 L 178 112" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <path d="M 265 112 L 242 112" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <path d="M 332 112 L 354 112" stroke="#1e293b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <!-- Dots P, R, S, T -->
+  <circle cx="76" cy="48" r="2.8" fill="#1e293b"/>
+  <circle cx="165" cy="48" r="2.8" fill="#1e293b"/>
+  <circle cx="255" cy="48" r="2.8" fill="#1e293b"/>
+  <circle cx="344" cy="48" r="2.8" fill="#1e293b"/>
+  <text x="76" y="34" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">P</text>
+  <text x="165" y="34" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">R</text>
+  <text x="255" y="34" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">S</text>
+  <text x="344" y="34" font-family="Arial, sans-serif" font-size="14" text-anchor="middle" fill="#1e293b">T</text>
+</svg>
