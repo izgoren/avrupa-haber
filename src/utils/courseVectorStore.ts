@@ -192,6 +192,25 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'etiketleme kuramı',
     ],
   },
+  'genel-muhasebe': {
+    courseId: 'genel-muhasebe',
+    bookTitle: 'Genel Muhasebe I — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'Genel Muhasebe I Kitabı (8 Ünite + Sözlük)',
+    dataPath: 'data/vectors/genel-muhasebe.json',
+    sourcePdf: 'assets/aistudio/GENEL_MUHASEBE_I_-_Kitap_8f68a040.pdf',
+    searchPlaceholder:
+      'Kavram, hesap kodu veya tablo arayın (ör. temel muhasebe eşitliği, bilanço, 102 Bankalar, kesin mizan, devamlı envanter)...',
+    quickChips: [
+      'temel muhasebe eşitliği',
+      'bilanço ilkeleri',
+      'yevmiye defteri',
+      'kesin mizan',
+      'alınan çekler',
+      'alacak senetleri',
+      'hisse senetleri',
+      'devamlı envanter',
+    ],
+  },
 };
 
 export function hasCourseVectorStore(courseId: CourseId): boolean {
