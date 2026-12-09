@@ -14,6 +14,7 @@ import {
   type CommodityTopicSelection,
 } from '../utils/commodities';
 import { formatTimeShort, formatTry, formatUsd } from '../utils/formatters';
+import goldMarketsImg from '../assets/images/gold_markets_minimal_1795502801792.jpg';
 
 interface MarketsTabProps {
   markets: MarketRates | null;
@@ -161,7 +162,7 @@ export function MarketsTab({
             {/* Gold Spotlight Card */}
             <div className="lg:col-span-5 relative rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-900 text-white flex flex-col justify-between min-h-[250px]">
               <img
-                src={`${import.meta.env.BASE_URL}src/assets/images/gold_markets_minimal_1795502801792.jpg`}
+                src={goldMarketsImg}
                 alt="Altın külçe"
                 referrerPolicy="no-referrer"
                 className="absolute inset-0 w-full h-full object-cover opacity-55"

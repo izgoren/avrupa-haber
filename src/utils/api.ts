@@ -1,4 +1,5 @@
 import type {
+  BistQuote,
   BursaEventItem,
   BursaPulseData,
   BursaWeather,
@@ -45,6 +46,7 @@ export async function fetchApiJson<T>(path: string, timeoutMs = 10000): Promise<
   try {
     const res = await fetch(apiUrl(path), {
       signal: controller.signal,
+      cache: path.includes('refresh=1') ? 'no-store' : 'default',
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
@@ -184,11 +186,92 @@ export async function fetchPrayerTimesDirect(
   }
 }
 
+const CLIENT_BIST_SYMBOLS: Array<{ tvTicker: string; symbol: string; name: string }> = [
+  { tvTicker: 'BIST:XU100', symbol: 'BIST 100', name: 'Borsa İstanbul 100 Endeksi' },
+  { tvTicker: 'BIST:THYAO', symbol: 'THYAO', name: 'Türk Hava Yolları' },
+  { tvTicker: 'BIST:ASELS', symbol: 'ASELS', name: 'Aselsan' },
+  { tvTicker: 'BIST:GARAN', symbol: 'GARAN', name: 'Garanti BBVA' },
+  { tvTicker: 'BIST:AKBNK', symbol: 'AKBNK', name: 'Akbank' },
+  { tvTicker: 'BIST:KCHOL', symbol: 'KCHOL', name: 'Koç Holding' },
+  { tvTicker: 'BIST:TUPRS', symbol: 'TUPRS', name: 'Tüpraş' },
+];
+
+const BIST_FALLBACK_CACHE_KEY = 'pusula_fb_bist_v1';
+
+interface CachedBistBundle {
+  bist100: BistQuote | null;
+  bistStocks: BistQuote[];
+}
+
+async function fetchBistDirect(): Promise<CachedBistBundle> {
+  try {
+    // Use Content-Type: text/plain so browsers send a CORS simple POST without preflight rejection
+    const resp = await fetchWithTimeout(
+      'https://scanner.tradingview.com/turkey/scan',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({
+          symbols: { tickers: CLIENT_BIST_SYMBOLS.map((b) => b.tvTicker) },
+          columns: ['name', 'close', 'change'],
+        }),
+        cache: 'no-store',
+      },
+      7500
+    );
+
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        data?: Array<{ s?: string; d?: [string?, number?, number?] }>;
+      };
+      const rows = Array.isArray(json.data) ? json.data : [];
+      const rowByTicker = new Map<string, [string?, number?, number?]>();
+      for (const row of rows) {
+        if (row.s && Array.isArray(row.d)) {
+          rowByTicker.set(row.s, row.d);
+        }
+      }
+
+      const quotes: BistQuote[] = [];
+      for (const meta of CLIENT_BIST_SYMBOLS) {
+        const vals = rowByTicker.get(meta.tvTicker);
+        const price = Number(vals?.[1]);
+        const changePercent = Number(vals?.[2]);
+        if (Number.isFinite(price) && price > 0) {
+          quotes.push({
+            symbol: meta.symbol,
+            name: meta.name,
+            price,
+            changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+          });
+        }
+      }
+
+      if (quotes.length > 0) {
+        const bundle: CachedBistBundle = {
+          bist100: quotes.find((q) => q.symbol === 'BIST 100') ?? null,
+          bistStocks: quotes.filter((q) => q.symbol !== 'BIST 100'),
+        };
+        writeCached(BIST_FALLBACK_CACHE_KEY, bundle);
+        return bundle;
+      }
+    }
+  } catch {
+    // fall back to last known BIST snapshot below
+  }
+
+  const staleBist = readCached<CachedBistBundle>(BIST_FALLBACK_CACHE_KEY, 0, true);
+  if (staleBist) return staleBist;
+  return { bist100: null, bistStocks: [] };
+}
+
 export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
-  const cacheKey = 'pusula_fb_markets_v1';
-  if (!force) {
+  const cacheKey = 'pusula_fb_markets_v2';
+  if (force) {
+    memoryCache.delete(cacheKey);
+  } else {
     const fresh = readCached<MarketRates>(cacheKey, 45 * 1000);
-    if (fresh) return fresh;
+    if (fresh && (fresh.bist100 || fresh.bistStocks.length > 0)) return fresh;
   }
 
   try {
@@ -234,11 +317,12 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
       return { btcUsd, btcChange24h: 0, ethUsd, ethChange24h: 0 };
     };
 
-    const [fxResult, xauResult, xagResult, cryptoResult] = await Promise.allSettled([
+    const [fxResult, xauResult, xagResult, cryptoResult, bistResult] = await Promise.allSettled([
       fetchWithTimeout('https://open.er-api.com/v6/latest/USD', {}, 7500),
       fetchWithTimeout('https://api.gold-api.com/price/XAU', {}, 7500),
       fetchWithTimeout('https://api.gold-api.com/price/XAG', {}, 7500),
       fetchCrypto(),
+      fetchBistDirect(),
     ]);
 
     if (
@@ -260,6 +344,10 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
       cryptoResult.status === 'fulfilled'
         ? cryptoResult.value
         : { btcUsd: 0, btcChange24h: 0, ethUsd: 0, ethChange24h: 0 };
+    const bist =
+      bistResult.status === 'fulfilled'
+        ? bistResult.value
+        : { bist100: null, bistStocks: [] };
 
     const rates = fxJson.rates ?? {};
     const usdTry = Number(rates.TRY);
@@ -299,10 +387,10 @@ export async function fetchMarketsDirect(force = false): Promise<MarketRates> {
       btcChange24h: crypto.btcChange24h,
       ethUsd: crypto.ethUsd,
       ethChange24h: crypto.ethChange24h,
-      bist100: null,
-      bistStocks: [],
+      bist100: bist.bist100,
+      bistStocks: bist.bistStocks,
       updatedAt: xauJson.updatedAt || new Date().toISOString(),
-      source: 'ExchangeRate-API, Gold-API & CoinGecko',
+      source: 'ExchangeRate-API, Gold-API, CoinGecko & BIST',
     };
 
     writeCached(cacheKey, payload);
@@ -324,7 +412,7 @@ interface Rss2JsonResponse {
     thumbnail?: string;
     description?: string;
     content?: string;
-    enclosure?: { link?: string };
+    enclosure?: { link?: string; thumbnail?: string };
   }>;
 }
 
@@ -346,11 +434,11 @@ function stripHtmlTags(raw: string): string {
 }
 
 const CLIENT_BAD_IMAGE_PATTERN =
-  /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i;
+  /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i;
 
 function sanitizeClientImageUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
-  const trimmed = raw.trim();
+  const trimmed = raw.trim().replace(/&amp;/gi, '&');
   if (!/^https?:\/\//i.test(trimmed)) return undefined;
   const lower = trimmed.toLowerCase();
   if (lower.endsWith('.svg') || lower.includes('.svg?') || CLIENT_BAD_IMAGE_PATTERN.test(lower)) {
@@ -372,15 +460,138 @@ function makeClientItemId(prefix: string, input: string): string {
   return `${prefix}-${hash.toString(36)}`;
 }
 
-async function fetchRssViaRss2Json(config: {
+interface DirectRssFeedConfig {
   url: string;
   source: string;
   region: string;
   regionLabel: string;
-}): Promise<NewsItem[]> {
+}
+
+function extractImageFromXmlNode(node: Element, rawHtml: string): string | undefined {
+  const children = Array.from(node.getElementsByTagName('*'));
+  for (const el of children) {
+    const tag = (el.localName || el.nodeName || '').toLowerCase();
+    if (tag === 'content' || tag === 'thumbnail' || tag === 'enclosure') {
+      const medium = (el.getAttribute('medium') || '').toLowerCase();
+      const type = (el.getAttribute('type') || '').toLowerCase();
+      if (medium && medium !== 'image') continue;
+      if (type && !type.startsWith('image/') && tag === 'enclosure') continue;
+      const candidate = sanitizeClientImageUrl(
+        el.getAttribute('url') || el.getAttribute('href') || el.getAttribute('src') || undefined
+      );
+      if (candidate) return candidate;
+    }
+    if (tag === 'image' || tag === 'img' || tag === 'imageurl' || tag === 'photo') {
+      const candidate = sanitizeClientImageUrl(
+        el.getAttribute('url') || el.getAttribute('src') || el.textContent || undefined
+      );
+      if (candidate) return candidate;
+    }
+  }
+  return extractImgFromHtml(rawHtml);
+}
+
+function parseRssXmlDirect(xmlText: string, config: DirectRssFeedConfig): NewsItem[] {
+  if (typeof DOMParser === 'undefined' || !xmlText || !xmlText.includes('<')) return [];
+  try {
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'text/xml');
+    if (doc.querySelector('parsererror')) return [];
+
+    const rawNodes = Array.from(doc.querySelectorAll('item, entry'));
+    if (rawNodes.length === 0) return [];
+
+    const items: NewsItem[] = [];
+    for (const node of rawNodes) {
+      const title = stripHtmlTags(node.querySelector('title')?.textContent || '');
+      const linkEl = node.querySelector('link');
+      const link = (
+        linkEl?.getAttribute('href') ||
+        linkEl?.textContent ||
+        node.querySelector('guid')?.textContent ||
+        ''
+      ).trim();
+
+      if (!title || !/^https?:\/\//i.test(link)) continue;
+
+      const rawDesc =
+        node.querySelector('description')?.textContent ||
+        node.querySelector('summary')?.textContent ||
+        '';
+      const encodedEl = Array.from(node.getElementsByTagName('*')).find(
+        (el) => (el.localName || '').toLowerCase() === 'encoded'
+      );
+      const rawContent = encodedEl?.textContent || node.querySelector('content')?.textContent || '';
+      const combinedHtml = `${rawContent} ${rawDesc}`;
+
+      const bodyText = stripHtmlTags(rawDesc || rawContent);
+      const summary = bodyText.slice(0, 750) || title;
+      const imageUrl = extractImageFromXmlNode(node, combinedHtml);
+
+      const dateStr =
+        node.querySelector('pubDate')?.textContent ||
+        node.querySelector('published')?.textContent ||
+        node.querySelector('updated')?.textContent ||
+        '';
+      const parsedDate = dateStr ? new Date(dateStr.trim()) : new Date();
+      const publishedAt = Number.isNaN(parsedDate.getTime())
+        ? new Date().toISOString()
+        : parsedDate.toISOString();
+
+      items.push({
+        id: makeClientItemId(config.region, link),
+        title,
+        summary,
+        source: config.source,
+        region: config.region,
+        regionLabel: config.regionLabel,
+        link,
+        publishedAt,
+        imageUrl,
+      });
+    }
+
+    // Strip generic sitewide fallback logos repeated identically across 3+ different stories
+    const imgCounts = new Map<string, number>();
+    for (const item of items) {
+      if (item.imageUrl) {
+        imgCounts.set(item.imageUrl, (imgCounts.get(item.imageUrl) ?? 0) + 1);
+      }
+    }
+    return items.map((item) =>
+      item.imageUrl && (imgCounts.get(item.imageUrl) ?? 0) >= 3
+        ? { ...item, imageUrl: undefined }
+        : item
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function fetchRssViaRawXmlProxy(config: DirectRssFeedConfig): Promise<NewsItem[]> {
+  const proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(config.url)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(config.url)}`,
+  ];
+
+  for (const endpoint of proxies) {
+    try {
+      const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 6500);
+      if (!resp.ok) continue;
+      const xml = await resp.text();
+      const parsed = parseRssXmlDirect(xml, config);
+      if (parsed.length > 0) return parsed;
+    } catch {
+      // try next proxy
+    }
+  }
+  return [];
+}
+
+async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsItem[]> {
   try {
     const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(config.url)}`;
-    const resp = await fetchWithTimeout(endpoint, {}, 8000);
+    const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 7500);
     if (!resp.ok) return [];
     const data = (await resp.json()) as Rss2JsonResponse;
     if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
@@ -395,6 +606,7 @@ async function fetchRssViaRss2Json(config: {
       const summary = bodyText.slice(0, 750) || title;
       const imageUrl =
         sanitizeClientImageUrl(raw.enclosure?.link) ||
+        sanitizeClientImageUrl(raw.enclosure?.thumbnail) ||
         sanitizeClientImageUrl(raw.thumbnail) ||
         extractImgFromHtml(raw.content || raw.description || '');
 
@@ -419,6 +631,18 @@ async function fetchRssViaRss2Json(config: {
   } catch {
     return [];
   }
+}
+
+/**
+ * Fetches an RSS feed in static PWA mode while preserving real <media:content> / <media:thumbnail> / <enclosure> photos
+ * (matching server.ts quality instead of dropping photos via rss2json-only).
+ */
+async function fetchRssDirect(config: DirectRssFeedConfig): Promise<NewsItem[]> {
+  const xmlItems = await fetchRssViaRawXmlProxy(config);
+  if (xmlItems.length > 0) {
+    return xmlItems;
+  }
+  return fetchRssViaRss2Json(config);
 }
 
 function deduplicateClientNews(items: NewsItem[]): NewsItem[] {
@@ -464,13 +688,15 @@ export interface OverviewApiPayload {
 }
 
 export async function fetchOverviewDirect(force = false): Promise<OverviewApiPayload> {
-  const cacheKey = 'pusula_fb_overview_v1';
-  if (!force) {
+  const cacheKey = 'pusula_fb_overview_v2';
+  if (force) {
+    memoryCache.delete(cacheKey);
+  } else {
     const fresh = readCached<OverviewApiPayload>(cacheKey, 90 * 1000);
     if (fresh) return fresh;
   }
 
-  const feeds = [
+  const feeds: DirectRssFeedConfig[] = [
     {
       url: 'https://tr.euronews.com/rss?level=theme&name=europe',
       source: 'Euronews Türkçe',
@@ -507,16 +733,23 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
       region: 'dunya',
       regionLabel: 'Dünya',
     },
+    {
+      url: 'https://www.ntv.com.tr/emlak.rss',
+      source: 'NTV Emlak',
+      region: 'emlak',
+      regionLabel: 'Emlak & Konut',
+    },
   ];
 
-  const feedResults = await Promise.all(feeds.map(fetchRssViaRss2Json));
+  const feedResults = await Promise.all(feeds.map(fetchRssDirect));
   const europeItems = deduplicateClientNews([...feedResults[0], ...feedResults[1]]).slice(0, 8);
+  const emlakItems = deduplicateClientNews(feedResults[6]).slice(0, 10);
   const countryHighlights = deduplicateClientNews([
     ...feedResults[1].slice(0, 3),
     ...feedResults[3].slice(0, 3),
     ...feedResults[2].slice(0, 2),
   ]).slice(0, 8);
-  const allItems = deduplicateClientNews(interleaveNews(feedResults, 40));
+  const allItems = deduplicateClientNews(interleaveNews(feedResults.slice(0, 6), 40));
 
   if (allItems.length === 0) {
     const stale = readCached<OverviewApiPayload>(cacheKey, 0, true);
@@ -527,9 +760,9 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
   const payload: OverviewApiPayload = {
     allItems,
     europeItems,
-    emlakItems: [],
+    emlakItems,
     countryHighlights,
-    agencies: Array.from(new Set(allItems.map((item) => item.source))),
+    agencies: Array.from(new Set([...allItems, ...emlakItems].map((item) => item.source))),
     updatedAt: new Date().toISOString(),
   };
 
@@ -585,21 +818,23 @@ async function fetchBursaWeatherDirect(): Promise<BursaWeather | null> {
 }
 
 export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
-  const cacheKey = 'pusula_fb_bursa_v1';
-  if (!force) {
+  const cacheKey = 'pusula_fb_bursa_v2';
+  if (force) {
+    memoryCache.delete(cacheKey);
+  } else {
     const fresh = readCached<BursaPulseData>(cacheKey, 90 * 1000);
     if (fresh) return fresh;
   }
 
   const [weatherRes, hakimiyetRes, olayRes] = await Promise.allSettled([
     fetchBursaWeatherDirect(),
-    fetchRssViaRss2Json({
+    fetchRssDirect({
       url: 'https://www.bursahakimiyet.com.tr/rss',
       source: 'Bursa Hakimiyet',
       region: 'bursa',
       regionLabel: 'Bursa Yerel',
     }),
-    fetchRssViaRss2Json({
+    fetchRssDirect({
       url: 'https://www.olay.com.tr/rss',
       source: 'Olay Bursa',
       region: 'bursa',
@@ -700,13 +935,13 @@ export async function fetchTopicNews(
 
     try {
       const rssResults = await Promise.all([
-        fetchRssViaRss2Json({
+        fetchRssDirect({
           url: `https://news.google.com/rss/search?q=${encodeURIComponent(cleanQuery)}&hl=tr&gl=TR&ceid=TR:tr`,
           source: 'Google Haberler',
           region: 'piyasa',
           regionLabel: 'Piyasa Haberleri',
         }),
-        fetchRssViaRss2Json({
+        fetchRssDirect({
           url: 'https://www.bloomberght.com/rss',
           source: 'Bloomberg HT',
           region: 'ekonomi',

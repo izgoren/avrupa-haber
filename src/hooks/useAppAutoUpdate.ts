@@ -62,7 +62,12 @@ export function useAppAutoUpdate({
         .getRegistration()
         .then((reg) => {
           if (reg?.waiting) {
+            applySwUpdateRef.current = async () => {
+              reg.waiting?.postMessage({ type: 'SKIP_WAITING' });
+              window.setTimeout(() => window.location.reload(), 400);
+            };
             setAppUpdateReady(true);
+            reg.waiting.postMessage({ type: 'SKIP_WAITING' });
           }
         })
         .catch(() => {});
@@ -71,13 +76,49 @@ export function useAppAutoUpdate({
     return () => window.removeEventListener(SW_UPDATE_EVENT, handleSwUpdate);
   }, []);
 
-  const applyAppUpdate = useCallback(async () => {
-    if (applySwUpdateRef.current) {
-      await applySwUpdateRef.current();
-    } else {
-      window.location.reload();
+  const clearStaleNewsRuntimeCaches = useCallback(async () => {
+    try {
+      localStorage.removeItem('pusula_fb_overview_v1');
+      localStorage.removeItem('pusula_fb_bursa_v1');
+      localStorage.removeItem('pusula_fb_overview_v2');
+      localStorage.removeItem('pusula_fb_bursa_v2');
+    } catch {
+      // ignore storage errors
+    }
+    if (typeof caches !== 'undefined') {
+      try {
+        const names = await caches.keys();
+        await Promise.all(
+          names
+            .filter((name) => name.includes('api-data-cache'))
+            .map((name) => caches.delete(name))
+        );
+      } catch {
+        // ignore Cache API errors
+      }
     }
   }, []);
+
+  const applyAppUpdate = useCallback(async () => {
+    await clearStaleNewsRuntimeCaches();
+    if (applySwUpdateRef.current) {
+      await applySwUpdateRef.current();
+      return;
+    }
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg?.waiting) {
+          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          window.setTimeout(() => window.location.reload(), 400);
+          return;
+        }
+      } catch {
+        // fall through to reload
+      }
+    }
+    window.location.reload();
+  }, [clearStaleNewsRuntimeCaches]);
 
   const checkAndApplyAppUpdate = useCallback(async () => {
     if (checkingAppUpdate) return;
@@ -95,6 +136,8 @@ export function useAppAutoUpdate({
     setUpdateCheckStatus('idle');
 
     try {
+      await clearStaleNewsRuntimeCaches();
+
       const dataRefresh = Promise.allSettled([
         Promise.resolve(newsRef.current()),
         Promise.resolve(marketsRef.current()),
@@ -114,7 +157,7 @@ export function useAppAutoUpdate({
                   resolve();
                   return;
                 }
-                const timeout = window.setTimeout(resolve, 2500);
+                const timeout = window.setTimeout(resolve, 3000);
                 installing.addEventListener('statechange', () => {
                   if (installing.state === 'installed' || installing.state === 'redundant') {
                     window.clearTimeout(timeout);
@@ -130,7 +173,7 @@ export function useAppAutoUpdate({
                 await applySwUpdateRef.current();
               } else {
                 reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-                window.location.reload();
+                window.setTimeout(() => window.location.reload(), 400);
               }
               return;
             }
@@ -153,7 +196,7 @@ export function useAppAutoUpdate({
     } finally {
       setCheckingAppUpdate(false);
     }
-  }, [appUpdateReady, applyAppUpdate, checkingAppUpdate, markUpdated]);
+  }, [appUpdateReady, applyAppUpdate, checkingAppUpdate, clearStaleNewsRuntimeCaches, markUpdated]);
 
   // Always-on automatic background updates
   useEffect(() => {

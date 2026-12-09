@@ -3,13 +3,35 @@ import { ChevronRight, Coins, Newspaper, TrendingDown, TrendingUp, X } from './I
 import type { NewsItem } from '../types';
 import { fetchTopicNews } from '../utils/api';
 import type { CommodityTopicSelection } from '../utils/commodities';
-import { formatRelativeTimeTr, formatTry, isSafeHttpUrl } from '../utils/formatters';
+import { formatRelativeTimeTr, formatTry } from '../utils/formatters';
+import { resolveNewsImage } from '../utils/newsImages';
 
 interface CommodityNewsSheetProps {
   commodity: CommodityTopicSelection | null;
   allNews: NewsItem[];
   onClose: () => void;
   onSelectNews: (item: NewsItem) => void;
+}
+
+function CommodityNewsThumb({ item }: { item: NewsItem }) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [item.id, item.imageUrl]);
+
+  return (
+    <img
+      src={resolveNewsImage(item, failed)}
+      alt={item.title}
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => {
+        if (!failed) setFailed(true);
+      }}
+      className="w-16 h-16 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0 mt-0.5"
+    />
+  );
 }
 
 export function CommodityNewsSheet({
@@ -181,17 +203,7 @@ export function CommodityNewsSheet({
                 onClick={() => onSelectNews(item)}
                 className="w-full text-left px-5 py-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors flex items-start gap-3"
               >
-                {item.imageUrl && isSafeHttpUrl(item.imageUrl) && (
-                  <img
-                    src={item.imageUrl}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="w-16 h-16 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0 mt-0.5"
-                  />
-                )}
+                <CommodityNewsThumb item={item} />
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
                     <span className="font-semibold text-teal-700 dark:text-teal-400 truncate">

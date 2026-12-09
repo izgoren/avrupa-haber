@@ -1252,50 +1252,116 @@ interface BistQuote {
   changePercent: number;
 }
 
-const BIST_SYMBOLS: { ticker: string; symbol: string; name: string }[] = [
-  { ticker: 'XU100.IS', symbol: 'BIST 100', name: 'Borsa İstanbul 100 Endeksi' },
-  { ticker: 'THYAO.IS', symbol: 'THYAO', name: 'Türk Hava Yolları' },
-  { ticker: 'ASELS.IS', symbol: 'ASELS', name: 'Aselsan' },
-  { ticker: 'GARAN.IS', symbol: 'GARAN', name: 'Garanti BBVA' },
-  { ticker: 'AKBNK.IS', symbol: 'AKBNK', name: 'Akbank' },
-  { ticker: 'KCHOL.IS', symbol: 'KCHOL', name: 'Koç Holding' },
-  { ticker: 'TUPRS.IS', symbol: 'TUPRS', name: 'Tüpraş' },
+const BIST_SYMBOLS: { ticker: string; tvTicker: string; symbol: string; name: string }[] = [
+  { ticker: 'XU100.IS', tvTicker: 'BIST:XU100', symbol: 'BIST 100', name: 'Borsa İstanbul 100 Endeksi' },
+  { ticker: 'THYAO.IS', tvTicker: 'BIST:THYAO', symbol: 'THYAO', name: 'Türk Hava Yolları' },
+  { ticker: 'ASELS.IS', tvTicker: 'BIST:ASELS', symbol: 'ASELS', name: 'Aselsan' },
+  { ticker: 'GARAN.IS', tvTicker: 'BIST:GARAN', symbol: 'GARAN', name: 'Garanti BBVA' },
+  { ticker: 'AKBNK.IS', tvTicker: 'BIST:AKBNK', symbol: 'AKBNK', name: 'Akbank' },
+  { ticker: 'KCHOL.IS', tvTicker: 'BIST:KCHOL', symbol: 'KCHOL', name: 'Koç Holding' },
+  { ticker: 'TUPRS.IS', tvTicker: 'BIST:TUPRS', symbol: 'TUPRS', name: 'Tüpraş' },
 ];
 
-async function fetchYahooQuote(ticker: string, symbol: string, name: string): Promise<BistQuote | null> {
+async function fetchBistFromTradingView(): Promise<BistQuote[]> {
   try {
     const resp = await fetchWithTimeout(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`,
+      'https://scanner.tradingview.com/turkey/scan',
       {
+        method: 'POST',
         headers: {
+          'Content-Type': 'text/plain',
           'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
-          Accept: 'application/json',
         },
+        body: JSON.stringify({
+          symbols: { tickers: BIST_SYMBOLS.map((b) => b.tvTicker) },
+          columns: ['name', 'close', 'change'],
+        }),
       },
-      4500
+      5500
     );
-    if (!resp.ok) return null;
+    if (!resp.ok) return [];
     const json = (await resp.json()) as {
-      chart?: {
-        result?: Array<{
-          meta?: {
-            regularMarketPrice?: number;
-            chartPreviousClose?: number;
-            previousClose?: number;
-          };
-        }>;
-      };
+      data?: Array<{ s?: string; d?: [string?, number?, number?] }>;
     };
-    const meta = json.chart?.result?.[0]?.meta;
-    const price = Number(meta?.regularMarketPrice);
-    const prev = Number(meta?.chartPreviousClose ?? meta?.previousClose);
-    if (!Number.isFinite(price) || price <= 0) return null;
-    const changePercent =
-      Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : 0;
-    return { symbol, name, price, changePercent };
+    const rows = Array.isArray(json.data) ? json.data : [];
+    const rowByTicker = new Map<string, [string?, number?, number?]>();
+    for (const row of rows) {
+      if (row.s && Array.isArray(row.d)) {
+        rowByTicker.set(row.s, row.d);
+      }
+    }
+    const quotes: BistQuote[] = [];
+    for (const meta of BIST_SYMBOLS) {
+      const vals = rowByTicker.get(meta.tvTicker);
+      const price = Number(vals?.[1]);
+      const changePercent = Number(vals?.[2]);
+      if (Number.isFinite(price) && price > 0) {
+        quotes.push({
+          symbol: meta.symbol,
+          name: meta.name,
+          price,
+          changePercent: Number.isFinite(changePercent) ? changePercent : 0,
+        });
+      }
+    }
+    return quotes;
   } catch {
-    return null;
+    return [];
   }
+}
+
+async function fetchYahooQuote(ticker: string, symbol: string, name: string): Promise<BistQuote | null> {
+  const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
+  for (const host of hosts) {
+    try {
+      const resp = await fetchWithTimeout(
+        `https://${host}/v8/finance/chart/${encodeURIComponent(ticker)}?interval=1d&range=2d`,
+        {
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            Accept: 'application/json',
+          },
+        },
+        4500
+      );
+      if (!resp.ok) continue;
+      const json = (await resp.json()) as {
+        chart?: {
+          result?: Array<{
+            meta?: {
+              regularMarketPrice?: number;
+              chartPreviousClose?: number;
+              previousClose?: number;
+            };
+          }>;
+        };
+      };
+      const meta = json.chart?.result?.[0]?.meta;
+      const price = Number(meta?.regularMarketPrice);
+      const prev = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+      if (!Number.isFinite(price) || price <= 0) continue;
+      const changePercent =
+        Number.isFinite(prev) && prev > 0 ? ((price - prev) / prev) * 100 : 0;
+      return { symbol, name, price, changePercent };
+    } catch {
+      // try next Yahoo host
+    }
+  }
+  return null;
+}
+
+async function fetchBistQuotes(): Promise<BistQuote[]> {
+  const tvQuotes = await fetchBistFromTradingView();
+  if (tvQuotes.length >= 4) {
+    return tvQuotes;
+  }
+  const yahooSettled = await Promise.allSettled(
+    BIST_SYMBOLS.map((b) => fetchYahooQuote(b.ticker, b.symbol, b.name))
+  );
+  const yahooQuotes = yahooSettled
+    .map((r) => (r.status === 'fulfilled' ? r.value : null))
+    .filter((item): item is BistQuote => item !== null);
+  return yahooQuotes.length >= tvQuotes.length ? yahooQuotes : tvQuotes;
 }
 
 async function fetchCryptoUsd(): Promise<{
@@ -1363,16 +1429,18 @@ async function fetchMarketsData(forceRefresh = false) {
       fetchWithTimeout('https://api.gold-api.com/price/XAU', {}, 5500),
       fetchWithTimeout('https://api.gold-api.com/price/XAG', {}, 5500),
       fetchCryptoUsd(),
-      ...BIST_SYMBOLS.map((b) => fetchYahooQuote(b.ticker, b.symbol, b.name)),
+      fetchBistQuotes(),
     ]);
 
     const fxSettled = settled[0];
     const xauSettled = settled[1];
     const xagSettled = settled[2];
     const cryptoSettled = settled[3];
-    const bistResults = settled
-      .slice(4)
-      .map((r) => (r.status === 'fulfilled' ? (r.value as BistQuote | null) : null));
+    const bistSettled = settled[4];
+    const validBist: BistQuote[] =
+      bistSettled.status === 'fulfilled' && Array.isArray(bistSettled.value)
+        ? (bistSettled.value as BistQuote[])
+        : [];
 
     if (
       fxSettled.status !== 'fulfilled' ||
@@ -1424,9 +1492,14 @@ async function fetchMarketsData(forceRefresh = false) {
     const ceyrekAltinTry = gramAltinTry * 1.635;
     const gramGumusTry = onsGumusUsd > 0 ? (onsGumusUsd / GRAMS_PER_TROY_OUNCE) * usdTry : 0;
 
-    const validBist = bistResults.filter((item): item is BistQuote => item !== null);
-    const bist100 = validBist.find((b) => b.symbol === 'BIST 100') ?? null;
-    const bistStocks = validBist.filter((b) => b.symbol !== 'BIST 100');
+    const prevMarketData = marketsCache?.data as
+      | { bist100?: BistQuote | null; bistStocks?: BistQuote[] }
+      | undefined;
+    const bist100 =
+      validBist.find((b) => b.symbol === 'BIST 100') ?? prevMarketData?.bist100 ?? null;
+    const freshStocks = validBist.filter((b) => b.symbol !== 'BIST 100');
+    const bistStocks =
+      freshStocks.length > 0 ? freshStocks : (prevMarketData?.bistStocks ?? []);
 
     const payload = {
       onsAltinUsd,

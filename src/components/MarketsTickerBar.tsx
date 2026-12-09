@@ -166,7 +166,7 @@ export function MarketsTickerBar({
     <div
       role="region"
       aria-label="Canlı Altın ve Döviz Kayan Piyasa Bandı"
-      className="bg-slate-950 text-slate-100 border-b border-slate-800 h-9 flex items-center overflow-hidden"
+      className="w-full max-w-full bg-slate-950 text-slate-100 border-b border-slate-800 h-9 flex items-center overflow-hidden"
     >
       <div className="max-w-6xl w-full mx-auto px-3 md:px-6 h-full flex items-center gap-2 min-w-0">
         <button

@@ -427,8 +427,8 @@ export default function App() {
     : null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900">
-      <div className="print:hidden">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900">
+      <div className="print:hidden w-full max-w-full overflow-x-clip">
         <OfflineBanner />
         <MarketsTickerBar
           markets={markets}
@@ -437,24 +437,24 @@ export default function App() {
         />
       </div>
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
-      <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-        <div className="max-w-6xl mx-auto h-full px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 md:gap-6">
+      <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] w-full max-w-full overflow-x-clip bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div className="max-w-6xl w-full mx-auto h-full px-2.5 sm:px-4 md:px-6 flex items-center justify-between gap-1.5 sm:gap-2 md:gap-6 min-w-0">
           {/* Zone 1: Stacked Brand Wordmark with Adjacent Turkish Flag */}
           <button
             type="button"
             onClick={() => handleNavigate('ozet')}
-            className="inline-flex items-center gap-1.5 sm:gap-2 md:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-0.5 sm:px-1"
+            className="inline-flex items-center gap-1 sm:gap-2 md:gap-2.5 text-left whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 rounded-lg px-0.5 sm:px-1"
           >
             <img
               src={`${import.meta.env.BASE_URL}icon-192-v3.png`}
               alt="Avrupa Pusula İkonu"
-              className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
+              className="w-8 h-8 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full object-contain shrink-0"
             />
             <span className="flex flex-col leading-[1.04] font-display font-bold tracking-tight text-slate-900 dark:text-slate-50">
-              <span className="text-[14px] sm:text-[15px] md:text-[17px]">Avrupa</span>
-              <span className="text-[14px] sm:text-[15px] md:text-[17px]">Pusula</span>
+              <span className="text-[13px] sm:text-[15px] md:text-[17px]">Avrupa</span>
+              <span className="text-[13px] sm:text-[15px] md:text-[17px]">Pusula</span>
             </span>
-            <TurkishFlagLogo className="ml-0.5 w-6 h-4 md:w-7 md:h-[18px]" />
+            <TurkishFlagLogo className="ml-0.5 w-5 h-3.5 sm:w-6 sm:h-4 md:w-7 md:h-[18px]" />
           </button>
 
           {/* Zone 2: Desktop Single-Line Text Navigation */}
@@ -482,7 +482,7 @@ export default function App() {
           </nav>
 
           {/* Zone 3: Prayer Countdown, Theme Switcher, Radio Switcher & Compact PWA Update Button */}
-          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0 min-w-0">
             <button
               type="button"
               onClick={() => handleNavigate('vakitler')}
@@ -497,7 +497,7 @@ export default function App() {
                   ? `${headerPrayerState.nextLabel} ezanına kalan süre ${headerPrayerState.countdownText.slice(0, 5)}. Namaz vakitleri sekmesini aç`
                   : 'Namaz vakitleri sekmesini aç'
               }
-              className={`inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl border transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+              className={`inline-flex items-center justify-center gap-1 sm:gap-1.5 h-8 sm:h-9 px-1.5 sm:px-2.5 rounded-xl border transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
                 activeTab === 'vakitler'
                   ? 'border-teal-600 dark:border-teal-400 bg-teal-50 dark:bg-teal-950/70 ring-1 ring-teal-600/20 dark:ring-teal-400/25'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80'
@@ -542,7 +542,7 @@ export default function App() {
                   ? 'Tema: Kraft. Koyu temaya geç'
                   : 'Tema: Koyu. Açık temaya geç'
               }
-              className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
+              className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 ${
                 themeMode === 'kraft'
                   ? 'border-amber-700/35 bg-amber-100/75 text-amber-900 hover:bg-amber-200/70'
                   : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
@@ -579,14 +579,14 @@ export default function App() {
                   : "Radyo 45'lik yayında. Radyoyu kapatmak için basın"
               }
               aria-pressed={radioStation !== 'off'}
-              className={`inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
                 radioStation === 'powerfm'
-                  ? 'w-9 sm:w-auto sm:px-2.5 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
+                  ? 'w-8 sm:w-auto sm:px-2.5 border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60'
                   : radioStation === 'trthaber'
-                  ? 'w-9 sm:w-auto sm:px-2.5 border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60'
+                  ? 'w-8 sm:w-auto sm:px-2.5 border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60'
                   : radioStation === 'radyo45'
-                  ? 'w-9 sm:w-auto sm:px-2.5 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
-                  : 'w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+                  ? 'w-8 sm:w-auto sm:px-2.5 border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+                  : 'w-8 sm:w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
               }`}
             >
               <Radio
@@ -613,10 +613,10 @@ export default function App() {
                   : 'TRT Haber canlı TV yayınını aç'
               }
               aria-pressed={tvOpen}
-              className={`inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
+              className={`inline-flex items-center justify-center gap-1.5 h-8 sm:h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
                 tvOpen
-                  ? 'w-9 sm:w-auto sm:px-2.5 border-rose-500 dark:border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
-                  : 'w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+                  ? 'w-8 sm:w-auto sm:px-2.5 border-rose-500 dark:border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                  : 'w-8 sm:w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
               }`}
             >
               <Tv className={`w-4 h-4 shrink-0 ${tvOpen ? 'animate-pulse' : ''}`} />
@@ -643,7 +643,7 @@ export default function App() {
                   ? 'Uygulama güncel'
                   : 'PWA uygulamasını güncelle'
               }
-              className={`relative inline-flex items-center justify-center w-9 h-9 rounded-xl border transition-colors shrink-0 ${
+              className={`relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 ${
                 appUpdateReady
                   ? 'border-amber-500 bg-amber-500 hover:bg-amber-600 dark:border-amber-400 dark:bg-amber-500 dark:hover:bg-amber-400 text-slate-950 animate-update-blink'
                   : updateCheckStatus === 'up-to-date'
@@ -667,7 +667,7 @@ export default function App() {
       {tvOpen && <LiveTvPlayer onClose={handleCloseTv} />}
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 min-w-0 overflow-x-clip print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
 
         {geoMessage && (
           <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">

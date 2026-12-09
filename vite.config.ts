@@ -1,6 +1,5 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
@@ -19,22 +18,8 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ during writeBundle (before VitePWA closeBundle)
-      // so clean CI builds also precache all local food & market images.
-      {
-        name: 'copy-unbundled-src-assets',
-        apply: 'build',
-        writeBundle(): void {
-          const distDir = path.resolve(rootDir, 'dist');
-          const srcAssets = path.resolve(rootDir, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
-          }
-        },
-      },
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         manifest: {
           id: base,
           name: 'Avrupa Pusula',
@@ -97,6 +82,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          skipWaiting: true,
+          clientsClaim: true,
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
@@ -110,6 +97,10 @@ export default defineConfig(() => {
             },
             {
               urlPattern: /\.(?:m3u8|ts)(?:\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /^https:\/\/(?:api\.rss2json\.com|api\.allorigins\.win|api\.codetabs\.com|scanner\.tradingview\.com)\/.*/i,
               handler: 'NetworkOnly',
             },
             {
@@ -130,11 +121,11 @@ export default defineConfig(() => {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'api-data-cache',
+                cacheName: 'api-data-cache-v2',
                 networkTimeoutSeconds: 4,
                 expiration: {
                   maxEntries: 30,
-                  maxAgeSeconds: 60 * 60 * 24,
+                  maxAgeSeconds: 60 * 15,
                 },
                 cacheableResponse: {
                   statuses: [0, 200],

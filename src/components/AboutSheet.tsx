@@ -2,13 +2,10 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.11';
+export const APP_VERSION = '2.7.13';
 
 export const RELEASE_NOTES: string[] = [
-  'Kamu Yönetimi bölümündeki Atatürk İlkeleri ve İnkılap Tarihi I dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite, 1.297 parça, 431 soru özeti) vektör indeksine eklendi.',
-  'Namaz Vakitleri sekmesi üst çubuktaki canlı süre sayacı üzerinden açılacak şekilde sadeleştirildi; alt ve üst gezinme çubuğu 4 ana sekmeye indirildi.',
-  'Ev yemekleri bölümüne haberlerdeki gibi başlık-görsel eşleştirme sistemi, 6 yeni ev yemeği fotoğrafı ve eşleşmeyen başlıklar için başlığa göre otomatik görsel üretimi eklendi.',
-  'TRT Haber Canlı TV oynatıcısında ses düzeyi varsayılan olarak kısık (%15) açılacak şekilde ayarlandı ve üst çubuğa ses düzeyi kaydırıcısı eklendi.',
+  'Bazı veriler eklendi ve sürüm kararlı hale getirildi.',
 ];
 
 interface AboutSheetProps {
