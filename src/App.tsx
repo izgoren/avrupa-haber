@@ -143,6 +143,10 @@ export default function App() {
     });
   }, [radioStation, stopRadio]);
 
+  const handleCloseTv = useCallback(() => {
+    setTvOpen(false);
+  }, []);
+
   const handleCycleRadio = useCallback(() => {
     if (tvOpen) {
       setTvOpen(false);
@@ -651,7 +655,7 @@ export default function App() {
       </header>
 
       {/* In-PWA TRT Haber Live TV Player */}
-      {tvOpen && <LiveTvPlayer onClose={() => setTvOpen(false)} />}
+      {tvOpen && <LiveTvPlayer onClose={handleCloseTv} />}
 
       {/* Main Content Container */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">

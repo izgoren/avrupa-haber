@@ -109,6 +109,10 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
+              urlPattern: /\.(?:m3u8|ts)(?:\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /\/data\/dsi2026\/.*\.json$/i,
               handler: 'CacheFirst',
               options: {

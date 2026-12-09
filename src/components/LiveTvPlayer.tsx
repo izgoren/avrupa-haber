@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize2, Minimize2, RefreshCw, Tv, Volume2, VolumeX, X } from './Icons';
 
 const TRT_HABER_STREAMS = [
@@ -13,9 +13,12 @@ interface LiveTvPlayerProps {
 
 type TvStatus = 'loading' | 'playing' | 'error';
 
-export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
+export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<{ destroy: () => void } | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   const [status, setStatus] = useState<TvStatus>('loading');
   const [muted, setMuted] = useState<boolean>(false);
   const [autoplayMutedHint, setAutoplayMutedHint] = useState<boolean>(false);
@@ -46,11 +49,25 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
     if (!video) return;
 
     let cancelled = false;
+    let waitingTimer: number | null = null;
     setStatus('loading');
 
     const streamUrl = TRT_HABER_STREAMS[streamIdx] || TRT_HABER_STREAMS[0];
 
+    const clearWaitingTimer = () => {
+      if (waitingTimer !== null) {
+        window.clearTimeout(waitingTimer);
+        waitingTimer = null;
+      }
+    };
+
+    const markPlaying = () => {
+      clearWaitingTimer();
+      if (!cancelled) setStatus('playing');
+    };
+
     const cleanupHls = () => {
+      clearWaitingTimer();
       if (hlsRef.current) {
         try {
           hlsRef.current.destroy();
@@ -64,11 +81,26 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
       video.load();
     };
 
-    const onPlaying = () => {
-      if (!cancelled) setStatus('playing');
+    const onPlaying = () => markPlaying();
+    const onCanPlay = () => {
+      if (!cancelled && !video.paused && video.readyState >= 3) {
+        markPlaying();
+      }
+    };
+    const onTimeUpdate = () => {
+      if (!cancelled && video.currentTime > 0 && !video.paused) {
+        markPlaying();
+      }
     };
     const onWaiting = () => {
-      if (!cancelled) setStatus('loading');
+      if (cancelled || waitingTimer !== null) return;
+      // Avoid flickering overlay on brief micro-buffers
+      waitingTimer = window.setTimeout(() => {
+        waitingTimer = null;
+        if (!cancelled && video.readyState < 3 && !video.paused) {
+          setStatus('loading');
+        }
+      }, 900);
     };
     const onVolumeChange = () => {
       if (!cancelled) {
@@ -78,6 +110,7 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
     };
     const onNativeError = () => {
       if (cancelled) return;
+      clearWaitingTimer();
       if (streamIdx + 1 < TRT_HABER_STREAMS.length) {
         setStreamIdx((prev) => prev + 1);
       } else {
@@ -86,6 +119,8 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
     };
 
     video.addEventListener('playing', onPlaying);
+    video.addEventListener('canplay', onCanPlay);
+    video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('volumechange', onVolumeChange);
 
@@ -97,7 +132,7 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
           artist: 'Canlı TV Yayını',
           album: 'Avrupa Pusula',
         });
-        navigator.mediaSession.setActionHandler('stop', () => onClose());
+        navigator.mediaSession.setActionHandler('stop', () => onCloseRef.current());
       } catch {
         // ignore unsupported mediaSession
       }
@@ -112,8 +147,16 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
         if (Hls && Hls.isSupported()) {
           const hls = new Hls({
             enableWorker: true,
-            lowLatencyMode: true,
+            // TRT Haber uses standard 6s HLS segments (not LL-HLS); lowLatencyMode causes false stalls
+            lowLatencyMode: false,
+            liveSyncDurationCount: 3,
+            liveMaxLatencyDurationCount: 7,
+            maxBufferLength: 30,
             backBufferLength: 30,
+            capLevelToPlayerSize: true,
+            startLevel: -1,
+            manifestLoadingTimeOut: 12000,
+            fragLoadingTimeOut: 20000,
           });
           hlsRef.current = hls;
 
@@ -123,6 +166,7 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
 
           hls.on(Hls.Events.ERROR, (_evt, data) => {
             if (!data.fatal || cancelled) return;
+            clearWaitingTimer();
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
               if (streamIdx + 1 < TRT_HABER_STREAMS.length) {
                 setStreamIdx((prev) => prev + 1);
@@ -132,12 +176,10 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
               }
             } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
               hls.recoverMediaError();
+            } else if (streamIdx + 1 < TRT_HABER_STREAMS.length) {
+              setStreamIdx((prev) => prev + 1);
             } else {
-              if (streamIdx + 1 < TRT_HABER_STREAMS.length) {
-                setStreamIdx((prev) => prev + 1);
-              } else {
-                setStatus('error');
-              }
+              setStatus('error');
             }
           });
 
@@ -169,6 +211,8 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
     return () => {
       cancelled = true;
       video.removeEventListener('playing', onPlaying);
+      video.removeEventListener('canplay', onCanPlay);
+      video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('waiting', onWaiting);
       video.removeEventListener('volumechange', onVolumeChange);
       video.removeEventListener('error', onNativeError);
@@ -181,7 +225,7 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
         }
       }
     };
-  }, [attemptPlay, onClose, reloadNonce, streamIdx]);
+  }, [attemptPlay, reloadNonce, streamIdx]);
 
   // Escape closes expanded mode first, or closes player
   useEffect(() => {
@@ -190,13 +234,13 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
         if (expanded) {
           setExpanded(false);
         } else {
-          onClose();
+          onCloseRef.current();
         }
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [expanded, onClose]);
+  }, [expanded]);
 
   const toggleMute = () => {
     const video = videoRef.current;
@@ -268,7 +312,7 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={() => onCloseRef.current()}
               title="TV yayınını kapat"
               aria-label="TRT Haber TV yayınını kapat"
               className="min-h-[32px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-100 text-xs font-semibold inline-flex items-center gap-1 transition-colors"
@@ -328,4 +372,4 @@ export function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
       </div>
     </div>
   );
-}
+});

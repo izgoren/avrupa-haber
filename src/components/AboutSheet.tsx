@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.9';
+export const APP_VERSION = '2.7.10';
 
 export const RELEASE_NOTES: string[] = [
+  'TRT Haber Canlı TV oynatıcısında saniyelik saat güncellemesinin yayını yeniden başlatmasına yol açan bağlantı döngüsü ve HLS arabellek takılması giderildi; yayın artık kesintisiz oynatılır.',
   'Üst çubukta Radyo butonunun yanına Canlı TV butonu eklendi: dokununca TRT Haber canlı yayını uygulama içi PWA oynatıcısında açılır, tekrar dokununca kapanır (büyütme ve ses kontrolü destekli).',
-  'Emlak Yönetimi altındaki 4 dersin tamamında (Bina ve Yapım Bilgisi, Bankalarda Kredi Yönetimi, Hukukun Temel Kavramları ve İktisada Giriş) ünite ve soru-cevap kitap özetleri çok paragraflı kapsamlı ders kitabı açıklamalarıyla genişletildi; Kitap Vektör arama paneli kapatılarak doğrudan Kitap Özetleri ve Sözlük görünümüne geçildi.',
-  'İktisada Giriş dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite + 91 terimlik sözlük) kitap özetlerine eklendi; 179 sorunun tamamı için ünite ve sayfa dayanaklı Kitap Özeti sunulur.',
-  'Hukukun Temel Kavramları ve Bankalarda Kredi Yönetimi derslerinin tamamı için ünite ve sayfa dayanaklı Kitap Özeti entegrasyonu tamamlandı.',
-  'Bina ve Yapım Bilgisi dersi için Anadolu Üniversitesi AÖF ders kitabı (7 ünite + sözlük) soru-cevap, liste ve deneme görünümlerine entegre edildi.',
+  'Emlak Yönetimi altındaki 4 dersin tamamında (Bina ve Yapım Bilgisi, Bankalarda Kredi Yönetimi, Hukukun Temel Kavramları ve İktisada Giriş) ünite ve soru-cevap kitap özetleri genişletildi; Kitap Vektör arama paneli kapatıldı.',
+  'İktisada Giriş dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite + 91 terimlik sözlük) kitap özetlerine eklendi.',
+  'Hukukun Temel Kavramları, Bankalarda Kredi Yönetimi ve Bina ve Yapım Bilgisi derslerinin tamamı için ünite ve sayfa dayanaklı Kitap Özeti entegrasyonu tamamlandı.',
 ];
 
 interface AboutSheetProps {
