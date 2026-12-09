@@ -582,8 +582,39 @@ export const COURSES: CourseDefinition[] = [
     departmentId: 'kamu-yonetimi',
     title: 'İngilizce I',
     shortTitle: 'İngilizce I',
-    subtitle: '2020–2026 Yaz Okulu Çıkmış Sınav Soruları',
+    subtitle: '2020–2026 Çıkmış Sınav Soruları',
     exams: [
+      {
+        id: 'guz-ara',
+        label: '2025–2026 Güz Dönemi Ara Sınavı',
+        shortLabel: '25–26 Güz Ara',
+        totalQuestions: 60,
+      },
+      {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 60,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 59,
+        note: 'Resmi cevap anahtarında 50. soru iptal edildiği için 59 aktif soru içerir.',
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 48,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 63,
+      },
       {
         id: 'yaz-okulu',
         label: '2025–2026 Yaz Okulu Sınavı',

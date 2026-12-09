@@ -14,20 +14,18 @@ interface CommodityNewsSheetProps {
 }
 
 function CommodityNewsThumb({ item }: { item: NewsItem }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [item.id, item.imageUrl]);
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const failed = failedId === item.id;
 
   return (
     <img
+      key={`${item.id}-${failed ? 'fb' : 'img'}`}
       src={resolveNewsImage(item, failed)}
       alt={item.title}
       loading="lazy"
       referrerPolicy="no-referrer"
       onError={() => {
-        if (!failed) setFailed(true);
+        if (!failed) setFailedId(item.id);
       }}
       className="w-16 h-16 rounded-xl object-cover bg-slate-100 dark:bg-slate-800 shrink-0 mt-0.5"
     />

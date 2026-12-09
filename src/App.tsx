@@ -868,9 +868,6 @@ export default function App() {
           </div>
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <p>
-              Avrupa Pusula · Özet, piyasalar, Bursa vakitleri, canlı radyo, ev yemekleri ve AÖF · DSİ ÜDS · ÖSYM (DGS)
-            </p>
             <p className="font-medium text-slate-600 dark:text-slate-300">
               © {new Date().getFullYear()} İzgören Harita · Sürüm v{APP_VERSION} · Tüm hakları İzgören Harita&apos;ya aittir.
             </p>

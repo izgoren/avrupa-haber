@@ -13,6 +13,10 @@ import imgKurufasulyePilav from '../assets/images/anayemek_kurufasulye_pilav_179
 import imgFirinTavuk from '../assets/images/anayemek_firin_tavuk_1796744581817.jpg';
 import imgFirinBalik from '../assets/images/anayemek_firin_balik_1796744580598.jpg';
 import imgFirinBorekMakarna from '../assets/images/anayemek_firin_borek_makarna_1796744581836.jpg';
+import imgFirinKarniyarik from '../assets/images/anayemek_karniyarik_1796837043107.jpg';
+import imgTavukSote from '../assets/images/anayemek_tavuk_sote_1796837044478.jpg';
+import imgTazeFasulye from '../assets/images/anayemek_taze_fasulye_1796837044273.jpg';
+import imgFirinMakarna from '../assets/images/anayemek_firin_makarna_1796837045597.jpg';
 
 import imgIcliKofte from '../assets/images/arayemek_icli_kofte_1795702325897.jpg';
 import imgMantiYogurt from '../assets/images/arayemek_manti_yogurt_1795702953441.jpg';
@@ -28,6 +32,8 @@ import imgCorbaDomatesTarhana from '../assets/images/corba_domates_tarhana_17968
 import imgGavurdagiBostana from '../assets/images/salata_gavurdagi_bostana_1795702324973.jpg';
 import imgSumakSoganCoban from '../assets/images/salata_sumak_sogan_1795702954295.jpg';
 import imgSemizotuOtluPeynir from '../assets/images/salata_semizotu_otlu_1795702954939.jpg';
+import imgEvCacigi from '../assets/images/salata_ev_cacigi_1796837045719.jpg';
+import imgMezeTarator from '../assets/images/salata_meze_tarator_1796837045798.jpg';
 
 import imgBaklavaKadayif from '../assets/images/tatli_fistikli_kadayif_1795702325690.jpg';
 import imgKunefeTepsi from '../assets/images/tatli_kunefe_tepsi_1795702955177.jpg';
@@ -50,6 +56,10 @@ export const DISH_VISUAL_IMAGE_MAP: Record<DishVisualKey, string> = {
   izgara_kofte: imgIzgaraKofte,
   tepsi_tava: imgTepsiTava,
   kurufasulye_pilav: imgKurufasulyePilav,
+  firin_karniyarik: imgFirinKarniyarik,
+  tavuk_sote: imgTavukSote,
+  taze_fasulye: imgTazeFasulye,
+  firin_makarna: imgFirinMakarna,
   icli_kofte_borek: imgIcliKofte,
   manti_yogurt: imgMantiYogurt,
   cigkofte_humus: imgCigkofteHumus,
@@ -59,6 +69,8 @@ export const DISH_VISUAL_IMAGE_MAP: Record<DishVisualKey, string> = {
   gavurdagi_bostana: imgGavurdagiBostana,
   sumak_sogan_coban: imgSumakSoganCoban,
   semizotu_otlu_peynir: imgSemizotuOtluPeynir,
+  ev_cacigi: imgEvCacigi,
+  meze_tarator: imgMezeTarator,
   baklava_kadayif: imgBaklavaKadayif,
   kunefe_tepsi: imgKunefeTepsi,
   irmik_kayisi: imgIrmikKayisi,
@@ -89,8 +101,8 @@ export type DishImageCandidate = Pick<DishRecipe, 'name' | 'category'> &
   Partial<Pick<DishRecipe, 'visualKey' | 'imageUrl' | 'kitchenStyle' | 'categoryLabel' | 'ingredients'>>;
 
 /**
- * Matches a dish title (and category/ingredients) to the most visually faithful Turkish home-cooking photo.
- * Returns null if the dish has no close visual match in the local photo library so a title-based visual can be generated.
+ * Matches a dish title to its visually verified Turkish home-cooking photograph.
+ * Used as fallback when a dish does not already specify an explicit visualKey.
  */
 export function matchDishVisualKeyByTitle(
   dish: DishImageCandidate | null | undefined
@@ -98,24 +110,26 @@ export function matchDishVisualKeyByTitle(
   if (!dish?.name) return null;
 
   const title = normalizeTr(dish.name);
-  const full = normalizeTr(`${dish.name} ${(dish.ingredients || []).slice(0, 4).join(' ')}`);
 
-  // 1. Çorbalar & Cacık
-  if (/\b(yayla|yogurt corba|cacik)\b/.test(title)) {
+  // 1. Soğuk Cacık & Çorbalar (Cacık ayrı, Yayla çorbası ayrı)
+  if (/\b(cacik|cacigi)\b/.test(title)) {
+    return 'ev_cacigi';
+  }
+  if (/\b(yayla|yogurt corba)\b/.test(title)) {
     return 'corba_yayla_cacik';
   }
-  if (/\b(domates corba|tarhana|ezogelin)\b/.test(title)) {
+  if (/\b(domates corba|tarhana)\b/.test(title)) {
     return 'corba_domates_tarhana';
   }
-  if (/\b(mercimek corba|sehriye|tavuk suyuna|corba)\b/.test(title)) {
+  if (/\b(mercimek corba|ezogelin)\b/.test(title)) {
     return 'corba_mercimek';
   }
 
-  // 2. Tatlılar (specific first)
-  if (/\b(mozaik|cikolata|kakao|brownie|supangle)\b/.test(title)) {
+  // 2. Tatlılar
+  if (/\b(mozaik|cikolatali pasta|brownie)\b/.test(title)) {
     return 'cikolatali_pasta';
   }
-  if (/\b(revani|sekerpare|kalburabasti|tulumba|lokma)\b/.test(title)) {
+  if (/\b(revani|sekerpare)\b/.test(title)) {
     return 'revani_sekerpare';
   }
   if (/\b(kunefe)\b/.test(title)) {
@@ -124,17 +138,17 @@ export function matchDishVisualKeyByTitle(
   if (/\b(baklava|kadayif)\b/.test(title)) {
     return 'baklava_kadayif';
   }
-  if (/\b(sutlac|tavukgogsu|muhallebi|kazandibi|keskul)\b/.test(title)) {
+  if (/\b(sutlac)\b/.test(title)) {
     return 'firin_sutlac';
   }
-  if (/\b(irmik|un helvasi|helva)\b/.test(title)) {
+  if (/\b(irmik|helva)\b/.test(title)) {
     return 'irmik_kayisi';
   }
-  if (/\b(balkabagi|kabak tatlisi|elma tatlisi|ayva tatlisi)\b/.test(title)) {
+  if (/\b(balkabagi|kabak tatlisi)\b/.test(title)) {
     return 'kabak_tahin_ceviz';
   }
 
-  // 3. Ara yemekler & Hamur işi / Köfte / Kısır
+  // 3. Ara yemekler
   if (/\b(mercimek kofte|kisir)\b/.test(title)) {
     return 'kisir_mercimek_kofte';
   }
@@ -144,60 +158,70 @@ export function matchDishVisualKeyByTitle(
   if (/\b(icli kofte)\b/.test(title)) {
     return 'icli_kofte_borek';
   }
-  if (/\b(manti|eriste)\b/.test(title)) {
+  if (/\b(manti)\b/.test(title)) {
     return 'manti_yogurt';
   }
-  if (/\b(mucver|karnabahar|kuymak|graten)\b/.test(title)) {
+  if (/\b(mucver|kuymak)\b/.test(title)) {
     return 'kuymak_mucver';
   }
-  if (/\b(borek|makarna|lazanya|su boregi|sigara boregi)\b/.test(title)) {
+
+  // 4. Ana yemekler
+  if (/\b(karniyarik)\b/.test(title)) {
+    return 'firin_karniyarik';
+  }
+  if (/\b(ali nazik|alinazik|patlican kebap)\b/.test(title)) {
+    return 'patlican_kebap';
+  }
+  if (/\b(taze fasulye)\b/.test(title)) {
+    return 'taze_fasulye';
+  }
+  if (/\b(kuru fasulye)\b/.test(title)) {
+    return 'kurufasulye_pilav';
+  }
+  if (/\b(firin makarna|besamel)\b/.test(title)) {
+    return 'firin_makarna';
+  }
+  if (/\b(ispanakli|tepsi boregi|su boregi|ev boregi|borek)\b/.test(title)) {
     return 'firin_borek_makarna';
   }
-
-  // 4. Ana yemekler (Balık, Tavuk, Bakliyat, Köfte, Fırın/Güveç)
-  if (/\b(somon|levrek|balik|hamsi|cupra|palamut)\b/.test(title)) {
-    return 'firin_balik';
+  if (/\b(tavuk sote)\b/.test(title)) {
+    return 'tavuk_sote';
   }
-  if (/\b(tavuk|baget|kapama|pili[cç])\b/.test(title)) {
+  if (/\b(baget|firin tavuk|tavuk)\b/.test(title)) {
     return 'firin_tavuk';
+  }
+  if (/\b(somon|levrek|balik|hamsi|cupra)\b/.test(title)) {
+    return 'firin_balik';
   }
   if (/\b(sulu kofte|eksili kofte)\b/.test(title)) {
     return 'sulu_kofte';
   }
-  if (/\b(izmir kofte|izgara kofte|kofte)\b/.test(title)) {
-    return 'izgara_kofte';
-  }
-  if (/\b(kuru fasulye|nohut|barbunya|taze fasulye|yesil mercimek|pilaki|bakliyat)\b/.test(title)) {
-    return 'kurufasulye_pilav';
-  }
-  if (/\b(karniyarik|patlican|kabak sandal|imambayildi|musakka|kebap)\b/.test(title)) {
-    return 'patlican_kebap';
-  }
-  if (/\b(patates oturtma|oturtma|tepsi|tava)\b/.test(title)) {
+  if (/\b(tepsi kofte|tepsi kebab|tava)\b/.test(title)) {
     return 'tepsi_tava';
+  }
+  if (/\b(izgara|anne kofte|kofte)\b/.test(title)) {
+    return 'izgara_kofte';
   }
   if (/\b(tandir|cag|sis)\b/.test(title)) {
     return 'cag_tandir_sis';
   }
-  if (/\b(guvec|turlu|pilav)\b/.test(title)) {
+  if (/\b(guvec|turlu)\b/.test(title)) {
     return 'guvec_pilav';
   }
 
   // 5. Salata & Mezeler
+  if (/\b(tarator|koz biber)\b/.test(title)) {
+    return 'meze_tarator';
+  }
   if (/\b(gavurdagi|bostana|kasik salata)\b/.test(title)) {
     return 'gavurdagi_bostana';
   }
-  if (/\b(coban salata|sogan salata|piyaz|sumak)\b/.test(title)) {
+  if (/\b(coban salata|sogan salata|sumak)\b/.test(title)) {
     return 'sumak_sogan_coban';
   }
-  if (/\b(semizotu|mevsim salata|roka|tarator|koz biber|meze|salata)\b/.test(title)) {
+  if (/\b(semizotu|roka|otlu peynir|mevsim salata)\b/.test(title)) {
     return 'semizotu_otlu_peynir';
   }
-
-  // Secondary check on ingredients when title is unusual
-  if (/\b(balik|somon|levrek)\b/.test(full)) return 'firin_balik';
-  if (/\b(tavuk)\b/.test(full)) return 'firin_tavuk';
-  if (/\b(kuru fasulye|nohut|barbunya)\b/.test(full)) return 'kurufasulye_pilav';
 
   return null;
 }
@@ -309,9 +333,10 @@ export function generateDishTitleArtwork(dish: DishImageCandidate): string {
 }
 
 /**
- * Resolves the best visual for any dish:
- * 1) Matches dish title -> curated photorealistic dish image (statically bundled via Vite)
- * 2) Falls back to title-generated SVG artwork whenever no matching photo exists or loading fails.
+ * Resolves the exact verified photograph for a dish:
+ * 1) Uses the dish's explicitly verified visualKey first (zero keyword collisions)
+ * 2) Falls back to strict title matching if visualKey is omitted
+ * 3) Falls back to title-generated SVG artwork if loading fails.
  */
 export function resolveDishImage(
   dish: DishImageCandidate | null | undefined,
@@ -319,12 +344,12 @@ export function resolveDishImage(
 ): string {
   if (!dish) return DISH_HERO_IMAGES[0];
   if (!externalFailed) {
+    if (dish.visualKey && DISH_VISUAL_IMAGE_MAP[dish.visualKey]) {
+      return DISH_VISUAL_IMAGE_MAP[dish.visualKey];
+    }
     const matchedKey = matchDishVisualKeyByTitle(dish);
     if (matchedKey && DISH_VISUAL_IMAGE_MAP[matchedKey]) {
       return DISH_VISUAL_IMAGE_MAP[matchedKey];
-    }
-    if (dish.visualKey && DISH_VISUAL_IMAGE_MAP[dish.visualKey]) {
-      return DISH_VISUAL_IMAGE_MAP[dish.visualKey];
     }
   }
   return generateDishTitleArtwork(dish);

@@ -211,6 +211,25 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'devamlı envanter',
     ],
   },
+  'ingilizce-1': {
+    courseId: 'ingilizce-1',
+    bookTitle: 'İngilizce I — AÖF Çıkmış Sınav Soruları & Konu Vektör İndeksi',
+    shortLabel: 'İngilizce I Vektör İndeksi (8 Ünite + 304 Soru + Sözlük)',
+    dataPath: 'data/vectors/ingilizce-1.json',
+    sourcePdf: 'assets/aistudio/_NG_L_ZCE_I_-___km___S_nav_Sorular___6__d176b261.pdf',
+    searchPlaceholder:
+      'İngilizce kalıp, zaman veya kelime arayın (ör. simple present, what time, soap opera, there are, how often, possessive)...',
+    quickChips: [
+      'verb be',
+      'simple present',
+      'what time is it',
+      'tv show cartoon',
+      'how often',
+      'there is there are',
+      'possessive adjectives',
+      'some any',
+    ],
+  },
 };
 
 export function hasCourseVectorStore(courseId: CourseId): boolean {

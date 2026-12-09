@@ -153,7 +153,13 @@ export type DishVisualKey =
   | 'revani_sekerpare'
   | 'firin_tavuk'
   | 'firin_balik'
-  | 'firin_borek_makarna';
+  | 'firin_borek_makarna'
+  | 'firin_karniyarik'
+  | 'tavuk_sote'
+  | 'taze_fasulye'
+  | 'firin_makarna'
+  | 'ev_cacigi'
+  | 'meze_tarator';
 
 export type MenuGenerationMode = 'klasik-ev' | 'pratik-hizli' | 'ekonomik-sebze';
 

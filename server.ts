@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai';
 import dotenv from 'dotenv';
 import express from 'express';
 import type { Request, Response } from 'express';
@@ -14,6 +15,109 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
+
+// Dedicated v1beta client for Gemini 3.8 TTS (speechMetadata & speechConfig require v1beta)
+const ttsAi = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      apiVersion: 'v1beta',
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
+
+const DR_MAC_TTS_CACHE_LIMIT = 600;
+const drMacTtsCache = new Map<string, Buffer>();
+const drMacTtsInFlight = new Map<string, Promise<Buffer>>();
+
+async function synthesizeDrMacSpeech(text: string, speed: 'slow' | 'normal'): Promise<Buffer> {
+  if (!ttsAi) {
+    throw new Error('GEMINI_API_KEY tanımlı değil. Gerçek ses sentezi şu anda kullanılamıyor.');
+  }
+
+  const normalizedText = text
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+
+  if (!normalizedText) {
+    throw new Error('Seslendirilecek metin boş.');
+  }
+
+  const cacheKey = `${speed}:${normalizedText.toLowerCase()}`;
+  const cached = drMacTtsCache.get(cacheKey);
+  if (cached) {
+    // Refresh LRU order
+    drMacTtsCache.delete(cacheKey);
+    drMacTtsCache.set(cacheKey, cached);
+    return cached;
+  }
+
+  const existingPromise = drMacTtsInFlight.get(cacheKey);
+  if (existingPromise) return existingPromise;
+
+  const spokenPrompt =
+    speed === 'slow'
+      ? normalizedText.replace(/\s*[,/]\s*/g, '. ')
+      : normalizedText;
+
+  const speechStyle =
+    speed === 'slow'
+      ? 'Warm, crystal-clear native American English pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every single syllable, vowel, and final consonant clearly for a beginner learner, with natural human warmth and zero distortion.'
+      : 'Warm, natural, crystal-clear native American English teacher pronouncing vocabulary cleanly at a comfortable, articulate pace.';
+
+  const promise = (async () => {
+    const response = await ttsAi.models.generateContent({
+      model: 'gemini-3.8-flash-lite-tts',
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              text: spokenPrompt,
+              speechMetadata: {
+                style: speechStyle,
+              },
+            },
+          ],
+        },
+      ],
+      config: {
+        responseModalities: ['AUDIO'],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: { voiceName: 'Kore' },
+          },
+        },
+      },
+    });
+
+    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+    if (!base64Audio) {
+      throw new Error('Ses verisi oluşturulamadı.');
+    }
+
+    // Unary default from gemini-3.8-flash-lite-tts is a complete WAV file (24kHz mono 16-bit)
+    const wavBuffer = Buffer.from(base64Audio, 'base64');
+    if (drMacTtsCache.size >= DR_MAC_TTS_CACHE_LIMIT) {
+      const oldestKey = drMacTtsCache.keys().next().value;
+      if (oldestKey) drMacTtsCache.delete(oldestKey);
+    }
+    drMacTtsCache.set(cacheKey, wavBuffer);
+    return wavBuffer;
+  })();
+
+  drMacTtsInFlight.set(cacheKey, promise);
+  try {
+    return await promise;
+  } finally {
+    drMacTtsInFlight.delete(cacheKey);
+  }
+}
 
 function makeStableItemId(prefix: string, link: string): string {
   const digest = createHash('sha1').update(link).digest('base64url').slice(0, 16);
@@ -815,12 +919,16 @@ function parseFeedXml(xml: string, regionKey: string, regionLabel: string, fallb
     const link = sanitizeHttpUrl(rawLink);
     if (!rawTitle || !link) continue;
 
-    // Skip generic category hub titles like "Almanya Haberleri"
+    // Skip generic category hub titles like "Almanya Haberleri" or "SON DAKİKA HABERLERİ"
     const lowerTitle = rawTitle.toLocaleLowerCase('tr-TR');
     if (
       rawTitle.length < 20 ||
       lowerTitle === `${regionLabel.toLocaleLowerCase('tr-TR')} haberleri` ||
-      lowerTitle.endsWith('haberleri - son dakika')
+      lowerTitle === 'son dakika haberleri' ||
+      lowerTitle === 'güncel haberler' ||
+      lowerTitle === 'türkiye haberleri' ||
+      lowerTitle.endsWith('haberleri - son dakika') ||
+      /^son dakika haberleri\b/.test(lowerTitle)
     ) {
       continue;
     }
@@ -875,7 +983,18 @@ function parseFeedXml(xml: string, regionKey: string, regionLabel: string, fallb
     });
   }
 
-  return items;
+  // Strip identical image URLs repeated across 2+ distinct stories in the same feed (sitewide channel banners/logos)
+  const feedImgCounts = new Map<string, number>();
+  for (const item of items) {
+    if (item.imageUrl) {
+      feedImgCounts.set(item.imageUrl, (feedImgCounts.get(item.imageUrl) ?? 0) + 1);
+    }
+  }
+  return items.map((item) =>
+    item.imageUrl && (feedImgCounts.get(item.imageUrl) ?? 0) >= 2
+      ? { ...item, imageUrl: undefined }
+      : item
+  );
 }
 
 function matchesKeywords(item: NewsItem, keywords: string[]): boolean {
@@ -2176,7 +2295,37 @@ async function fetchBursaData(forceRefresh = false) {
   const cleanEvents = deduplicateSimilarNews(events);
   const cleanTheaters = deduplicateSimilarNews(theaters);
   const rawStream = deduplicateSimilarNews(buildBursaStream(localNews, cleanEvents, cleanTheaters));
-  const enrichedStream = await enrichItemsWithOgImages(rawStream, 22);
+
+  // Enrich unique items across stream + all sub-sections and propagate real OG images back to every list
+  const combinedForEnrichMap = new Map<string, BursaEventPayload>();
+  for (const item of [...rawStream, ...localNews, ...cleanEvents, ...cleanTheaters]) {
+    if (!combinedForEnrichMap.has(item.link)) {
+      combinedForEnrichMap.set(item.link, item);
+    }
+  }
+  const enrichedUnique = await enrichItemsWithOgImages(Array.from(combinedForEnrichMap.values()), 32);
+  const imageByLink = new Map<string, string>();
+  const urlUsageCount = new Map<string, number>();
+  for (const item of enrichedUnique) {
+    if (item.imageUrl) {
+      urlUsageCount.set(item.imageUrl, (urlUsageCount.get(item.imageUrl) ?? 0) + 1);
+    }
+  }
+  for (const item of enrichedUnique) {
+    if (item.imageUrl && (urlUsageCount.get(item.imageUrl) ?? 0) === 1) {
+      imageByLink.set(item.link, item.imageUrl);
+    }
+  }
+  const applyVerifiedImg = <T extends NewsItem>(list: T[]): T[] =>
+    list.map((item) => ({
+      ...item,
+      imageUrl: imageByLink.get(item.link) ?? (item.imageUrl && (urlUsageCount.get(item.imageUrl) ?? 0) <= 1 ? item.imageUrl : undefined),
+    }));
+
+  const enrichedLocalNews = applyVerifiedImg(localNews);
+  const enrichedEvents = applyVerifiedImg(cleanEvents);
+  const enrichedTheaters = applyVerifiedImg(cleanTheaters);
+  const enrichedStream = applyVerifiedImg(rawStream);
   const streamWithPhotos = enrichedStream.filter((item) => Boolean(item.imageUrl));
   const stream = streamWithPhotos.length >= 10 ? streamWithPhotos : enrichedStream;
 
@@ -2216,9 +2365,9 @@ async function fetchBursaData(forceRefresh = false) {
       ],
       weather,
     },
-    news: localNews,
-    events: cleanEvents,
-    theaters: cleanTheaters,
+    news: enrichedLocalNews,
+    events: enrichedEvents,
+    theaters: enrichedTheaters,
     stream,
     updatedAt: new Date().toISOString(),
   };
@@ -2323,11 +2472,43 @@ async function startServer() {
           .flatMap((r) => r.items.slice(0, 2))
       );
 
+      const europeSlice = europeItems.slice(0, 8);
+      const emlakSlice = emlakItems.slice(0, 6);
       const mergedAll = deduplicateSimilarNews(results.flatMap((r) => r.items.slice(0, 8)));
       const interleavedAll = interleaveByAgency(mergedAll, 40);
-      const enrichedAll = await enrichItemsWithOgImages(interleavedAll, 24);
+
+      // Enrich unique articles across all visible sections so europe/emlak/country rows also get real photos
+      const uniqueByLink = new Map<string, NewsItem>();
+      for (const item of [...interleavedAll, ...europeSlice, ...emlakSlice, ...countryHighlights]) {
+        if (!uniqueByLink.has(item.link)) {
+          uniqueByLink.set(item.link, item);
+        }
+      }
+      const enrichedPool = await enrichItemsWithOgImages(Array.from(uniqueByLink.values()), 36);
+      const imgCountByUrl = new Map<string, number>();
+      for (const item of enrichedPool) {
+        if (item.imageUrl) {
+          imgCountByUrl.set(item.imageUrl, (imgCountByUrl.get(item.imageUrl) ?? 0) + 1);
+        }
+      }
+      const verifiedImgByLink = new Map<string, string>();
+      for (const item of enrichedPool) {
+        if (item.imageUrl && (imgCountByUrl.get(item.imageUrl) ?? 0) === 1) {
+          verifiedImgByLink.set(item.link, item.imageUrl);
+        }
+      }
+      const syncImages = (list: NewsItem[]) =>
+        list.map((item) => ({
+          ...item,
+          imageUrl: verifiedImgByLink.get(item.link),
+        }));
+
+      const enrichedAll = syncImages(interleavedAll);
       const allWithPhotos = enrichedAll.filter((item) => Boolean(item.imageUrl));
       const allItems = allWithPhotos.length >= 12 ? allWithPhotos : enrichedAll;
+      const syncedEurope = syncImages(europeSlice);
+      const syncedEmlak = syncImages(emlakSlice);
+      const syncedCountries = syncImages(countryHighlights);
 
       const allAgencies = Array.from(
         new Set(allItems.map((item) => item.source))
@@ -2335,9 +2516,9 @@ async function startServer() {
 
       res.json({
         allItems,
-        europeItems: europeItems.slice(0, 8),
-        emlakItems: emlakItems.slice(0, 6),
-        countryHighlights,
+        europeItems: syncedEurope,
+        emlakItems: syncedEmlak,
+        countryHighlights: syncedCountries,
         agencies: allAgencies,
         updatedAt: new Date().toISOString(),
       });
@@ -2488,6 +2669,26 @@ async function startServer() {
       if (!streamClosed && !res.headersSent) {
         res.status(502).json({ error: 'Radyo yayınına bağlanılamadı.' });
       }
+    }
+  });
+
+  app.post('/api/drmac/tts', async (req: Request, res: Response) => {
+    try {
+      const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
+      const speedParam = req.body?.speed === 'slow' ? 'slow' : 'normal';
+      if (!rawText || rawText.length > 120) {
+        res.status(400).json({ error: 'Geçersiz kelime veya metin.' });
+        return;
+      }
+
+      const wavBuffer = await synthesizeDrMacSpeech(rawText, speedParam);
+      res.setHeader('Content-Type', 'audio/wav');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(wavBuffer);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Ses sentezi başarısız oldu.';
+      const status = !ttsAi ? 503 : 502;
+      res.status(status).json({ error: message });
     }
   });
 

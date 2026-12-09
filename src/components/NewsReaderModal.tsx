@@ -13,7 +13,7 @@ interface NewsReaderModalProps {
 export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
   const [article, setArticle] = useState<ArticleReaderContent | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [imgHidden, setImgHidden] = useState<boolean>(false);
+  const [failedImgKey, setFailedImgKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!item) return;
@@ -26,7 +26,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
 
   useEffect(() => {
     setArticle(null);
-    setImgHidden(false);
+    setFailedImgKey(null);
     if (!item || !isSafeHttpUrl(item.link)) return;
 
     let cancelled = false;
@@ -54,6 +54,8 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
   if (!item) return null;
 
   const safeLink = isSafeHttpUrl(item.link) ? item.link : '';
+  const imgKey = `${item.id}:${article?.imageUrl || item.imageUrl || ''}`;
+  const imgHidden = failedImgKey === imgKey;
   const heroImage = resolveNewsImage(item, imgHidden, article?.imageUrl);
 
   let domainLabel = item.source;
@@ -140,11 +142,12 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
 
           <div className="rounded-2xl overflow-hidden bg-slate-200 dark:bg-slate-800 border border-slate-200 dark:border-slate-800">
             <img
+              key={`${item.id}-${heroImage}`}
               src={heroImage}
               alt={item.title}
               referrerPolicy="no-referrer"
               onError={() => {
-                if (!imgHidden) setImgHidden(true);
+                if (!imgHidden) setFailedImgKey(imgKey);
               }}
               className="w-full max-h-[420px] object-cover"
             />

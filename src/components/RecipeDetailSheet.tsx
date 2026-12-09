@@ -11,13 +11,13 @@ interface RecipeDetailSheetProps {
 
 export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
   const [checkedIngredients, setCheckedIngredients] = useState<Set<number>>(new Set());
-  const [imgFailed, setImgFailed] = useState<boolean>(false);
+  const [failedDishId, setFailedDishId] = useState<string | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   useEffect(() => {
     if (!dish) return;
     setCheckedIngredients(new Set());
-    setImgFailed(false);
+    setFailedDishId(null);
     setShareFeedback(null);
 
     const handleKey = (e: KeyboardEvent) => {
@@ -112,11 +112,12 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
           {/* Image */}
           <div className="relative aspect-16/9 w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
             <img
-              src={resolveDishImage(dish, imgFailed)}
+              key={`${dish.id}-${failedDishId === dish.id ? 'fb' : 'photo'}`}
+              src={resolveDishImage(dish, failedDishId === dish.id)}
               alt={dish.name}
               referrerPolicy="no-referrer"
               onError={() => {
-                if (!imgFailed) setImgFailed(true);
+                if (failedDishId !== dish.id) setFailedDishId(dish.id);
               }}
               className="w-full h-full object-cover"
             />

@@ -177,6 +177,7 @@ export function MealPlannerTab() {
             className="md:col-span-5 relative aspect-4/3 md:aspect-auto md:min-h-[260px] bg-slate-100 dark:bg-slate-800 overflow-hidden group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
           >
             <img
+              key={`${dailyDish.id}-${dailyImgFailed ? 'fb' : 'photo'}`}
               src={resolveDishImage(dailyDish, dailyImgFailed)}
               alt={dailyDish.name}
               referrerPolicy="no-referrer"
@@ -257,9 +258,9 @@ export function MealPlannerTab() {
       >
         <div className="relative h-56 sm:h-64 w-full bg-slate-900 overflow-hidden">
           <img
-            key={`${menu.id}-${heroImgFailed ? 'fallback' : 'photo'}`}
+            key={`${menu.id}-${menu.courses[0].id}-${heroImgFailed ? 'fallback' : 'photo'}`}
             src={resolveDishImage(menu.courses[0], heroImgFailed)}
-            alt={menu.title}
+            alt={menu.courses[0].name}
             referrerPolicy="no-referrer"
             onError={() => {
               if (!heroImgFailed) setHeroImgFailed(true);
@@ -346,6 +347,7 @@ export function MealPlannerTab() {
                   className="group relative aspect-4/3 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
                 >
                   <img
+                    key={`${dish.id}-${isFailed ? 'fb' : 'photo'}`}
                     src={resolveDishImage(dish, isFailed)}
                     alt={dish.name}
                     referrerPolicy="no-referrer"

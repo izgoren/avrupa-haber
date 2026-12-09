@@ -78,22 +78,20 @@ interface OverviewTabProps {
 }
 
 function NewsRowThumb({ item }: { item: NewsItem }) {
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [item.id, item.imageUrl]);
-
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const failed = failedId === item.id;
   const src = resolveNewsImage(item, failed);
+
   return (
     <div className="w-20 h-16 sm:w-24 sm:h-[68px] rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0 mt-0.5">
       <img
+        key={`${item.id}-${failed ? 'fb' : 'img'}`}
         src={src}
         alt={item.title}
         loading="lazy"
         referrerPolicy="no-referrer"
         onError={() => {
-          if (!failed) setFailed(true);
+          if (!failed) setFailedId(item.id);
         }}
         className="w-full h-full object-cover"
       />
@@ -134,11 +132,11 @@ export function OverviewTab({
         ];
 
   const [streamIndex, setStreamIndex] = useState<number>(0);
-  const [imgFailed, setImgFailed] = useState<boolean>(false);
+  const [failedStreamId, setFailedStreamId] = useState<string | null>(null);
   const [bursaStreamIndex, setBursaStreamIndex] = useState<number>(0);
-  const [bursaImgFailed, setBursaImgFailed] = useState<boolean>(false);
+  const [failedBursaId, setFailedBursaId] = useState<string | null>(null);
   const [bursaFilter, setBursaFilter] = useState<'tumu' | 'haber' | 'etkinlik' | 'tiyatro' | 'bilgi'>('tumu');
-  const [dailyDishImgFailed, setDailyDishImgFailed] = useState<boolean>(false);
+  const [failedDailyDishId, setFailedDailyDishId] = useState<string | null>(null);
 
   const todayKey = getIstanbulDateKey(now);
   const dailyFeatured = useMemo(() => {
@@ -189,18 +187,9 @@ export function OverviewTab({
 
   const currentStreamItem = streamItems[streamIndex] ?? null;
   const currentBursaStreamItem = bursaStreamItems[bursaStreamIndex] ?? null;
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [currentStreamItem?.id, currentStreamItem?.imageUrl]);
-
-  useEffect(() => {
-    setBursaImgFailed(false);
-  }, [currentBursaStreamItem?.id, currentBursaStreamItem?.imageUrl]);
-
-  useEffect(() => {
-    setDailyDishImgFailed(false);
-  }, [dailyFeatured.dish.imageUrl]);
+  const imgFailed = Boolean(currentStreamItem && failedStreamId === currentStreamItem.id);
+  const bursaImgFailed = Boolean(currentBursaStreamItem && failedBursaId === currentBursaStreamItem.id);
+  const dailyDishImgFailed = failedDailyDishId === dailyFeatured.dish.id;
 
   const handlePrevStream = () => {
     if (streamItems.length <= 1) return;
@@ -357,10 +346,13 @@ export function OverviewTab({
                     className="absolute inset-0 w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
                   >
                     <img
+                      key={`${currentStreamItem.id}-${imgFailed ? 'fb' : 'img'}`}
                       src={streamImage}
                       alt={currentStreamItem.title}
                       referrerPolicy="no-referrer"
-                      onError={() => setImgFailed(true)}
+                      onError={() => {
+                        if (!imgFailed) setFailedStreamId(currentStreamItem.id);
+                      }}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
@@ -452,10 +444,13 @@ export function OverviewTab({
                     className="absolute inset-0 w-full h-full block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
                   >
                     <img
+                      key={`${currentBursaStreamItem.id}-${bursaImgFailed ? 'fb' : 'img'}`}
                       src={bursaStreamImage}
                       alt={currentBursaStreamItem.title}
                       referrerPolicy="no-referrer"
-                      onError={() => setBursaImgFailed(true)}
+                      onError={() => {
+                        if (!bursaImgFailed) setFailedBursaId(currentBursaStreamItem.id);
+                      }}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02] group-active:scale-[0.99]"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/45 to-slate-950/20" />
@@ -1049,11 +1044,12 @@ export function OverviewTab({
               <div className="flex items-start gap-3.5">
                 <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
                   <img
+                    key={`${dailyFeatured.dish.id}-${dailyDishImgFailed ? 'fb' : 'photo'}`}
                     src={resolveDishImage(dailyFeatured.dish, dailyDishImgFailed)}
                     alt={dailyFeatured.dish.name}
                     referrerPolicy="no-referrer"
                     onError={() => {
-                      if (!dailyDishImgFailed) setDailyDishImgFailed(true);
+                      if (!dailyDishImgFailed) setFailedDailyDishId(dailyFeatured.dish.id);
                     }}
                     className="w-full h-full object-cover"
                   />

@@ -553,21 +553,25 @@ function parseRssXmlDirect(xmlText: string, config: DirectRssFeedConfig): NewsIt
       });
     }
 
-    // Strip generic sitewide fallback logos repeated identically across 3+ different stories
-    const imgCounts = new Map<string, number>();
-    for (const item of items) {
-      if (item.imageUrl) {
-        imgCounts.set(item.imageUrl, (imgCounts.get(item.imageUrl) ?? 0) + 1);
-      }
-    }
-    return items.map((item) =>
-      item.imageUrl && (imgCounts.get(item.imageUrl) ?? 0) >= 3
-        ? { ...item, imageUrl: undefined }
-        : item
-    );
+    return stripRepeatedFeedImages(items);
   } catch {
     return [];
   }
+}
+
+function stripRepeatedFeedImages(items: NewsItem[]): NewsItem[] {
+  // Strip generic sitewide fallback logos repeated identically across 2+ different stories
+  const imgCounts = new Map<string, number>();
+  for (const item of items) {
+    if (item.imageUrl) {
+      imgCounts.set(item.imageUrl, (imgCounts.get(item.imageUrl) ?? 0) + 1);
+    }
+  }
+  return items.map((item) =>
+    item.imageUrl && (imgCounts.get(item.imageUrl) ?? 0) >= 2
+      ? { ...item, imageUrl: undefined }
+      : item
+  );
 }
 
 async function fetchRssViaRawXmlProxy(config: DirectRssFeedConfig): Promise<NewsItem[]> {
@@ -629,7 +633,7 @@ async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsIte
         imageUrl,
       });
     }
-    return items;
+    return stripRepeatedFeedImages(items);
   } catch {
     return [];
   }

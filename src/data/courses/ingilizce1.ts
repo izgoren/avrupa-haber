@@ -1,6 +1,8 @@
 import type { QuizQuestion } from '../../types';
+import { INGILIZCE_1_GUZ_ARA_QUESTIONS } from './ingilizce1GuzAra';
 
 export const INGILIZCE_1_QUESTIONS: QuizQuestion[] = [
+  ...INGILIZCE_1_GUZ_ARA_QUESTIONS,
   // 2025-2026 Yaz Okulu Sınavı (A Grubu)
   {
     id: 'ing-yaz-1',

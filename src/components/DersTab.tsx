@@ -30,6 +30,7 @@ import {
   XCircle,
 } from './Icons';
 import { Dsi2026Studio } from './Dsi2026Studio';
+import { DrMacVocabStudio } from './DrMacVocabStudio';
 import {
   CourseQuestionSummaryCard,
   CourseVectorExplorer,
@@ -204,7 +205,7 @@ const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
 const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v3';
 
-type CourseAccessGroupId = 'aof' | 'dsi' | 'osym';
+type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac';
 
 interface CourseAccessGroupConfig {
   id: CourseAccessGroupId;
@@ -215,14 +216,32 @@ interface CourseAccessGroupConfig {
   defaultCourseId: CourseId;
 }
 
+const SHARED_PASSCODE = '0';
+
 const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
+  {
+    id: 'dr-mac',
+    title: 'Dr.Mac',
+    badge: 'Dr.Mac',
+    departmentIds: [],
+    passcode: SHARED_PASSCODE,
+    defaultCourseId: 'genel-isletme',
+  },
   {
     id: 'aof',
     title: 'AÖF',
     badge: 'AÖF',
     departmentIds: ['kamu-yonetimi', 'emlak-yonetimi'],
-    passcode: '1236',
+    passcode: SHARED_PASSCODE,
     defaultCourseId: 'genel-isletme',
+  },
+  {
+    id: 'osym',
+    title: 'ÖSYM',
+    badge: 'ÖSYM',
+    departmentIds: ['dgs'],
+    passcode: SHARED_PASSCODE,
+    defaultCourseId: 'dgs-sayisal',
   },
   {
     id: 'dsi',
@@ -231,18 +250,14 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     departmentIds: ['dsi-uds'],
     defaultCourseId: 'dsi-teknikerlik',
   },
-  {
-    id: 'osym',
-    title: 'ÖSYM',
-    badge: 'ÖSYM',
-    departmentIds: ['dgs'],
-    passcode: '1237',
-    defaultCourseId: 'dgs-sayisal',
-  },
 ];
 
 function getAccessGroupConfig(groupId: CourseAccessGroupId): CourseAccessGroupConfig {
-  return COURSE_ACCESS_GROUPS.find((g) => g.id === groupId) || COURSE_ACCESS_GROUPS[0];
+  return (
+    COURSE_ACCESS_GROUPS.find((g) => g.id === groupId) ||
+    COURSE_ACCESS_GROUPS.find((g) => g.id === 'aof') ||
+    COURSE_ACCESS_GROUPS[0]
+  );
 }
 
 function getAccessGroupForDepartment(departmentId: DepartmentId): CourseAccessGroupId {
@@ -633,7 +648,7 @@ function loadActiveAccessGroup(): CourseAccessGroupId | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_DERS_ACTIVE_GROUP_KEY);
-    if (raw === 'aof' || raw === 'dsi' || raw === 'osym') {
+    if (raw === 'aof' || raw === 'dsi' || raw === 'osym' || raw === 'dr-mac') {
       return raw;
     }
     return null;
@@ -720,7 +735,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
             Dersler · Giriş
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            AÖF ve ÖSYM için şifre ile giriş yapın; DSİ doğrudan açılır.
+            Dr.Mac, AÖF ve ÖSYM için şifre ile giriş yapın; DSİ doğrudan açılır.
           </p>
         </div>
 
@@ -729,7 +744,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             Kategori Seçin
           </p>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             {COURSE_ACCESS_GROUPS.map((group) => {
               const isSelected = selectedGateGroup === group.id;
               const requiresPasscode = Boolean(group.passcode);
@@ -829,14 +844,20 @@ export function DersTab({ isActive = true }: DersTabProps) {
         ) : (
           <div className="mt-5 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 px-4 py-4 text-center">
             <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Devam etmek için yukarıdan <strong className="text-slate-700 dark:text-slate-200">AÖF</strong>,{' '}
-              <strong className="text-slate-700 dark:text-slate-200">DSİ</strong> veya{' '}
-              <strong className="text-slate-700 dark:text-slate-200">ÖSYM</strong> seçin.
+              Devam etmek için yukarıdan <strong className="text-slate-700 dark:text-slate-200">Dr.Mac</strong>,{' '}
+              <strong className="text-slate-700 dark:text-slate-200">AÖF</strong>,{' '}
+              <strong className="text-slate-700 dark:text-slate-200">ÖSYM</strong> veya{' '}
+              <strong className="text-slate-700 dark:text-slate-200">DSİ</strong> seçin.
             </p>
           </div>
         )}
       </section>
     );
+  }
+
+  if (activeAccessGroup === 'dr-mac') {
+    if (!isActive) return null;
+    return <DrMacVocabStudio onLock={handleLock} />;
   }
 
   return (

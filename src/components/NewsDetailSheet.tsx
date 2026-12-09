@@ -13,8 +13,9 @@ interface NewsDetailSheetProps {
 
 export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheetProps) {
   const [expandedText, setExpandedText] = useState<string | null>(null);
+  const [articleImageUrl, setArticleImageUrl] = useState<string | undefined>(undefined);
   const [expanding, setExpanding] = useState<boolean>(false);
-  const [imgFailed, setImgFailed] = useState<boolean>(false);
+  const [failedImgKey, setFailedImgKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!item) return;
@@ -27,18 +28,23 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
 
   useEffect(() => {
     setExpandedText(null);
-    setImgFailed(false);
+    setArticleImageUrl(undefined);
+    setFailedImgKey(null);
     if (!item || !isSafeHttpUrl(item.link)) return;
-    if (item.summary.length >= 480) return;
+    if (item.summary.length >= 480 && item.imageUrl) return;
 
     let cancelled = false;
     setExpanding(true);
-    fetchApiJson<{ expandedSummary?: string | null }>(
+    fetchApiJson<{ expandedSummary?: string | null; article?: { imageUrl?: string } | null }>(
       `/api/news/detail?url=${encodeURIComponent(item.link)}`
     )
       .then((data) => {
-        if (!cancelled && data?.expandedSummary && data.expandedSummary.length > item.summary.length) {
+        if (cancelled) return;
+        if (data?.expandedSummary && data.expandedSummary.length > item.summary.length) {
           setExpandedText(data.expandedSummary);
+        }
+        if (data?.article?.imageUrl) {
+          setArticleImageUrl(data.article.imageUrl);
         }
       })
       .catch(() => {
@@ -61,6 +67,9 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
     .split(/\n{2,}/)
     .map((p) => p.trim())
     .filter(Boolean);
+  const imgKey = `${item.id}:${articleImageUrl || item.imageUrl || ''}`;
+  const imgFailed = failedImgKey === imgKey;
+  const resolvedSrc = resolveNewsImage(item, imgFailed, articleImageUrl);
 
   return (
     <div
@@ -99,12 +108,13 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
         <div className="p-5 overflow-y-auto space-y-4">
           <div className="rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 aspect-video">
             <img
-              src={resolveNewsImage(item, imgFailed)}
+              key={`${item.id}-${resolvedSrc}`}
+              src={resolvedSrc}
               alt={item.title}
               referrerPolicy="no-referrer"
               className="w-full h-full object-cover"
               onError={() => {
-                if (!imgFailed) setImgFailed(true);
+                if (!imgFailed) setFailedImgKey(imgKey);
               }}
             />
           </div>
