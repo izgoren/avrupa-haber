@@ -1,7 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Check,
-  Clock,
   Coins,
   GraduationCap,
   LayoutGrid,
@@ -419,7 +418,6 @@ export default function App() {
   const navItems: { id: AppTab; label: string; desktopLabel: string; icon: typeof LayoutGrid }[] = [
     { id: 'ozet', label: 'Özet', desktopLabel: 'Özet', icon: LayoutGrid },
     { id: 'piyasalar', label: 'Piyasa', desktopLabel: 'Piyasalar', icon: Coins },
-    { id: 'vakitler', label: 'Vakit', desktopLabel: 'Namaz Vakitleri', icon: Clock },
     { id: 'yemek', label: 'Yemek', desktopLabel: 'Ne Yiyelim', icon: UtensilsCrossed },
     { id: 'ders', label: 'Ders', desktopLabel: 'Dersler', icon: GraduationCap },
   ];
@@ -488,21 +486,32 @@ export default function App() {
             <button
               type="button"
               onClick={() => handleNavigate('vakitler')}
+              aria-current={activeTab === 'vakitler' ? 'page' : undefined}
               title={
                 headerPrayerState && prayer
-                  ? `${headerPrayerState.nextLabel} ezanına kalan vakit: ${headerPrayerState.countdownText} (${prayer.city} · ${headerPrayerState.nextTime})`
-                  : 'Namaz vakitleri'
+                  ? `${headerPrayerState.nextLabel} ezanına kalan vakit: ${headerPrayerState.countdownText} (${prayer.city} · ${headerPrayerState.nextTime}) — Namaz vakitlerini aç`
+                  : 'Namaz vakitlerini aç'
               }
               aria-label={
                 headerPrayerState && prayer
-                  ? `${headerPrayerState.nextLabel} ezanına kalan süre ${headerPrayerState.countdownText.slice(0, 5)}. Vakitler sekmesini aç`
+                  ? `${headerPrayerState.nextLabel} ezanına kalan süre ${headerPrayerState.countdownText.slice(0, 5)}. Namaz vakitleri sekmesini aç`
                   : 'Namaz vakitleri sekmesini aç'
               }
-              className="inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+              className={`inline-flex items-center justify-center gap-1.5 h-9 px-2 sm:px-2.5 rounded-xl border transition-colors shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
+                activeTab === 'vakitler'
+                  ? 'border-teal-600 dark:border-teal-400 bg-teal-50 dark:bg-teal-950/70 ring-1 ring-teal-600/20 dark:ring-teal-400/25'
+                  : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+              }`}
             >
               {headerPrayerState ? (
                 <>
-                  <span className="text-[11px] sm:text-xs font-bold leading-none text-slate-900 dark:text-slate-50">
+                  <span
+                    className={`text-[11px] sm:text-xs font-bold leading-none ${
+                      activeTab === 'vakitler'
+                        ? 'text-teal-900 dark:text-teal-200'
+                        : 'text-slate-900 dark:text-slate-50'
+                    }`}
+                  >
                     {headerPrayerState.nextLabel}
                   </span>
                   <span className="font-mono tabular-nums text-[11px] sm:text-xs font-bold leading-none text-teal-700 dark:text-teal-400">
@@ -811,7 +820,7 @@ export default function App() {
         aria-label="Mobil alt menü"
         className="print:hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        <div className="grid grid-cols-5 items-center h-16">
+        <div className="grid grid-cols-4 items-center h-16">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;

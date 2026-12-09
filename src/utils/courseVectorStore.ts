@@ -116,6 +116,25 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'devletler özel hukuku',
     ],
   },
+  'ataturk-ilkeleri': {
+    courseId: 'ataturk-ilkeleri',
+    bookTitle: 'Atatürk İlkeleri ve İnkılap Tarihi I — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'Atatürk İlkeleri ve İnkılap Tarihi I Kitabı (8 Ünite)',
+    dataPath: 'data/vectors/ataturk-ilkeleri.json',
+    sourcePdf: 'assets/aistudio/ATAT_RK__LKELER__VE__NKILAP_TAR_H__I_-_Kitap_3b9c4c51.pdf',
+    searchPlaceholder:
+      'Kongre, antlaşma veya kavram arayın (ör. Mondros, Amasya Genelgesi, Misak-ı Millî, Lozan, Montrö)...',
+    quickChips: [
+      'Tanzimat Fermanı',
+      'Mondros Mütarekesi',
+      'Amasya Genelgesi',
+      'Erzurum Kongresi',
+      'Misak-ı Millî',
+      'Sakarya Meydan Muharebesi',
+      'Lozan Barış Antlaşması',
+      'Montrö Boğazlar Sözleşmesi',
+    ],
+  },
   'iktisada-giris': {
     courseId: 'iktisada-giris',
     bookTitle: 'İktisada Giriş — Anadolu Üniversitesi AÖF Ders Kitabı',

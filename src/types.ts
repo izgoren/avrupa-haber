@@ -145,6 +145,12 @@ export type DishVisualKey =
   | 'firin_sutlac'
   | 'kabak_tahin_ceviz'
   | 'corba_mercimek'
+  | 'corba_yayla_cacik'
+  | 'corba_domates_tarhana'
+  | 'kurufasulye_pilav'
+  | 'kisir_mercimek_kofte'
+  | 'cikolatali_pasta'
+  | 'revani_sekerpare'
   | 'firin_tavuk'
   | 'firin_balik'
   | 'firin_borek_makarna';

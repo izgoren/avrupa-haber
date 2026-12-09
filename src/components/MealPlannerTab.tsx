@@ -8,7 +8,6 @@ import {
   Share2,
   Shuffle,
   Users,
-  UtensilsCrossed,
 } from './Icons';
 import {
   MENU_STYLE_OPTIONS,
@@ -20,6 +19,7 @@ import {
   getIstanbulDateKey,
 } from '../data/turkishCuisine';
 import type { DishRecipe, GeneratedMenu, MenuGenerationMode } from '../types';
+import { resolveDishImage } from '../utils/dishImages';
 import { RecipeDetailSheet } from './RecipeDetailSheet';
 
 export function MealPlannerTab() {
@@ -176,22 +176,15 @@ export function MealPlannerTab() {
             onClick={() => setActiveRecipe(dailyDish)}
             className="md:col-span-5 relative aspect-4/3 md:aspect-auto md:min-h-[260px] bg-slate-100 dark:bg-slate-800 overflow-hidden group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
           >
-            {!dailyImgFailed ? (
-              <img
-                src={dailyDish.imageUrl}
-                alt={dailyDish.name}
-                referrerPolicy="no-referrer"
-                onError={() => setDailyImgFailed(true)}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-teal-900/15 via-slate-100 to-amber-100 dark:from-teal-950 dark:via-slate-900 dark:to-slate-800 flex flex-col items-center justify-center gap-2 p-4">
-                <UtensilsCrossed className="w-8 h-8 text-teal-700 dark:text-teal-400" />
-                <span className="font-display text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {dailyDish.name}
-                </span>
-              </div>
-            )}
+            <img
+              src={resolveDishImage(dailyDish, dailyImgFailed)}
+              alt={dailyDish.name}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!dailyImgFailed) setDailyImgFailed(true);
+              }}
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+            />
           </button>
 
           <div className="md:col-span-7 p-5 md:p-6 flex flex-col justify-between gap-4">
@@ -263,20 +256,16 @@ export function MealPlannerTab() {
         className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
       >
         <div className="relative h-56 sm:h-64 w-full bg-slate-900 overflow-hidden">
-          {!heroImgFailed ? (
-            <img
-              key={menu.heroImageUrl}
-              src={menu.heroImageUrl}
-              alt={menu.title}
-              referrerPolicy="no-referrer"
-              onError={() => setHeroImgFailed(true)}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-gradient-to-br from-teal-950 via-slate-900 to-amber-950 flex items-center justify-center">
-              <UtensilsCrossed className="w-12 h-12 text-amber-300/70" />
-            </div>
-          )}
+          <img
+            key={`${menu.id}-${heroImgFailed ? 'fallback' : 'photo'}`}
+            src={resolveDishImage(menu.courses[0], heroImgFailed)}
+            alt={menu.title}
+            referrerPolicy="no-referrer"
+            onError={() => {
+              if (!heroImgFailed) setHeroImgFailed(true);
+            }}
+            className="w-full h-full object-cover"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/92 via-slate-950/50 to-slate-950/15" />
 
           <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6 text-white flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -356,24 +345,17 @@ export function MealPlannerTab() {
                   onClick={() => setActiveRecipe(dish)}
                   className="group relative aspect-4/3 w-full overflow-hidden bg-slate-100 dark:bg-slate-800 block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600"
                 >
-                  {!isFailed ? (
-                    <img
-                      src={dish.imageUrl}
-                      alt={dish.name}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedCourseIds((prev) => new Set(prev).add(dish.id))
+                  <img
+                    src={resolveDishImage(dish, isFailed)}
+                    alt={dish.name}
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      if (!isFailed) {
+                        setFailedCourseIds((prev) => new Set(prev).add(dish.id));
                       }
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  ) : (
-                    <div className="w-full h-full bg-gradient-to-br from-teal-900/15 via-slate-100 to-amber-100 dark:from-teal-950 dark:via-slate-900 dark:to-slate-800 flex flex-col items-center justify-center gap-2 p-4">
-                      <UtensilsCrossed className="w-8 h-8 text-teal-700 dark:text-teal-400" />
-                      <span className="font-display text-sm font-semibold text-slate-700 dark:text-slate-200">
-                        {dish.name}
-                      </span>
-                    </div>
-                  )}
+                    }}
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
                   <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between text-xs text-white">
                     <span className="font-semibold tracking-tight">

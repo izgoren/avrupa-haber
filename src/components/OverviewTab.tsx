@@ -51,6 +51,7 @@ import {
   type CommodityTopicSelection,
 } from '../utils/commodities';
 import { PWAInstallButton } from './PWAInstallButton';
+import { resolveDishImage } from '../utils/dishImages';
 import { getContextualNewsFallback, resolveNewsImage } from '../utils/newsImages';
 
 interface OverviewTabProps {
@@ -906,7 +907,12 @@ export function OverviewTab({
               </div>
             ) : prayer && prayerState ? (
               <div className="p-5 space-y-4">
-                <div className="flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('vakitler')}
+                  aria-label={`${prayerState.nextLabel} vaktine kalan süre ${prayerState.countdownText}. Namaz vakitleri sekmesini aç`}
+                  className="w-full text-left flex items-center justify-between gap-4 rounded-xl -m-1.5 p-1.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                >
                   <div>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       Sıradaki vakit · {prayer.city}
@@ -926,7 +932,7 @@ export function OverviewTab({
                       {prayerState.countdownText}
                     </span>
                   </div>
-                </div>
+                </button>
 
                 {/* Progress bar */}
                 <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
@@ -1042,19 +1048,15 @@ export function OverviewTab({
 
               <div className="flex items-start gap-3.5">
                 <div className="w-20 h-20 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
-                  {!dailyDishImgFailed ? (
-                    <img
-                      src={dailyFeatured.dish.imageUrl}
-                      alt={dailyFeatured.dish.name}
-                      referrerPolicy="no-referrer"
-                      onError={() => setDailyDishImgFailed(true)}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-teal-900/15">
-                      <UtensilsCrossed className="w-5 h-5 text-teal-700 dark:text-teal-400" />
-                    </div>
-                  )}
+                  <img
+                    src={resolveDishImage(dailyFeatured.dish, dailyDishImgFailed)}
+                    alt={dailyFeatured.dish.name}
+                    referrerPolicy="no-referrer"
+                    onError={() => {
+                      if (!dailyDishImgFailed) setDailyDishImgFailed(true);
+                    }}
+                    className="w-full h-full object-cover"
+                  />
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1">

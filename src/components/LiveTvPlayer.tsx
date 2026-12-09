@@ -13,6 +13,8 @@ interface LiveTvPlayerProps {
 
 type TvStatus = 'loading' | 'playing' | 'error';
 
+const DEFAULT_TV_VOLUME = 0.15;
+
 export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<{ destroy: () => void } | null>(null);
@@ -21,13 +23,20 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
 
   const [status, setStatus] = useState<TvStatus>('loading');
   const [muted, setMuted] = useState<boolean>(false);
+  const [volume, setVolume] = useState<number>(DEFAULT_TV_VOLUME);
   const [autoplayMutedHint, setAutoplayMutedHint] = useState<boolean>(false);
   const [expanded, setExpanded] = useState<boolean>(false);
   const [streamIdx, setStreamIdx] = useState<number>(0);
   const [reloadNonce, setReloadNonce] = useState<number>(0);
 
   const attemptPlay = useCallback((video: HTMLVideoElement) => {
+    try {
+      video.volume = DEFAULT_TV_VOLUME;
+    } catch {
+      // iOS Safari treats video.volume as read-only
+    }
     video.muted = false;
+    setVolume(DEFAULT_TV_VOLUME);
     setMuted(false);
     setAutoplayMutedHint(false);
     const p = video.play();
@@ -104,8 +113,9 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
     };
     const onVolumeChange = () => {
       if (!cancelled) {
-        setMuted(video.muted);
-        if (!video.muted) setAutoplayMutedHint(false);
+        setMuted(video.muted || video.volume === 0);
+        setVolume(video.volume);
+        if (!video.muted && video.volume > 0) setAutoplayMutedHint(false);
       }
     };
     const onNativeError = () => {
@@ -245,10 +255,37 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
   const toggleMute = () => {
     const video = videoRef.current;
     if (!video) return;
-    const nextMuted = !video.muted;
+    const nextMuted = !(video.muted || video.volume === 0);
     video.muted = nextMuted;
+    if (!nextMuted && video.volume === 0) {
+      try {
+        video.volume = DEFAULT_TV_VOLUME;
+      } catch {
+        // ignore read-only volume
+      }
+      setVolume(DEFAULT_TV_VOLUME);
+    }
     setMuted(nextMuted);
     if (!nextMuted) {
+      setAutoplayMutedHint(false);
+      void video.play().catch(() => {});
+    }
+  };
+
+  const handleVolumeSlider = (nextVol: number) => {
+    const video = videoRef.current;
+    const clamped = Math.max(0, Math.min(1, nextVol));
+    setVolume(clamped);
+    if (!video) return;
+    try {
+      video.volume = clamped;
+    } catch {
+      // ignore read-only volume on iOS
+    }
+    const isZero = clamped === 0;
+    video.muted = isZero;
+    setMuted(isZero);
+    if (!isZero) {
       setAutoplayMutedHint(false);
       void video.play().catch(() => {});
     }
@@ -290,15 +327,28 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              onClick={toggleMute}
-              title={muted ? 'Sesi aç' : 'Sesi kapat'}
-              aria-label={muted ? 'Sesi aç' : 'Sesi kapat'}
-              className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-            >
-              {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            </button>
+            <div className="flex items-center gap-1.5 mr-0.5">
+              <button
+                type="button"
+                onClick={toggleMute}
+                title={muted ? 'Sesi aç' : 'Sesi kapat'}
+                aria-label={muted ? 'Sesi aç' : 'Sesi kapat'}
+                className="min-h-[32px] min-w-[32px] flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                {muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+              </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={muted ? 0 : volume}
+                onChange={(e) => handleVolumeSlider(Number(e.target.value))}
+                aria-label="TV ses düzeyi"
+                title={`Ses düzeyi: %${Math.round((muted ? 0 : volume) * 100)}`}
+                className="hidden sm:block w-16 h-1.5 accent-rose-500 cursor-pointer"
+              />
+            </div>
 
             <button
               type="button"

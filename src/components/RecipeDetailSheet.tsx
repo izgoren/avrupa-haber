@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Check, ChefHat, Clock, Copy, Share2, Users, UtensilsCrossed, X } from './Icons';
+import { Check, ChefHat, Clock, Copy, Share2, Users, X } from './Icons';
 import { formatDishShareText } from '../data/turkishCuisine';
 import type { DishRecipe } from '../types';
+import { resolveDishImage } from '../utils/dishImages';
 
 interface RecipeDetailSheetProps {
   dish: DishRecipe | null;
@@ -110,22 +111,15 @@ export function RecipeDetailSheet({ dish, onClose }: RecipeDetailSheetProps) {
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {/* Image */}
           <div className="relative aspect-16/9 w-full rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800">
-            {!imgFailed ? (
-              <img
-                src={dish.imageUrl}
-                alt={dish.name}
-                referrerPolicy="no-referrer"
-                onError={() => setImgFailed(true)}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-teal-900/20 via-slate-200 to-amber-100 dark:from-teal-950 dark:via-slate-900 dark:to-slate-800 flex flex-col items-center justify-center gap-2 p-4 text-center">
-                <UtensilsCrossed className="w-8 h-8 text-teal-700 dark:text-teal-400" />
-                <span className="font-display text-sm font-semibold text-slate-700 dark:text-slate-200">
-                  {dish.name}
-                </span>
-              </div>
-            )}
+            <img
+              src={resolveDishImage(dish, imgFailed)}
+              alt={dish.name}
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!imgFailed) setImgFailed(true);
+              }}
+              className="w-full h-full object-cover"
+            />
           </div>
 
           {/* Title & Description */}
