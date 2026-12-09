@@ -154,6 +154,44 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'stagflasyon',
     ],
   },
+  'genel-isletme': {
+    courseId: 'genel-isletme',
+    bookTitle: 'Genel İşletme — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'Genel İşletme Kitabı (8 Ünite)',
+    dataPath: 'data/vectors/genel-isletme.json',
+    sourcePdf: 'assets/aistudio/GENEL___LETME_-_Kitap_f20debf5.pdf',
+    searchPlaceholder:
+      'Kavram, fonksiyon veya analiz arayın (ör. üretim faktörleri, açık sistem, sosyal sorumluluk, pazarlama karması)...',
+    quickChips: [
+      'üretim faktörleri',
+      'açık sistem',
+      'sosyal sorumluluk',
+      'yapılabilirlik araştırması',
+      'yönetimin fonksiyonları',
+      'üretim sistemleri',
+      'pazarlama karması',
+      'bilanço ve gelir tablosu',
+    ],
+  },
+  'davranis-bilimleri': {
+    courseId: 'davranis-bilimleri',
+    bookTitle: 'Davranış Bilimleri I — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'Davranış Bilimleri I Kitabı (8 Ünite)',
+    dataPath: 'data/vectors/davranis-bilimleri.json',
+    sourcePdf: 'assets/aistudio/DAVRANI__B_L_MLER__I_-_Kitap_c2b265e2.pdf',
+    searchPlaceholder:
+      'Kuram, sosyolog veya kavram arayın (ör. sosyolojik imgelem, anomi, etnosantrizm, kast sistemi, kırık camlar)...',
+    quickChips: [
+      'sosyolojik bakış açısı',
+      'anomi',
+      'etnosantrizm',
+      'çekirdek aile',
+      'küreyellik',
+      'kast ve sınıf sistemi',
+      'karşı kentleşme',
+      'etiketleme kuramı',
+    ],
+  },
 };
 
 export function hasCourseVectorStore(courseId: CourseId): boolean {

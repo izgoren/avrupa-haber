@@ -198,12 +198,13 @@ const CLIENT_BIST_SYMBOLS: Array<{ tvTicker: string; symbol: string; name: strin
 
 const BIST_FALLBACK_CACHE_KEY = 'pusula_fb_bist_v1';
 
-interface CachedBistBundle {
+export interface BistSnapshotBundle {
   bist100: BistQuote | null;
   bistStocks: BistQuote[];
+  updatedAt: string;
 }
 
-async function fetchBistDirect(): Promise<CachedBistBundle> {
+export async function fetchBistDirect(): Promise<BistSnapshotBundle> {
   try {
     // Use Content-Type: text/plain so browsers send a CORS simple POST without preflight rejection
     const resp = await fetchWithTimeout(
@@ -248,9 +249,10 @@ async function fetchBistDirect(): Promise<CachedBistBundle> {
       }
 
       if (quotes.length > 0) {
-        const bundle: CachedBistBundle = {
+        const bundle: BistSnapshotBundle = {
           bist100: quotes.find((q) => q.symbol === 'BIST 100') ?? null,
           bistStocks: quotes.filter((q) => q.symbol !== 'BIST 100'),
+          updatedAt: new Date().toISOString(),
         };
         writeCached(BIST_FALLBACK_CACHE_KEY, bundle);
         return bundle;
@@ -260,9 +262,9 @@ async function fetchBistDirect(): Promise<CachedBistBundle> {
     // fall back to last known BIST snapshot below
   }
 
-  const staleBist = readCached<CachedBistBundle>(BIST_FALLBACK_CACHE_KEY, 0, true);
+  const staleBist = readCached<BistSnapshotBundle>(BIST_FALLBACK_CACHE_KEY, 0, true);
   if (staleBist) return staleBist;
-  return { bist100: null, bistStocks: [] };
+  return { bist100: null, bistStocks: [], updatedAt: new Date().toISOString() };
 }
 
 export async function fetchMarketsDirect(force = false): Promise<MarketRates> {

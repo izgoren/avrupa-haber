@@ -68,55 +68,12 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
           </button>
         </div>
 
-        <div className="p-5 overflow-y-auto space-y-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <div className="p-5 overflow-y-auto text-sm leading-relaxed text-slate-600 dark:text-slate-300">
           <p>
             <strong className="font-semibold text-slate-900 dark:text-slate-100">Avrupa Pusula</strong>,{' '}
             <strong className="font-semibold text-slate-900 dark:text-slate-100">İzgören Harita</strong>{' '}
-            tarafından geliştirilen; Avrupa, Türkiye, dünya ve emlak haberlerini, Bursa yerel gündemini, canlı finansal verileri, Bursa varsayılanlı Diyanet namaz vakitlerini, Radyo 45&apos;lik dahil canlı radyo yayınlarını, her gün yenilenen Evde Yapılabilir Yemekler menüsünü ve AÖF · DSİ ÜDS · ÖSYM (DGS) çalışma alanını bir araya getiren modern bir platformdur.
+            tarafından geliştirilmiştir.
           </p>
-
-          <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Haber, Bursa Gündemi ve Canlı Radyo
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Anadolu Ajansı, TRT Haber, Euronews Türkçe, DW Türkçe, BBC Türkçe, NTV, CNN Türk, Habertürk, Bloomberg HT, Hürriyet, Cumhuriyet, Milliyet, Sabah ve Ekonomim gibi seçkin ajansların haber özetleri konu ve kaynak görselleriyle eşleştirilerek sunulur; Bursa yerel nabzı, Radyo 45&apos;lik ve canlı radyo akışlarıyla kesintisiz takip edilebilir.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Piyasalar ve Namaz Vakitleri
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Altın ons, gram/çeyrek altın, Borsa İstanbul (BIST), Bitcoin, Ethereum ve döviz kurları anlık piyasa kaynaklarından aktarılır. Namaz vakitleri ise Diyanet İşleri Başkanlığı hesaplama yöntemine uygun olarak varsayılan Bursa (veya konum izniyle bulunduğunuz şehir) için üst çubukta tema butonunun solundaki canlı geri sayım ve sesli ezan bildirimleriyle sunulur.
-            </p>
-          </div>
-
-          <div className="space-y-1.5">
-            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Günlük Ev Yemekleri ve AÖF · DSİ ÜDS · ÖSYM (DGS) Dersler
-            </h3>
-            <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Her gün yenilenen ev yemekleri menülerinin yanında şifre korumalı AÖF (Kamu Yönetimi &amp; Emlak Yönetimi) ve ÖSYM (DGS) bölümleri ile doğrudan açılabilen DSİ ÜDS çalışma alanı yer alır; Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar içinde Aktif/Pasif yıl filtreleri, 2015–2026 korumalı DSİ konu kitapçıkları (32 kitapçık), 734 soruluk 2026 mevzuat havuzuyla 5 Temel · 10 Orta · 5 Zor soru türetme, İhtimalli Deneme Sınavı ve Konu Dağılımı araçları sunulur.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3 space-y-1">
-            <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
-              Sürüm v{APP_VERSION} Yenilikleri
-            </h3>
-            <ul className="text-xs leading-relaxed text-slate-600 dark:text-slate-400 list-disc pl-4 space-y-0.5">
-              {RELEASE_NOTES.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800 text-xs font-medium text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
-            <span>© {new Date().getFullYear()} İzgören Harita · Tüm hakları İzgören Harita&apos;ya aittir.</span>
-            <span className="font-mono">v{APP_VERSION}</span>
-          </div>
         </div>
 
         <div className="p-5 pt-3 border-t border-slate-100 dark:border-slate-800 pb-safe">

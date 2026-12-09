@@ -83,7 +83,8 @@ let bursaCache: CacheEntry<Record<string, unknown>> | null = null;
 const NEWS_TTL_MS = 90 * 1000;
 const TOPIC_NEWS_TTL_MS = 3 * 60 * 1000;
 const FORCE_COOLDOWN_MS = 10 * 1000;
-const MARKETS_TTL_MS = 60 * 1000;
+const MARKETS_TTL_MS = 30 * 1000;
+const BIST_TTL_MS = 12 * 1000;
 const PRAYER_TTL_MS = 30 * 60 * 1000;
 const DETAIL_TTL_MS = 15 * 60 * 1000;
 const IMAGE_ENRICH_TTL_MS = 30 * 60 * 1000;
@@ -1364,6 +1365,61 @@ async function fetchBistQuotes(): Promise<BistQuote[]> {
   return yahooQuotes.length >= tvQuotes.length ? yahooQuotes : tvQuotes;
 }
 
+let bistOnlyCache: {
+  data: { bist100: BistQuote | null; bistStocks: BistQuote[]; updatedAt: string };
+  fetchedAt: number;
+  expiresAt: number;
+} | null = null;
+
+async function fetchBistSnapshot(forceRefresh = false): Promise<{
+  bist100: BistQuote | null;
+  bistStocks: BistQuote[];
+  updatedAt: string;
+}> {
+  const now = Date.now();
+  if (bistOnlyCache) {
+    const cooldownActive = now - bistOnlyCache.fetchedAt < 5_000;
+    if ((!forceRefresh && bistOnlyCache.expiresAt > now) || (forceRefresh && cooldownActive)) {
+      return bistOnlyCache.data;
+    }
+  }
+
+  const validBist = await fetchBistQuotes();
+  const prevMarketData = marketsCache?.data as
+    | { bist100?: BistQuote | null; bistStocks?: BistQuote[] }
+    | undefined;
+  const bist100 =
+    validBist.find((b) => b.symbol === 'BIST 100') ??
+    bistOnlyCache?.data.bist100 ??
+    prevMarketData?.bist100 ??
+    null;
+  const freshStocks = validBist.filter((b) => b.symbol !== 'BIST 100');
+  const bistStocks =
+    freshStocks.length > 0
+      ? freshStocks
+      : (bistOnlyCache?.data.bistStocks ?? prevMarketData?.bistStocks ?? []);
+
+  const payload = {
+    bist100,
+    bistStocks,
+    updatedAt: new Date().toISOString(),
+  };
+
+  bistOnlyCache = { data: payload, fetchedAt: now, expiresAt: now + BIST_TTL_MS };
+  if (marketsCache && (bist100 || bistStocks.length > 0)) {
+    marketsCache = {
+      ...marketsCache,
+      data: {
+        ...(marketsCache.data as Record<string, unknown>),
+        bist100,
+        bistStocks,
+        updatedAt: payload.updatedAt,
+      },
+    };
+  }
+  return payload;
+}
+
 async function fetchCryptoUsd(): Promise<{
   btcUsd: number;
   btcChange24h: number;
@@ -2331,6 +2387,16 @@ async function startServer() {
       res.json(data);
     } catch {
       res.status(502).json({ error: 'Piyasa verileri şu anda alınamıyor.' });
+    }
+  });
+
+  app.get('/api/markets/bist', async (req: Request, res: Response) => {
+    try {
+      const force = req.query.refresh === '1' || req.query.refresh === 'true';
+      const data = await fetchBistSnapshot(force);
+      res.json(data);
+    } catch {
+      res.status(502).json({ error: 'BIST verileri şu anda alınamıyor.' });
     }
   });
 

@@ -43,10 +43,12 @@ import { usePrayerNotifications } from './hooks/usePrayerNotifications';
 import { useRadioPlayer } from './hooks/useRadioPlayer';
 import {
   fetchApiJson,
+  fetchBistDirect,
   fetchBursaDirect,
   fetchMarketsDirect,
   fetchOverviewDirect,
   fetchPrayerTimesDirect,
+  type BistSnapshotBundle,
 } from './utils/api';
 import { computePrayerCountdown } from './utils/formatters';
 import type {
@@ -313,11 +315,46 @@ export default function App() {
       } catch {
         data = await fetchMarketsDirect(force);
       }
+      if (!data.bist100 && (!data.bistStocks || data.bistStocks.length === 0)) {
+        const bistFallback = await fetchBistDirect().catch(() => null);
+        if (bistFallback && (bistFallback.bist100 || bistFallback.bistStocks.length > 0)) {
+          data = {
+            ...data,
+            bist100: bistFallback.bist100,
+            bistStocks: bistFallback.bistStocks,
+          };
+        }
+      }
       setMarkets(data);
     } catch {
       setMarketsError('Altın ve döviz kurları şu anda alınamıyor.');
     } finally {
       setMarketsLoading(false);
+    }
+  }, []);
+
+  const refreshBistSilent = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      let snapshot: BistSnapshotBundle;
+      try {
+        snapshot = await fetchApiJson<BistSnapshotBundle>('/api/markets/bist?refresh=1', 8000);
+      } catch {
+        snapshot = await fetchBistDirect();
+      }
+      if (!snapshot.bist100 && snapshot.bistStocks.length === 0) return;
+      setMarkets((prev) =>
+        prev
+          ? {
+              ...prev,
+              bist100: snapshot.bist100 ?? prev.bist100,
+              bistStocks: snapshot.bistStocks.length > 0 ? snapshot.bistStocks : prev.bistStocks,
+              updatedAt: snapshot.updatedAt || new Date().toISOString(),
+            }
+          : prev
+      );
+    } catch {
+      // keep existing BIST values silently
     }
   }, []);
 
@@ -374,7 +411,33 @@ export default function App() {
     if (activeTab === 'ders') {
       setDersMounted(true);
     }
-  }, [activeTab]);
+    if (activeTab === 'piyasalar' || activeTab === 'ozet') {
+      void refreshBistSilent();
+    }
+  }, [activeTab, refreshBistSilent]);
+
+  // Automatic silent BIST refresh every 15 seconds while visible + on foreground/online resume
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        void refreshBistSilent();
+      }
+    }, 15_000);
+
+    const handleResume = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshBistSilent();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleResume);
+    window.addEventListener('online', handleResume);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleResume);
+      window.removeEventListener('online', handleResume);
+    };
+  }, [refreshBistSilent]);
 
   const handleNavigate = (tab: AppTab) => {
     if (activeTab === 'ders' && tab !== 'ders') {
@@ -787,7 +850,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, Radyo 45&apos;lik dahil canlı radyo akışları, günlük ev yemekleri rehberi ve AÖF · DSİ ÜDS · ÖSYM (DGS) çalışma alanıyla tek arayüzde sunan dijital platformdur.
+                Avrupa Pusula, İzgören Harita tarafından geliştirilmiştir.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
