@@ -20,7 +20,6 @@ import {
   Printer,
   RotateCcw,
   Save,
-  ScrollText,
   Search,
   Shuffle,
   SlidersHorizontal,
@@ -31,6 +30,16 @@ import {
   XCircle,
 } from './Icons';
 import { Dsi2026Studio } from './Dsi2026Studio';
+import {
+  CourseQuestionSummaryCard,
+  CourseVectorExplorer,
+} from './CourseVectorPanel';
+import {
+  hasCourseVectorStore,
+  loadCourseVectorStore,
+  resolveQuestionVectorSummary,
+  type CourseVectorStore,
+} from '../utils/courseVectorStore';
 import { analyzeQuestionPredicate } from '../utils/questionPredicate';
 import {
   loadDsi2026Bank,
@@ -919,6 +928,10 @@ function DersTabContent({
   const [mockExamLaunchNonce, setMockExamLaunchNonce] = useState<number>(0);
   const [dsi2026BankQuestions, setDsi2026BankQuestions] = useState<QuizQuestion[]>([]);
   const [dsi2026BankLoading, setDsi2026BankLoading] = useState<boolean>(false);
+  const [courseVectorStore, setCourseVectorStore] = useState<CourseVectorStore | null>(null);
+  const [courseVectorLoading, setCourseVectorLoading] = useState<boolean>(false);
+  const [courseVectorError, setCourseVectorError] = useState<string | null>(null);
+  const [showVectorExplorer, setShowVectorExplorer] = useState<boolean>(false);
   const [activeDsiYears, setActiveDsiYears] = useState<DsiExamYearKey[]>(() =>
     loadSavedDsiActiveYears()
   );
@@ -949,6 +962,40 @@ function DersTabContent({
   const [printSinglePageOnly, setPrintSinglePageOnly] = useState<number | null>(null);
   const [oneOffPrintPage, setOneOffPrintPage] = useState<number | null>(null);
   const [printNotice, setPrintNotice] = useState<string | null>(null);
+
+  const activeCourseHasVector = hasCourseVectorStore(selectedCourseId);
+
+  useEffect(() => {
+    setShowVectorExplorer(false);
+    if (!hasCourseVectorStore(selectedCourseId)) {
+      setCourseVectorStore(null);
+      setCourseVectorLoading(false);
+      setCourseVectorError(null);
+      return;
+    }
+    let cancelled = false;
+    setCourseVectorLoading(true);
+    setCourseVectorError(null);
+    loadCourseVectorStore(selectedCourseId)
+      .then((store) => {
+        if (!cancelled) {
+          setCourseVectorStore(store);
+          setCourseVectorLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setCourseVectorStore(null);
+          setCourseVectorLoading(false);
+          setCourseVectorError(
+            err instanceof Error ? err.message : 'Ders kitabı vektör verisi yüklenemedi.'
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedCourseId]);
 
   useEffect(() => {
     if (!openDepartmentId) return;
@@ -3116,6 +3163,22 @@ function DersTabContent({
                 )}
               </button>
 
+              {activeCourseHasVector && (
+                <button
+                  type="button"
+                  aria-expanded={showVectorExplorer}
+                  onClick={() => setShowVectorExplorer((prev) => !prev)}
+                  className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
+                    showVectorExplorer
+                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
+                      : 'border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/70 dark:hover:bg-teal-900/50'
+                  }`}
+                >
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Kitap Vektör</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 aria-expanded={showSettingsPanel}
@@ -3136,6 +3199,18 @@ function DersTabContent({
               </button>
             </div>
           </div>
+
+          {activeCourseHasVector && showVectorExplorer && (
+            <div className="mt-2.5">
+              <CourseVectorExplorer
+                key={selectedCourseId}
+                store={courseVectorStore}
+                loading={courseVectorLoading}
+                error={courseVectorError}
+                onClose={() => setShowVectorExplorer(false)}
+              />
+            </div>
+          )}
 
           {showSettingsPanel && (
             <div className="mt-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/30 p-3 space-y-2.5">
@@ -4216,20 +4291,22 @@ function DersTabContent({
                         </div>
                       )}
 
-                      {showItemFeedback && q.noteSummary && (
-                        <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/40 dark:bg-teal-950/25 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 leading-relaxed space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
-                            <ScrollText className="w-3.5 h-3.5 shrink-0" />
-                            <span>Not Özeti</span>
-                            {q.topic && (
-                              <span className="font-normal text-slate-500 dark:text-slate-400">
-                                · {q.topic}
-                              </span>
-                            )}
-                          </div>
-                          <p>{q.noteSummary}</p>
-                        </div>
-                      )}
+                      {showItemFeedback && (() => {
+                        const vecMatch = !q.noteSummary
+                          ? resolveQuestionVectorSummary(courseVectorStore, q)
+                          : null;
+                        if (!q.noteSummary && !vecMatch) return null;
+                        return (
+                          <CourseQuestionSummaryCard
+                            key={q.id}
+                            noteSummary={q.noteSummary}
+                            topic={q.topic}
+                            vectorSummary={vecMatch?.summary}
+                            vectorChunk={vecMatch?.chunk}
+                            compact
+                          />
+                        );
+                      })()}
                     </article>
                   );
                 })}
@@ -4510,24 +4587,24 @@ function DersTabContent({
                   </div>
                 )}
 
-                {/* Answer-Based Lecture Note Summary Below Answer */}
+                {/* Answer-Based Lecture Note / Vector Textbook Summary Below Answer */}
                 {(showFeedback ||
                   (showOnlyCorrectOption &&
-                    (studyMode === 'soru-cevap' || courseState.examSubmitted))) &&
-                  currentQuestion.noteSummary && (
-                    <div className="rounded-xl border border-teal-200/80 dark:border-teal-800/60 bg-teal-50/40 dark:bg-teal-950/25 px-3.5 py-2.5 text-xs md:text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-teal-800 dark:text-teal-300">
-                        <ScrollText className="w-3.5 h-3.5 shrink-0" />
-                        <span>Not Özeti</span>
-                        {currentQuestion.topic && (
-                          <span className="font-normal text-slate-500 dark:text-slate-400">
-                            · {currentQuestion.topic}
-                          </span>
-                        )}
-                      </div>
-                      <p>{currentQuestion.noteSummary}</p>
-                    </div>
-                  )}
+                    (studyMode === 'soru-cevap' || courseState.examSubmitted))) && (() => {
+                  const vecMatch = !currentQuestion.noteSummary
+                    ? resolveQuestionVectorSummary(courseVectorStore, currentQuestion)
+                    : null;
+                  if (!currentQuestion.noteSummary && !vecMatch) return null;
+                  return (
+                    <CourseQuestionSummaryCard
+                      key={currentQuestion.id}
+                      noteSummary={currentQuestion.noteSummary}
+                      topic={currentQuestion.topic}
+                      vectorSummary={vecMatch?.summary}
+                      vectorChunk={vecMatch?.chunk}
+                    />
+                  );
+                })()}
 
                 {/* Exam Mode Summary Banner if Submitted */}
                 {studyMode === 'deneme' && courseState.examSubmitted && (

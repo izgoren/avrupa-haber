@@ -219,7 +219,7 @@ export function Dsi2026Studio({
           target.isContentEditable);
       if (isEditable) return;
 
-      if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u'].includes(e.key.toLowerCase())) {
+      if ((e.ctrlKey || e.metaKey) && ['c', 'x', 'a', 's', 'u', 'p'].includes(e.key.toLowerCase())) {
         e.preventDefault();
       }
     };

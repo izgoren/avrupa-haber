@@ -721,7 +721,7 @@ export default function App() {
                 </span>
               </div>
               <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, Radyo 45&apos;lik dahil canlı radyo akışları, günlük ev yemekleri rehberi ve şifre korumalı AÖF · DSİ ÜDS · ÖSYM (DGS) çalışma alanıyla tek arayüzde sunan dijital platformdur.
+                Avrupa Pusula, İzgören Harita tarafından geliştirilen; Avrupa, Türkiye, dünya, emlak ve Bursa haberlerini canlı altın, döviz, BIST ve kripto piyasaları, Bursa varsayılanlı Diyanet namaz vakitleri, Radyo 45&apos;lik dahil canlı radyo akışları, günlük ev yemekleri rehberi ve AÖF · DSİ ÜDS · ÖSYM (DGS) çalışma alanıyla tek arayüzde sunan dijital platformdur.
               </p>
             </div>
             <div className="flex items-center gap-3 shrink-0">
