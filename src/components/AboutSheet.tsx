@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.2';
+export const APP_VERSION = '2.7.3';
 
 export const RELEASE_NOTES: string[] = [
+  'DSİ kartındaki şifre zorunluluğu kaldırıldı: DSİ ÜDS bölümüne tek dokunuşla doğrudan giriş yapılabilir (AÖF ve ÖSYM şifre korumalı kalmaya devam eder).',
+  'DSİ ÜDS bölümündeki A4 Çıktı Ayarları ve A4 Çıktı Al işlemleri kaldırıldı.',
   'Ezana kalan vakit sayacı tema butonunun hemen soluna taşındı; tam vakit adı ve saat:dakika bilgisi kalın yazı tipiyle (saniyesiz) gösterilir.',
   'Sayfa başına dönüş sağlayan "Yukarı" butonu hem mobil hem masaüstü görünümde bir kademe yukarı taşındı.',
-  'Evde Yapılabilir Yemekler görselleri tariflerle birebir uyumlu hale getirildi; çorbalar, fırında tavuk, balık, börek/fırın makarna ve günün menü kapakları ilgili fotoğrafla eşleştirildi.',
-  'Haber akışı, haber özet listeleri ve okuma ekranlarındaki görseller emlak, ekonomi, kültür/sahne, Bursa ve Avrupa konularına göre uyumlu hale getirildi.',
-  'Dersler giriş ekranı AÖF (1236), DSİ (1235) ve ÖSYM (1237) şifre korumalı sade kategori yapısıyla ayrıştırıldı.',
+  'Evde Yapılabilir Yemekler ve haber görselleri içerik ve konularla birebir uyumlu hale getirildi.',
 ];
 
 interface AboutSheetProps {
@@ -102,7 +102,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
               Günlük Ev Yemekleri ve AÖF · DSİ ÜDS · ÖSYM (DGS) Dersler
             </h3>
             <p className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-              Her gün yenilenen ev yemekleri menülerinin yanında AÖF (Kamu Yönetimi &amp; Emlak Yönetimi), DSİ ÜDS ve ÖSYM (DGS) çatıları altında ders seçip ayrı şifreyle erişilebilen Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar içinde Aktif/Pasif yıl filtreleri, 2015–2026 korumalı DSİ konu kitapçıkları (32 kitapçık), 734 soruluk 2026 mevzuat havuzuyla 5 Temel · 10 Orta · 5 Zor soru türetme, İhtimalli Deneme Sınavı, Konu Dağılımı ve A4 çıktı araçları yer alır.
+              Her gün yenilenen ev yemekleri menülerinin yanında şifre korumalı AÖF (Kamu Yönetimi &amp; Emlak Yönetimi) ve ÖSYM (DGS) bölümleri ile doğrudan açılabilen DSİ ÜDS çalışma alanı yer alır; Soru-Cevap İlerle, Liste Görünümü, Deneme Sınavı, Seçim &amp; Ayarlar içinde Aktif/Pasif yıl filtreleri, 2015–2026 korumalı DSİ konu kitapçıkları (32 kitapçık), 734 soruluk 2026 mevzuat havuzuyla 5 Temel · 10 Orta · 5 Zor soru türetme, İhtimalli Deneme Sınavı ve Konu Dağılımı araçları sunulur.
             </p>
           </div>
 

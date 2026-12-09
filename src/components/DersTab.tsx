@@ -56,7 +56,6 @@ import type {
   DgsExamTerm,
   ExamTerm,
   ExamTermGroup,
-  GeneratedDsiQuestion,
   OptionKey,
   QuestionAppearance,
   QuizQuestion,
@@ -203,7 +202,7 @@ interface CourseAccessGroupConfig {
   title: string;
   badge: string;
   departmentIds: DepartmentId[];
-  passcode: string;
+  passcode?: string;
   defaultCourseId: CourseId;
 }
 
@@ -221,7 +220,6 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     title: 'DSİ',
     badge: 'DSİ',
     departmentIds: ['dsi-uds'],
-    passcode: '1235',
     defaultCourseId: 'dsi-teknikerlik',
   },
   {
@@ -660,6 +658,15 @@ export function DersTab({ isActive = true }: DersTabProps) {
   const activeGateConfig = selectedGateGroup ? getAccessGroupConfig(selectedGateGroup) : null;
 
   const handleSelectGateGroup = (groupId: CourseAccessGroupId) => {
+    const config = getAccessGroupConfig(groupId);
+    if (!config.passcode) {
+      setActiveAccessGroup(config.id);
+      saveActiveAccessGroup(config.id);
+      setSelectedGateGroup(null);
+      setPinInput('');
+      setPinError(null);
+      return;
+    }
     setSelectedGateGroup(groupId);
     setPinInput('');
     setPinError(null);
@@ -675,7 +682,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
       return;
     }
     const config = getAccessGroupConfig(selectedGateGroup);
-    if (pinInput.trim() === config.passcode) {
+    if (!config.passcode || pinInput.trim() === config.passcode) {
       setActiveAccessGroup(config.id);
       saveActiveAccessGroup(config.id);
       setPinInput('');
@@ -704,7 +711,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
             Dersler · Giriş
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            Giriş yapmak istediğiniz bölümü seçip şifrenizi girin.
+            AÖF ve ÖSYM için şifre ile giriş yapın; DSİ doğrudan açılır.
           </p>
         </div>
 
@@ -716,6 +723,7 @@ export function DersTab({ isActive = true }: DersTabProps) {
           <div className="grid grid-cols-3 gap-2.5">
             {COURSE_ACCESS_GROUPS.map((group) => {
               const isSelected = selectedGateGroup === group.id;
+              const requiresPasscode = Boolean(group.passcode);
               return (
                 <button
                   key={group.id}
@@ -734,10 +742,18 @@ export function DersTab({ isActive = true }: DersTabProps) {
                     className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                       isSelected
                         ? 'bg-teal-700 text-white dark:bg-teal-500'
+                        : !requiresPasscode
+                        ? 'bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300'
                         : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-400'
                     }`}
                   >
-                    {isSelected ? <Check className="w-3 h-3" /> : <Lock className="w-2.5 h-2.5" />}
+                    {isSelected ? (
+                      <Check className="w-3 h-3" />
+                    ) : requiresPasscode ? (
+                      <Lock className="w-2.5 h-2.5" />
+                    ) : (
+                      <ChevronRight className="w-3 h-3" />
+                    )}
                   </span>
                 </button>
               );
@@ -2077,6 +2093,7 @@ function DersTabContent({
   }, [printSections, printDensity, printAnswerMode, printLayoutMode, showQuestionMeta]);
 
   const handleOpenPrintModal = (preferredScope?: PrintScope) => {
+    if (selectedCourseId === 'dsi-teknikerlik') return;
     setCustomPrintOverride(null);
     setPrintTerm(normalizeTermForCourse(selectedCourseId, selectedTerm));
     if (preferredScope) {
@@ -2090,29 +2107,6 @@ function DersTabContent({
     } else {
       setPrintScope('aktif-ders-donem');
     }
-    setPrintSinglePageOnly(null);
-    setOneOffPrintPage(null);
-    setPrintNotice(null);
-    setShowPrintModal(true);
-  };
-
-  const handleOpenGeneratedPrintModal = (
-    questions: GeneratedDsiQuestion[],
-    title: string
-  ) => {
-    const mapped: QuizQuestion[] = questions.map((q, idx) => ({
-      id: q.id,
-      courseId: 'dsi-teknikerlik',
-      examId: '2018-dsi-uds',
-      examLabel: `2026 Mevzuat · ${q.sourceRef || q.bookletTitle}`,
-      termGroup: 'guz-ara',
-      number: idx + 1,
-      question: q.question,
-      options: q.options,
-      correctAnswer: q.correctAnswer,
-      topic: q.bookletTitle,
-    }));
-    setCustomPrintOverride({ title, questions: mapped });
     setPrintSinglePageOnly(null);
     setOneOffPrintPage(null);
     setPrintNotice(null);
@@ -3102,11 +3096,24 @@ function DersTabContent({
               <button
                 type="button"
                 onClick={onLock}
-                title="Kilitle ve kategori / ders giriş ekranına dön"
+                title={
+                  activeGroupConfig.passcode
+                    ? 'Kilitle ve kategori / ders giriş ekranına dön'
+                    : 'Kategori seçimine dön'
+                }
                 className="min-h-[36px] px-3 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
               >
-                <Lock className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden sm:inline">Kilitle</span>
+                {activeGroupConfig.passcode ? (
+                  <>
+                    <Lock className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Kilitle</span>
+                  </>
+                ) : (
+                  <>
+                    <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
+                    <span className="hidden sm:inline">Kategoriler</span>
+                  </>
+                )}
               </button>
 
               <button
@@ -3322,7 +3329,6 @@ function DersTabContent({
                           <Dsi2026Studio
                             activeSubTab={dsiGuideTab}
                             onSwitchSubTab={(tab) => setDsiGuideTab(tab)}
-                            onPrintGeneratedQuestions={handleOpenGeneratedPrintModal}
                             pastQuestions={pastDsiQuestions}
                             onJumpToPastExam={(termScope) => {
                               const targetYear: DsiExamYearKey =
@@ -3703,93 +3709,100 @@ function DersTabContent({
                 </div>
               </div>
 
-              {/* 4. Çıktı Ayarları & İşlemler */}
+              {/* 4. Çıktı Ayarları & İşlemler (DSİ ÜDS için A4 çıktı ayarları ve işlemleri kapalıdır) */}
               <div className="space-y-2">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  A4 Çıktı Ayarları &amp; İşlemler
+                  {selectedCourseId === 'dsi-teknikerlik'
+                    ? 'İşlemler'
+                    : 'A4 Çıktı Ayarları & İşlemler'}
                 </p>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Düzen:</span>
-                  {(
-                    [
-                      { id: 'sayfali', label: 'Sayfalı A4' },
-                      { id: 'cift-12', label: 'Çift 12' },
-                      { id: 'tek-sayfa', label: 'Tek Sayfa' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => {
-                        setPrintLayoutMode(opt.id);
-                        if (opt.id === 'cift-12') setPrintDensity('kompakt');
-                      }}
-                      className={`px-3 py-1 rounded-full border transition-colors ${
-                        printLayoutMode === opt.id
-                          ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
 
-                  <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
-                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Cevap:</span>
-                  {(
-                    [
-                      { id: 'anahtar-sonda', label: 'Sonda' },
-                      { id: 'soru-ici', label: 'Soruda' },
-                      { id: 'cevapsiz', label: 'Cevapsız' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPrintAnswerMode(opt.id)}
-                      className={`px-3 py-1 rounded-full border transition-colors ${
-                        printAnswerMode === opt.id
-                          ? 'border-amber-600 bg-amber-600 text-white font-semibold'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+                {selectedCourseId !== 'dsi-teknikerlik' && (
+                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Düzen:</span>
+                    {(
+                      [
+                        { id: 'sayfali', label: 'Sayfalı A4' },
+                        { id: 'cift-12', label: 'Çift 12' },
+                        { id: 'tek-sayfa', label: 'Tek Sayfa' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => {
+                          setPrintLayoutMode(opt.id);
+                          if (opt.id === 'cift-12') setPrintDensity('kompakt');
+                        }}
+                        className={`px-3 py-1 rounded-full border transition-colors ${
+                          printLayoutMode === opt.id
+                            ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
 
-                  <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
-                  <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Yerleşim:</span>
-                  {(
-                    [
-                      { id: 'kompakt', label: 'Kompakt' },
-                      { id: 'siki', label: 'Sıkı' },
-                      { id: 'standart', label: 'Standart' },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      onClick={() => setPrintDensity(opt.id)}
-                      className={`px-3 py-1 rounded-full border transition-colors ${
-                        printDensity === opt.id
-                          ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold'
-                          : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
+                    <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Cevap:</span>
+                    {(
+                      [
+                        { id: 'anahtar-sonda', label: 'Sonda' },
+                        { id: 'soru-ici', label: 'Soruda' },
+                        { id: 'cevapsiz', label: 'Cevapsız' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPrintAnswerMode(opt.id)}
+                        className={`px-3 py-1 rounded-full border transition-colors ${
+                          printAnswerMode === opt.id
+                            ? 'border-amber-600 bg-amber-600 text-white font-semibold'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+
+                    <span className="text-slate-300 dark:text-slate-600 mx-1">·</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-medium mr-1">Yerleşim:</span>
+                    {(
+                      [
+                        { id: 'kompakt', label: 'Kompakt' },
+                        { id: 'siki', label: 'Sıkı' },
+                        { id: 'standart', label: 'Standart' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setPrintDensity(opt.id)}
+                        className={`px-3 py-1 rounded-full border transition-colors ${
+                          printDensity === opt.id
+                            ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold'
+                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => handleOpenPrintModal()}
-                    className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <Printer className="w-3.5 h-3.5 shrink-0" />
-                    <span>A4 Çıktı Al</span>
-                  </button>
+                  {selectedCourseId !== 'dsi-teknikerlik' && (
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPrintModal()}
+                      className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-teal-600/40 bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 hover:bg-teal-50/70 dark:hover:bg-teal-950/40 inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <Printer className="w-3.5 h-3.5 shrink-0" />
+                      <span>A4 Çıktı Al</span>
+                    </button>
+                  )}
 
                   {!confirmReset ? (
                     <button
@@ -3826,11 +3839,24 @@ function DersTabContent({
                   <button
                     type="button"
                     onClick={onLock}
-                    title="Dersler bölümünü kilitle"
+                    title={
+                      activeGroupConfig.passcode
+                        ? 'Dersler bölümünü kilitle'
+                        : 'Kategori seçimine dön'
+                    }
                     className="min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
                   >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>Kilitle</span>
+                    {activeGroupConfig.passcode ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5" />
+                        <span>Kilitle</span>
+                      </>
+                    ) : (
+                      <>
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span>Kategoriler</span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -4718,7 +4744,7 @@ function DersTabContent({
       </div>
 
       {/* A4 Two-Column Print Preview Modal */}
-      {showPrintModal && (
+      {showPrintModal && selectedCourseId !== 'dsi-teknikerlik' && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex flex-col p-2 sm:p-4 md:p-6"
           role="dialog"
@@ -5184,9 +5210,11 @@ function DersTabContent({
     </div>
 
     {/* Dedicated Print-Only Two-Column A4 Pages */}
-    <div id="a4-print-root" className="hidden print:block bg-white text-slate-950">
-      {renderA4Pages(true)}
-    </div>
+    {selectedCourseId !== 'dsi-teknikerlik' && (
+      <div id="a4-print-root" className="hidden print:block bg-white text-slate-950">
+        {renderA4Pages(true)}
+      </div>
+    )}
     </>
   );
 }

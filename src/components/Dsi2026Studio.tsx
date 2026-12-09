@@ -12,7 +12,6 @@ import {
   Lock,
   Pause,
   Play,
-  Printer,
   RefreshCw,
   RotateCcw,
   Search,
@@ -133,7 +132,6 @@ function renderStemWithPredicate(questionText: string) {
 export interface Dsi2026StudioProps {
   activeSubTab: 'kitapciklar' | 'soru-turet' | 'deneme';
   onSwitchSubTab: (tab: 'kitapciklar' | 'soru-turet' | 'deneme') => void;
-  onPrintGeneratedQuestions: (questions: GeneratedDsiQuestion[], title: string) => void;
   pastQuestions: QuizQuestion[];
   onJumpToPastExam: (termScope: 'yaz-okulu' | 'guz-ara') => void;
   requestedHistoricalTopic?: { topicTitle: string; nonce: number } | null;
@@ -143,7 +141,6 @@ export interface Dsi2026StudioProps {
 export function Dsi2026Studio({
   activeSubTab,
   onSwitchSubTab,
-  onPrintGeneratedQuestions,
   pastQuestions,
   onJumpToPastExam,
   requestedHistoricalTopic,
@@ -616,16 +613,6 @@ export function Dsi2026Studio({
       setBankFilterBookletId('tumu');
     }
     setConfirmClearAll(false);
-  };
-
-  const handlePrintVisible = () => {
-    if (visibleGeneratedQuestions.length === 0) return;
-    const activeBooklet =
-      bankFilterBookletId !== 'tumu' ? DSI_BOOKLET_MAP[bankFilterBookletId] : null;
-    const title = activeBooklet
-      ? `DSİ ÜDS 2026 Türetilmiş Sorular · ${activeBooklet.shortTitle}`
-      : 'DSİ ÜDS 2026 Güncel Mevzuat Türetilmiş Sorular';
-    onPrintGeneratedQuestions(visibleGeneratedQuestions, title);
   };
 
   const handleToggleMockFlag = (qId: string) => {
@@ -1173,16 +1160,6 @@ export function Dsi2026Studio({
                   >
                     <RotateCcw className="w-3.5 h-3.5 shrink-0" />
                     <span>Sıfırla</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handlePrintVisible}
-                    disabled={visibleGeneratedQuestions.length === 0}
-                    className="min-h-[30px] px-2.5 py-1 rounded-lg border border-teal-700/35 bg-teal-50/75 dark:bg-teal-950/45 hover:bg-teal-100/80 dark:hover:bg-teal-900/60 disabled:opacity-40 text-teal-800 dark:text-teal-200 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors"
-                  >
-                    <Printer className="w-3.5 h-3.5 shrink-0" />
-                    <span>A4 Çıktı Al</span>
                   </button>
 
                   <button
