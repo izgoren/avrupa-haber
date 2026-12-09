@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.5';
+export const APP_VERSION = '2.7.7';
 
 export const RELEASE_NOTES: string[] = [
+  'İktisada Giriş dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite + 91 terimlik sözlük, 1.290 vektör bölümü) vektör indeksine eklendi; 179 sorunun tamamı için ünite ve sayfa dayanaklı Kitap Özeti ve iktisat kavramlarına özel Kitap Vektör arama paneli sunulur (Emlak Yönetimi 4 dersinin tamamı tamamlandı).',
+  'Hukukun Temel Kavramları dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite + sözlük, 1.046 vektör bölümü) vektör indeksine eklendi; 298 sorunun tamamı için ünite ve sayfa dayanaklı Kitap Özeti ve hukuk kavramlarına özel Kitap Vektör arama paneli sunulur.',
   'Bankalarda Kredi Yönetimi dersi için Anadolu Üniversitesi AÖF ders kitabı (8 ünite, 994 vektör bölümü) vektör indeksine eklendi; 320 sorunun tamamı için ünite ve sayfa dayanaklı Kitap Özeti ve derse özel Kitap Vektör arama paneli sunulur.',
   'Bina ve Yapım Bilgisi dersi için Anadolu Üniversitesi AÖF ders kitabı (7 ünite + sözlük, 742 vektör bölümü) vektör indeksine eklendi; soru-cevap, liste ve deneme görünümlerinde her sorunun cevabı altında ünite ve sayfa dayanaklı Kitap Özeti ve Kitap Vektör arama paneli sunulur.',
   'DSİ kartındaki şifre zorunluluğu kaldırıldı: DSİ ÜDS bölümüne tek dokunuşla doğrudan giriş yapılabilir (AÖF ve ÖSYM şifre korumalı kalmaya devam eder).',
-  'DSİ ÜDS bölümündeki A4 Çıktı Ayarları ve A4 Çıktı Al işlemleri kaldırıldı.',
-  'Ezana kalan vakit sayacı tema butonunun hemen soluna taşındı; tam vakit adı ve saat:dakika bilgisi kalın yazı tipiyle (saniyesiz) gösterilir.',
 ];
 
 interface AboutSheetProps {

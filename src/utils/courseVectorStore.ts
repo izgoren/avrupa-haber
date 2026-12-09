@@ -97,6 +97,44 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'Basel III',
     ],
   },
+  'hukuk-temel': {
+    courseId: 'hukuk-temel',
+    bookTitle: 'Hukukun Temel Kavramları — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'Hukukun Temel Kavramları Kitabı (8 Ünite + Sözlük)',
+    dataPath: 'data/vectors/hukuk-temel.json',
+    sourcePdf: 'assets/aistudio/HUKUKUN_TEMEL_KAVRAMLARI_-_Kitap_e14ea63e.pdf',
+    searchPlaceholder:
+      'Hukuk kavramı, yaptırım veya mahkeme arayın (ör. mutlak butlan, cebri icra, iyiniyet, istinaf)...',
+    quickChips: [
+      'mutlak butlan',
+      'cebri icra',
+      'yersellik ilkesi',
+      'bölge adliye mahkemesi',
+      'yenilik doğuran haklar',
+      'iyiniyet kuralı',
+      'dürüstlük kuralı',
+      'devletler özel hukuku',
+    ],
+  },
+  'iktisada-giris': {
+    courseId: 'iktisada-giris',
+    bookTitle: 'İktisada Giriş — Anadolu Üniversitesi AÖF Ders Kitabı',
+    shortLabel: 'İktisada Giriş Kitabı (8 Ünite + Sözlük)',
+    dataPath: 'data/vectors/iktisada-giris.json',
+    sourcePdf: 'assets/aistudio/_KT_SADA_G_R___-_Kitap_0f2b34f3.pdf',
+    searchPlaceholder:
+      'Kavram, eğri veya politika arayın (ör. fırsat maliyeti, esneklik, GSYİH, çoğaltan, tam rekabet)...',
+    quickChips: [
+      'fırsat maliyeti',
+      'talebin fiyat esnekliği',
+      'azalan verimler',
+      'tam rekabet',
+      'GSYİH deflatörü',
+      'çoğaltan',
+      'kaydi para',
+      'stagflasyon',
+    ],
+  },
 };
 
 export function hasCourseVectorStore(courseId: CourseId): boolean {
