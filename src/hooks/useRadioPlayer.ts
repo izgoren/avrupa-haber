@@ -225,6 +225,6 @@ export function useRadioPlayer() {
     status,
     notice,
     cycleRadio,
-    stopRadio: () => stopAudio(false),
+    stopRadio: (silent = false) => stopAudio(silent),
   };
 }

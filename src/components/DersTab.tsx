@@ -3175,7 +3175,7 @@ function DersTabContent({
                   }`}
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Kitap Vektör</span>
+                  <span>Kitap Özetleri</span>
                 </button>
               )}
 

@@ -11,11 +11,13 @@ import {
   ScrollText,
   Sun,
   TallArrowUp,
+  Tv,
   UtensilsCrossed,
   X,
 } from './components/Icons';
 import { AboutSheet, APP_VERSION, RELEASE_NOTES } from './components/AboutSheet';
 import { CommodityNewsSheet } from './components/CommodityNewsSheet';
+import { LiveTvPlayer } from './components/LiveTvPlayer';
 import { MarketsTickerBar } from './components/MarketsTickerBar';
 import { NewsDetailSheet } from './components/NewsDetailSheet';
 import { NewsReaderModal } from './components/NewsReaderModal';
@@ -120,13 +122,33 @@ export default function App() {
   const geoCoordsRef = useRef(geoCoords);
   geoCoordsRef.current = geoCoords;
 
+  const [tvOpen, setTvOpen] = useState<boolean>(false);
+
   const {
     station: radioStation,
     activeMeta: activeRadioMeta,
     status: radioStatus,
     notice: radioNotice,
     cycleRadio,
+    stopRadio,
   } = useRadioPlayer();
+
+  const handleToggleTv = useCallback(() => {
+    setTvOpen((prev) => {
+      const next = !prev;
+      if (next && radioStation !== 'off') {
+        stopRadio(true);
+      }
+      return next;
+    });
+  }, [radioStation, stopRadio]);
+
+  const handleCycleRadio = useCallback(() => {
+    if (tvOpen) {
+      setTvOpen(false);
+    }
+    cycleRadio();
+  }, [cycleRadio, tvOpen]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -524,7 +546,7 @@ export default function App() {
 
             <button
               type="button"
-              onClick={cycleRadio}
+              onClick={handleCycleRadio}
               title={
                 radioStation === 'off'
                   ? "Radyo Aç · 1. basış: Power FM, 2. basış: TRT Haber, 3. basış: Radyo 45'lik"
@@ -566,6 +588,34 @@ export default function App() {
 
             <button
               type="button"
+              onClick={handleToggleTv}
+              title={
+                tvOpen
+                  ? 'TRT Haber TV yayında · Kapatmak için basın'
+                  : 'TRT Haber Canlı TV yayını aç'
+              }
+              aria-label={
+                tvOpen
+                  ? 'TRT Haber TV açık. Kapatmak için basın'
+                  : 'TRT Haber canlı TV yayınını aç'
+              }
+              aria-pressed={tvOpen}
+              className={`inline-flex items-center justify-center gap-1.5 h-9 rounded-xl border transition-colors shrink-0 whitespace-nowrap ${
+                tvOpen
+                  ? 'w-9 sm:w-auto sm:px-2.5 border-rose-500 dark:border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
+                  : 'w-9 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700/80'
+              }`}
+            >
+              <Tv className={`w-4 h-4 shrink-0 ${tvOpen ? 'animate-pulse' : ''}`} />
+              {tvOpen && (
+                <span className="hidden sm:inline text-xs font-semibold leading-none whitespace-nowrap">
+                  TRT TV
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setUpdateNotesOpen(true)}
               disabled={checkingAppUpdate}
               title={
@@ -599,6 +649,9 @@ export default function App() {
           </div>
         </div>
       </header>
+
+      {/* In-PWA TRT Haber Live TV Player */}
+      {tvOpen && <LiveTvPlayer onClose={() => setTvOpen(false)} />}
 
       {/* Main Content Container */}
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
