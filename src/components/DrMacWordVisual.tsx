@@ -599,6 +599,44 @@ const WORD_VISUAL_BY_ID: Record<string, VisualSpec> = {
   'dm-414': { type: 'scene', icon: 'scale', palette: 'sky' },
   'dm-438': { type: 'scene', icon: 'link', palette: 'mint' },
   'dm-130': { type: 'scene', icon: 'star', palette: 'amber' },
+
+  // Dedicated Dr.Mac2 Turkish-matched illustrations
+  'ar-white': { type: 'scene', icon: 'ar_white', palette: 'sky' },
+  'ar-red': { type: 'scene', icon: 'ar_red', palette: 'rose' },
+  'ar-bread': { type: 'scene', icon: 'ar_bread', palette: 'cream' },
+  'ar-soup': { type: 'scene', icon: 'ar_soup', palette: 'peach' },
+  'ar-sea': { type: 'scene', icon: 'ar_sea', palette: 'sky' },
+  'ar-barakah': { type: 'scene', icon: 'ar_barakah', palette: 'amber' },
+  'ar-lion': { type: 'scene', icon: 'ar_lion', palette: 'amber' },
+  'ar-foot': { type: 'scene', icon: 'ar_foot', palette: 'mint' },
+  'ar-bicycle': { type: 'scene', icon: 'ar_bicycle', palette: 'mint' },
+  'ar-motorcycle': { type: 'scene', icon: 'ar_motorcycle', palette: 'rose' },
+  'ar-ship': { type: 'scene', icon: 'ar_ship', palette: 'sky' },
+  'ar-meat': { type: 'scene', icon: 'ar_meat', palette: 'rose' },
+  'ar-juice': { type: 'scene', icon: 'ar_juice', palette: 'peach' },
+  'ar-rain': { type: 'scene', icon: 'ar_rain', palette: 'sky' },
+  'ar-salt': { type: 'scene', icon: 'ar_salt', palette: 'slate' },
+  'ar-north': { type: 'scene', icon: 'ar_north', palette: 'sky' },
+  'ar-south': { type: 'scene', icon: 'ar_south', palette: 'peach' },
+  'ar-east': { type: 'scene', icon: 'ar_east', palette: 'amber' },
+  'ar-west': { type: 'scene', icon: 'ar_west', palette: 'indigo' },
+  'ar-stadium': { type: 'scene', icon: 'ar_stadium', palette: 'mint' },
+  'ar-goal': { type: 'scene', icon: 'ar_goal', palette: 'mint' },
+  'ar-ticket': { type: 'scene', icon: 'ar_ticket', palette: 'amber' },
+  'ar-letter': { type: 'scene', icon: 'ar_letter', palette: 'cream' },
+  'ar-library': { type: 'scene', icon: 'ar_library', palette: 'cream' },
+  'ar-factory': { type: 'scene', icon: 'ar_factory', palette: 'slate' },
+  'ar-trophy': { type: 'scene', icon: 'ar_trophy', palette: 'amber' },
+  'ar-cook': { type: 'scene', icon: 'ar_cook', palette: 'peach' },
+  'ar-mosque': { type: 'scene', icon: 'ar_mosque', palette: 'mint' },
+  'ar-dua': { type: 'scene', icon: 'ar_dua', palette: 'cream' },
+  'ar-fasting': { type: 'scene', icon: 'ar_fasting', palette: 'indigo' },
+  'ar-wash': { type: 'scene', icon: 'ar_wash', palette: 'sky' },
+  'ar-sprout': { type: 'scene', icon: 'ar_sprout', palette: 'mint' },
+  'ar-jump': { type: 'scene', icon: 'ar_jump', palette: 'peach' },
+  'ar-narrow': { type: 'scene', icon: 'ar_narrow', palette: 'slate' },
+  'ar-wide': { type: 'scene', icon: 'ar_wide', palette: 'mint' },
+  'ar-snail': { type: 'scene', icon: 'ar_snail', palette: 'mint' },
 };
 
 function renderSpatialSvg(mode: string, p: (typeof PALETTES)[PaletteKey]) {
@@ -2095,6 +2133,373 @@ function renderSceneSvg(icon: string, p: (typeof PALETTES)[PaletteKey]) {
           <circle cx="88" cy="60" r="16" fill={p.accent} />
         </>
       )}
+      {icon === 'ar_white' && (
+        <>
+          <rect x="14" y="14" width="92" height="92" rx="18" fill="#DBEAFE" />
+          <path d="M32 76 H88 a14 14 0 0 0 2 -28 a22 22 0 0 0 -42 -6 a16 16 0 0 0 -16 34 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="3.5" strokeLinejoin="round" />
+          <circle cx="48" cy="54" r="5" fill="#F8FAFC" />
+          <path d="M84 28 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 Z" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1.5" />
+        </>
+      )}
+      {icon === 'ar_red' && (
+        <>
+          <path d="M60 18 C42 44 30 58 30 74 a30 30 0 0 0 60 0 C90 58 78 44 60 18 Z" fill="#DC2626" stroke="#7F1D1D" strokeWidth="4" />
+          <path d="M44 74 a16 16 0 0 0 11 15" fill="none" stroke="#FCA5A5" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="48" cy="56" r="4" fill="#FCA5A5" />
+        </>
+      )}
+      {icon === 'ar_bread' && (
+        <>
+          <ellipse cx="60" cy="66" rx="44" ry="25" fill="#D97706" stroke="#78350F" strokeWidth="4" />
+          <path d="M22 64 C24 44 96 44 98 64 C94 74 26 74 22 64 Z" fill="#F59E0B" />
+          <path d="M40 46 Q46 56 38 64 M60 44 Q66 56 58 65 M80 46 Q86 56 78 64" fill="none" stroke="#92400E" strokeWidth="4" strokeLinecap="round" />
+          <ellipse cx="60" cy="92" rx="34" ry="4" fill="#FDE68A" />
+        </>
+      )}
+      {icon === 'ar_soup' && (
+        <>
+          <path d="M42 36 Q38 28 42 20 M60 34 Q56 26 60 18 M78 36 Q74 28 78 20" fill="none" stroke="#F97316" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="76" y1="54" x2="98" y2="30" stroke="#92400E" strokeWidth="5" strokeLinecap="round" />
+          <ellipse cx="60" cy="56" rx="38" ry="11" fill="#F59E0B" stroke="#9A3412" strokeWidth="3.5" />
+          <path d="M22 56 C22 86 42 94 60 94 C78 94 98 86 98 56 Z" fill="#EA580C" stroke="#9A3412" strokeWidth="4" />
+          <rect x="44" y="92" width="32" height="7" rx="3.5" fill="#9A3412" />
+          <circle cx="46" cy="55" r="3" fill="#16A34A" />
+          <circle cx="62" cy="58" r="3" fill="#FEF08A" />
+          <circle cx="74" cy="54" r="2.5" fill="#16A34A" />
+        </>
+      )}
+      {icon === 'ar_sea' && (
+        <>
+          <rect x="10" y="10" width="100" height="52" rx="12" fill="#BAE6FD" />
+          <circle cx="84" cy="34" r="12" fill="#FBBF24" />
+          <path d="M10 56 Q28 46 46 56 T82 56 T110 56 V108 H10 Z" fill="#0284C7" />
+          <path d="M12 72 Q30 62 48 72 T84 72 T110 72" fill="none" stroke="#7DD3FC" strokeWidth="4.5" strokeLinecap="round" />
+          <path d="M12 88 Q30 78 48 88 T84 88 T110 88" fill="none" stroke="#E0F2FE" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_barakah' && (
+        <>
+          <circle cx="60" cy="36" r="14" fill="#FBBF24" stroke="#B45309" strokeWidth="3" />
+          <path d="M22 76 Q46 52 76 58 M66 48 L80 59 L66 68" fill="none" stroke="#0D9488" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M40 94 Q60 76 88 80" fill="none" stroke="#D97706" strokeWidth="4.5" strokeLinecap="round" />
+          <circle cx="88" cy="40" r="4" fill="#F59E0B" />
+          <circle cx="34" cy="42" r="3.5" fill="#10B981" />
+          <circle cx="94" cy="72" r="4" fill="#F59E0B" />
+        </>
+      )}
+      {icon === 'ar_lion' && (
+        <>
+          <circle cx="60" cy="60" r="38" fill="#B45309" stroke="#78350F" strokeWidth="4" strokeDasharray="10 4" />
+          <circle cx="36" cy="34" r="9" fill="#F59E0B" stroke="#78350F" strokeWidth="3" />
+          <circle cx="84" cy="34" r="9" fill="#F59E0B" stroke="#78350F" strokeWidth="3" />
+          <circle cx="60" cy="62" r="26" fill="#FBBF24" stroke="#78350F" strokeWidth="3.5" />
+          <circle cx="50" cy="56" r="3.5" fill="#451A03" />
+          <circle cx="70" cy="56" r="3.5" fill="#451A03" />
+          <polygon points="54,64 66,64 60,72" fill="#92400E" />
+          <path d="M52 77 Q60 83 68 77" fill="none" stroke="#78350F" strokeWidth="3" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_foot' && (
+        <>
+          <path d="M26 78 C24 64 34 52 44 36 L58 38 L56 58 C66 62 84 64 94 72 C98 76 96 86 88 86 H32 C28 86 26 82 26 78 Z" fill="#0D9488" stroke="#115E59" strokeWidth="4" strokeLinejoin="round" />
+          <line x1="28" y1="86" x2="94" y2="86" stroke="#FFFFFF" strokeWidth="5" strokeLinecap="round" />
+          <line x1="56" y1="54" x2="66" y2="50" stroke="#FEF08A" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="60" y1="62" x2="70" y2="58" stroke="#FEF08A" strokeWidth="3.5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_bicycle' && (
+        <>
+          <circle cx="32" cy="78" r="17" fill="#fff" stroke="#0F766E" strokeWidth="5" />
+          <circle cx="88" cy="78" r="17" fill="#fff" stroke="#0F766E" strokeWidth="5" />
+          <path d="M32 78 L54 78 L72 48 L46 48 Z M54 78 L46 42 M72 48 L88 78 M68 38 H80" fill="none" stroke="#E11D48" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="38" y1="42" x2="52" y2="42" stroke="#1E293B" strokeWidth="5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_motorcycle' && (
+        <>
+          <circle cx="30" cy="80" r="16" fill="#334155" stroke="#0F172A" strokeWidth="4" />
+          <circle cx="30" cy="80" r="6" fill="#CBD5E1" />
+          <circle cx="90" cy="80" r="16" fill="#334155" stroke="#0F172A" strokeWidth="4" />
+          <circle cx="90" cy="80" r="6" fill="#CBD5E1" />
+          <path d="M28 74 L48 56 H72 L86 74 M68 56 L78 38 H90" fill="none" stroke="#DC2626" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 56 H58 L64 66 H42 Z" fill="#EF4444" stroke="#7F1D1D" strokeWidth="3" />
+          <circle cx="92" cy="48" r="5" fill="#FDE047" />
+        </>
+      )}
+      {icon === 'ar_ship' && (
+        <>
+          <rect x="48" y="24" width="14" height="22" rx="3" fill="#EF4444" stroke="#7F1D1D" strokeWidth="3" />
+          <rect x="34" y="42" width="48" height="20" rx="5" fill="#FFFFFF" stroke="#0369A1" strokeWidth="3.5" />
+          <circle cx="46" cy="52" r="3.5" fill="#38BDF8" />
+          <circle cx="60" cy="52" r="3.5" fill="#38BDF8" />
+          <circle cx="72" cy="52" r="3.5" fill="#38BDF8" />
+          <polygon points="18,62 102,62 90,86 30,86" fill="#1E3A8A" stroke="#0F172A" strokeWidth="3.5" strokeLinejoin="round" />
+          <path d="M14 92 Q32 84 50 92 T86 92 T106 92" fill="none" stroke="#0284C7" strokeWidth="5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_meat' && (
+        <>
+          <ellipse cx="60" cy="64" rx="42" ry="30" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="3.5" />
+          <path d="M30 62 C30 42 62 36 82 48 C96 56 92 78 72 82 C52 86 30 78 30 62 Z" fill="#DC2626" stroke="#7F1D1D" strokeWidth="4" />
+          <circle cx="52" cy="58" r="8" fill="#FEF2F2" stroke="#FCA5A5" strokeWidth="3" />
+          <path d="M68 54 Q76 62 66 72" fill="none" stroke="#FECACA" strokeWidth="3.5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_juice' && (
+        <>
+          <circle cx="80" cy="36" r="14" fill="#FB923C" stroke="#EA580C" strokeWidth="3" />
+          <circle cx="80" cy="36" r="9" fill="#FDE68A" />
+          <line x1="66" y1="18" x2="54" y2="54" stroke="#E11D48" strokeWidth="4.5" strokeLinecap="round" />
+          <polygon points="36,38 82,38 74,96 44,96" fill="#F97316" stroke="#9A3412" strokeWidth="4" strokeLinejoin="round" />
+          <line x1="40" y1="48" x2="78" y2="48" stroke="#FDE68A" strokeWidth="4" />
+        </>
+      )}
+      {icon === 'ar_rain' && (
+        <>
+          <path d="M30 62 H88 a13 13 0 0 0 2 -26 a20 20 0 0 0 -38 -6 a15 15 0 0 0 -22 32 Z" fill="#94A3B8" stroke="#475569" strokeWidth="3.5" strokeLinejoin="round" />
+          <line x1="40" y1="72" x2="34" y2="88" stroke="#0284C7" strokeWidth="5" strokeLinecap="round" />
+          <line x1="60" y1="72" x2="54" y2="92" stroke="#0284C7" strokeWidth="5" strokeLinecap="round" />
+          <line x1="80" y1="72" x2="74" y2="88" stroke="#0284C7" strokeWidth="5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_salt' && (
+        <>
+          <path d="M44 42 H76 L82 94 H38 Z" fill="#FFFFFF" stroke="#475569" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M41 66 H79 L81 92 H39 Z" fill="#E2E8F0" />
+          <path d="M46 42 C46 28 74 28 74 42 Z" fill="#94A3B8" stroke="#334155" strokeWidth="3.5" />
+          <circle cx="55" cy="34" r="1.8" fill="#1E293B" />
+          <circle cx="60" cy="32" r="1.8" fill="#1E293B" />
+          <circle cx="65" cy="34" r="1.8" fill="#1E293B" />
+          <circle cx="52" cy="20" r="2.2" fill="#0284C7" />
+          <circle cx="62" cy="17" r="2.2" fill="#0284C7" />
+          <circle cx="70" cy="21" r="2.2" fill="#0284C7" />
+        </>
+      )}
+      {(icon === 'ar_north' || icon === 'ar_south' || icon === 'ar_east' || icon === 'ar_west') && (
+        <>
+          <circle cx="60" cy="60" r="38" fill="#FFFFFF" stroke={p.stroke} strokeWidth="4.5" />
+          <polygon
+            points={
+              icon === 'ar_north'
+                ? '60,26 70,60 50,60'
+                : icon === 'ar_south'
+                  ? '60,94 70,60 50,60'
+                  : icon === 'ar_east'
+                    ? '94,60 60,50 60,70'
+                    : '26,60 60,50 60,70'
+            }
+            fill="#DC2626"
+          />
+          <polygon
+            points={
+              icon === 'ar_north'
+                ? '60,94 70,60 50,60'
+                : icon === 'ar_south'
+                  ? '60,26 70,60 50,60'
+                  : icon === 'ar_east'
+                    ? '26,60 60,50 60,70'
+                    : '94,60 60,50 60,70'
+            }
+            fill="#CBD5E1"
+          />
+          <circle cx="60" cy="60" r="6" fill="#1E293B" />
+          <text
+            x="60"
+            y="18"
+            textAnchor="middle"
+            fontSize="13"
+            fontWeight="800"
+            fill={icon === 'ar_north' ? '#DC2626' : '#64748B'}
+          >
+            K
+          </text>
+          <text
+            x="60"
+            y="112"
+            textAnchor="middle"
+            fontSize="13"
+            fontWeight="800"
+            fill={icon === 'ar_south' ? '#DC2626' : '#64748B'}
+          >
+            G
+          </text>
+          <text
+            x="109"
+            y="65"
+            textAnchor="middle"
+            fontSize="13"
+            fontWeight="800"
+            fill={icon === 'ar_east' ? '#DC2626' : '#64748B'}
+          >
+            D
+          </text>
+          <text
+            x="11"
+            y="65"
+            textAnchor="middle"
+            fontSize="13"
+            fontWeight="800"
+            fill={icon === 'ar_west' ? '#DC2626' : '#64748B'}
+          >
+            B
+          </text>
+        </>
+      )}
+      {icon === 'ar_stadium' && (
+        <>
+          <ellipse cx="60" cy="64" rx="46" ry="30" fill="#CBD5E1" stroke="#334155" strokeWidth="4" />
+          <ellipse cx="60" cy="64" rx="34" ry="20" fill="#16A34A" stroke="#166534" strokeWidth="3" />
+          <line x1="60" y1="44" x2="60" y2="84" stroke="#FFFFFF" strokeWidth="2.5" />
+          <circle cx="60" cy="64" r="6" fill="none" stroke="#FFFFFF" strokeWidth="2.5" />
+          <line x1="26" y1="24" x2="26" y2="42" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          <line x1="94" y1="24" x2="94" y2="42" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          <circle cx="26" cy="24" r="4.5" fill="#FDE047" />
+          <circle cx="94" cy="24" r="4.5" fill="#FDE047" />
+        </>
+      )}
+      {icon === 'ar_goal' && (
+        <>
+          <path d="M20 88 V32 H100 V88" fill="none" stroke="#1E293B" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M36 32 V88 M52 32 V88 M68 32 V88 M84 32 V88 M20 50 H100 M20 68 H100" stroke="#CBD5E1" strokeWidth="2" />
+          <circle cx="62" cy="64" r="15" fill="#FFFFFF" stroke="#0F172A" strokeWidth="3.5" />
+          <polygon points="62,56 68,61 66,68 58,68 56,61" fill="#0F172A" />
+          <path d="M26 78 Q42 74 48 68" fill="none" stroke="#16A34A" strokeWidth="4" strokeDasharray="4 4" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_ticket' && (
+        <>
+          <path d="M18 38 H102 V52 A8 8 0 0 0 102 68 V82 H18 V68 A8 8 0 0 0 18 52 Z" fill="#FBBF24" stroke="#92400E" strokeWidth="4" strokeLinejoin="round" />
+          <line x1="74" y1="40" x2="74" y2="80" stroke="#92400E" strokeWidth="3" strokeDasharray="5 4" />
+          <polygon points="46,48 49,56 58,56 51,61 53,69 46,64 39,69 41,61 34,56 43,56" fill="#FFFFFF" />
+        </>
+      )}
+      {icon === 'ar_letter' && (
+        <>
+          <rect x="18" y="32" width="84" height="56" rx="8" fill="#FFFBEB" stroke="#92400E" strokeWidth="4" />
+          <polyline points="20,35 60,64 100,35" fill="none" stroke="#B45309" strokeWidth="4" strokeLinejoin="round" />
+          <circle cx="60" cy="62" r="8" fill="#DC2626" stroke="#7F1D1D" strokeWidth="2.5" />
+        </>
+      )}
+      {icon === 'ar_library' && (
+        <>
+          <rect x="18" y="22" width="84" height="76" rx="6" fill="#FEF3C7" stroke="#92400E" strokeWidth="4" />
+          <line x1="18" y1="60" x2="102" y2="60" stroke="#92400E" strokeWidth="4" />
+          <rect x="26" y="30" width="12" height="28" rx="2" fill="#DC2626" />
+          <rect x="40" y="34" width="12" height="24" rx="2" fill="#0284C7" />
+          <rect x="54" y="28" width="12" height="30" rx="2" fill="#16A34A" />
+          <rect x="70" y="33" width="12" height="25" rx="2" fill="#D97706" transform="rotate(-10 76 46)" />
+          <rect x="26" y="66" width="14" height="28" rx="2" fill="#4F46E5" />
+          <rect x="42" y="70" width="12" height="24" rx="2" fill="#EA580C" />
+          <rect x="56" y="66" width="14" height="28" rx="2" fill="#0D9488" />
+          <rect x="74" y="70" width="14" height="24" rx="2" fill="#E11D48" />
+        </>
+      )}
+      {icon === 'ar_factory' && (
+        <>
+          <rect x="76" y="26" width="14" height="34" fill="#64748B" stroke="#1E293B" strokeWidth="3.5" />
+          <circle cx="84" cy="18" r="6" fill="#CBD5E1" />
+          <circle cx="94" cy="14" r="4.5" fill="#E2E8F0" />
+          <polygon points="20,94 20,54 44,42 44,54 68,42 68,54 96,54 96,94" fill="#94A3B8" stroke="#1E293B" strokeWidth="4" strokeLinejoin="round" />
+          <rect x="30" y="68" width="12" height="12" fill="#FDE047" stroke="#1E293B" strokeWidth="2.5" />
+          <rect x="52" y="68" width="12" height="12" fill="#FDE047" stroke="#1E293B" strokeWidth="2.5" />
+          <rect x="74" y="68" width="12" height="26" fill="#475569" stroke="#1E293B" strokeWidth="2.5" />
+        </>
+      )}
+      {icon === 'ar_trophy' && (
+        <>
+          <path d="M36 28 H84 V48 C84 66 72 74 60 74 C48 74 36 66 36 48 Z" fill="#FBBF24" stroke="#92400E" strokeWidth="4" />
+          <path d="M36 34 H24 C24 50 30 56 38 56 M84 34 H96 C96 50 90 56 82 56" fill="none" stroke="#B45309" strokeWidth="4.5" strokeLinecap="round" />
+          <rect x="54" y="74" width="12" height="14" fill="#D97706" />
+          <rect x="38" y="88" width="44" height="10" rx="4" fill="#92400E" />
+          <polygon points="60,37 63,45 71,45 65,50 67,58 60,53 53,58 55,50 49,45 57,45" fill="#FEF9C3" />
+        </>
+      )}
+      {icon === 'ar_cook' && (
+        <>
+          <path d="M46 32 Q42 24 46 18 M60 30 Q56 22 60 16 M74 32 Q70 24 74 18" fill="none" stroke="#FB923C" strokeWidth="3.5" strokeLinecap="round" />
+          <path d="M32 46 H88 V80 A10 10 0 0 1 78 90 H42 A10 10 0 0 1 32 80 Z" fill="#475569" stroke="#1E293B" strokeWidth="4" />
+          <line x1="22" y1="54" x2="32" y2="54" stroke="#1E293B" strokeWidth="5" strokeLinecap="round" />
+          <line x1="88" y1="54" x2="98" y2="54" stroke="#1E293B" strokeWidth="5" strokeLinecap="round" />
+          <path d="M30 46 Q60 34 90 46 Z" fill="#94A3B8" stroke="#1E293B" strokeWidth="3.5" />
+          <path d="M44 98 Q52 90 60 98 Q68 90 76 98" fill="none" stroke="#EA580C" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_mosque' && (
+        <>
+          <path d="M60 18 A8 8 0 1 0 68 28 A6 6 0 1 1 60 18 Z" fill="#F59E0B" />
+          <path d="M34 62 C34 40 86 40 86 62 Z" fill="#0D9488" stroke="#115E59" strokeWidth="3.5" />
+          <rect x="24" y="62" width="72" height="32" rx="4" fill="#CCFBF1" stroke="#115E59" strokeWidth="3.5" />
+          <path d="M50 94 V76 A10 10 0 0 1 70 76 V94 Z" fill="#0F766E" />
+          <rect x="92" y="34" width="10" height="60" rx="3" fill="#0D9488" stroke="#115E59" strokeWidth="3" />
+          <polygon points="97,22 92,34 102,34" fill="#F59E0B" />
+        </>
+      )}
+      {icon === 'ar_dua' && (
+        <>
+          <path d="M60 18 V30 M38 24 L44 34 M82 24 L76 34" stroke="#F59E0B" strokeWidth="4" strokeLinecap="round" />
+          <path d="M24 72 C24 54 38 46 54 52 V82 C40 88 24 84 24 72 Z" fill="#FDE68A" stroke="#92400E" strokeWidth="3.5" strokeLinejoin="round" />
+          <path d="M96 72 C96 54 82 46 66 52 V82 C80 88 96 84 96 72 Z" fill="#FDE68A" stroke="#92400E" strokeWidth="3.5" strokeLinejoin="round" />
+          <line x1="60" y1="54" x2="60" y2="86" stroke="#92400E" strokeWidth="3.5" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_fasting' && (
+        <>
+          <rect x="14" y="14" width="92" height="92" rx="18" fill="#1E1B4B" />
+          <path d="M46 28 A20 20 0 1 0 64 62 A16 16 0 1 1 46 28 Z" fill="#FBBF24" />
+          <line x1="80" y1="14" x2="80" y2="34" stroke="#FDE68A" strokeWidth="3" />
+          <path d="M70 42 H90 L86 76 H74 Z" fill="#F59E0B" stroke="#FEF3C7" strokeWidth="3" strokeLinejoin="round" />
+          <circle cx="80" cy="58" r="5" fill="#FEF9C3" />
+          <circle cx="34" cy="82" r="2.5" fill="#FEF08A" />
+        </>
+      )}
+      {icon === 'ar_wash' && (
+        <>
+          <circle cx="44" cy="44" r="16" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3.5" />
+          <circle cx="76" cy="36" r="11" fill="#E0F2FE" stroke="#0284C7" strokeWidth="3.5" />
+          <circle cx="74" cy="64" r="13" fill="#BAE6FD" stroke="#0284C7" strokeWidth="3.5" />
+          <path d="M18 86 Q36 76 54 86 T90 86 T104 86" fill="none" stroke="#0284C7" strokeWidth="5" strokeLinecap="round" />
+          <circle cx="39" cy="39" r="3.5" fill="#FFFFFF" />
+        </>
+      )}
+      {icon === 'ar_sprout' && (
+        <>
+          <path d="M22 92 Q60 72 98 92 Z" fill="#92400E" />
+          <line x1="60" y1="82" x2="60" y2="44" stroke="#15803D" strokeWidth="5.5" strokeLinecap="round" />
+          <path d="M60 56 C38 56 30 40 36 28 C50 28 60 40 60 56 Z" fill="#22C55E" stroke="#166534" strokeWidth="3.5" />
+          <path d="M60 52 C82 52 90 36 84 24 C70 24 60 36 60 52 Z" fill="#16A34A" stroke="#166534" strokeWidth="3.5" />
+        </>
+      )}
+      {icon === 'ar_jump' && (
+        <>
+          <path d="M22 86 Q60 22 96 74" fill="none" stroke="#EA580C" strokeWidth="5.5" strokeDasharray="7 5" strokeLinecap="round" />
+          <path d="M84 74 L98 76 L94 62" fill="none" stroke="#EA580C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="58" cy="36" r="10" fill="#F97316" stroke="#9A3412" strokeWidth="3" />
+          <line x1="20" y1="92" x2="100" y2="92" stroke="#64748B" strokeWidth="4" strokeLinecap="round" />
+        </>
+      )}
+      {icon === 'ar_narrow' && (
+        <>
+          <rect x="20" y="24" width="22" height="72" rx="4" fill="#94A3B8" stroke="#334155" strokeWidth="3.5" />
+          <rect x="78" y="24" width="22" height="72" rx="4" fill="#94A3B8" stroke="#334155" strokeWidth="3.5" />
+          <path d="M28 60 H52 m-7 -7 l7 7 l-7 7 M92 60 H68 m7 -7 l-7 7 l7 7" fill="none" stroke="#DC2626" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {icon === 'ar_wide' && (
+        <>
+          <line x1="18" y1="26" x2="18" y2="94" stroke="#0F766E" strokeWidth="5" strokeLinecap="round" />
+          <line x1="102" y1="26" x2="102" y2="94" stroke="#0F766E" strokeWidth="5" strokeLinecap="round" />
+          <path d="M28 60 H92 M40 48 L26 60 L40 72 M80 48 L94 60 L80 72" fill="none" stroke="#0D9488" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+      {icon === 'ar_snail' && (
+        <>
+          <path d="M20 84 H86 C94 84 98 78 94 72 C90 66 82 68 78 72 H26 Z" fill="#86EFAC" stroke="#166534" strokeWidth="3.5" strokeLinejoin="round" />
+          <circle cx="52" cy="60" r="22" fill="#F59E0B" stroke="#92400E" strokeWidth="4" />
+          <path d="M52 60 m-8 0 a8 8 0 1 0 16 0 a12 12 0 1 0 -22 0" fill="none" stroke="#78350F" strokeWidth="3.5" strokeLinecap="round" />
+          <line x1="88" y1="68" x2="94" y2="54" stroke="#166534" strokeWidth="3" strokeLinecap="round" />
+          <circle cx="94" cy="52" r="3" fill="#166534" />
+        </>
+      )}
     </svg>
   );
 }
@@ -2195,7 +2600,7 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   uzun: 'dm-245',
   kisa: 'dm-372',
   hizli: 'dm-143',
-  yavas: 'dm-385',
+  yavas: 'ar-snail',
   sicak: 'dm-204',
   soguk: 'dm-087',
   yeni: 'dm-279',
@@ -2263,30 +2668,30 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   biz: 'dm-459',
   onlar: 'dm-197',
   // Extended Dr.Mac2 Arabic–Turkish vocabulary visual mappings
-  ekmek: 'dm-091',
-  corba: 'dm-124',
-  et: 'dm-124',
-  tuz: 'dm-404',
-  'meyve suyu': 'dm-118',
-  bisiklet: 'dm-063',
-  motosiklet: 'dm-070',
-  gemi: 'dm-442',
+  ekmek: 'ar-bread',
+  corba: 'ar-soup',
+  et: 'ar-meat',
+  tuz: 'ar-salt',
+  'meyve suyu': 'ar-juice',
+  bisiklet: 'ar-bicycle',
+  motosiklet: 'ar-motorcycle',
+  gemi: 'ar-ship',
   cadde: 'dm-401',
   oda: 'dm-169',
   salon: 'dm-169',
-  kutuphane: 'dm-052',
+  kutuphane: 'ar-library',
   fakulte: 'dm-456',
-  fabrika: 'dm-061',
-  stadyum: 'dm-234',
-  mektup: 'dm-367',
-  bilet: 'dm-113',
+  fabrika: 'ar-factory',
+  stadyum: 'ar-stadium',
+  mektup: 'ar-letter',
+  bilet: 'ar-ticket',
   elbise: 'dm-085',
   renk: 'dm-088',
   sarki: 'dm-391',
-  yagmur: 'dm-475',
-  deniz: 'dm-475',
+  yagmur: 'ar-rain',
+  deniz: 'ar-sea',
   hava: 'dm-477',
-  aslan: 'dm-073',
+  aslan: 'ar-lion',
   insan: 'dm-314',
   misafir: 'dm-165',
   mudur: 'dm-264',
@@ -2295,11 +2700,11 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   baskan: 'dm-227',
   dusman: 'dm-146',
   takim: 'dm-165',
-  odul: 'dm-393',
+  odul: 'ar-trophy',
   kural: 'dm-100',
   temel: 'dm-061',
   problem: 'dm-330',
-  gol: 'dm-336',
+  gol: 'ar-goal',
   destek: 'dm-194',
   parti: 'dm-274',
   modern: 'dm-279',
@@ -2313,14 +2718,14 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   teyze: 'dm-030',
   nine: 'dm-179',
   kayin: 'dm-141',
-  ayak: 'dm-469',
+  ayak: 'ar-foot',
   yuz: 'dm-137',
   arazi: 'dm-495',
   yer: 'dm-319',
-  dogu: 'dm-351',
-  bati: 'dm-236',
-  kuzey: 'dm-458',
-  guney: 'dm-116',
+  dogu: 'ar-east',
+  bati: 'ar-west',
+  kuzey: 'ar-north',
+  guney: 'ar-south',
   on_yon: 'dm-160',
   arka: 'dm-045',
   alt: 'dm-452',
@@ -2332,10 +2737,10 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   final: 'dm-230',
   pahali: 'dm-134',
   ucuz: 'dm-076',
-  beyaz: 'dm-057',
-  kirmizi: 'dm-088',
-  dar: 'dm-422',
-  genis: 'dm-420',
+  beyaz: 'ar-white',
+  kirmizi: 'ar-red',
+  dar: 'ar-narrow',
+  genis: 'ar-wide',
   az: 'dm-001',
   cok: 'dm-002',
   bazi: 'dm-388',
@@ -2366,10 +2771,10 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   geldi: 'dm-089',
   uyudu: 'dm-383',
   uyandi: 'dm-352',
-  yikadi: 'dm-474',
-  pisirdi: 'dm-062',
+  yikadi: 'ar-wash',
+  pisirdi: 'ar-cook',
   oynadi: 'dm-321',
-  kazandi: 'dm-393',
+  kazandi: 'ar-trophy',
   sordu: 'dm-334',
   gordu: 'dm-362',
   duydu: 'dm-192',
@@ -2391,7 +2796,7 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   verdi: 'dm-176',
   kirdi: 'dm-056',
   koydu: 'dm-333',
-  ekti: 'dm-317',
+  ekti: 'ar-sprout',
   tasidi: 'dm-058',
   tasindi: 'dm-177',
   topladi: 'dm-190',
@@ -2406,13 +2811,13 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   yaydi: 'dm-367',
   yoruldu: 'dm-433',
   yoneldi: 'dm-160',
-  basardi: 'dm-499',
+  basardi: 'ar-trophy',
   bindi: 'dm-070',
   cagirdi: 'dm-067',
-  dua: 'dm-046',
-  ibadet: 'dm-046',
-  secde: 'dm-046',
-  oruc: 'dm-432',
+  dua: 'ar-dua',
+  ibadet: 'ar-mosque',
+  secde: 'ar-mosque',
+  oruc: 'ar-fasting',
   ogut: 'dm-412',
   vaaz: 'dm-412',
   dedi: 'dm-357',
@@ -2432,7 +2837,8 @@ const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
   istedi: 'dm-471',
   izin: 'dm-499',
   kaldirdi: 'dm-458',
-  sicradi: 'dm-353',
+  sicradi: 'ar-jump',
+  hareket: 'ar-barakah',
   sigindi: 'dm-071',
   tuzak: 'dm-473',
   unuttu: 'dm-249',

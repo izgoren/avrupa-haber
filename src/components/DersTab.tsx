@@ -252,15 +252,14 @@ interface CourseAccessGroupConfig {
   defaultCourseId: CourseId;
 }
 
-const SHARED_PASSCODE = '0';
+const SHARED_PASSCODE = '12';
 
 const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
   {
     id: 'dr-mac',
-    title: 'Dr.Mac',
-    badge: 'Dr.Mac',
+    title: 'Dr.Mac1',
+    badge: 'Dr.Mac1',
     departmentIds: [],
-    passcode: SHARED_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
   {
@@ -268,7 +267,6 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     title: 'Dr.Mac2',
     badge: 'Dr.Mac2',
     departmentIds: [],
-    passcode: SHARED_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
   {
@@ -276,7 +274,6 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     title: 'AÖF',
     badge: 'AÖF',
     departmentIds: ['kamu-yonetimi', 'emlak-yonetimi'],
-    passcode: SHARED_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
   {
@@ -847,7 +844,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Dersler
               </h1>
               <p className="font-serif text-sm sm:text-base text-slate-600 max-w-md mx-auto">
-                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, Dr.Mac2, AÖF, ÖSYM ve Sayaç şifre ile, DSİ doğrudan açılır.
+                Çalışmak istediğiniz kitaplığı seçin. ÖSYM ve Sayaç şifre ile, Dr.Mac1, Dr.Mac2, AÖF ve DSİ doğrudan açılır.
               </p>
             </div>
 
@@ -967,7 +964,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
             ) : (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-4 text-center">
                 <p className="font-serif text-sm text-slate-600">
-                  Başlamak için yukarıdan <strong className="text-slate-900">Dr.Mac</strong>,{' '}
+                  Başlamak için yukarıdan <strong className="text-slate-900">Dr.Mac1</strong>,{' '}
                   <strong className="text-slate-900">Dr.Mac2</strong>,{' '}
                   <strong className="text-slate-900">AÖF</strong>,{' '}
                   <strong className="text-slate-900">ÖSYM</strong>,{' '}

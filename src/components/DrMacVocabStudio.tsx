@@ -392,7 +392,7 @@ export function DrMacVocabStudio({
   onCycleKindleTheme,
 }: DrMacVocabStudioProps) {
   const isArabic = variant === 'dr-mac-2';
-  const brandTitle = isArabic ? 'Dr.Mac2' : 'Dr.Mac';
+  const brandTitle = isArabic ? 'Dr.Mac2' : 'Dr.Mac1';
   const sourceLangCode = isArabic ? 'AR' : 'EN';
   const storageKeys = useMemo(() => getStorageKeys(variant), [variant]);
 
@@ -1749,7 +1749,7 @@ export function DrMacVocabStudio({
       aria-label={
         isArabic
           ? 'Dr.Mac2 Arapça–Türkçe Kelime Ezberleme'
-          : 'Dr.Mac 1. Kur İngilizce Kelime Ezberleme'
+          : 'Dr.Mac1 1. Kur İngilizce Kelime Ezberleme'
       }
       data-kindle-theme={kindleTheme}
       className="kindle-reader fixed inset-0 z-[70] h-[100dvh] flex flex-col overflow-hidden overscroll-none"
