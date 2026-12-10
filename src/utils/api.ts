@@ -436,7 +436,7 @@ function stripHtmlTags(raw: string): string {
 }
 
 const CLIENT_BAD_IMAGE_PATTERN =
-  /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i;
+  /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og|haber)|haber[-_]?default|og[-_]?default|share[-_]?image|apple-touch-icon|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|euronews[-_]?logo|dw[-_]?logo|static\.euronews\.com\/website|images\.euronews\.com\/websites|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i;
 
 function sanitizeClientImageUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
@@ -582,7 +582,7 @@ async function fetchRssViaRawXmlProxy(config: DirectRssFeedConfig): Promise<News
 
   for (const endpoint of proxies) {
     try {
-      const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 6500);
+      const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 3800);
       if (!resp.ok) continue;
       const xml = await resp.text();
       const parsed = parseRssXmlDirect(xml, config);
@@ -597,7 +597,7 @@ async function fetchRssViaRawXmlProxy(config: DirectRssFeedConfig): Promise<News
 async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsItem[]> {
   try {
     const endpoint = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(config.url)}`;
-    const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 7500);
+    const resp = await fetchWithTimeout(endpoint, { cache: 'no-store' }, 7000);
     if (!resp.ok) return [];
     const data = (await resp.json()) as Rss2JsonResponse;
     if (data.status !== 'ok' || !Array.isArray(data.items)) return [];
@@ -640,15 +640,20 @@ async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsIte
 }
 
 /**
- * Fetches an RSS feed in static PWA mode while preserving real <media:content> / <media:thumbnail> / <enclosure> photos
- * (matching server.ts quality instead of dropping photos via rss2json-only).
+ * Fetches an RSS feed in static PWA mode quickly via rss2json (which preserves MRSS/enclosure/thumbnail photos)
+ * and falls back to raw XML CORS proxies only when rss2json fails or yields no photos.
  */
 async function fetchRssDirect(config: DirectRssFeedConfig): Promise<NewsItem[]> {
+  const jsonItems = await fetchRssViaRss2Json(config);
+  const hasJsonPhotos = jsonItems.some((item) => Boolean(item.imageUrl));
+  if (jsonItems.length > 0 && hasJsonPhotos) {
+    return jsonItems;
+  }
   const xmlItems = await fetchRssViaRawXmlProxy(config);
   if (xmlItems.length > 0) {
     return xmlItems;
   }
-  return fetchRssViaRss2Json(config);
+  return jsonItems;
 }
 
 function deduplicateClientNews(items: NewsItem[]): NewsItem[] {
@@ -693,8 +698,27 @@ export interface OverviewApiPayload {
   updatedAt?: string;
 }
 
+const DIRECT_EMLAK_KEYWORDS = [
+  'emlak',
+  'tapu',
+  'arsa',
+  'tarla',
+  'konut',
+  'kira',
+  'toki',
+  'kentsel dönüşüm',
+  'gayrimenkul',
+  'imar',
+  'harç',
+  'ceza',
+  'resmi gazete',
+  'enerji',
+  'doğalgaz',
+  'vergi',
+];
+
 export async function fetchOverviewDirect(force = false): Promise<OverviewApiPayload> {
-  const cacheKey = 'pusula_fb_overview_v2';
+  const cacheKey = 'pusula_fb_overview_v3';
   if (force) {
     memoryCache.delete(cacheKey);
   } else {
@@ -704,16 +728,16 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
 
   const feeds: DirectRssFeedConfig[] = [
     {
-      url: 'https://tr.euronews.com/rss?level=theme&name=europe',
+      url: 'https://tr.euronews.com/rss?format=mrss&level=theme&name=europe',
       source: 'Euronews Türkçe',
       region: 'avrupa',
       regionLabel: 'Avrupa',
     },
     {
-      url: 'https://rss.dw.com/xml/rss-tur-all',
-      source: 'DW Türkçe',
-      region: 'avrupa',
-      regionLabel: 'Avrupa & Almanya',
+      url: 'https://tr.euronews.com/rss?format=mrss&level=theme&name=news',
+      source: 'Euronews Türkçe',
+      region: 'dunya',
+      regionLabel: 'Dünya',
     },
     {
       url: 'https://feeds.bbci.co.uk/turkce/rss.xml',
@@ -722,16 +746,22 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
       regionLabel: 'Dünya',
     },
     {
-      url: 'https://www.aa.com.tr/tr/rss/default?cat=guncel',
-      source: 'Anadolu Ajansı',
-      region: 'turkiye',
-      regionLabel: 'Türkiye',
-    },
-    {
       url: 'https://www.trthaber.com/gundem_articles.rss',
       source: 'TRT Haber',
       region: 'turkiye',
       regionLabel: 'Türkiye',
+    },
+    {
+      url: 'https://www.trthaber.com/dunya_articles.rss',
+      source: 'TRT Haber',
+      region: 'avrupa',
+      regionLabel: 'Avrupa & Dünya',
+    },
+    {
+      url: 'https://www.haberturk.com/rss/kategori/dunya.xml',
+      source: 'Habertürk',
+      region: 'avrupa',
+      regionLabel: 'Avrupa & Dünya',
     },
     {
       url: 'https://www.ntv.com.tr/dunya.rss',
@@ -740,22 +770,60 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
       regionLabel: 'Dünya',
     },
     {
-      url: 'https://www.ntv.com.tr/emlak.rss',
-      source: 'NTV Emlak',
+      url: 'https://www.haberturk.com/rss/ekonomi.xml',
+      source: 'Habertürk Ekonomi',
       region: 'emlak',
-      regionLabel: 'Emlak & Konut',
+      regionLabel: 'Emlak & Ekonomi',
+    },
+    {
+      url: 'https://www.trthaber.com/ekonomi_articles.rss',
+      source: 'TRT Ekonomi',
+      region: 'emlak',
+      regionLabel: 'Emlak & Ekonomi',
+    },
+    {
+      url: 'https://www.bloomberght.com/rss',
+      source: 'Bloomberg HT',
+      region: 'ekonomi',
+      regionLabel: 'Ekonomi',
     },
   ];
 
   const feedResults = await Promise.all(feeds.map(fetchRssDirect));
-  const europeItems = deduplicateClientNews([...feedResults[0], ...feedResults[1]]).slice(0, 8);
-  const emlakItems = deduplicateClientNews(feedResults[6]).slice(0, 10);
-  const countryHighlights = deduplicateClientNews([
-    ...feedResults[1].slice(0, 3),
-    ...feedResults[3].slice(0, 3),
-    ...feedResults[2].slice(0, 2),
-  ]).slice(0, 8);
-  const allItems = deduplicateClientNews(interleaveNews(feedResults.slice(0, 6), 40));
+  const euronewsEurope = feedResults[0];
+  const euronewsWorld = feedResults[1];
+  const bbcItems = feedResults[2];
+  const trtGundem = feedResults[3];
+  const trtDunya = feedResults[4];
+  const haberturkDunya = feedResults[5];
+  const ntvDunya = feedResults[6];
+  const rawEmlakPool = deduplicateClientNews([
+    ...feedResults[7],
+    ...feedResults[8],
+    ...feedResults[9],
+  ]);
+  const matchedEmlak = rawEmlakPool.filter((item) => {
+    const text = ` ${item.title} ${item.summary} `.toLocaleLowerCase('tr-TR');
+    return DIRECT_EMLAK_KEYWORDS.some((kw) => text.includes(kw));
+  });
+
+  const europeItems = stripRepeatedFeedImages(
+    deduplicateClientNews(interleaveNews([euronewsEurope, trtDunya, haberturkDunya, bbcItems], 10))
+  ).slice(0, 8);
+  const emlakItems = stripRepeatedFeedImages(
+    (matchedEmlak.length >= 4 ? matchedEmlak : rawEmlakPool).slice(0, 10)
+  );
+  const countryHighlights = stripRepeatedFeedImages(
+    deduplicateClientNews(interleaveNews([euronewsWorld, bbcItems, trtGundem, ntvDunya], 10))
+  ).slice(0, 8);
+  const allItems = stripRepeatedFeedImages(
+    deduplicateClientNews(
+      interleaveNews(
+        [euronewsEurope, bbcItems, trtGundem, haberturkDunya, ntvDunya, feedResults[9], euronewsWorld],
+        40
+      )
+    )
+  );
 
   if (allItems.length === 0) {
     const stale = readCached<OverviewApiPayload>(cacheKey, 0, true);
@@ -824,7 +892,7 @@ async function fetchBursaWeatherDirect(): Promise<BursaWeather | null> {
 }
 
 export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
-  const cacheKey = 'pusula_fb_bursa_v2';
+  const cacheKey = 'pusula_fb_bursa_v3';
   if (force) {
     memoryCache.delete(cacheKey);
   } else {
@@ -851,7 +919,9 @@ export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
   const hakimiyet = hakimiyetRes.status === 'fulfilled' ? hakimiyetRes.value : [];
   const olay = olayRes.status === 'fulfilled' ? olayRes.value : [];
 
-  const localNews = deduplicateClientNews(interleaveNews([hakimiyet, olay], 16));
+  const localNews = stripRepeatedFeedImages(
+    deduplicateClientNews(interleaveNews([hakimiyet, olay], 16))
+  );
   const stream: BursaEventItem[] = localNews.map((item) => ({
     ...item,
     categoryTag: 'Bursa Yerel Haber',

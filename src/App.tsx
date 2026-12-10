@@ -485,21 +485,38 @@ export default function App() {
     { id: 'ders', label: 'Ders', desktopLabel: 'Dersler', icon: GraduationCap },
   ];
 
+  const isDersMode = activeTab === 'ders';
+
+  useEffect(() => {
+    document.title = isDersMode
+      ? 'Dersler · Okuma Modu'
+      : 'Avrupa Pusula — Özet, Altın, Borsa, Vakitler, Dersler';
+  }, [isDersMode]);
+
   const headerPrayerState = prayer
     ? computePrayerCountdown(prayer.timings, prayer.timezone, now)
     : null;
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900">
-      <div className="print:hidden w-full max-w-full overflow-x-clip">
-        <OfflineBanner />
-        <MarketsTickerBar
-          markets={markets}
-          loading={marketsLoading}
-          onNavigateMarkets={() => handleNavigate('piyasalar')}
-        />
-      </div>
-      {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar */}
+    <div
+      className={
+        isDersMode
+          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-[#f3eee4] text-[#1e1a15] overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
+          : 'min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900'
+      }
+    >
+      {!isDersMode && (
+        <div className="print:hidden w-full max-w-full overflow-x-clip">
+          <OfflineBanner />
+          <MarketsTickerBar
+            markets={markets}
+            loading={marketsLoading}
+            onNavigateMarkets={() => handleNavigate('piyasalar')}
+          />
+        </div>
+      )}
+      {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar (Hidden in Dersler Kindle Mode) */}
+      {!isDersMode && (
       <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] w-full max-w-full overflow-x-clip bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl w-full mx-auto h-full px-2.5 sm:px-4 md:px-6 flex items-center justify-between gap-1.5 sm:gap-2 md:gap-6 min-w-0">
           {/* Zone 1: Stacked Brand Wordmark with Adjacent Turkish Flag */}
@@ -725,14 +742,21 @@ export default function App() {
           </div>
         </div>
       </header>
+      )}
 
       {/* In-PWA TRT Haber Live TV Player */}
-      {tvOpen && <LiveTvPlayer onClose={handleCloseTv} />}
+      {!isDersMode && tvOpen && <LiveTvPlayer onClose={handleCloseTv} />}
 
       {/* Main Content Container */}
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 min-w-0 overflow-x-clip print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full">
+      <main
+        className={
+          isDersMode
+            ? 'flex-1 min-h-0 w-full h-full p-0 m-0 overflow-hidden print:block print:flex-none print:h-auto print:overflow-visible print:p-0 print:m-0 print:max-w-none print:w-full'
+            : 'flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 min-w-0 overflow-x-clip print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full'
+        }
+      >
 
-        {geoMessage && (
+        {!isDersMode && geoMessage && (
           <div className="print:hidden mb-4 px-4 py-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-xs text-amber-900 dark:text-amber-200 flex items-center justify-between gap-3">
             <span>{geoMessage}</span>
             <button
@@ -745,16 +769,18 @@ export default function App() {
           </div>
         )}
 
-        <div className="print:hidden">
-          <PrayerAlertBanner
-            alert={activePrayerAlert}
-            onDismiss={dismissPrayerAlert}
-            onOpenPrayerTab={() => {
-              dismissPrayerAlert();
-              handleNavigate('vakitler');
-            }}
-          />
-        </div>
+        {!isDersMode && (
+          <div className="print:hidden">
+            <PrayerAlertBanner
+              alert={activePrayerAlert}
+              onDismiss={dismissPrayerAlert}
+              onOpenPrayerTab={() => {
+                dismissPrayerAlert();
+                handleNavigate('vakitler');
+              }}
+            />
+          </div>
+        )}
 
         {activeTab === 'ozet' && (
           <OverviewTab
@@ -829,14 +855,18 @@ export default function App() {
           {activeTab === 'yemek' && <MealPlannerTab />}
 
           {dersMounted && (
-            <div className={activeTab === 'ders' ? '' : 'hidden'} aria-hidden={activeTab !== 'ders'}>
-              <DersTab isActive={activeTab === 'ders'} />
+            <div
+              className={activeTab === 'ders' ? 'h-full w-full overflow-hidden print:h-auto print:overflow-visible' : 'hidden'}
+              aria-hidden={activeTab !== 'ders'}
+            >
+              <DersTab isActive={activeTab === 'ders'} onExitDers={() => handleNavigate('ozet')} />
             </div>
           )}
         </Suspense>
       </main>
 
-      {/* Footer: Hakkımızda & İzgören Harita Copyright */}
+      {/* Footer: Hakkımızda & İzgören Harita Copyright (Hidden in Dersler Kindle Mode) */}
+      {!isDersMode && (
       <footer className="print:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-24 md:pb-6">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
@@ -874,8 +904,10 @@ export default function App() {
           </div>
         </div>
       </footer>
+      )}
 
-      {/* Mobile Fixed Bottom Tab Bar (Thumb Zone) */}
+      {/* Mobile Fixed Bottom Tab Bar (Hidden in Dersler Kindle Mode) */}
+      {!isDersMode && (
       <nav
         aria-label="Mobil alt menü"
         className="print:hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
@@ -904,6 +936,7 @@ export default function App() {
           })}
         </div>
       </nav>
+      )}
 
       {/* Sheet, About & In-App Fullscreen Source Reader */}
       <div className="print:hidden">
@@ -1031,8 +1064,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Floating Back-to-Top Arrow Button */}
-      {showScrollTop && (
+      {/* Floating Back-to-Top Arrow Button (Hidden in Dersler Fixed Kindle Mode) */}
+      {!isDersMode && showScrollTop && (
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

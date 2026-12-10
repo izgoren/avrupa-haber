@@ -194,8 +194,8 @@ const DETAIL_TTL_MS = 15 * 60 * 1000;
 const IMAGE_ENRICH_TTL_MS = 30 * 60 * 1000;
 
 const GENERAL_WORLD_AGENCY_FEEDS: string[] = [
-  'https://tr.euronews.com/rss?level=theme&name=europe',
-  'https://tr.euronews.com/rss',
+  'https://tr.euronews.com/rss?format=mrss&level=theme&name=europe',
+  'https://tr.euronews.com/rss?format=mrss',
   'https://rss.dw.com/xml/rss-tur-all',
   'https://feeds.bbci.co.uk/turkce/rss.xml',
   'https://www.aa.com.tr/tr/rss/default?cat=dunya',
@@ -219,8 +219,8 @@ const REGION_FEEDS: Record<
   avrupa: {
     label: 'Avrupa',
     urls: [
-      'https://tr.euronews.com/rss?level=theme&name=europe',
-      'https://tr.euronews.com/rss?level=theme&name=business',
+      'https://tr.euronews.com/rss?format=mrss&level=theme&name=europe',
+      'https://tr.euronews.com/rss?format=mrss&level=theme&name=news',
       'https://rss.dw.com/xml/rss-tur-all',
       'https://feeds.bbci.co.uk/turkce/rss.xml',
       'https://www.aa.com.tr/tr/rss/default?cat=dunya',
@@ -587,7 +587,7 @@ function isPublicSafeUrl(rawUrl: string): URL | null {
 function isBadOrPlaceholderImageUrl(url: string): boolean {
   const lower = url.toLowerCase();
   return (
-    /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og)|og[-_]?default|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(
+    /(?:loader|preloader|spinner|placeholder|no[-_]?image|noimage|default[-_]?(?:img|image|thumb|post|share|og|haber)|haber[-_]?default|og[-_]?default|share[-_]?image|apple-touch-icon|favicon|sprite|blank\.|spacer\.|1x1|pixel\.|cw150h84|cw1\d{2}h\d{2}|\/logo(?:[._/?-]|$)|site[-_]?logo|brand[-_]?logo|aa[-_]?logo|trt[-_]?logo|ntv[-_]?logo|bbc[-_]?news[-_]?logo|euronews[-_]?logo|dw[-_]?logo|static\.euronews\.com\/website|images\.euronews\.com\/websites|gstatic\.com\/news|lh3\.googleusercontent\.com\/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc)/i.test(
       lower
     ) ||
     lower.endsWith('.svg') ||
@@ -726,6 +726,19 @@ function deduplicateSimilarNews<T extends NewsItem>(items: T[]): T[] {
   return items.filter((item) => keptIds.has(item.id));
 }
 
+function extractJsonLdImage(html: string): string | undefined {
+  const scripts = html.match(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi) || [];
+  for (const script of scripts.slice(0, 6)) {
+    const urlMatch = script.match(/"image"\s*:\s*(?:\{\s*"@type"\s*:\s*"ImageObject"[^}]*"url"\s*:\s*"(https?:\/\/[^"]+)"|"(https?:\/\/[^"]+)"|\[\s*"(https?:\/\/[^"]+)")/i);
+    const candidate = urlMatch?.[1] || urlMatch?.[2] || urlMatch?.[3];
+    if (candidate) {
+      const valid = sanitizeImageCandidate(candidate.replace(/\\\//g, '/'));
+      if (valid) return valid;
+    }
+  }
+  return undefined;
+}
+
 async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> {
   const safeUrl = isPublicSafeUrl(rawUrl);
   if (!safeUrl) return undefined;
@@ -740,11 +753,13 @@ async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> 
       key,
       {
         headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; AvrupaPusula/1.0)',
-          Accept: 'text/html,application/xhtml+xml',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7',
         },
       },
-      2800
+      3200
     );
     if (!resp.ok) {
       imageEnrichCache.set(key, { url: null, expiresAt: Date.now() + 5 * 60 * 1000 });
@@ -757,13 +772,16 @@ async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> 
     }
     const html = await resp.text();
     const ogRaw =
+      extractMetaContent(html, 'property', 'og:image:secure_url') ||
       extractMetaContent(html, 'property', 'og:image') ||
+      extractMetaContent(html, 'name', 'twitter:image:src') ||
       extractMetaContent(html, 'name', 'twitter:image');
-    const resolved = ogRaw
-      ? sanitizeImageCandidate(
-          ogRaw.startsWith('http') ? ogRaw : new URL(ogRaw, key).toString()
-        )
-      : undefined;
+    const resolved =
+      (ogRaw
+        ? sanitizeImageCandidate(
+            ogRaw.startsWith('http') ? ogRaw : new URL(ogRaw, key).toString()
+          )
+        : undefined) || extractJsonLdImage(html);
     imageEnrichCache.set(key, {
       url: resolved ?? null,
       expiresAt: Date.now() + IMAGE_ENRICH_TTL_MS,
@@ -775,40 +793,47 @@ async function fetchArticleOgImage(rawUrl: string): Promise<string | undefined> 
   }
 }
 
-async function enrichItemsWithOgImages<T extends NewsItem>(items: T[], maxToFetch = 16): Promise<T[]> {
+async function enrichItemsWithOgImages<T extends NewsItem>(items: T[], maxToFetch = 24): Promise<T[]> {
   const needImage = items
     .filter((item) => !item.imageUrl || isBadOrPlaceholderImageUrl(item.imageUrl))
     .slice(0, maxToFetch);
 
-  if (needImage.length === 0) return items;
-
-  const results = await Promise.allSettled(
-    needImage.map(async (item) => ({
-      id: item.id,
-      imageUrl: await fetchArticleOgImage(item.link),
-    }))
-  );
-
-  const fetchedUrlCounts = new Map<string, number>();
   const enrichedMap = new Map<string, string>();
-  for (const r of results) {
-    if (r.status === 'fulfilled' && r.value.imageUrl) {
-      fetchedUrlCounts.set(r.value.imageUrl, (fetchedUrlCounts.get(r.value.imageUrl) ?? 0) + 1);
-      enrichedMap.set(r.value.id, r.value.imageUrl);
+  if (needImage.length > 0) {
+    const results = await Promise.allSettled(
+      needImage.map(async (item) => ({
+        id: item.id,
+        imageUrl: await fetchArticleOgImage(item.link),
+      }))
+    );
+
+    for (const r of results) {
+      if (r.status === 'fulfilled' && r.value.imageUrl) {
+        enrichedMap.set(r.value.id, r.value.imageUrl);
+      }
+    }
+  }
+
+  // Count all candidate image URLs across the batch to reject any repeated sitewide banner/logo
+  const combinedUrlCounts = new Map<string, number>();
+  const resolvedPerId = new Map<string, string>();
+  for (const item of items) {
+    const cleanExisting =
+      item.imageUrl && !isBadOrPlaceholderImageUrl(item.imageUrl) ? item.imageUrl : undefined;
+    const candidate = cleanExisting || enrichedMap.get(item.id);
+    if (candidate) {
+      resolvedPerId.set(item.id, candidate);
+      combinedUrlCounts.set(candidate, (combinedUrlCounts.get(candidate) ?? 0) + 1);
     }
   }
 
   return items.map((item) => {
-    const cleanExisting = item.imageUrl && !isBadOrPlaceholderImageUrl(item.imageUrl)
-      ? item.imageUrl
-      : undefined;
-    const fetched = enrichedMap.get(item.id);
-    // Reject generic sitewide fallback og:image shared by multiple unrelated article links
-    const uniqueFetched =
-      fetched && (fetchedUrlCounts.get(fetched) ?? 0) === 1 ? fetched : undefined;
+    const candidate = resolvedPerId.get(item.id);
+    const uniqueImage =
+      candidate && (combinedUrlCounts.get(candidate) ?? 0) === 1 ? candidate : undefined;
     return {
       ...item,
-      imageUrl: cleanExisting || uniqueFetched,
+      imageUrl: uniqueImage,
     };
   });
 }
@@ -1287,8 +1312,17 @@ async function fetchArticleExpandedText(rawUrl: string): Promise<ArticleDetailRe
     const ogDesc =
       extractMetaContent(html, 'property', 'og:description') ||
       extractMetaContent(html, 'name', 'description');
-    const ogImageRaw = extractMetaContent(html, 'property', 'og:image');
-    const imageUrl = ogImageRaw ? sanitizeHttpUrl(ogImageRaw) || undefined : undefined;
+    const ogImageRaw =
+      extractMetaContent(html, 'property', 'og:image:secure_url') ||
+      extractMetaContent(html, 'property', 'og:image') ||
+      extractMetaContent(html, 'name', 'twitter:image:src') ||
+      extractMetaContent(html, 'name', 'twitter:image');
+    const imageUrl =
+      (ogImageRaw
+        ? sanitizeImageCandidate(
+            ogImageRaw.startsWith('http') ? ogImageRaw : new URL(ogImageRaw, key).toString()
+          )
+        : undefined) || extractJsonLdImage(html);
     const siteName = extractMetaContent(html, 'property', 'og:site_name') || undefined;
     const publishedAt =
       extractMetaContent(html, 'property', 'article:published_time') || undefined;
@@ -2410,7 +2444,8 @@ async function startServer() {
         const coreRegions = ['avrupa', 'emlak', 'turkiye', 'dunya'];
         const settledLists = await Promise.allSettled(coreRegions.map((r) => fetchRegionNews(r, force)));
         const combined: NewsItem[] = settledLists.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
-        const items = interleaveByAgency(deduplicateSimilarNews(combined), 48);
+        const interleaved = interleaveByAgency(deduplicateSimilarNews(combined), 48);
+        const items = await enrichItemsWithOgImages(interleaved, 24);
         const agencies = Array.from(new Set(items.map((i) => i.source)));
         res.json({
           region: 'tumu',
@@ -2425,7 +2460,8 @@ async function startServer() {
       const safeRegion = Object.prototype.hasOwnProperty.call(REGION_FEEDS, regionParam)
         ? regionParam
         : 'avrupa';
-      const items = await fetchRegionNews(safeRegion, force);
+      const rawItems = await fetchRegionNews(safeRegion, force);
+      const items = await enrichItemsWithOgImages(rawItems, 20);
       const agencies = Array.from(new Set(items.map((i) => i.source)));
       res.json({
         region: safeRegion,
@@ -2484,7 +2520,7 @@ async function startServer() {
           uniqueByLink.set(item.link, item);
         }
       }
-      const enrichedPool = await enrichItemsWithOgImages(Array.from(uniqueByLink.values()), 36);
+      const enrichedPool = await enrichItemsWithOgImages(Array.from(uniqueByLink.values()), 48);
       const imgCountByUrl = new Map<string, number>();
       for (const item of enrichedPool) {
         if (item.imageUrl) {

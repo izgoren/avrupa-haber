@@ -2,10 +2,10 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.14';
+export const APP_VERSION = '2.7.16';
 
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac',
+  'Dersler',
 ];
 
 interface AboutSheetProps {

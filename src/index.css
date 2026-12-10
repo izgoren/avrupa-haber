@@ -4,6 +4,7 @@
 @theme {
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", Georgia, "Times New Roman", serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -206,6 +207,453 @@
 
   html.kraft:not(.dark) .border-teal-200 {
     border-color: #b5be9e;
+  }
+
+  /* =====================================================================
+     KINDLE E-INK BOOK READER THEME (ALL DERSLER EXPERIENCES)
+     Applies authentic Paperwhite / Sepia / Night Ink aesthetics across
+     DersTab, DrMacVocabStudio, Dsi2026Studio, and CourseVectorPanel.
+     ===================================================================== */
+  .kindle-reader {
+    --k-canvas: #f3eee4;
+    --k-page: #faf6ee;
+    --k-surface: #ece5d7;
+    --k-surface-hover: #e4dbc9;
+    --k-border: #d7ccb8;
+    --k-border-strong: #bfb29b;
+    --k-ink: #1e1a15;
+    --k-ink-soft: #3d362d;
+    --k-muted: #665d50;
+    --k-accent: #2c241b;
+    --k-accent-hover: #1b1610;
+    --k-accent-fg: #faf6ee;
+    --k-accent-soft: #e7decb;
+    --k-accent-border: #b3a48a;
+    --k-ok-bg: #e8f0e8;
+    --k-ok-border: #4a7c59;
+    --k-ok-ink: #1f4d2e;
+    --k-ok-solid: #2f6642;
+    --k-err-bg: #f6e7e5;
+    --k-err-border: #9f3a34;
+    --k-err-ink: #7d2520;
+    --k-err-solid: #8f2d28;
+    --k-warn-bg: #f4ebd4;
+    --k-warn-border: #b88b3b;
+    --k-warn-ink: #6e4e15;
+    --k-page-shadow: 0 1px 0 rgba(30, 26, 21, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    background-color: var(--k-canvas);
+    color: var(--k-ink);
+    color-scheme: light;
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] {
+    --k-canvas: #e9dec8;
+    --k-page: #f2e8d4;
+    --k-surface: #e1d2b6;
+    --k-surface-hover: #d8c6a5;
+    --k-border: #c8b594;
+    --k-border-strong: #ae9874;
+    --k-ink: #261d13;
+    --k-ink-soft: #433425;
+    --k-muted: #6c5944;
+    --k-accent: #3a2a1a;
+    --k-accent-hover: #251a0f;
+    --k-accent-fg: #f7efe0;
+    --k-accent-soft: #dfd0b4;
+    --k-accent-border: #a68e67;
+    --k-ok-bg: #e1e8d6;
+    --k-ok-border: #4f7748;
+    --k-ok-ink: #254822;
+    --k-ok-solid: #366032;
+    --k-err-bg: #efdcd3;
+    --k-err-border: #973d31;
+    --k-err-ink: #74261d;
+    --k-err-solid: #872f24;
+    --k-warn-bg: #eadcb8;
+    --k-warn-border: #a67c2e;
+    --k-warn-ink: #634610;
+    --k-page-shadow: 0 1px 0 rgba(38, 29, 19, 0.08), inset 0 0 0 1px rgba(255, 248, 234, 0.4);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] {
+    --k-canvas: #141311;
+    --k-page: #1d1b18;
+    --k-surface: #272420;
+    --k-surface-hover: #312d28;
+    --k-border: #3a352e;
+    --k-border-strong: #524b40;
+    --k-ink: #eae3d5;
+    --k-ink-soft: #cfc7b8;
+    --k-muted: #9e9688;
+    --k-accent: #e6decb;
+    --k-accent-hover: #f4eee1;
+    --k-accent-fg: #191714;
+    --k-accent-soft: #2e2a23;
+    --k-accent-border: #685f51;
+    --k-ok-bg: #1e2e24;
+    --k-ok-border: #559469;
+    --k-ok-ink: #a8dab6;
+    --k-ok-solid: #447f57;
+    --k-err-bg: #321f1e;
+    --k-err-border: #c15c54;
+    --k-err-ink: #efb0aa;
+    --k-err-solid: #a3433c;
+    --k-warn-bg: #302819;
+    --k-warn-border: #b88f44;
+    --k-warn-ink: #e8cb8e;
+    --k-page-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    color-scheme: dark;
+  }
+
+  .kindle-reader .kindle-page {
+    background-color: var(--k-page);
+    border-color: var(--k-border);
+    box-shadow: var(--k-page-shadow);
+  }
+
+  .kindle-reader .kindle-bar {
+    background-color: var(--k-page);
+    border-color: var(--k-border);
+  }
+
+  .kindle-reader .kindle-surface {
+    background-color: var(--k-surface);
+    border-color: var(--k-border);
+  }
+
+  .kindle-reader .kindle-btn-primary {
+    background-color: var(--k-accent);
+    color: var(--k-accent-fg);
+    border-color: var(--k-accent);
+  }
+
+  .kindle-reader .kindle-btn-primary:hover:not(:disabled) {
+    background-color: var(--k-accent-hover);
+  }
+
+  .kindle-reader .kindle-btn-secondary {
+    background-color: var(--k-page);
+    color: var(--k-ink);
+    border-color: var(--k-border-strong);
+  }
+
+  .kindle-reader .kindle-btn-secondary:hover:not(:disabled) {
+    background-color: var(--k-surface);
+  }
+
+  .kindle-reader .kindle-btn-active {
+    background-color: var(--k-accent);
+    color: var(--k-accent-fg);
+    border-color: var(--k-accent);
+  }
+
+  /* Scoped e-ink surface & typography overrides so ALL nested course modules
+     (AÖF, ÖSYM, DSİ, Dsi2026Studio, CourseVectorPanel, Dr.Mac Studio) share
+     the exact Kindle book palette regardless of outer app Light/Kraft/Dark mode. */
+  .kindle-reader .bg-white,
+  .kindle-reader .bg-white\/90,
+  .kindle-reader .bg-white\/80,
+  .kindle-reader .bg-white\/50,
+  .kindle-reader .dark\:bg-slate-900,
+  .kindle-reader .dark\:bg-slate-900\/80,
+  .kindle-reader .dark\:bg-slate-900\/50,
+  .kindle-reader .dark\:bg-slate-900\/40,
+  .kindle-reader .dark\:bg-slate-900\/30 {
+    background-color: var(--k-page);
+  }
+
+  .kindle-reader .bg-slate-50,
+  .kindle-reader .bg-slate-50\/90,
+  .kindle-reader .bg-slate-50\/80,
+  .kindle-reader .bg-slate-50\/70,
+  .kindle-reader .bg-slate-50\/60,
+  .kindle-reader .bg-slate-50\/50,
+  .kindle-reader .bg-slate-50\/40,
+  .kindle-reader .bg-slate-50\/30,
+  .kindle-reader .dark\:bg-slate-950,
+  .kindle-reader .dark\:bg-slate-950\/90 {
+    background-color: var(--k-canvas);
+  }
+
+  .kindle-reader .bg-slate-100,
+  .kindle-reader .bg-slate-100\/60,
+  .kindle-reader .bg-slate-200\/80,
+  .kindle-reader .dark\:bg-slate-800,
+  .kindle-reader .dark\:bg-slate-800\/80,
+  .kindle-reader .dark\:bg-slate-800\/70,
+  .kindle-reader .dark\:bg-slate-800\/60,
+  .kindle-reader .dark\:bg-slate-800\/50,
+  .kindle-reader .dark\:bg-slate-800\/40,
+  .kindle-reader .dark\:bg-slate-800\/35,
+  .kindle-reader .dark\:bg-slate-800\/30,
+  .kindle-reader .dark\:bg-slate-800\/25,
+  .kindle-reader .dark\:bg-slate-800\/20 {
+    background-color: var(--k-surface);
+  }
+
+  .kindle-reader .hover\:bg-slate-50:hover,
+  .kindle-reader .hover\:bg-slate-50\/70:hover,
+  .kindle-reader .hover\:bg-slate-100:hover,
+  .kindle-reader .hover\:bg-slate-100\/70:hover,
+  .kindle-reader .hover\:bg-slate-200\/60:hover,
+  .kindle-reader .dark\:hover\:bg-slate-800:hover,
+  .kindle-reader .dark\:hover\:bg-slate-800\/70:hover,
+  .kindle-reader .dark\:hover\:bg-slate-800\/50:hover,
+  .kindle-reader .dark\:hover\:bg-slate-800\/40:hover {
+    background-color: var(--k-surface-hover);
+  }
+
+  .kindle-reader .border-slate-100,
+  .kindle-reader .border-slate-200,
+  .kindle-reader .border-slate-200\/90,
+  .kindle-reader .border-slate-200\/80,
+  .kindle-reader .border-slate-200\/70,
+  .kindle-reader .border-slate-200\/60,
+  .kindle-reader .dark\:border-slate-800,
+  .kindle-reader .dark\:border-slate-800\/80,
+  .kindle-reader .dark\:border-slate-800\/70,
+  .kindle-reader .dark\:border-slate-700,
+  .kindle-reader .dark\:border-slate-700\/80,
+  .kindle-reader .dark\:border-slate-700\/70 {
+    border-color: var(--k-border);
+  }
+
+  .kindle-reader .border-slate-300,
+  .kindle-reader .dark\:border-slate-600 {
+    border-color: var(--k-border-strong);
+  }
+
+  .kindle-reader .divide-slate-100 > :not(:last-child),
+  .kindle-reader .divide-slate-200 > :not(:last-child),
+  .kindle-reader .dark\:divide-slate-800 > :not(:last-child) {
+    border-color: var(--k-border);
+  }
+
+  .kindle-reader .text-slate-900,
+  .kindle-reader .text-slate-950,
+  .kindle-reader .text-black,
+  .kindle-reader .dark\:text-slate-50,
+  .kindle-reader .dark\:text-slate-100,
+  .kindle-reader .dark\:text-white {
+    color: var(--k-ink);
+  }
+
+  .kindle-reader .text-slate-800,
+  .kindle-reader .text-slate-700,
+  .kindle-reader .dark\:text-slate-200,
+  .kindle-reader .dark\:text-slate-300 {
+    color: var(--k-ink-soft);
+  }
+
+  .kindle-reader .text-slate-600,
+  .kindle-reader .text-slate-500,
+  .kindle-reader .text-slate-400,
+  .kindle-reader .dark\:text-slate-400,
+  .kindle-reader .dark\:text-slate-500 {
+    color: var(--k-muted);
+  }
+
+  /* Kindle monochrome ink accent mapping for teal / indigo buttons & highlights */
+  .kindle-reader .bg-teal-700,
+  .kindle-reader .bg-teal-600,
+  .kindle-reader .bg-slate-900,
+  .kindle-reader .dark\:bg-teal-600,
+  .kindle-reader .dark\:bg-teal-500,
+  .kindle-reader .dark\:bg-slate-100 {
+    background-color: var(--k-accent);
+    color: var(--k-accent-fg);
+  }
+
+  .kindle-reader .hover\:bg-teal-800:hover,
+  .kindle-reader .hover\:bg-slate-800:hover,
+  .kindle-reader .dark\:hover\:bg-teal-500:hover {
+    background-color: var(--k-accent-hover);
+  }
+
+  .kindle-reader .bg-teal-50,
+  .kindle-reader .bg-teal-50\/90,
+  .kindle-reader .bg-teal-50\/75,
+  .kindle-reader .bg-teal-50\/70,
+  .kindle-reader .bg-teal-50\/60,
+  .kindle-reader .bg-teal-50\/50,
+  .kindle-reader .bg-teal-50\/25,
+  .kindle-reader .bg-indigo-50,
+  .kindle-reader .bg-indigo-50\/80,
+  .kindle-reader .dark\:bg-teal-950\/60,
+  .kindle-reader .dark\:bg-teal-950\/50,
+  .kindle-reader .dark\:bg-teal-950\/45,
+  .kindle-reader .dark\:bg-teal-950\/40,
+  .kindle-reader .dark\:bg-teal-950\/35,
+  .kindle-reader .dark\:bg-teal-950\/30,
+  .kindle-reader .dark\:bg-teal-950\/15,
+  .kindle-reader .dark\:bg-indigo-950\/60,
+  .kindle-reader .dark\:bg-indigo-950\/40 {
+    background-color: var(--k-accent-soft);
+  }
+
+  .kindle-reader .border-teal-700,
+  .kindle-reader .border-teal-600,
+  .kindle-reader .border-teal-600\/50,
+  .kindle-reader .border-teal-600\/40,
+  .kindle-reader .border-teal-300,
+  .kindle-reader .border-teal-200,
+  .kindle-reader .border-indigo-300,
+  .kindle-reader .border-indigo-200,
+  .kindle-reader .dark\:border-teal-500,
+  .kindle-reader .dark\:border-teal-400,
+  .kindle-reader .dark\:border-teal-800,
+  .kindle-reader .dark\:border-teal-700,
+  .kindle-reader .dark\:border-indigo-800,
+  .kindle-reader .dark\:border-indigo-700 {
+    border-color: var(--k-accent-border);
+  }
+
+  .kindle-reader .text-teal-900,
+  .kindle-reader .text-teal-800,
+  .kindle-reader .text-teal-700,
+  .kindle-reader .text-indigo-800,
+  .kindle-reader .text-indigo-700,
+  .kindle-reader .dark\:text-teal-400,
+  .kindle-reader .dark\:text-teal-300,
+  .kindle-reader .dark\:text-teal-200,
+  .kindle-reader .dark\:text-teal-100,
+  .kindle-reader .dark\:text-indigo-300,
+  .kindle-reader .dark\:text-indigo-200 {
+    color: var(--k-ink);
+  }
+
+  .kindle-reader .bg-teal-700,
+  .kindle-reader .bg-teal-600,
+  .kindle-reader .bg-slate-900,
+  .kindle-reader .bg-indigo-700,
+  .kindle-reader .dark\:bg-teal-600,
+  .kindle-reader .dark\:bg-teal-500,
+  .kindle-reader .dark\:bg-slate-100,
+  .kindle-reader .dark\:bg-indigo-600 {
+    color: var(--k-accent-fg);
+  }
+
+  /* Semantic Kindle muted ink states (Correct / Wrong / Warning) */
+  .kindle-reader .bg-emerald-50,
+  .kindle-reader .bg-emerald-50\/70,
+  .kindle-reader .bg-emerald-50\/60,
+  .kindle-reader .bg-emerald-100,
+  .kindle-reader .dark\:bg-emerald-950\/60,
+  .kindle-reader .dark\:bg-emerald-950\/50,
+  .kindle-reader .dark\:bg-emerald-950\/40,
+  .kindle-reader .dark\:bg-emerald-950\/30 {
+    background-color: var(--k-ok-bg);
+  }
+
+  .kindle-reader .border-emerald-500,
+  .kindle-reader .border-emerald-200,
+  .kindle-reader .border-emerald-600\/60,
+  .kindle-reader .dark\:border-emerald-500,
+  .kindle-reader .dark\:border-emerald-800\/70,
+  .kindle-reader .dark\:border-emerald-900 {
+    border-color: var(--k-ok-border);
+  }
+
+  .kindle-reader .text-emerald-950,
+  .kindle-reader .text-emerald-900,
+  .kindle-reader .text-emerald-800,
+  .kindle-reader .text-emerald-700,
+  .kindle-reader .text-emerald-600,
+  .kindle-reader .dark\:text-emerald-400,
+  .kindle-reader .dark\:text-emerald-300,
+  .kindle-reader .dark\:text-emerald-200,
+  .kindle-reader .dark\:text-emerald-100 {
+    color: var(--k-ok-ink);
+  }
+
+  .kindle-reader .bg-emerald-600,
+  .kindle-reader .dark\:bg-emerald-500 {
+    background-color: var(--k-ok-solid);
+    color: #ffffff;
+  }
+
+  .kindle-reader .bg-rose-50,
+  .kindle-reader .bg-rose-50\/70,
+  .kindle-reader .bg-rose-50\/60,
+  .kindle-reader .bg-rose-100,
+  .kindle-reader .dark\:bg-rose-950\/60,
+  .kindle-reader .dark\:bg-rose-950\/50,
+  .kindle-reader .dark\:bg-rose-950\/40,
+  .kindle-reader .dark\:bg-rose-950\/30 {
+    background-color: var(--k-err-bg);
+  }
+
+  .kindle-reader .border-rose-500,
+  .kindle-reader .border-rose-300,
+  .kindle-reader .border-rose-200,
+  .kindle-reader .dark\:border-rose-500,
+  .kindle-reader .dark\:border-rose-800,
+  .kindle-reader .dark\:border-rose-800\/70,
+  .kindle-reader .dark\:border-rose-900\/80 {
+    border-color: var(--k-err-border);
+  }
+
+  .kindle-reader .text-rose-950,
+  .kindle-reader .text-rose-900,
+  .kindle-reader .text-rose-800,
+  .kindle-reader .text-rose-700,
+  .kindle-reader .text-rose-600,
+  .kindle-reader .dark\:text-rose-400,
+  .kindle-reader .dark\:text-rose-300,
+  .kindle-reader .dark\:text-rose-200,
+  .kindle-reader .dark\:text-rose-100 {
+    color: var(--k-err-ink);
+  }
+
+  .kindle-reader .bg-rose-600,
+  .kindle-reader .bg-rose-700,
+  .kindle-reader .dark\:bg-rose-500,
+  .kindle-reader .dark\:bg-rose-600 {
+    background-color: var(--k-err-solid);
+    color: #ffffff;
+  }
+
+  .kindle-reader .bg-amber-50,
+  .kindle-reader .bg-amber-50\/70,
+  .kindle-reader .bg-amber-50\/60,
+  .kindle-reader .dark\:bg-amber-950\/50,
+  .kindle-reader .dark\:bg-amber-950\/40,
+  .kindle-reader .dark\:bg-amber-950\/25 {
+    background-color: var(--k-warn-bg);
+  }
+
+  .kindle-reader .border-amber-300\/90,
+  .kindle-reader .border-amber-200,
+  .kindle-reader .border-amber-200\/80,
+  .kindle-reader .border-amber-500\/60,
+  .kindle-reader .dark\:border-amber-800\/50,
+  .kindle-reader .dark\:border-amber-700\/70 {
+    border-color: var(--k-warn-border);
+  }
+
+  .kindle-reader .text-amber-900,
+  .kindle-reader .text-amber-800,
+  .kindle-reader .text-amber-700,
+  .kindle-reader .dark\:text-amber-300,
+  .kindle-reader .dark\:text-amber-200 {
+    color: var(--k-warn-ink);
+  }
+
+  /* Keep explicit solid primary/error/ok button labels readable */
+  .kindle-reader .kindle-btn-primary,
+  .kindle-reader .kindle-btn-primary span,
+  .kindle-reader .kindle-btn-primary svg,
+  .kindle-reader .kindle-btn-active,
+  .kindle-reader .kindle-btn-active span,
+  .kindle-reader .kindle-btn-active svg {
+    color: var(--k-accent-fg);
+  }
+
+  .kindle-reader .kindle-btn-secondary,
+  .kindle-reader .kindle-btn-secondary span {
+    color: var(--k-ink);
   }
 }
 

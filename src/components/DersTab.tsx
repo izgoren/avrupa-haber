@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
+  ArrowLeft,
+  ArrowUp,
   BookOpen,
   Calendar,
   Check,
@@ -12,18 +14,20 @@ import {
   Eye,
   EyeOff,
   FileText,
-  GraduationCap,
   HelpCircle,
   KeyRound,
+  LayoutGrid,
   ListChecks,
   Lock,
+  Moon,
   Printer,
   RotateCcw,
   Save,
+  ScrollText,
   Search,
   Shuffle,
   SlidersHorizontal,
-  TallArrowUp,
+  Sun,
   TrendingUp,
   Trophy,
   X,
@@ -196,8 +200,38 @@ interface DersSessionState {
   indexByScope: Record<string, number>;
 }
 
+export type KindleTheme = 'paper' | 'sepia' | 'night';
+
+const STORAGE_KINDLE_THEME_KEY = 'pusula_kindle_theme_v1';
+
+export const KINDLE_THEME_LABELS: Record<KindleTheme, string> = {
+  paper: 'Kağıt',
+  sepia: 'Sepya',
+  night: 'Gece',
+};
+
+function loadKindleTheme(): KindleTheme {
+  if (typeof window === 'undefined') return 'paper';
+  try {
+    const raw = localStorage.getItem(STORAGE_KINDLE_THEME_KEY);
+    if (raw === 'paper' || raw === 'sepia' || raw === 'night') return raw;
+    return 'paper';
+  } catch {
+    return 'paper';
+  }
+}
+
+function saveKindleTheme(theme: KindleTheme) {
+  try {
+    localStorage.setItem(STORAGE_KINDLE_THEME_KEY, theme);
+  } catch {
+    // ignore storage errors
+  }
+}
+
 interface DersTabProps {
   isActive?: boolean;
+  onExitDers?: () => void;
 }
 
 const STORAGE_DERS_KEY = 'pusula_ders_progress_v1';
@@ -669,15 +703,24 @@ function saveActiveAccessGroup(groupId: CourseAccessGroupId | null) {
   }
 }
 
-export function DersTab({ isActive = true }: DersTabProps) {
+export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
   const [activeAccessGroup, setActiveAccessGroup] = useState<CourseAccessGroupId | null>(() =>
     loadActiveAccessGroup()
   );
+  const [kindleTheme, setKindleTheme] = useState<KindleTheme>(() => loadKindleTheme());
   const [selectedGateGroup, setSelectedGateGroup] = useState<CourseAccessGroupId | null>(null);
   const [pinInput, setPinInput] = useState<string>('');
   const [showPin, setShowPin] = useState<boolean>(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const pinInputRef = useRef<HTMLInputElement | null>(null);
+
+  const cycleKindleTheme = useCallback(() => {
+    setKindleTheme((prev) => {
+      const next: KindleTheme = prev === 'paper' ? 'sepia' : prev === 'sepia' ? 'night' : 'paper';
+      saveKindleTheme(next);
+      return next;
+    });
+  }, []);
 
   const activeGateConfig = selectedGateGroup ? getAccessGroupConfig(selectedGateGroup) : null;
 
@@ -724,140 +767,203 @@ export function DersTab({ isActive = true }: DersTabProps) {
     saveActiveAccessGroup(null);
   };
 
+  const KindleThemeIcon =
+    kindleTheme === 'paper' ? Sun : kindleTheme === 'sepia' ? ScrollText : Moon;
+
   if (!activeAccessGroup) {
     return (
-      <section className="max-w-xl mx-auto my-5 sm:my-10 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-7 shadow-sm">
-        <div className="flex flex-col items-center text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-2xl bg-teal-50 dark:bg-teal-950/60 border border-teal-200 dark:border-teal-800 flex items-center justify-center">
-            <Lock className="w-6 h-6 text-teal-700 dark:text-teal-400" />
-          </div>
-          <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-50">
-            Dersler · Giriş
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            Dr.Mac, AÖF ve ÖSYM için şifre ile giriş yapın; DSİ doğrudan açılır.
-          </p>
-        </div>
+      <div
+        className="kindle-reader h-full w-full overflow-hidden flex flex-col"
+        data-kindle-theme={kindleTheme}
+      >
+        {/* Fixed Kindle Library Top Bar */}
+        <header className="shrink-0 kindle-bar border-b px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {onExitDers ? (
+            <button
+              type="button"
+              onClick={onExitDers}
+              className="min-h-[48px] px-4 rounded-xl border kindle-btn-secondary text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors shrink-0"
+            >
+              <ArrowLeft className="w-5 h-5 shrink-0" />
+              <span>Ana Sayfa</span>
+            </button>
+          ) : (
+            <div className="w-10" />
+          )}
 
-        {/* Çatı Kategorisi Seçimi */}
-        <div className="mt-6 space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Kategori Seçin
-          </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {COURSE_ACCESS_GROUPS.map((group) => {
-              const isSelected = selectedGateGroup === group.id;
-              const requiresPasscode = Boolean(group.passcode);
-              return (
-                <button
-                  key={group.id}
-                  type="button"
-                  onClick={() => handleSelectGateGroup(group.id)}
-                  className={`rounded-xl border px-3 py-3.5 transition-all flex items-center justify-between gap-2 ${
-                    isSelected
-                      ? 'border-teal-600 dark:border-teal-400 bg-teal-50/70 dark:bg-teal-950/40 ring-2 ring-teal-600/20 dark:ring-teal-400/20'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/35 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-100/70 dark:hover:bg-slate-800/70'
-                  }`}
-                >
-                  <span className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                    {group.title}
-                  </span>
-                  <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
-                      isSelected
-                        ? 'bg-teal-700 text-white dark:bg-teal-500'
-                        : !requiresPasscode
-                        ? 'bg-teal-50 dark:bg-teal-950/60 border border-teal-300 dark:border-teal-700 text-teal-700 dark:text-teal-300'
-                        : 'bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-600 text-slate-400'
-                    }`}
-                  >
-                    {isSelected ? (
-                      <Check className="w-3 h-3" />
-                    ) : requiresPasscode ? (
-                      <Lock className="w-2.5 h-2.5" />
-                    ) : (
-                      <ChevronRight className="w-3 h-3" />
-                    )}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2 min-w-0">
+            <BookOpen className="w-5 h-5 shrink-0 opacity-80" />
+            <span className="font-serif text-base sm:text-lg font-bold tracking-tight truncate">
+              Ders Kütüphanesi
+            </span>
           </div>
-        </div>
 
-        {/* Şifre Girişi */}
-        {activeGateConfig ? (
-          <form
-            onSubmit={handleUnlockSubmit}
-            className="mt-5 pt-5 border-t border-slate-100 dark:border-slate-800 space-y-4"
+          <button
+            type="button"
+            onClick={cycleKindleTheme}
+            title="Okuma temasını değiştir (Kağıt · Sepya · Gece)"
+            className="min-h-[48px] px-4 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0"
           >
-            <div className="space-y-1.5">
-              <label
-                htmlFor="ders-passcode-input"
-                className="block text-xs font-semibold text-slate-700 dark:text-slate-300"
-              >
-                {activeGateConfig.title} Giriş Şifresi
-              </label>
-              <div className="relative">
-                <input
-                  ref={pinInputRef}
-                  id="ders-passcode-input"
-                  type={showPin ? 'text' : 'password'}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={pinInput}
-                  onChange={(e) => {
-                    setPinInput(e.target.value);
-                    if (pinError) setPinError(null);
-                  }}
-                  placeholder={`${activeGateConfig.title} şifresini girin`}
-                  className="w-full min-h-[44px] pl-3.5 pr-11 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-slate-900 dark:text-slate-100 font-mono text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-teal-600 dark:focus:ring-teal-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPin((prev) => !prev)}
-                  aria-label={showPin ? 'Şifreyi gizle' : 'Şifreyi göster'}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
-                >
-                  {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+            <KindleThemeIcon className="w-4 h-4 shrink-0" />
+            <span>{KINDLE_THEME_LABELS[kindleTheme]}</span>
+          </button>
+        </header>
+
+        {/* Centered Kindle Book Cover Stage */}
+        <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4 sm:p-6">
+          <section className="w-full max-w-2xl kindle-page rounded-2xl border p-6 sm:p-9 space-y-6">
+            <div className="text-center space-y-2 pb-5 border-b border-slate-200">
+              <p className="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+                KİTAP OKUMA &amp; ÇALIŞMA MODU
+              </p>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+                Dersler
+              </h1>
+              <p className="font-serif text-sm sm:text-base text-slate-600 max-w-md mx-auto">
+                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, AÖF ve ÖSYM şifre ile, DSİ doğrudan açılır.
+              </p>
+            </div>
+
+            {/* Large Tactile Kindle Chapter Cards */}
+            <div className="space-y-3">
+              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+                Kitaplık Seçin
+              </p>
+              <div className="grid grid-cols-2 gap-3.5">
+                {COURSE_ACCESS_GROUPS.map((group) => {
+                  const isSelected = selectedGateGroup === group.id;
+                  const requiresPasscode = Boolean(group.passcode);
+                  return (
+                    <button
+                      key={group.id}
+                      type="button"
+                      onClick={() => handleSelectGateGroup(group.id)}
+                      className={`min-h-[78px] sm:min-h-[88px] rounded-xl border px-5 py-4 transition-colors flex items-center justify-between gap-3 text-left ${
+                        isSelected
+                          ? 'kindle-btn-active border-2'
+                          : 'kindle-btn-secondary border hover:bg-slate-100'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <span className="block font-serif text-xl sm:text-2xl font-bold leading-tight">
+                          {group.title}
+                        </span>
+                        <span
+                          className={`block text-xs mt-1 ${
+                            isSelected ? 'opacity-80' : 'text-slate-500'
+                          }`}
+                        >
+                          {requiresPasscode ? 'Şifreli Giriş' : 'Doğrudan Aç'}
+                        </span>
+                      </div>
+                      <span
+                        className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${
+                          isSelected
+                            ? 'border-current/30 bg-white/15'
+                            : 'border-slate-300 bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        {isSelected ? (
+                          <Check className="w-5 h-5" />
+                        ) : requiresPasscode ? (
+                          <Lock className="w-4 h-4" />
+                        ) : (
+                          <ChevronRight className="w-5 h-5" />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {pinError && (
-              <p
-                role="alert"
-                className="text-xs font-medium text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-lg px-3 py-2"
+            {/* Passcode Form */}
+            {activeGateConfig ? (
+              <form
+                onSubmit={handleUnlockSubmit}
+                className="pt-5 border-t border-slate-200 space-y-4"
               >
-                {pinError}
-              </p>
-            )}
+                <div className="space-y-2">
+                  <label
+                    htmlFor="ders-passcode-input"
+                    className="block font-serif text-sm sm:text-base font-semibold text-slate-800"
+                  >
+                    {activeGateConfig.title} Giriş Şifresi
+                  </label>
+                  <div className="relative">
+                    <input
+                      ref={pinInputRef}
+                      id="ders-passcode-input"
+                      type={showPin ? 'text' : 'password'}
+                      inputMode="numeric"
+                      autoComplete="off"
+                      value={pinInput}
+                      onChange={(e) => {
+                        setPinInput(e.target.value);
+                        if (pinError) setPinError(null);
+                      }}
+                      placeholder={`${activeGateConfig.title} şifresini girin`}
+                      className="w-full min-h-[54px] pl-4 pr-14 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-800"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPin((prev) => !prev)}
+                      aria-label={showPin ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100"
+                    >
+                      {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    </button>
+                  </div>
+                </div>
 
-            <button
-              type="submit"
-              className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors"
-            >
-              <KeyRound className="w-4 h-4" />
-              <span>{activeGateConfig.title} · Giriş Yap</span>
-            </button>
-          </form>
-        ) : (
-          <div className="mt-5 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20 px-4 py-4 text-center">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Devam etmek için yukarıdan <strong className="text-slate-700 dark:text-slate-200">Dr.Mac</strong>,{' '}
-              <strong className="text-slate-700 dark:text-slate-200">AÖF</strong>,{' '}
-              <strong className="text-slate-700 dark:text-slate-200">ÖSYM</strong> veya{' '}
-              <strong className="text-slate-700 dark:text-slate-200">DSİ</strong> seçin.
-            </p>
-          </div>
-        )}
-      </section>
+                {pinError && (
+                  <p
+                    role="alert"
+                    className="text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3"
+                  >
+                    {pinError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full min-h-[56px] px-5 py-3 rounded-xl border kindle-btn-primary text-base font-bold inline-flex items-center justify-center gap-2.5 transition-colors"
+                >
+                  <KeyRound className="w-5 h-5" />
+                  <span>{activeGateConfig.title} · Kitaplığı Aç</span>
+                </button>
+              </form>
+            ) : (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-4 text-center">
+                <p className="font-serif text-sm text-slate-600">
+                  Başlamak için yukarıdan <strong className="text-slate-900">Dr.Mac</strong>,{' '}
+                  <strong className="text-slate-900">AÖF</strong>,{' '}
+                  <strong className="text-slate-900">ÖSYM</strong> veya{' '}
+                  <strong className="text-slate-900">DSİ</strong> kitaplığını seçin.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* Quiet Book Page Footer */}
+        <footer className="shrink-0 kindle-bar border-t px-4 py-2.5 text-center text-xs font-serif text-slate-500 pb-safe">
+          Göz yormayan e-kitap okuma düzeni · {KINDLE_THEME_LABELS[kindleTheme]}
+        </footer>
+      </div>
     );
   }
 
   if (activeAccessGroup === 'dr-mac') {
     if (!isActive) return null;
-    return <DrMacVocabStudio onLock={handleLock} />;
+    return (
+      <DrMacVocabStudio
+        onLock={handleLock}
+        onExitDers={onExitDers}
+        kindleTheme={kindleTheme}
+        onCycleKindleTheme={cycleKindleTheme}
+      />
+    );
   }
 
   return (
@@ -866,6 +972,9 @@ export function DersTab({ isActive = true }: DersTabProps) {
       isActive={isActive}
       activeAccessGroup={activeAccessGroup}
       onLock={handleLock}
+      onExitDers={onExitDers}
+      kindleTheme={kindleTheme}
+      onCycleKindleTheme={cycleKindleTheme}
     />
   );
 }
@@ -874,12 +983,18 @@ interface DersTabContentProps {
   isActive: boolean;
   activeAccessGroup: CourseAccessGroupId;
   onLock: () => void;
+  onExitDers?: () => void;
+  kindleTheme: KindleTheme;
+  onCycleKindleTheme: () => void;
 }
 
 function DersTabContent({
   isActive,
   activeAccessGroup,
   onLock,
+  onExitDers,
+  kindleTheme,
+  onCycleKindleTheme,
 }: DersTabContentProps) {
   const activeGroupConfig = getAccessGroupConfig(activeAccessGroup);
 
@@ -905,16 +1020,6 @@ function DersTabContent({
     }
     return base;
   });
-
-  const unlockedStats = useMemo(() => {
-    let activeQuestions = 0;
-    let duplicatesRemoved = 0;
-    for (const c of unlockedCourses) {
-      activeQuestions += ALL_COURSE_QUESTIONS[c.id]?.length || 0;
-      duplicatesRemoved += COURSE_DUPLICATE_STATS[c.id]?.removedCount || 0;
-    }
-    return { activeQuestions, duplicatesRemoved };
-  }, [unlockedCourses]);
 
   const {
     selectedCourseId,
@@ -957,6 +1062,9 @@ function DersTabContent({
     loadSavedDsiActiveYears()
   );
   const questionWorkspaceRef = useRef<HTMLDivElement | null>(null);
+  const questionPageScrollRef = useRef<HTMLDivElement | null>(null);
+  const listScrollRef = useRef<HTMLDivElement | null>(null);
+  const [showMobileMap, setShowMobileMap] = useState<boolean>(false);
   const [predictionLimit, setPredictionLimit] = useState<20 | 40 | 60>(
     () => loadSavedDefaults().predictionLimit
   );
@@ -2841,14 +2949,14 @@ function DersTabContent({
     const isNegative = analysis.polarity === 'negative';
 
     return (
-      <p className={`${sizeClass} font-medium text-slate-900 dark:text-slate-50 leading-relaxed whitespace-pre-line`}>
+      <p className={`${sizeClass} font-serif font-medium text-slate-900 dark:text-slate-50 leading-[1.7] whitespace-pre-line`}>
         {analysis.before}
         {analysis.predicate ? (
           <span
             className={`font-semibold underline decoration-2 underline-offset-4 rounded px-0.5 ${
               isNegative
-                ? 'decoration-red-600 dark:decoration-red-400 bg-red-50/85 dark:bg-red-950/45 text-red-600 dark:text-red-400'
-                : 'decoration-black/75 dark:decoration-white/75 text-black dark:text-white'
+                ? 'decoration-rose-600 dark:decoration-rose-400 bg-rose-50/85 dark:bg-rose-950/45 text-rose-700 dark:text-rose-300'
+                : 'decoration-current text-slate-950 dark:text-white'
             }`}
           >
             {analysis.predicate}
@@ -2859,370 +2967,338 @@ function DersTabContent({
     );
   };
 
+  const KindleThemeIcon =
+    kindleTheme === 'paper' ? Sun : kindleTheme === 'sepia' ? ScrollText : Moon;
+
   return (
     <>
-      <div className="space-y-3.5 print:hidden">
-      {/* Header Banner */}
-      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3 sm:p-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-2 text-xs font-semibold text-teal-700 dark:text-teal-400">
-              <GraduationCap className="w-4 h-4 shrink-0" />
-              <span>
-                {activeCourse.departmentId === 'dgs'
-                  ? 'ÖSYM · DGS Çıkmış Sınav Soruları'
-                  : activeCourse.departmentId === 'dsi-uds'
-                  ? 'DSİ · ÜDS ve GYS Sınav Soruları'
-                  : activeCourse.departmentId === 'kamu-yonetimi'
-                  ? 'AÖF · Kamu Yönetimi'
-                  : 'AÖF · Emlak Yönetimi'}{' '}
-                · {activeCourse.subtitle}
-              </span>
-            </div>
-            <h1 className="font-display text-lg md:text-xl font-bold text-slate-900 dark:text-slate-50 tracking-tight">
-              Dersler &amp; Soru-Cevap Çalışma Alanı
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {unlockedCourses.length} açık ders · {unlockedStats.activeQuestions} tekil soru
-              {unlockedStats.duplicatesRemoved > 0
-                ? ` (${unlockedStats.duplicatesRemoved} tekrar ayıklandı)`
-                : ''}
-            </p>
-          </div>
-
-          {/* Mode Toggle — Always Fits 3 Buttons Side-by-Side */}
-          <div className="grid grid-cols-3 w-full lg:w-auto items-center gap-1 p-1 rounded-full bg-slate-100 dark:bg-slate-800 shrink-0">
-            <button
-              type="button"
-              onClick={() => setStudyMode('soru-cevap')}
-              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
-                studyMode === 'soru-cevap'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Soru-Cevap İlerle
-            </button>
-            <button
-              type="button"
-              onClick={() => setStudyMode('liste')}
-              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1 ${
-                studyMode === 'liste'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              <ListChecks className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
-              <span>Liste Görünümü</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setStudyMode('deneme')}
-              className={`min-h-[34px] px-1.5 sm:px-3.5 py-1 rounded-full text-[10.5px] sm:text-xs tracking-tight sm:tracking-normal font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
-                studyMode === 'deneme'
-                  ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
-              }`}
-            >
-              Deneme Sınavı
-            </button>
-          </div>
-        </div>
-
-        {/* Collapsible Department Dropdown Course Selectors — Only Active Category */}
-        <div
-          ref={departmentSelectorRef}
-          className={`mt-2.5 grid gap-2 ${
-            visibleDepartments.length === 1
-              ? 'grid-cols-1'
-              : 'grid-cols-1 sm:grid-cols-2'
-          }`}
-        >
-          {visibleDepartments.map((dept) => {
-            const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
-            const deptTotalQuestions = deptCourses.reduce(
-              (sum, c) => sum + (ALL_COURSE_QUESTIONS[c.id]?.length || 0),
-              0
-            );
-            const activeInDept = deptCourses.find((c) => c.id === selectedCourseId);
-            const isOpen = openDepartmentId === dept.id;
-
-            let activeDeptSummary = `${deptCourses.length} dersi görmek için açın`;
-            if (activeInDept) {
-              const activeList = ALL_COURSE_QUESTIONS[activeInDept.id] || [];
-              const saved = progressByCourse[activeInDept.id] || EMPTY_PROGRESS;
-              let cAnswered = 0;
-              for (const q of activeList) {
-                if (saved.answers[q.id]) cAnswered++;
-              }
-              activeDeptSummary =
-                cAnswered > 0
-                  ? `${activeInDept.title} · ${cAnswered}/${activeList.length} çöz.`
-                  : `${activeInDept.title} · ${activeList.length} soru`;
-            }
-
-            return (
-              <div key={dept.id} className="relative">
-                <button
-                  type="button"
-                  aria-expanded={isOpen}
-                  aria-haspopup="listbox"
-                  onClick={() =>
-                    setOpenDepartmentId((prev) => (prev === dept.id ? null : dept.id))
-                  }
-                  className={`w-full text-left rounded-2xl border px-3 py-2 transition-colors flex items-center justify-between gap-2.5 ${
-                    isOpen
-                      ? 'border-teal-600 dark:border-teal-400 bg-teal-50/50 dark:bg-teal-950/35'
-                      : activeInDept
-                      ? 'border-teal-600/40 dark:border-teal-500/40 bg-teal-50/25 dark:bg-teal-950/15 hover:bg-teal-50/50 dark:hover:bg-teal-950/30'
-                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/25 hover:bg-slate-100/60 dark:hover:bg-slate-800/50'
-                  }`}
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`inline-block w-2 h-2 rounded-full shrink-0 ${
-                          activeInDept
-                            ? 'bg-teal-600 dark:bg-teal-400'
-                            : 'bg-slate-400 dark:bg-slate-500'
-                        }`}
-                      />
-                      <span className="px-1.5 py-0.5 rounded bg-slate-200/80 dark:bg-slate-800 text-[10px] font-bold tracking-wide text-slate-700 dark:text-slate-300">
-                        {activeGroupConfig.badge}
-                      </span>
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-                        {dept.title}
-                      </span>
-                      <span className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                        ({deptCourses.length} Ders · {deptTotalQuestions})
-                      </span>
-                    </div>
-                    <p
-                      className={`text-xs truncate ${
-                        activeInDept
-                          ? 'font-semibold text-teal-800 dark:text-teal-200'
-                          : 'text-slate-500 dark:text-slate-400'
-                      }`}
-                    >
-                      {activeDeptSummary}
-                    </p>
-                  </div>
-
-                  <span
-                    className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                      isOpen
-                        ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    <ChevronDown
-                      className={`w-4 h-4 transition-transform duration-200 ${
-                        isOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </span>
-                </button>
-
-                {isOpen && (
-                  <div
-                    role="listbox"
-                    aria-label={`${dept.title} ders listesi`}
-                    className="mt-1.5 md:mt-0 md:absolute md:left-0 md:right-0 md:top-[calc(100%+6px)] z-30 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl overflow-hidden"
-                  >
-                    <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-800/70 flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                      <span>{dept.title} Dersleri</span>
-                      <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                        {deptCourses.length} Ders
-                      </span>
-                    </div>
-
-                    <div className="max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                      {deptCourses.map((course) => {
-                        const list = ALL_COURSE_QUESTIONS[course.id] || [];
-                        const dupStats = COURSE_DUPLICATE_STATS[course.id];
-                        const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
-                        let cAnswered = 0;
-                        let cCorrect = 0;
-                        for (const q of list) {
-                          const ans = saved.answers[q.id];
-                          if (ans) {
-                            cAnswered++;
-                            if (ans === q.correctAnswer) cCorrect++;
-                          }
-                        }
-                        const isSelected = course.id === selectedCourseId;
-                        return (
-                          <button
-                            key={course.id}
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            onClick={() => handleSelectCourse(course.id)}
-                            className={`w-full text-left px-3.5 py-2.5 transition-colors flex items-center justify-between gap-3 ${
-                              isSelected
-                                ? 'bg-teal-50/90 dark:bg-teal-950/60 text-teal-950 dark:text-teal-50'
-                                : 'bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-900 dark:text-slate-100'
-                            }`}
-                          >
-                            <div className="min-w-0 flex items-start gap-2.5">
-                              <span
-                                className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
-                                  isSelected
-                                    ? 'bg-teal-700 text-white dark:bg-teal-500'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-400 dark:text-slate-500'
-                                }`}
-                              >
-                                {isSelected ? (
-                                  <Check className="w-3.5 h-3.5" />
-                                ) : (
-                                  <BookOpen className="w-3 h-3" />
-                                )}
-                              </span>
-                              <div className="min-w-0">
-                                <p
-                                  className={`text-sm font-bold leading-snug ${
-                                    isSelected
-                                      ? 'text-teal-900 dark:text-teal-100'
-                                      : 'text-slate-900 dark:text-slate-100'
-                                  }`}
-                                >
-                                  {course.title}
-                                </p>
-                                <p className="text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400 mt-0.5">
-                                  {list.length} Tekil Soru
-                                  {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount} tekrar)` : ''}
-                                </p>
-                              </div>
-                            </div>
-
-                            <span
-                              className={`text-[11px] font-mono tabular-nums shrink-0 ${
-                                cAnswered > 0
-                                  ? 'font-semibold text-teal-700 dark:text-teal-300'
-                                  : 'text-slate-400 dark:text-slate-500'
-                              }`}
-                            >
-                              {cAnswered > 0
-                                ? `${cAnswered}/${list.length} · ${cCorrect}D`
-                                : 'Başlanmadı'}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Simplified Single-Row Summary + Consolidated Seçim & Ayarlar Trigger */}
-        <div className="mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+      <div
+        className="kindle-reader h-full w-full overflow-hidden flex flex-col print:hidden"
+        data-kindle-theme={kindleTheme}
+      >
+      {/* Fixed Kindle Top Reader Toolbar */}
+      <header className="shrink-0 kindle-bar border-b z-30">
+        <div className="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 space-y-2.5">
+          {/* Row 1: Primary Navigation, Active Course Picker & Reader Tools (Large Buttons) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 min-w-0">
-              <span className="font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {activeFilterLabel}
-              </span>
-              <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                ({filteredQuestions.length} soru)
-              </span>
-              {selectedCourseId === 'dsi-teknikerlik' && selectedTopic !== 'tumu' && (
+            <div className="flex items-center gap-2 min-w-0">
+              {onExitDers && (
                 <button
                   type="button"
-                  onClick={() => setSelectedTopic('tumu')}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-teal-300/80 dark:border-teal-700/70 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 text-[11px] font-medium hover:bg-teal-100/70 dark:hover:bg-teal-900/50 transition-colors"
-                  title="Konu filtresini kaldır"
+                  onClick={onExitDers}
+                  aria-label="Ana sayfaya dön"
+                  title="Ana sayfaya dön"
+                  className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
                 >
-                  <span>Konu Filtresini Kaldır</span>
-                  <X className="w-3 h-3 shrink-0" />
+                  <ArrowLeft className="w-5 h-5 shrink-0" />
+                  <span className="hidden sm:inline">Ana Sayfa</span>
                 </button>
               )}
-              {isShuffled && (
-                <span className="px-2 py-0.5 rounded-full bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 text-[11px] font-medium">
-                  Karışık
-                </span>
-              )}
-              {showQuestionMeta && (
-                <span className="px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 text-[11px] font-medium">
-                  Yıl Açık
-                </span>
-              )}
-              {showOnlyCorrectOption && (
-                <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
-                  Sadece Cevap Şıkkı
-                </span>
-              )}
-              {defaultsFeedback && (
-                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[11px] font-medium">
-                  {defaultsFeedback}
-                </span>
-              )}
-            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={onLock}
                 title={
                   activeGroupConfig.passcode
-                    ? 'Kilitle ve kategori / ders giriş ekranına dön'
-                    : 'Kategori seçimine dön'
+                    ? 'Kilitle ve kitaplık seçimine dön'
+                    : 'Kitaplık seçimine dön'
                 }
-                className="min-h-[36px] px-3 py-1 rounded-full text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
               >
                 {activeGroupConfig.passcode ? (
                   <>
-                    <Lock className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Kilitle</span>
+                    <Lock className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Kitaplık</span>
                   </>
                 ) : (
                   <>
-                    <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
-                    <span className="hidden sm:inline">Kategoriler</span>
+                    <ChevronLeft className="w-5 h-5 shrink-0" />
+                    <span className="hidden sm:inline">Kitaplık</span>
                   </>
                 )}
               </button>
 
+              <div className="min-w-0 hidden md:block pl-1">
+                <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 truncate">
+                  {activeGroupConfig.badge} · {activeCourse.subtitle}
+                </p>
+                <h1 className="font-serif text-base font-bold text-slate-900 truncate leading-tight">
+                  {activeCourse.title}
+                </h1>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
               {activeCourseHasVector && (
                 <button
                   type="button"
                   aria-expanded={showVectorExplorer}
-                  onClick={() => setShowVectorExplorer((prev) => !prev)}
-                  className={`min-h-[36px] px-3 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
-                    showVectorExplorer
-                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                      : 'border-teal-200 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/40 text-teal-800 dark:text-teal-200 hover:bg-teal-100/70 dark:hover:bg-teal-900/50'
+                  onClick={() => {
+                    setShowVectorExplorer((prev) => !prev);
+                    setShowSettingsPanel(false);
+                    setOpenDepartmentId(null);
+                  }}
+                  className={`min-h-[48px] px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 ${
+                    showVectorExplorer ? 'kindle-btn-active' : 'kindle-btn-secondary'
                   }`}
                 >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                  <span>Kitap Özetleri</span>
+                  <BookOpen className="w-4 h-4 shrink-0" />
+                  <span className="hidden sm:inline">Kitap Özetleri</span>
                 </button>
               )}
 
               <button
                 type="button"
                 aria-expanded={showSettingsPanel}
-                onClick={() => setShowSettingsPanel((prev) => !prev)}
-                className={`min-h-[36px] px-3.5 py-1 rounded-full text-xs font-semibold border inline-flex items-center gap-1.5 transition-colors shrink-0 ${
-                  showSettingsPanel
-                    ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                onClick={() => {
+                  setShowSettingsPanel((prev) => !prev);
+                  setShowVectorExplorer(false);
+                  setOpenDepartmentId(null);
+                }}
+                className={`min-h-[48px] px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 ${
+                  showSettingsPanel ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
-                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-                <span>Seçim &amp; Ayarlar</span>
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
-                    showSettingsPanel ? 'rotate-180' : ''
-                  }`}
-                />
+                <SlidersHorizontal className="w-4 h-4 shrink-0" />
+                <span>Ayarlar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowMobileMap(true)}
+                aria-label="Soru haritası ve başarı istatistikleri"
+                className="lg:hidden min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+              >
+                <LayoutGrid className="w-4 h-4 shrink-0" />
+                <span className="font-mono tabular-nums text-xs">
+                  {filteredQuestions.length > 0 ? `${currentIndex + 1}/${filteredQuestions.length}` : '0'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onCycleKindleTheme}
+                title="Kindle okuma teması (Kağıt · Sepya · Gece)"
+                className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+              >
+                <KindleThemeIcon className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">{KINDLE_THEME_LABELS[kindleTheme]}</span>
               </button>
             </div>
           </div>
 
+          {/* Row 2: Course Dropdown Selector(s) + Large 3-Mode Study Switcher */}
+          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+            <div
+              ref={departmentSelectorRef}
+              className={`flex-1 grid gap-2 ${
+                visibleDepartments.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              }`}
+            >
+              {visibleDepartments.map((dept) => {
+                const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
+                const deptTotalQuestions = deptCourses.reduce(
+                  (sum, c) => sum + (ALL_COURSE_QUESTIONS[c.id]?.length || 0),
+                  0
+                );
+                const activeInDept = deptCourses.find((c) => c.id === selectedCourseId);
+                const isOpen = openDepartmentId === dept.id;
+
+                let activeDeptSummary = `${deptCourses.length} ders · açmak için dokun`;
+                if (activeInDept) {
+                  const activeList = ALL_COURSE_QUESTIONS[activeInDept.id] || [];
+                  const saved = progressByCourse[activeInDept.id] || EMPTY_PROGRESS;
+                  let cAnswered = 0;
+                  for (const q of activeList) {
+                    if (saved.answers[q.id]) cAnswered++;
+                  }
+                  activeDeptSummary =
+                    cAnswered > 0
+                      ? `${activeInDept.title} · ${cAnswered}/${activeList.length}`
+                      : `${activeInDept.title} · ${activeList.length} soru`;
+                }
+
+                return (
+                  <div key={dept.id} className="relative">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-haspopup="listbox"
+                      onClick={() => {
+                        setOpenDepartmentId((prev) => (prev === dept.id ? null : dept.id));
+                        setShowSettingsPanel(false);
+                        setShowVectorExplorer(false);
+                      }}
+                      className={`w-full min-h-[48px] text-left rounded-xl border px-3.5 py-2 transition-colors flex items-center justify-between gap-2.5 ${
+                        isOpen
+                          ? 'kindle-btn-active'
+                          : activeInDept
+                          ? 'kindle-btn-secondary border-2'
+                          : 'kindle-btn-secondary'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider opacity-75">
+                          <span>{dept.title}</span>
+                          <span>({deptCourses.length} · {deptTotalQuestions})</span>
+                        </div>
+                        <p className="font-serif text-sm font-bold truncate leading-snug">
+                          {activeDeptSummary}
+                        </p>
+                      </div>
+
+                      <ChevronDown
+                        className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+
+                    {isOpen && (
+                      <div
+                        role="listbox"
+                        aria-label={`${dept.title} ders listesi`}
+                        className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-xl border kindle-page shadow-xl overflow-hidden"
+                      >
+                        <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700">
+                          <span className="font-serif">{dept.title} Kitapları</span>
+                          <span className="font-mono tabular-nums text-slate-500">
+                            {deptCourses.length} Ders
+                          </span>
+                        </div>
+
+                        <div className="max-h-[55vh] overflow-y-auto divide-y divide-slate-200">
+                          {deptCourses.map((course) => {
+                            const list = ALL_COURSE_QUESTIONS[course.id] || [];
+                            const dupStats = COURSE_DUPLICATE_STATS[course.id];
+                            const saved = progressByCourse[course.id] || EMPTY_PROGRESS;
+                            let cAnswered = 0;
+                            let cCorrect = 0;
+                            for (const q of list) {
+                              const ans = saved.answers[q.id];
+                              if (ans) {
+                                cAnswered++;
+                                if (ans === q.correctAnswer) cCorrect++;
+                              }
+                            }
+                            const isSelected = course.id === selectedCourseId;
+                            return (
+                              <button
+                                key={course.id}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => handleSelectCourse(course.id)}
+                                className={`w-full min-h-[56px] text-left px-4 py-3 transition-colors flex items-center justify-between gap-3 ${
+                                  isSelected
+                                    ? 'bg-teal-50 text-slate-950 font-semibold'
+                                    : 'bg-white hover:bg-slate-100 text-slate-900'
+                                }`}
+                              >
+                                <div className="min-w-0 flex items-center gap-3">
+                                  <span
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                      isSelected
+                                        ? 'kindle-btn-primary'
+                                        : 'bg-slate-100 text-slate-500'
+                                    }`}
+                                  >
+                                    {isSelected ? (
+                                      <Check className="w-4 h-4" />
+                                    ) : (
+                                      <BookOpen className="w-3.5 h-3.5" />
+                                    )}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <p className="font-serif text-sm sm:text-base font-bold leading-snug">
+                                      {course.title}
+                                    </p>
+                                    <p className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
+                                      {list.length} Tekil Soru
+                                      {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount} tekrar)` : ''}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <span className="text-xs font-mono tabular-nums shrink-0 text-slate-600">
+                                  {cAnswered > 0
+                                    ? `${cAnswered}/${list.length} · ${cCorrect}D`
+                                    : 'Yeni'}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Large 3-Mode Book Switcher */}
+            <div className="grid grid-cols-3 lg:w-auto items-center gap-1.5 p-1 rounded-xl kindle-surface border shrink-0">
+              <button
+                type="button"
+                onClick={() => setStudyMode('soru-cevap')}
+                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+                  studyMode === 'soru-cevap'
+                    ? 'kindle-btn-active'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Soru-Cevap
+              </button>
+              <button
+                type="button"
+                onClick={() => setStudyMode('liste')}
+                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                  studyMode === 'liste'
+                    ? 'kindle-btn-active'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <ListChecks className="hidden sm:inline w-4 h-4 shrink-0" />
+                <span>Liste</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setStudyMode('deneme')}
+                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+                  studyMode === 'deneme'
+                    ? 'kindle-btn-active'
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Deneme
+              </button>
+            </div>
+          </div>
+
+          {/* Active Filters Quiet Strip (when active) */}
+          {(selectedTopic !== 'tumu' || isShuffled || showOnlyCorrectOption || defaultsFeedback) && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 pt-0.5">
+              <span className="font-serif font-semibold text-slate-900">{activeFilterLabel}</span>
+              <span className="font-mono tabular-nums text-slate-500">({filteredQuestions.length} soru)</span>
+              {selectedCourseId === 'dsi-teknikerlik' && selectedTopic !== 'tumu' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopic('tumu')}
+                  className="min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-lg border kindle-btn-secondary text-xs font-semibold"
+                >
+                  <span>Konu Filtresini Kaldır</span>
+                  <X className="w-3.5 h-3.5 shrink-0" />
+                </button>
+              )}
+              {isShuffled && <span className="font-mono text-[11px]">· Karışık</span>}
+              {showOnlyCorrectOption && <span className="font-mono text-[11px]">· Sadece Cevap Şıkkı</span>}
+              {defaultsFeedback && <span className="font-semibold text-emerald-700">· {defaultsFeedback}</span>}
+            </div>
+          )}
+
+          {/* Expandable Kitap Özetleri Drawer (Scrollable Inside Fixed Frame) */}
           {activeCourseHasVector && showVectorExplorer && (
-            <div className="mt-2.5">
+            <div className="max-h-[65vh] overflow-y-auto pt-1">
               <CourseVectorExplorer
                 key={selectedCourseId}
                 store={courseVectorStore}
@@ -3233,8 +3309,22 @@ function DersTabContent({
             </div>
           )}
 
+          {/* Expandable Seçim & Ayarlar Drawer (Scrollable Inside Fixed Frame) */}
           {showSettingsPanel && (
-            <div className="mt-2.5 rounded-2xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-800/30 p-3 space-y-2.5">
+            <div className="max-h-[68vh] overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                <span className="font-serif text-base font-bold text-slate-900">
+                  Seçim &amp; Okuma Ayarları · {activeFilterLabel} ({filteredQuestions.length} soru)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowSettingsPanel(false)}
+                  className="min-h-[42px] px-4 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Kapat</span>
+                </button>
+              </div>
               {/* 1. Dönem / Sınav Yılı Seçimi */}
               {selectedCourseId === 'dsi-teknikerlik' ? (
                 <div className="space-y-2">
@@ -3989,12 +4079,12 @@ function DersTabContent({
             </div>
           )}
         </div>
-      </section>
+      </header>
 
-      {/* Main Two-Zone Interactive Workspace */}
+      {/* Main Fixed-Viewport Kindle Book Reading Workspace */}
       <div
         ref={questionWorkspaceRef}
-        className={`grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start scroll-mt-4 ${
+        className={`flex-1 min-h-0 overflow-hidden w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-12 gap-4 ${
           selectedCourseId === 'dsi-teknikerlik' ? 'select-none' : ''
         }`}
         onCopy={selectedCourseId === 'dsi-teknikerlik' ? (e) => e.preventDefault() : undefined}
@@ -4003,47 +4093,49 @@ function DersTabContent({
           selectedCourseId === 'dsi-teknikerlik' ? (e) => e.preventDefault() : undefined
         }
       >
-        {/* Left Zone: Active Question Card OR Full Unified List View */}
-        <section className="lg:col-span-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+        {/* Left Zone: Active Kindle Book Page OR Scrollable List Book */}
+        <section className="lg:col-span-8 h-full min-h-0 flex flex-col kindle-page rounded-2xl border overflow-hidden">
           {filteredQuestions.length === 0 ? (
-            <div className="p-6 text-center space-y-3">
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
+              <p className="font-serif text-base sm:text-lg font-semibold text-slate-900">
                 {selectedCourseId === 'dsi-teknikerlik' && activeDsiYears.length === 0
                   ? 'Tüm sınav yılları pasif durumda. Soruları görmek için en az bir yıl seçin.'
                   : focusFilter === 'tum' && selectedTerm !== 'tumu'
                   ? `${activeCourse.title} için "${selectedTermLabel}" döneminde henüz soru bulunmuyor.`
                   : `${activeCourse.title} · "${activeFilterLabel}" kapsamında görüntülenecek soru bulunamadı.`}
               </p>
-              {selectedCourseId === 'dsi-teknikerlik' && activeDsiYears.length === 0 && (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {selectedCourseId === 'dsi-teknikerlik' && activeDsiYears.length === 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleApplyDsiYearsPreset(ALL_DSI_YEAR_KEYS)}
+                    className="min-h-[50px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm font-semibold transition-colors"
+                  >
+                    Tüm Yılları Aktif Et (2026 · 2021 · 2018 · 2009)
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => handleApplyDsiYearsPreset(ALL_DSI_YEAR_KEYS)}
-                  className="px-4 py-2 rounded-lg bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
+                  onClick={() => {
+                    setSelectedTopic('tumu');
+                    handleSelectTerm('tumu');
+                    handleSelectFocusFilter('tum');
+                  }}
+                  className="min-h-[50px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm font-semibold transition-colors"
                 >
-                  Tüm Yılları Aktif Et (2026 · 2021 · 2018 · 2009)
+                  Tüm Sorulara Dön
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTopic('tumu');
-                  handleSelectTerm('tumu');
-                  handleSelectFocusFilter('tum');
-                }}
-                className="min-h-[40px] px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-semibold"
-              >
-                Tüm Sorulara Dön
-              </button>
+              </div>
             </div>
           ) : studyMode === 'liste' ? (
-            <div>
-              {/* List Mode Header */}
-              <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-50/40 dark:bg-slate-800/20">
-                <div className="space-y-0.5">
-                  <h2 className="font-display text-sm md:text-base font-bold text-slate-900 dark:text-slate-50">
+            <div className="h-full min-h-0 flex flex-col overflow-hidden">
+              {/* List Mode Fixed Header */}
+              <div className="shrink-0 px-4 sm:px-6 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+                <div className="space-y-0.5 min-w-0">
+                  <h2 className="font-serif text-base sm:text-lg font-bold text-slate-900 truncate">
                     {activeCourse.title} · {activeFilterLabel}
                   </h2>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                  <p className="text-xs text-slate-500 font-mono tabular-nums">
                     {filteredQuestions.length} tekil soru
                   </p>
                 </div>
@@ -4051,37 +4143,35 @@ function DersTabContent({
                 <button
                   type="button"
                   onClick={() => setShowAllAnswersInList((prev) => !prev)}
-                  className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs font-medium border inline-flex items-center gap-1.5 transition-colors ${
-                    showAllAnswersInList
-                      ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
-                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  className={`min-h-[46px] px-4 py-2 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-colors ${
+                    showAllAnswersInList ? 'kindle-btn-active' : 'kindle-btn-secondary'
                   }`}
                 >
                   {showAllAnswersInList ? (
                     <>
-                      <EyeOff className="w-3.5 h-3.5" />
+                      <EyeOff className="w-4 h-4" />
                       <span>Cevapları Gizle</span>
                     </>
                   ) : (
                     <>
-                      <Eye className="w-3.5 h-3.5" />
+                      <Eye className="w-4 h-4" />
                       <span>Tüm Cevapları Göster</span>
                     </>
                   )}
                 </button>
               </div>
 
-              {/* Progress Bar */}
-              <div className="px-3.5 pt-2.5">
+              {/* Thin Kindle Progress Rule */}
+              <div className="shrink-0 px-4 sm:px-6 pt-2">
                 <div
-                  className="h-1.5 w-full rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden"
+                  className="h-1 w-full rounded-sm bg-slate-100 overflow-hidden"
                   role="progressbar"
                   aria-valuenow={stats.answered}
                   aria-valuemin={0}
                   aria-valuemax={stats.total}
                 >
                   <div
-                    className="h-full bg-teal-700 dark:bg-teal-400 transition-all duration-300"
+                    className="h-full bg-teal-700 transition-all duration-300"
                     style={{
                       width: `${stats.total > 0 ? Math.round((stats.answered / stats.total) * 100) : 0}%`,
                     }}
@@ -4089,8 +4179,8 @@ function DersTabContent({
                 </div>
               </div>
 
-              {/* Scrollable Interactive Question List */}
-              <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              {/* Internal Scrollable Book Question List */}
+              <div ref={listScrollRef} className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-200">
                 {filteredQuestions.map((q, idx) => {
                   const picked = courseState.answers[q.id];
                   const isRevealed = Boolean(courseState.revealed[q.id]);
@@ -4219,7 +4309,7 @@ function DersTabContent({
                         )}
                       </div>
 
-                      {renderQuestionWithPredicate(q.question, 'text-sm md:text-[15px]')}
+                      {renderQuestionWithPredicate(q.question, 'text-base sm:text-[18px]')}
 
                       {q.imageUrl && (
                         <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-3 inline-block max-w-full">
@@ -4232,7 +4322,7 @@ function DersTabContent({
                         </figure>
                       )}
 
-                      <div className="grid grid-cols-1 gap-1.5">
+                      <div className="grid grid-cols-1 gap-2.5">
                         {visibleOptions.map((option) => {
                           const isPicked = picked === option.key;
                           const isCorrectOption = option.key === q.correctAnswer;
@@ -4265,26 +4355,26 @@ function DersTabContent({
                               type="button"
                               disabled={locked}
                               onClick={() => handleAnswerOption(q, option.key)}
-                              className={`w-full text-left min-h-[40px] px-3.5 py-2 rounded-3xl border transition-colors flex items-center justify-between gap-2.5 ${rowStyle} ${
+                              className={`w-full text-left min-h-[54px] px-4 py-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${rowStyle} ${
                                 locked ? 'cursor-default' : 'cursor-pointer'
                               }`}
                             >
-                              <div className="flex items-start gap-2.5 min-w-0">
+                              <div className="flex items-start gap-3 min-w-0">
                                 <span
-                                  className={`w-6 h-6 rounded-full border font-mono text-[11px] font-semibold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
+                                  className={`w-8 h-8 rounded-lg border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
                                 >
                                   {option.key}
                                 </span>
-                                <span className="text-xs md:text-sm text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+                                <span className="font-serif text-[15px] sm:text-[16px] text-slate-800 dark:text-slate-100 leading-relaxed pt-0.5">
                                   {option.text}
                                 </span>
                               </div>
 
                               {showItemFeedback && isCorrectOption && (
-                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               )}
                               {showItemFeedback && isPicked && !isCorrectOption && (
-                                <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                                <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
                               )}
                             </button>
                           );
@@ -4333,21 +4423,21 @@ function DersTabContent({
                 })}
               </div>
 
-              <div className="px-5 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex justify-end">
+              <div className="shrink-0 px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end pb-safe">
                 <button
                   type="button"
-                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className="min-h-[54px] px-4 py-2 rounded-2xl bg-orange-500/20 hover:bg-orange-500/35 dark:bg-orange-500/25 dark:hover:bg-orange-500/40 backdrop-blur-sm border-2 border-orange-500/70 text-orange-600 dark:text-orange-400 animate-orange-blink text-sm font-bold inline-flex items-center gap-2 transition-colors active:scale-95"
+                  onClick={() => listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="min-h-[50px] px-5 py-2.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                 >
-                  <TallArrowUp className="w-5 h-9 shrink-0" strokeWidth={2.75} />
-                  <span>Yukarı Çık</span>
+                  <ArrowUp className="w-4 h-4 shrink-0" />
+                  <span>Başa Dön</span>
                 </button>
               </div>
             </div>
           ) : currentQuestion ? (
-            <>
-              {/* Single Question Header + Progress Bar */}
-              <div className="px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="h-full min-h-0 flex flex-col overflow-hidden">
+              {/* Single Question Fixed Kindle Chapter Header + Hairline Progress */}
+              <div className="shrink-0 px-4 sm:px-7 py-3 border-b border-slate-200 space-y-2">
                 {(() => {
                   const meta = getQuestionAppearanceMeta(currentQuestion);
                   const pred = predictionMap.get(currentQuestion.id);
@@ -4472,12 +4562,15 @@ function DersTabContent({
                 </div>
               </div>
 
-              {/* Question Body & Options */}
-              <div className="p-3.5 md:p-4 space-y-3">
-                {renderQuestionWithPredicate(currentQuestion.question, 'text-base md:text-[17px]')}
+              {/* Scrollable Kindle Book Page Body & Large Tactile Answer Choices */}
+              <div
+                ref={questionPageScrollRef}
+                className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-5 sm:py-6 space-y-5"
+              >
+                {renderQuestionWithPredicate(currentQuestion.question, 'text-[17px] sm:text-[20px]')}
 
                 {currentQuestion.imageUrl && (
-                  <figure className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white p-2.5 inline-block max-w-full">
+                  <figure className="rounded-xl border border-slate-200 bg-white p-3 inline-block max-w-full">
                     <img
                       src={withBaseUrl(currentQuestion.imageUrl)}
                       alt={currentQuestion.imageAlt || 'Soru görseli'}
@@ -4499,36 +4592,29 @@ function DersTabContent({
                     : currentQuestion.options;
 
                   return (
-                    <div className="space-y-1.5" role="radiogroup" aria-label="Soru seçenekleri">
+                    <div className="space-y-2.5" role="radiogroup" aria-label="Soru seçenekleri">
                       {visibleOptions.map((option) => {
                         const isPicked = currentUserAnswer === option.key;
                         const isCorrectOption = option.key === currentQuestion.correctAnswer;
 
                         let cardStyle =
-                          'border-slate-200/90 dark:border-slate-700/70 bg-white dark:bg-slate-900 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50/70 dark:hover:bg-slate-800/50';
+                          'border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-100';
                         let badgeStyle =
-                          'bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700';
+                          'bg-slate-100 text-slate-700 border-slate-300';
 
                         if (effectiveShowFeedback) {
                           if (isCorrectOption) {
-                            cardStyle =
-                              'border-emerald-500 dark:border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/30';
-                            badgeStyle =
-                              'bg-emerald-600 text-white border-emerald-600 dark:bg-emerald-500 dark:border-emerald-500';
+                            cardStyle = 'border-emerald-500 bg-emerald-50 border-2';
+                            badgeStyle = 'bg-emerald-600 text-white border-emerald-600';
                           } else if (isPicked) {
-                            cardStyle =
-                              'border-rose-500 dark:border-rose-500 bg-rose-50/60 dark:bg-rose-950/30';
-                            badgeStyle =
-                              'bg-rose-600 text-white border-rose-600 dark:bg-rose-500 dark:border-rose-500';
+                            cardStyle = 'border-rose-500 bg-rose-50 border-2';
+                            badgeStyle = 'bg-rose-600 text-white border-rose-600';
                           } else {
-                            cardStyle =
-                              'border-slate-200/60 dark:border-slate-800 bg-slate-50/30 dark:bg-slate-900/30 opacity-60';
+                            cardStyle = 'border-slate-200 bg-slate-50 opacity-60';
                           }
                         } else if (isPicked) {
-                          cardStyle =
-                            'border-teal-600 dark:border-teal-400 bg-teal-50/60 dark:bg-teal-950/30';
-                          badgeStyle =
-                            'bg-teal-600 text-white border-teal-600 dark:bg-teal-500 dark:border-teal-500';
+                          cardStyle = 'border-teal-600 bg-teal-50 border-2';
+                          badgeStyle = 'bg-teal-700 text-white border-teal-700';
                         }
 
                         const locked =
@@ -4543,26 +4629,26 @@ function DersTabContent({
                             type="button"
                             disabled={locked}
                             onClick={() => handleAnswerOption(currentQuestion, option.key)}
-                            className={`w-full text-left min-h-[44px] px-3.5 py-2 rounded-3xl border transition-colors flex items-center justify-between gap-2.5 ${cardStyle} ${
+                            className={`w-full text-left min-h-[58px] px-4 sm:px-5 py-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${cardStyle} ${
                               locked ? 'cursor-default' : 'cursor-pointer'
                             }`}
                           >
-                            <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="flex items-start gap-3 min-w-0">
                               <span
-                                className={`w-7 h-7 rounded-full border font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                                className={`w-9 h-9 rounded-full border font-mono text-sm font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
                               >
                                 {option.key}
                               </span>
-                              <span className="text-sm md:text-[15px] text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
+                              <span className="font-serif text-[15.5px] sm:text-[17px] text-slate-900 leading-relaxed pt-1">
                                 {option.text}
                               </span>
                             </div>
 
                             {effectiveShowFeedback && isCorrectOption && (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                             )}
                             {effectiveShowFeedback && isPicked && !isCorrectOption && (
-                              <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                              <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
                             )}
                           </button>
                         );
@@ -4574,23 +4660,23 @@ function DersTabContent({
                 {/* Explicit Dual-Coded Feedback Panel */}
                 {showFeedback && (
                   <div
-                    className={`p-4 rounded-xl border flex items-start gap-3 ${
+                    className={`p-4 sm:p-5 rounded-xl border flex items-start gap-3 ${
                       isCurrentCorrect
-                        ? 'border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-100'
+                        ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                         : currentUserAnswer
-                        ? 'border-rose-200 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100'
-                        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-slate-100'
+                        ? 'border-rose-500 bg-rose-50 text-rose-950'
+                        : 'border-slate-300 bg-slate-100 text-slate-900'
                     }`}
                   >
                     {isCurrentCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
                     ) : currentUserAnswer ? (
-                      <XCircle className="w-5 h-5 text-rose-700 dark:text-rose-400 shrink-0 mt-0.5" />
+                      <XCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
                     ) : (
-                      <HelpCircle className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0 mt-0.5" />
+                      <HelpCircle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
                     )}
 
-                    <div className="flex-1 min-w-0 space-y-1 text-xs md:text-sm">
+                    <div className="flex-1 min-w-0 space-y-1.5 text-sm sm:text-base font-serif">
                       <p className="font-bold">
                         {isCurrentCorrect
                           ? `Doğru Cevap (${currentQuestion.correctAnswer})`
@@ -4599,7 +4685,7 @@ function DersTabContent({
                           : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
                       </p>
                       {currentCorrectOption && (
-                        <p className="text-slate-700 dark:text-slate-300 leading-relaxed">
+                        <p className="text-slate-700 leading-relaxed">
                           <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
                           {currentCorrectOption.text}
                         </p>
@@ -4629,14 +4715,14 @@ function DersTabContent({
 
                 {/* Exam Mode Summary Banner if Submitted */}
                 {studyMode === 'deneme' && courseState.examSubmitted && (
-                  <div className="p-4 rounded-xl border border-teal-200 dark:border-teal-800/70 bg-teal-50/70 dark:bg-teal-950/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="p-4 sm:p-5 rounded-xl border border-slate-300 bg-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <Trophy className="w-5 h-5 text-teal-700 dark:text-teal-400 shrink-0" />
+                      <Trophy className="w-5 h-5 text-slate-800 shrink-0" />
                       <div>
-                        <p className="text-sm font-bold text-slate-900 dark:text-slate-50">
+                        <p className="font-serif text-base font-bold text-slate-900">
                           Deneme Sınavı Tamamlandı · Puan: {stats.scoreOver100} / 100
                         </p>
-                        <p className="text-xs text-slate-600 dark:text-slate-400 font-mono tabular-nums">
+                        <p className="text-xs sm:text-sm text-slate-600 font-mono tabular-nums">
                           {stats.correct} Doğru · {stats.wrong} Yanlış · {stats.remaining} Boş
                         </p>
                       </div>
@@ -4645,7 +4731,7 @@ function DersTabContent({
                       <button
                         type="button"
                         onClick={() => handleSelectFocusFilter('yanlislar')}
-                        className="min-h-[38px] px-4 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold transition-colors"
+                        className="min-h-[48px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm font-semibold transition-colors"
                       >
                         Yanlışları İncele ({wrongQuestionIds.size})
                       </button>
@@ -4654,27 +4740,30 @@ function DersTabContent({
                 )}
               </div>
 
-              {/* Bottom Step Controls */}
-              <div className="px-3.5 py-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/20 flex flex-wrap items-center justify-between gap-2">
+              {/* Fixed Kindle Page-Turn Bottom Bar (Large Thumb Buttons) */}
+              <div className="shrink-0 px-4 sm:px-7 py-3 border-t border-slate-200 kindle-bar flex items-center justify-between gap-2.5 pb-safe">
                 <button
                   type="button"
-                  onClick={handlePrev}
+                  onClick={() => {
+                    handlePrev();
+                    questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
                   disabled={currentIndex === 0}
-                  className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-6 rounded-xl border kindle-btn-secondary disabled:opacity-35 disabled:pointer-events-none text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[140px]"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-5 h-5 shrink-0" />
                   <span>Önceki</span>
                 </button>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   {studyMode === 'soru-cevap' && !showFeedback && !showOnlyCorrectOption && (
                     <button
                       type="button"
                       onClick={handleRevealCurrent}
-                      className="min-h-[40px] px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                      className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-5 rounded-xl border kindle-btn-secondary text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 transition-colors"
                     >
-                      <Eye className="w-4 h-4" />
-                      <span>Cevabı Gör</span>
+                      <Eye className="w-5 h-5 shrink-0" />
+                      <span className="hidden xs:inline sm:inline">Cevabı Gör</span>
                     </button>
                   )}
 
@@ -4682,70 +4771,65 @@ function DersTabContent({
                     <button
                       type="button"
                       onClick={handleSubmitExam}
-                      className="min-h-[40px] px-4 py-1.5 rounded-full bg-amber-600 hover:bg-amber-700 text-white text-xs md:text-sm font-semibold transition-colors"
+                      className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm sm:text-base font-bold transition-colors"
                     >
-                      Sınavı Bitir ({stats.answered}/{stats.total})
+                      Bitir ({stats.answered}/{stats.total})
                     </button>
                   )}
-
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    disabled={currentIndex >= filteredQuestions.length - 1}
-                    className="min-h-[40px] px-4 py-1.5 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white disabled:opacity-40 disabled:pointer-events-none text-xs md:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
-                  >
-                    <span>Sonraki Soru</span>
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleNext();
+                    questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+                  }}
+                  disabled={currentIndex >= filteredQuestions.length - 1}
+                  className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-6 rounded-xl border kindle-btn-primary disabled:opacity-35 disabled:pointer-events-none text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[160px]"
+                >
+                  <span>Sonraki</span>
+                  <ChevronRight className="w-5 h-5 shrink-0" />
+                </button>
               </div>
-            </>
+            </div>
           ) : null}
         </section>
 
-        {/* Right Zone: Performance Stats, Question Map & Official PDFs */}
-        <aside className="lg:col-span-4 space-y-3.5 lg:sticky lg:top-20">
+        {/* Right Zone (Desktop): Fixed Scrollable Kindle Margin Stats & Question Map */}
+        <aside className="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
           {/* Performance Metrics */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
+          <div className="shrink-0 kindle-page rounded-2xl border p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
-                Çalışma Performansı
+              <h2 className="font-serif text-base font-bold text-slate-900">
+                Çalışma Özeti
               </h2>
-              <span className="text-xs font-mono tabular-nums font-bold text-teal-700 dark:text-teal-400">
+              <span className="text-sm font-mono tabular-nums font-bold text-slate-800">
                 Başarı %{stats.accuracy}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/50">
-                <p className="text-[11px] font-medium text-emerald-800 dark:text-emerald-300">
-                  Doğru
-                </p>
-                <p className="text-xl font-bold font-mono tabular-nums text-emerald-700 dark:text-emerald-300 mt-0.5">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+                <p className="text-xs font-semibold text-emerald-800">Doğru</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.correct}
                 </p>
               </div>
-              <div className="p-2.5 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/50">
-                <p className="text-[11px] font-medium text-rose-800 dark:text-rose-300">
-                  Yanlış
-                </p>
-                <p className="text-xl font-bold font-mono tabular-nums text-rose-700 dark:text-rose-300 mt-0.5">
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
+                <p className="text-xs font-semibold text-rose-800">Yanlış</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-rose-700 mt-0.5">
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.wrong}
                 </p>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                  Cevaplanan
-                </p>
-                <p className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
+              <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
+                <p className="text-xs font-semibold text-slate-600">Cevaplanan</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                   {stats.answered}
                 </p>
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
-                <p className="text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                  Kalan
-                </p>
-                <p className="text-xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100 mt-0.5">
+              <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
+                <p className="text-xs font-semibold text-slate-600">Kalan</p>
+                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
                   {stats.remaining}
                 </p>
               </div>
@@ -4753,17 +4837,17 @@ function DersTabContent({
           </div>
 
           {/* Clickable Question Navigator Grid */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-slate-50">
-                Soru Haritası
+          <div className="flex-1 min-h-0 flex flex-col kindle-page rounded-2xl border p-4 space-y-3 overflow-hidden">
+            <div className="shrink-0 flex items-center justify-between gap-2">
+              <h2 className="font-serif text-base font-bold text-slate-900">
+                Sayfa &amp; Soru Haritası
               </h2>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+              <span className="text-xs text-slate-500 font-mono tabular-nums">
                 {filteredQuestions.length} Soru
               </span>
             </div>
 
-            <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-2 max-h-[340px] overflow-y-auto p-1">
+            <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-5 gap-2 content-start p-0.5">
               {filteredQuestions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
                 const picked = courseState.answers[q.id];
@@ -4775,29 +4859,28 @@ function DersTabContent({
                     : courseState.examSubmitted;
 
                 let btnStyle =
-                  'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-slate-400 dark:hover:border-slate-500 hover:bg-slate-50 dark:hover:bg-slate-800';
+                  'border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
 
                 if (canShowColor && picked) {
                   if (picked === q.correctAnswer) {
-                    btnStyle =
-                      'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300';
+                    btnStyle = 'border-emerald-500 bg-emerald-50 text-emerald-800';
                   } else {
-                    btnStyle =
-                      'border-rose-500/60 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300';
+                    btnStyle = 'border-rose-500 bg-rose-50 text-rose-800';
                   }
                 } else if (picked) {
-                  btnStyle =
-                    'border-teal-600/50 bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300';
+                  btnStyle = 'border-teal-600 bg-teal-50 text-slate-900';
                 } else if (canShowColor && isRevealed) {
-                  btnStyle =
-                    'border-amber-500/50 bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300';
+                  btnStyle = 'border-amber-500 bg-amber-50 text-amber-800';
                 }
 
                 return (
                   <button
                     key={q.id}
                     type="button"
-                    onClick={() => handleJumpToQuestion(idx, q.id)}
+                    onClick={() => {
+                      handleJumpToQuestion(idx, q.id);
+                      questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+                    }}
                     title={
                       meta.isMultiYear
                         ? `Soru ${idx + 1} · Farklı yıllar: ${meta.distinctYears.join(', ')}`
@@ -4805,17 +4888,15 @@ function DersTabContent({
                     }
                     aria-label={`Soru ${idx + 1}${meta.isMultiYear ? ` (${meta.distinctYears.join(', ')})` : ''}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className={`relative w-10 h-10 mx-auto rounded-full border font-mono text-xs font-semibold tabular-nums flex items-center justify-center transition-colors ${btnStyle} ${
-                      isCurrent
-                        ? 'border-teal-600 dark:border-teal-400 ring-2 ring-teal-600/25 dark:ring-teal-400/25'
-                        : ''
+                    className={`relative w-11 h-11 mx-auto rounded-xl border font-mono text-sm font-bold tabular-nums flex items-center justify-center transition-colors ${
+                      isCurrent ? 'kindle-btn-active border-2' : btnStyle
                     }`}
                   >
                     {idx + 1}
                     {meta.isMultiYear && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400"
+                        className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500"
                       />
                     )}
                   </button>
@@ -4823,23 +4904,88 @@ function DersTabContent({
               })}
             </div>
 
-            <div className="space-y-1 pt-1">
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className="inline-block w-2 h-2 rounded-full bg-amber-500 dark:bg-amber-400 shrink-0"
-                />
-                <span>Turuncu noktalı sorular farklı yıllarda da çıkmıştır.</span>
-              </p>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                {studyMode === 'liste'
-                  ? 'İpucu: Haritadan bir numaraya tıklayarak listedeki o soruya doğrudan kaydırabilirsiniz.'
-                  : 'İpucu: Masaüstünde A–E veya 1–5 tuşları ile şık seçebilir, yön tuşlarıyla sorular arası geçebilirsiniz.'}
-              </p>
+            <div className="shrink-0 space-y-1 pt-2 border-t border-slate-200 text-[11px] text-slate-500 font-serif">
+              <p>Klavye: A–E şık seç · ← / → sayfa çevir</p>
             </div>
           </div>
         </aside>
       </div>
+
+      {/* Mobile / Tablet Question Map & Stats Sheet */}
+      {showMobileMap && (
+        <div
+          className="lg:hidden fixed inset-0 z-50 bg-black/45 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Soru Haritası ve Performans"
+          onClick={() => setShowMobileMap(false)}
+        >
+          <div
+            className="w-full sm:max-w-lg max-h-[82dvh] kindle-page rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="shrink-0 px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h2 className="font-serif text-base font-bold text-slate-900">
+                  Soru Haritası &amp; Başarı
+                </h2>
+                <p className="text-xs font-mono text-slate-500 tabular-nums">
+                  %{stats.accuracy} Başarı · {stats.correct}D / {stats.wrong}Y · {stats.remaining} Kalan
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowMobileMap(false)}
+                className="min-h-[46px] min-w-[46px] rounded-xl border kindle-btn-secondary flex items-center justify-center"
+                aria-label="Haritayı kapat"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 grid grid-cols-5 sm:grid-cols-8 gap-2 content-start pb-safe">
+              {filteredQuestions.map((q, idx) => {
+                const isCurrent = idx === currentIndex;
+                const picked = courseState.answers[q.id];
+                const isRevealed = Boolean(courseState.revealed[q.id]);
+                const canShowColor =
+                  studyMode === 'soru-cevap' || studyMode === 'liste'
+                    ? Boolean(picked || isRevealed)
+                    : courseState.examSubmitted;
+
+                let btnStyle = 'border-slate-200 bg-white text-slate-800';
+                if (canShowColor && picked) {
+                  btnStyle =
+                    picked === q.correctAnswer
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                      : 'border-rose-500 bg-rose-50 text-rose-800';
+                } else if (picked) {
+                  btnStyle = 'border-teal-600 bg-teal-50 text-slate-900';
+                } else if (canShowColor && isRevealed) {
+                  btnStyle = 'border-amber-500 bg-amber-50 text-amber-800';
+                }
+
+                return (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => {
+                      handleJumpToQuestion(idx, q.id);
+                      questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+                      setShowMobileMap(false);
+                    }}
+                    className={`min-h-[48px] rounded-xl border font-mono text-sm font-bold tabular-nums flex items-center justify-center transition-colors ${
+                      isCurrent ? 'kindle-btn-active border-2' : btnStyle
+                    }`}
+                  >
+                    {idx + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* A4 Two-Column Print Preview Modal */}
       {showPrintModal && selectedCourseId !== 'dsi-teknikerlik' && (
