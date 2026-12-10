@@ -973,13 +973,8 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="p-5 overflow-y-auto space-y-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                <p className="font-medium text-slate-800 dark:text-slate-100">
-                  {appUpdateReady
-                    ? 'Yeni uygulama sürümü hazır. Güncellemeye devam etmeden önce yenilikleri inceleyebilirsiniz:'
-                    : 'Sürüm yenilikleri aşağıdadır. Güncelleme kontrolü ve veri yenilemesi için devam edin:'}
-                </p>
-                <ul className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-1.5 list-disc pl-7 text-slate-700 dark:text-slate-300">
+              <div className="p-5 overflow-y-auto text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+                <ul className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-3.5 space-y-1.5 list-disc pl-7 font-semibold text-slate-800 dark:text-slate-100">
                   {RELEASE_NOTES.map((note) => (
                     <li key={note}>{note}</li>
                   ))}

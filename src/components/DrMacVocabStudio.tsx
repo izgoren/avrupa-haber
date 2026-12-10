@@ -263,6 +263,8 @@ async function loadDrMacAudioPack(speed: VoiceSpeed): Promise<ArrayBuffer | null
   return promise;
 }
 
+const drMacDecodedBuffers = new Map<string, AudioBuffer>();
+
 interface DrMacVocabStudioProps {
   onLock: () => void;
 }
@@ -291,6 +293,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
   const [autoRunning, setAutoRunning] = useState<boolean>(false);
   const [autoPhase, setAutoPhase] = useState<'prompt' | 'reveal'>('prompt');
   const [autoTickPct, setAutoTickPct] = useState<number>(0);
+  const [autoRunSeq, setAutoRunSeq] = useState<number>(0);
 
   // Quiz state
   const [quizIndex, setQuizIndex] = useState<number>(0);
@@ -306,17 +309,54 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
   const [hideMeanings, setHideMeanings] = useState<boolean>(false);
   const [revealedRowIds, setRevealedRowIds] = useState<Record<string, boolean>>({});
 
-  // Fluent static MP3 audio state (GitHub Pages CDN + memory cache + graceful fallback)
+  // Fluent static MP3 audio state (GitHub Pages CDN + Web Audio unlock + persistent audio element)
   const [speakingSpeed, setSpeakingSpeed] = useState<VoiceSpeed | null>(null);
   const [loadingVoiceSpeed, setLoadingVoiceSpeed] = useState<VoiceSpeed | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
   const audioInflightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const apiTtsUnavailableRef = useRef<boolean>(false);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const activeBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const ttsAbortRef = useRef<AbortController | null>(null);
   const playNonceRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const unlockAudioSession = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtxCtor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtxCtor) {
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtxCtor();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          void ctx.resume().catch(() => {});
+        }
+        // Play a 1-sample silent buffer synchronously inside user gesture to permanently unlock iOS/Safari timers
+        const silent = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(ctx.destination);
+        src.start(0);
+      }
+    } catch {
+      // ignore unlock errors
+    }
+    if (!audioElementRef.current) {
+      try {
+        const el = new Audio();
+        el.preload = 'auto';
+        audioElementRef.current = el;
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
 
   const stopActiveAudio = useCallback(() => {
     playNonceRef.current += 1;
@@ -324,14 +364,26 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
       ttsAbortRef.current.abort();
       ttsAbortRef.current = null;
     }
+    if (activeBufferSourceRef.current) {
+      try {
+        activeBufferSourceRef.current.onended = null;
+        activeBufferSourceRef.current.stop();
+        activeBufferSourceRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      activeBufferSourceRef.current = null;
+    }
     if (audioElementRef.current) {
       try {
+        audioElementRef.current.onplay = null;
+        audioElementRef.current.onended = null;
+        audioElementRef.current.onerror = null;
         audioElementRef.current.pause();
         audioElementRef.current.currentTime = 0;
       } catch {
         // ignore
       }
-      audioElementRef.current = null;
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -343,6 +395,19 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     setSpeakingSpeed(null);
     setLoadingVoiceSpeed(null);
   }, []);
+
+  // Unlock Web Audio on first user interaction inside the studio so auto-flow timers play reliably everywhere
+  useEffect(() => {
+    const onFirstGesture = () => {
+      unlockAudioSession();
+    };
+    window.addEventListener('pointerdown', onFirstGesture, { passive: true, once: true });
+    window.addEventListener('keydown', onFirstGesture, { passive: true, once: true });
+    return () => {
+      window.removeEventListener('pointerdown', onFirstGesture);
+      window.removeEventListener('keydown', onFirstGesture);
+    };
+  }, [unlockAudioSession]);
 
   // Lock background scroll while full-screen studio is open & clean up audio blobs on unmount
   useEffect(() => {
@@ -522,6 +587,74 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     []
   );
 
+  const playSliceWithAudioContext = useCallback(
+    async (speed: VoiceSpeed, resolvedId: string, nonce: number): Promise<boolean> => {
+      if (typeof window === 'undefined') return false;
+      try {
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtxCtor) return false;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtxCtor();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended') {
+          await ctx.resume().catch(() => {});
+        }
+        if (ctx.state !== 'running') return false;
+
+        const bufKey = `${speed}:${resolvedId}`;
+        let audioBuffer = drMacDecodedBuffers.get(bufKey);
+        if (!audioBuffer) {
+          const [audioIndex, packBuffer] = await Promise.all([
+            loadDrMacAudioIndex(),
+            loadDrMacAudioPack(speed),
+          ]);
+          if (playNonceRef.current !== nonce) return true;
+          const range = audioIndex?.[speed]?.[resolvedId];
+          if (!range || !packBuffer) return false;
+          const [offset, length] = range;
+          if (offset < 0 || length <= 128 || offset + length > packBuffer.byteLength) return false;
+          const sliceCopy = packBuffer.slice(offset, offset + length);
+          audioBuffer = await ctx.decodeAudioData(sliceCopy);
+          if (drMacDecodedBuffers.size > 260) {
+            const firstKey = drMacDecodedBuffers.keys().next().value;
+            if (firstKey) drMacDecodedBuffers.delete(firstKey);
+          }
+          drMacDecodedBuffers.set(bufKey, audioBuffer);
+        }
+
+        if (playNonceRef.current !== nonce) return true;
+
+        const source = ctx.createBufferSource();
+        source.buffer = audioBuffer;
+        // Slow pack is already studio-slow (0.24x); 0.94x keeps clarity crisp with natural pitch
+        source.playbackRate.value = speed === 'slow' ? 0.94 : 1.0;
+        source.connect(ctx.destination);
+        activeBufferSourceRef.current = source;
+
+        setLoadingVoiceSpeed(null);
+        setSpeakingSpeed(speed);
+
+        source.onended = () => {
+          if (activeBufferSourceRef.current === source) {
+            activeBufferSourceRef.current = null;
+          }
+          if (playNonceRef.current !== nonce) return;
+          setSpeakingSpeed(null);
+          setLoadingVoiceSpeed(null);
+        };
+
+        source.start(0);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
+
   const speakEnglish = useCallback(
     async (text: string, speed: VoiceSpeed = prefs.voiceSpeed, wordId?: string) => {
       if (typeof window === 'undefined' || !text.trim()) return;
@@ -533,9 +666,19 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
 
       const resolvedId = wordId || wordIdByText.get(text.trim().toLowerCase());
       const cacheKey = `${speed}:${resolvedId || text.trim().toLowerCase()}`;
-      const isAlreadyCached = audioCacheRef.current.has(cacheKey);
+      const isAlreadyCached =
+        audioCacheRef.current.has(cacheKey) ||
+        (resolvedId ? drMacDecodedBuffers.has(`${speed}:${resolvedId}`) : false);
       if (!isAlreadyCached) {
         setLoadingVoiceSpeed(speed);
+      }
+
+      // Primary path: unlocked Web Audio API (immune to iOS/Safari/Chrome timer autoplay blocks in Akış)
+      if (resolvedId) {
+        const playedViaWebAudio = await playSliceWithAudioContext(speed, resolvedId, nonce);
+        if (playedViaWebAudio || playNonceRef.current !== nonce) {
+          return;
+        }
       }
 
       try {
@@ -551,20 +694,20 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
           return;
         }
 
-        const audio = new Audio(objectUrl) as HTMLAudioElement & {
+        // Reuse one persistent HTMLAudioElement so mobile browsers preserve playback permission
+        const audio = (audioElementRef.current || new Audio()) as HTMLAudioElement & {
           preservesPitch?: boolean;
           webkitPreservesPitch?: boolean;
           mozPreservesPitch?: boolean;
         };
+        audioElementRef.current = audio;
         audio.preload = 'auto';
+        audio.src = objectUrl;
         audio.preservesPitch = true;
         audio.webkitPreservesPitch = true;
         audio.mozPreservesPitch = true;
-        // Normal (1x): fluent natural US English MP3 at native 1.0x speed.
-        // Slow (0.3x): studio-slow MP3 + gentle pitch-preserved 0.86x for crystal clarity without distortion.
         audio.playbackRate = speed === 'slow' ? 0.86 : 1.0;
 
-        audioElementRef.current = audio;
         audio.onplay = () => {
           if (playNonceRef.current !== nonce) return;
           setLoadingVoiceSpeed(null);
@@ -590,7 +733,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
         if (controller.signal.aborted || playNonceRef.current !== nonce) return;
         setSpeakingSpeed(null);
         setLoadingVoiceSpeed(null);
-        // Ignore browser autoplay policy blocks on automatic card entry
+        // Ignore browser autoplay policy blocks on automatic entry before first user gesture
         if (err instanceof DOMException && err.name === 'NotAllowedError') {
           return;
         }
@@ -600,7 +743,14 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
         }
       }
     },
-    [prefs.voiceSpeed, wordIdByText, stopActiveAudio, fetchRealVoiceUrl, speakWithBrowserFallback]
+    [
+      prefs.voiceSpeed,
+      wordIdByText,
+      stopActiveAudio,
+      playSliceWithAudioContext,
+      fetchRealVoiceUrl,
+      speakWithBrowserFallback,
+    ]
   );
 
   const getWordStatus = useCallback(
@@ -904,7 +1054,37 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     [currentWord, scope, markWordStatus, activeDeck.length]
   );
 
-  // Auto-flow loop
+  // Auto-flow voice trigger: speaks cleanly whenever card changes (both auto-running and manual next/prev)
+  const lastAkisSpokenRef = useRef<string>('');
+  useEffect(() => {
+    if (mode !== 'akis' || !prefs.autoSpeak) {
+      lastAkisSpokenRef.current = '';
+      return;
+    }
+    if (!currentWord) return;
+    const shouldSpeak =
+      (prefs.direction === 'en-tr' && autoPhase === 'prompt') ||
+      (prefs.direction === 'tr-en' && autoPhase === 'reveal');
+    if (!shouldSpeak) return;
+
+    const key = `${currentWord.id}:${safeCardIndex}:${autoPhase}:${prefs.voiceSpeed}:${autoRunSeq}`;
+    if (lastAkisSpokenRef.current !== key) {
+      lastAkisSpokenRef.current = key;
+      void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
+    }
+  }, [
+    mode,
+    currentWord,
+    safeCardIndex,
+    autoPhase,
+    autoRunSeq,
+    prefs.autoSpeak,
+    prefs.direction,
+    prefs.voiceSpeed,
+    speakEnglish,
+  ]);
+
+  // Auto-flow timer loop
   useEffect(() => {
     if (mode !== 'akis' || !autoRunning || !currentWord) {
       setAutoTickPct(0);
@@ -914,14 +1094,6 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     const phaseMs = prefs.autoSpeedSec * 1000;
     const startedAt = Date.now();
     setAutoTickPct(0);
-
-    if (prefs.autoSpeak) {
-      if (autoPhase === 'prompt' && prefs.direction === 'en-tr') {
-        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
-      } else if (autoPhase === 'reveal' && prefs.direction === 'tr-en') {
-        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
-      }
-    }
 
     const intervalId = window.setInterval(() => {
       const elapsed = Date.now() - startedAt;
@@ -938,18 +1110,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     }, 55);
 
     return () => window.clearInterval(intervalId);
-  }, [
-    mode,
-    autoRunning,
-    autoPhase,
-    currentWord,
-    prefs.autoSpeedSec,
-    prefs.autoSpeak,
-    prefs.direction,
-    prefs.voiceSpeed,
-    speakEnglish,
-    activeDeck.length,
-  ]);
+  }, [mode, autoRunning, autoPhase, currentWord, prefs.autoSpeedSec, activeDeck.length]);
 
   // Quiz selection
   const handleSelectQuizOption = useCallback(
@@ -1855,6 +2016,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        unlockAudioSession();
                         setAutoPhase('prompt');
                         goPrevCard();
                       }}
@@ -1866,7 +2028,13 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
 
                     <button
                       type="button"
-                      onClick={() => setAutoRunning((r) => !r)}
+                      onClick={() => {
+                        unlockAudioSession();
+                        setAutoRunning((r) => {
+                          if (!r) setAutoRunSeq((s) => s + 1);
+                          return !r;
+                        });
+                      }}
                       className="min-h-[46px] px-7 rounded-full bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold inline-flex items-center gap-2 transition-colors"
                     >
                       {autoRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -1876,6 +2044,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        unlockAudioSession();
                         setAutoPhase('prompt');
                         goNextCard();
                       }}
@@ -1888,6 +2057,31 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        if (prefs.autoSpeak) {
+                          stopActiveAudio();
+                          setPrefs((p) => ({ ...p, autoSpeak: false }));
+                        } else {
+                          unlockAudioSession();
+                          setPrefs((p) => ({ ...p, autoSpeak: true }));
+                          setAutoRunSeq((s) => s + 1);
+                        }
+                      }}
+                      aria-label={prefs.autoSpeak ? 'Sesi kıs' : 'Sesi aç'}
+                      title={prefs.autoSpeak ? 'Sesi kıs' : 'Sesi aç'}
+                      className={`h-11 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+                        prefs.autoSpeak
+                          ? 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-rose-600 dark:hover:text-rose-400'
+                          : 'border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
+                      }`}
+                    >
+                      {prefs.autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+                      <span>{prefs.autoSpeak ? 'Sesi Kıs' : 'Sessiz'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        unlockAudioSession();
                         setPrefs((p) => ({ ...p, voiceSpeed: 'slow' }));
                         void speakEnglish(currentWord.speakText, 'slow', currentWord.id);
                       }}
@@ -1905,6 +2099,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        unlockAudioSession();
                         setPrefs((p) => ({ ...p, voiceSpeed: 'normal' }));
                         void speakEnglish(currentWord.speakText, 'normal', currentWord.id);
                       }}
@@ -1924,6 +2119,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <button
                       type="button"
                       onClick={() => {
+                        unlockAudioSession();
                         markWordStatus(currentWord.id, 'known');
                         setAutoPhase('prompt');
                         goNextCard();
