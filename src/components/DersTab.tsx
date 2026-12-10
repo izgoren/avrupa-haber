@@ -20,6 +20,7 @@ import {
   ListChecks,
   Lock,
   Moon,
+  Newspaper,
   Printer,
   RotateCcw,
   Save,
@@ -777,23 +778,25 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
         data-kindle-theme={kindleTheme}
       >
         {/* Fixed Kindle Library Top Bar */}
-        <header className="shrink-0 kindle-bar border-b px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <header className="shrink-0 kindle-bar border-b px-3 sm:px-5 h-14 flex items-center justify-between gap-2.5">
           {onExitDers ? (
             <button
               type="button"
               onClick={onExitDers}
-              className="min-h-[48px] px-4 rounded-xl border kindle-btn-secondary text-sm sm:text-base font-semibold inline-flex items-center gap-2 transition-colors shrink-0"
+              aria-label="Haber ekranına dön"
+              title="Haber ekranına dön"
+              className="min-h-[40px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
-              <ArrowLeft className="w-5 h-5 shrink-0" />
-              <span>Ana Sayfa</span>
+              <Newspaper className="w-4 h-4 shrink-0" />
+              <span>Haberler</span>
             </button>
           ) : (
             <div className="w-10" />
           )}
 
           <div className="flex items-center gap-2 min-w-0">
-            <BookOpen className="w-5 h-5 shrink-0 opacity-80" />
-            <span className="font-serif text-base sm:text-lg font-bold tracking-tight truncate">
+            <BookOpen className="w-4 h-4 shrink-0 opacity-80" />
+            <span className="font-serif text-base font-bold tracking-tight truncate">
               Ders Kütüphanesi
             </span>
           </div>
@@ -802,7 +805,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
             type="button"
             onClick={cycleKindleTheme}
             title="Okuma temasını değiştir (Kağıt · Sepya · Gece)"
-            className="min-h-[48px] px-4 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0"
+            className="min-h-[40px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
           >
             <KindleThemeIcon className="w-4 h-4 shrink-0" />
             <span>{KINDLE_THEME_LABELS[kindleTheme]}</span>
@@ -838,18 +841,18 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                       key={group.id}
                       type="button"
                       onClick={() => handleSelectGateGroup(group.id)}
-                      className={`min-h-[78px] sm:min-h-[88px] rounded-xl border px-5 py-4 transition-colors flex items-center justify-between gap-3 text-left ${
+                      className={`min-h-[64px] sm:min-h-[70px] rounded-xl border px-4 py-3 transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer ${
                         isSelected
                           ? 'kindle-btn-active border-2'
                           : 'kindle-btn-secondary border hover:bg-slate-100'
                       }`}
                     >
                       <div className="min-w-0">
-                        <span className="block font-serif text-xl sm:text-2xl font-bold leading-tight">
+                        <span className="block font-serif text-lg sm:text-xl font-bold leading-tight">
                           {group.title}
                         </span>
                         <span
-                          className={`block text-xs mt-1 ${
+                          className={`block text-xs mt-0.5 ${
                             isSelected ? 'opacity-80' : 'text-slate-500'
                           }`}
                         >
@@ -857,18 +860,18 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                         </span>
                       </div>
                       <span
-                        className={`w-10 h-10 rounded-full border flex items-center justify-center shrink-0 ${
+                        className={`w-8 h-8 rounded-full border flex items-center justify-center shrink-0 ${
                           isSelected
                             ? 'border-current/30 bg-white/15'
                             : 'border-slate-300 bg-slate-100 text-slate-600'
                         }`}
                       >
                         {isSelected ? (
-                          <Check className="w-5 h-5" />
+                          <Check className="w-4 h-4" />
                         ) : requiresPasscode ? (
-                          <Lock className="w-4 h-4" />
+                          <Lock className="w-3.5 h-3.5" />
                         ) : (
-                          <ChevronRight className="w-5 h-5" />
+                          <ChevronRight className="w-4 h-4" />
                         )}
                       </span>
                     </button>
@@ -903,15 +906,15 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                         if (pinError) setPinError(null);
                       }}
                       placeholder={`${activeGateConfig.title} şifresini girin`}
-                      className="w-full min-h-[54px] pl-4 pr-14 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-800"
+                      className="w-full min-h-[46px] pl-4 pr-12 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-800"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPin((prev) => !prev)}
                       aria-label={showPin ? 'Şifreyi gizle' : 'Şifreyi göster'}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 w-11 h-11 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
-                      {showPin ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                      {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
@@ -919,7 +922,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 {pinError && (
                   <p
                     role="alert"
-                    className="text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-3"
+                    className="text-sm font-medium text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-4 py-2.5"
                   >
                     {pinError}
                   </p>
@@ -927,9 +930,9 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
 
                 <button
                   type="submit"
-                  className="w-full min-h-[56px] px-5 py-3 rounded-xl border kindle-btn-primary text-base font-bold inline-flex items-center justify-center gap-2.5 transition-colors"
+                  className="w-full min-h-[48px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <KeyRound className="w-5 h-5" />
+                  <KeyRound className="w-4 h-4" />
                   <span>{activeGateConfig.title} · Kitaplığı Aç</span>
                 </button>
               </form>
@@ -2981,54 +2984,42 @@ function DersTabContent({
         <div className="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 space-y-2.5">
           {/* Row 1: Primary Navigation, Active Course Picker & Reader Tools (Large Buttons) */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={onLock}
+                aria-label="Ders ekranına dön"
+                title="Ders ekranına dön"
+                className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Dersler</span>
+              </button>
+
               {onExitDers && (
                 <button
                   type="button"
                   onClick={onExitDers}
-                  aria-label="Ana sayfaya dön"
-                  title="Ana sayfaya dön"
-                  className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+                  aria-label="Haber ekranına dön"
+                  title="Haber ekranına dön"
+                  className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
                 >
-                  <ArrowLeft className="w-5 h-5 shrink-0" />
-                  <span className="hidden sm:inline">Ana Sayfa</span>
+                  <Newspaper className="w-4 h-4 shrink-0" />
+                  <span>Haberler</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={onLock}
-                title={
-                  activeGroupConfig.passcode
-                    ? 'Kilitle ve kitaplık seçimine dön'
-                    : 'Kitaplık seçimine dön'
-                }
-                className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
-              >
-                {activeGroupConfig.passcode ? (
-                  <>
-                    <Lock className="w-4 h-4 shrink-0" />
-                    <span className="hidden sm:inline">Kitaplık</span>
-                  </>
-                ) : (
-                  <>
-                    <ChevronLeft className="w-5 h-5 shrink-0" />
-                    <span className="hidden sm:inline">Kitaplık</span>
-                  </>
-                )}
-              </button>
 
               <div className="min-w-0 hidden md:block pl-1">
                 <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 truncate">
                   {activeGroupConfig.badge} · {activeCourse.subtitle}
                 </p>
-                <h1 className="font-serif text-base font-bold text-slate-900 truncate leading-tight">
+                <h1 className="font-serif text-sm sm:text-base font-bold text-slate-900 truncate leading-tight">
                   {activeCourse.title}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               {activeCourseHasVector && (
                 <button
                   type="button"
@@ -3038,7 +3029,7 @@ function DersTabContent({
                     setShowSettingsPanel(false);
                     setOpenDepartmentId(null);
                   }}
-                  className={`min-h-[48px] px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 ${
+                  className={`min-h-[40px] px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
                     showVectorExplorer ? 'kindle-btn-active' : 'kindle-btn-secondary'
                   }`}
                 >
@@ -3055,7 +3046,7 @@ function DersTabContent({
                   setShowVectorExplorer(false);
                   setOpenDepartmentId(null);
                 }}
-                className={`min-h-[48px] px-3.5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors shrink-0 ${
+                className={`min-h-[40px] px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
                   showSettingsPanel ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -3067,7 +3058,7 @@ function DersTabContent({
                 type="button"
                 onClick={() => setShowMobileMap(true)}
                 aria-label="Soru haritası ve başarı istatistikleri"
-                className="lg:hidden min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+                className="lg:hidden min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
               >
                 <LayoutGrid className="w-4 h-4 shrink-0" />
                 <span className="font-mono tabular-nums text-xs">
@@ -3079,7 +3070,7 @@ function DersTabContent({
                 type="button"
                 onClick={onCycleKindleTheme}
                 title="Kindle okuma teması (Kağıt · Sepya · Gece)"
-                className="min-h-[48px] px-3.5 rounded-xl border kindle-btn-secondary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0"
+                className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
               >
                 <KindleThemeIcon className="w-4 h-4 shrink-0" />
                 <span className="hidden sm:inline">{KINDLE_THEME_LABELS[kindleTheme]}</span>
@@ -3129,7 +3120,7 @@ function DersTabContent({
                         setShowSettingsPanel(false);
                         setShowVectorExplorer(false);
                       }}
-                      className={`w-full min-h-[48px] text-left rounded-xl border px-3.5 py-2 transition-colors flex items-center justify-between gap-2.5 ${
+                      className={`w-full min-h-[42px] text-left rounded-xl border px-3 py-1.5 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
                         isOpen
                           ? 'kindle-btn-active'
                           : activeInDept
@@ -3138,17 +3129,17 @@ function DersTabContent({
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider opacity-75">
+                        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider opacity-75">
                           <span>{dept.title}</span>
                           <span>({deptCourses.length} · {deptTotalQuestions})</span>
                         </div>
-                        <p className="font-serif text-sm font-bold truncate leading-snug">
+                        <p className="font-serif text-xs sm:text-sm font-bold truncate leading-snug">
                           {activeDeptSummary}
                         </p>
                       </div>
 
                       <ChevronDown
-                        className={`w-5 h-5 shrink-0 transition-transform duration-200 ${
+                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
@@ -3236,12 +3227,12 @@ function DersTabContent({
               })}
             </div>
 
-            {/* Large 3-Mode Book Switcher */}
-            <div className="grid grid-cols-3 lg:w-auto items-center gap-1.5 p-1 rounded-xl kindle-surface border shrink-0">
+            {/* Compact 3-Mode Book Switcher */}
+            <div className="grid grid-cols-3 lg:w-auto items-center gap-1 p-1 rounded-xl kindle-surface border shrink-0">
               <button
                 type="button"
                 onClick={() => setStudyMode('soru-cevap')}
-                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
                   studyMode === 'soru-cevap'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
@@ -3252,19 +3243,19 @@ function DersTabContent({
               <button
                 type="button"
                 onClick={() => setStudyMode('liste')}
-                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
                   studyMode === 'liste'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <ListChecks className="hidden sm:inline w-4 h-4 shrink-0" />
+                <ListChecks className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
                 <span>Liste</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStudyMode('deneme')}
-                className={`min-h-[44px] px-3 sm:px-4 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center ${
+                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
                   studyMode === 'deneme'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
@@ -4143,7 +4134,7 @@ function DersTabContent({
                 <button
                   type="button"
                   onClick={() => setShowAllAnswersInList((prev) => !prev)}
-                  className={`min-h-[46px] px-4 py-2 rounded-xl text-sm font-semibold border inline-flex items-center gap-2 transition-colors ${
+                  className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                     showAllAnswersInList ? 'kindle-btn-active' : 'kindle-btn-secondary'
                   }`}
                 >
@@ -4355,26 +4346,26 @@ function DersTabContent({
                               type="button"
                               disabled={locked}
                               onClick={() => handleAnswerOption(q, option.key)}
-                              className={`w-full text-left min-h-[54px] px-4 py-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${rowStyle} ${
+                              className={`w-full text-left min-h-[44px] px-3.5 py-2 rounded-xl border transition-colors flex items-center justify-between gap-2.5 ${rowStyle} ${
                                 locked ? 'cursor-default' : 'cursor-pointer'
                               }`}
                             >
-                              <div className="flex items-start gap-3 min-w-0">
+                              <div className="flex items-start gap-2.5 min-w-0">
                                 <span
-                                  className={`w-8 h-8 rounded-lg border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
+                                  className={`w-7 h-7 rounded-lg border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${keyStyle}`}
                                 >
                                   {option.key}
                                 </span>
-                                <span className="font-serif text-[15px] sm:text-[16px] text-slate-800 dark:text-slate-100 leading-relaxed pt-0.5">
+                                <span className="font-serif text-[14.5px] sm:text-[15.5px] text-slate-800 dark:text-slate-100 leading-snug pt-0.5">
                                   {option.text}
                                 </span>
                               </div>
 
                               {showItemFeedback && isCorrectOption && (
-                                <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               )}
                               {showItemFeedback && isPicked && !isCorrectOption && (
-                                <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 shrink-0" />
+                                <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                               )}
                             </button>
                           );
@@ -4629,26 +4620,26 @@ function DersTabContent({
                             type="button"
                             disabled={locked}
                             onClick={() => handleAnswerOption(currentQuestion, option.key)}
-                            className={`w-full text-left min-h-[58px] px-4 sm:px-5 py-3 rounded-xl border transition-colors flex items-center justify-between gap-3 ${cardStyle} ${
+                            className={`w-full text-left min-h-[48px] px-4 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2.5 ${cardStyle} ${
                               locked ? 'cursor-default' : 'cursor-pointer'
                             }`}
                           >
-                            <div className="flex items-start gap-3 min-w-0">
+                            <div className="flex items-start gap-2.5 min-w-0">
                               <span
-                                className={`w-9 h-9 rounded-full border font-mono text-sm font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                                className={`w-7 h-7 rounded-full border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
                               >
                                 {option.key}
                               </span>
-                              <span className="font-serif text-[15.5px] sm:text-[17px] text-slate-900 leading-relaxed pt-1">
+                              <span className="font-serif text-[15px] sm:text-[16px] text-slate-900 leading-snug pt-0.5">
                                 {option.text}
                               </span>
                             </div>
 
                             {effectiveShowFeedback && isCorrectOption && (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                             )}
                             {effectiveShowFeedback && isPicked && !isCorrectOption && (
-                              <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                              <XCircle className="w-4 h-4 text-rose-600 shrink-0" />
                             )}
                           </button>
                         );
@@ -4740,8 +4731,8 @@ function DersTabContent({
                 )}
               </div>
 
-              {/* Fixed Kindle Page-Turn Bottom Bar (Large Thumb Buttons) */}
-              <div className="shrink-0 px-4 sm:px-7 py-3 border-t border-slate-200 kindle-bar flex items-center justify-between gap-2.5 pb-safe">
+              {/* Fixed Kindle Page-Turn Bottom Bar */}
+              <div className="shrink-0 px-3 sm:px-6 py-2.5 border-t border-slate-200 kindle-bar flex items-center justify-between gap-2 pb-safe">
                 <button
                   type="button"
                   onClick={() => {
@@ -4749,9 +4740,9 @@ function DersTabContent({
                     questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
                   }}
                   disabled={currentIndex === 0}
-                  className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-6 rounded-xl border kindle-btn-secondary disabled:opacity-35 disabled:pointer-events-none text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[140px]"
+                  className="min-h-[46px] px-4 sm:px-5 rounded-xl border kindle-btn-secondary disabled:opacity-35 disabled:pointer-events-none text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[124px] cursor-pointer"
                 >
-                  <ChevronLeft className="w-5 h-5 shrink-0" />
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
                   <span>Önceki</span>
                 </button>
 
@@ -4760,9 +4751,9 @@ function DersTabContent({
                     <button
                       type="button"
                       onClick={handleRevealCurrent}
-                      className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-5 rounded-xl border kindle-btn-secondary text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 transition-colors"
+                      className="min-h-[46px] px-3.5 sm:px-4 rounded-xl border kindle-btn-secondary text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Eye className="w-5 h-5 shrink-0" />
+                      <Eye className="w-4 h-4 shrink-0" />
                       <span className="hidden xs:inline sm:inline">Cevabı Gör</span>
                     </button>
                   )}
@@ -4771,7 +4762,7 @@ function DersTabContent({
                     <button
                       type="button"
                       onClick={handleSubmitExam}
-                      className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm sm:text-base font-bold transition-colors"
+                      className="min-h-[46px] px-3.5 sm:px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition-colors cursor-pointer"
                     >
                       Bitir ({stats.answered}/{stats.total})
                     </button>
@@ -4785,10 +4776,10 @@ function DersTabContent({
                     questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
                   }}
                   disabled={currentIndex >= filteredQuestions.length - 1}
-                  className="min-h-[54px] sm:min-h-[58px] px-4 sm:px-6 rounded-xl border kindle-btn-primary disabled:opacity-35 disabled:pointer-events-none text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[160px]"
+                  className="min-h-[46px] px-4 sm:px-5 rounded-xl border kindle-btn-primary disabled:opacity-35 disabled:pointer-events-none text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[136px] cursor-pointer"
                 >
                   <span>Sonraki</span>
-                  <ChevronRight className="w-5 h-5 shrink-0" />
+                  <ChevronRight className="w-4 h-4 shrink-0" />
                 </button>
               </div>
             </div>

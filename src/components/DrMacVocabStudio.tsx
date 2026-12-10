@@ -9,6 +9,7 @@ import {
   Eye,
   EyeOff,
   Moon,
+  Newspaper,
   Pause,
   Play,
   RotateCcw,
@@ -217,19 +218,40 @@ interface DrMacAudioIndex {
   slow: Record<string, [number, number]>;
 }
 
+// Minimal valid 44-byte silent PCM WAV data URI used once inside a user gesture to unlock HTMLAudioElement on iOS/mobile
+const SILENT_WAV_DATA_URI =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+
 let drMacAudioIndexCache: DrMacAudioIndex | null = null;
 let drMacAudioIndexPromise: Promise<DrMacAudioIndex | null> | null = null;
 const drMacAudioPackCache: Partial<Record<VoiceSpeed, ArrayBuffer>> = {};
 const drMacAudioPackPromises: Partial<Record<VoiceSpeed, Promise<ArrayBuffer | null>>> = {};
 
+async function fetchWithAudioFallback(relativePath: string): Promise<Response | null> {
+  const candidates = Array.from(
+    new Set([withBaseUrl(relativePath), `./${relativePath.replace(/^\/+/, '')}`])
+  );
+  for (const url of candidates) {
+    try {
+      const res = await fetch(url);
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (res.ok && !ct.includes('text/html')) {
+        return res;
+      }
+    } catch {
+      // try next candidate
+    }
+  }
+  return null;
+}
+
 async function loadDrMacAudioIndex(): Promise<DrMacAudioIndex | null> {
   if (drMacAudioIndexCache) return drMacAudioIndexCache;
   if (drMacAudioIndexPromise) return drMacAudioIndexPromise;
 
-  drMacAudioIndexPromise = fetch(withBaseUrl('audio/drmac-index.json'))
+  drMacAudioIndexPromise = fetchWithAudioFallback('audio/drmac-index.json')
     .then(async (res) => {
-      const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (!res.ok || ct.includes('text/html')) return null;
+      if (!res) return null;
       const data = (await res.json()) as DrMacAudioIndex;
       if (!data || typeof data !== 'object' || !data.normal || !data.slow) return null;
       drMacAudioIndexCache = data;
@@ -249,10 +271,9 @@ async function loadDrMacAudioPack(speed: VoiceSpeed): Promise<ArrayBuffer | null
   const inflight = drMacAudioPackPromises[speed];
   if (inflight) return inflight;
 
-  const promise = fetch(withBaseUrl(`audio/drmac-${speed}.pack.mp3`))
+  const promise = fetchWithAudioFallback(`audio/drmac-${speed}.pack.mp3`)
     .then(async (res) => {
-      const ct = (res.headers.get('content-type') || '').toLowerCase();
-      if (!res.ok || ct.includes('text/html')) return null;
+      if (!res) return null;
       const buf = await res.arrayBuffer();
       if (buf.byteLength < 1024) return null;
       drMacAudioPackCache[speed] = buf;
@@ -265,6 +286,29 @@ async function loadDrMacAudioPack(speed: VoiceSpeed): Promise<ArrayBuffer | null
 
   drMacAudioPackPromises[speed] = promise;
   return promise;
+}
+
+function getCachedSliceObjectUrl(
+  cache: Map<string, string>,
+  speed: VoiceSpeed,
+  resolvedId?: string
+): string | null {
+  if (!resolvedId) return null;
+  const cacheKey = `${speed}:${resolvedId}`;
+  const existing = cache.get(cacheKey);
+  if (existing) return existing;
+  if (!drMacAudioIndexCache) return null;
+  const packBuffer = drMacAudioPackCache[speed];
+  if (!packBuffer) return null;
+  const range = drMacAudioIndexCache[speed]?.[resolvedId];
+  if (!range) return null;
+  const [offset, length] = range;
+  if (offset < 0 || length <= 128 || offset + length > packBuffer.byteLength) return null;
+  const slice = packBuffer.slice(offset, offset + length);
+  const blob = new Blob([slice], { type: 'audio/mpeg' });
+  const objectUrl = URL.createObjectURL(blob);
+  cache.set(cacheKey, objectUrl);
+  return objectUrl;
 }
 
 const drMacDecodedBuffers = new Map<string, AudioBuffer>();
@@ -321,7 +365,7 @@ export function DrMacVocabStudio({
   const [hideMeanings, setHideMeanings] = useState<boolean>(false);
   const [revealedRowIds, setRevealedRowIds] = useState<Record<string, boolean>>({});
 
-  // Fluent static MP3 audio state (GitHub Pages CDN + Web Audio unlock + persistent audio element)
+  // Fluent static MP3 audio state (GitHub Pages CDN + unlocked persistent HTMLAudioElement + Web Audio fallback)
   const [speakingSpeed, setSpeakingSpeed] = useState<VoiceSpeed | null>(null);
   const [loadingVoiceSpeed, setLoadingVoiceSpeed] = useState<VoiceSpeed | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
@@ -331,44 +375,92 @@ export function DrMacVocabStudio({
   const audioCtxRef = useRef<AudioContext | null>(null);
   const activeBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const htmlAudioUnlockedRef = useRef<boolean>(false);
+  const userGestureSeenRef = useRef<boolean>(false);
   const ttsAbortRef = useRef<AbortController | null>(null);
   const playNonceRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  const unlockAudioSession = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const AudioCtxCtor =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (AudioCtxCtor) {
-        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
-          audioCtxRef.current = new AudioCtxCtor();
-        }
-        const ctx = audioCtxRef.current;
-        if (ctx.state === 'suspended') {
-          void ctx.resume().catch(() => {});
-        }
-        // Play a 1-sample silent buffer synchronously inside user gesture to permanently unlock iOS/Safari timers
-        const silent = ctx.createBuffer(1, 1, 22050);
-        const src = ctx.createBufferSource();
-        src.buffer = silent;
-        src.connect(ctx.destination);
-        src.start(0);
-      }
-    } catch {
-      // ignore unlock errors
-    }
+  const ensureAudioElement = useCallback((): HTMLAudioElement => {
     if (!audioElementRef.current) {
-      try {
-        const el = new Audio();
-        el.preload = 'auto';
-        audioElementRef.current = el;
-      } catch {
-        // ignore
-      }
+      const el = new Audio();
+      el.preload = 'auto';
+      el.muted = false;
+      el.volume = 1;
+      el.setAttribute('playsinline', 'true');
+      el.setAttribute('webkit-playsinline', 'true');
+      audioElementRef.current = el;
     }
+    return audioElementRef.current;
   }, []);
+
+  const unlockAudioSession = useCallback(
+    (options?: { skipSilentPrime?: boolean }) => {
+      if (typeof window === 'undefined') return;
+      userGestureSeenRef.current = true;
+
+      // Route iOS 17+ audio through playback channel so sound plays even with hardware silent switch ON
+      try {
+        const nav = navigator as Navigator & { audioSession?: { type: string } };
+        if (nav.audioSession && nav.audioSession.type !== 'playback') {
+          nav.audioSession.type = 'playback';
+        }
+      } catch {
+        // ignore unsupported audioSession API
+      }
+
+      // Unlock persistent HTMLAudioElement synchronously inside the user gesture
+      try {
+        const el = ensureAudioElement();
+        if (!htmlAudioUnlockedRef.current && !options?.skipSilentPrime && el.paused) {
+          el.onloadedmetadata = null;
+          el.onplay = null;
+          el.onended = null;
+          el.onerror = null;
+          el.muted = false;
+          el.volume = 1;
+          el.src = SILENT_WAV_DATA_URI;
+          const p = el.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              htmlAudioUnlockedRef.current = true;
+            }).catch(() => {
+              // will retry on next gesture
+            });
+          } else {
+            htmlAudioUnlockedRef.current = true;
+          }
+        }
+      } catch {
+        // ignore HTMLAudioElement unlock errors
+      }
+
+      // Also unlock Web Audio API context as a resilient secondary engine
+      try {
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (AudioCtxCtor) {
+          if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+            audioCtxRef.current = new AudioCtxCtor();
+            drMacDecodedBuffers.clear();
+          }
+          const ctx = audioCtxRef.current;
+          if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+            void ctx.resume().catch(() => {});
+          }
+          const silent = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = silent;
+          src.connect(ctx.destination);
+          src.start(0);
+        }
+      } catch {
+        // ignore Web Audio unlock errors
+      }
+    },
+    [ensureAudioElement]
+  );
 
   const stopActiveAudio = useCallback(() => {
     playNonceRef.current += 1;
@@ -388,11 +480,11 @@ export function DrMacVocabStudio({
     }
     if (audioElementRef.current) {
       try {
+        audioElementRef.current.onloadedmetadata = null;
         audioElementRef.current.onplay = null;
         audioElementRef.current.onended = null;
         audioElementRef.current.onerror = null;
         audioElementRef.current.pause();
-        audioElementRef.current.currentTime = 0;
       } catch {
         // ignore
       }
@@ -408,16 +500,49 @@ export function DrMacVocabStudio({
     setLoadingVoiceSpeed(null);
   }, []);
 
-  // Unlock Web Audio on first user interaction inside the studio so auto-flow timers play reliably everywhere
+  // Unlock audio on user gestures (click/touchend/keydown) and re-unlock if mobile OS suspends audio after tab switch
   useEffect(() => {
-    const onFirstGesture = () => {
-      unlockAudioSession();
+    const onGesture = () => {
+      const ctxState = audioCtxRef.current?.state as string | undefined;
+      if (
+        !htmlAudioUnlockedRef.current ||
+        !userGestureSeenRef.current ||
+        ctxState === 'suspended' ||
+        ctxState === 'interrupted'
+      ) {
+        unlockAudioSession();
+      }
     };
-    window.addEventListener('pointerdown', onFirstGesture, { passive: true, once: true });
-    window.addEventListener('keydown', onFirstGesture, { passive: true, once: true });
+    window.addEventListener('click', onGesture, { passive: true, capture: true });
+    window.addEventListener('touchend', onGesture, { passive: true, capture: true });
+    window.addEventListener('keydown', onGesture, { passive: true, capture: true });
+
+    // Warm up browser speechSynthesis voice list for Tier-3 fallback
+    let cleanupVoices: (() => void) | undefined;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+        const onVoicesChanged = () => {
+          try {
+            window.speechSynthesis.getVoices();
+          } catch {
+            // ignore
+          }
+        };
+        window.speechSynthesis.addEventListener?.('voiceschanged', onVoicesChanged);
+        cleanupVoices = () => {
+          window.speechSynthesis.removeEventListener?.('voiceschanged', onVoicesChanged);
+        };
+      } catch {
+        // ignore
+      }
+    }
+
     return () => {
-      window.removeEventListener('pointerdown', onFirstGesture);
-      window.removeEventListener('keydown', onFirstGesture);
+      window.removeEventListener('click', onGesture, { capture: true });
+      window.removeEventListener('touchend', onGesture, { capture: true });
+      window.removeEventListener('keydown', onGesture, { capture: true });
+      cleanupVoices?.();
     };
   }, [unlockAudioSession]);
 
@@ -569,12 +694,16 @@ export function DrMacVocabStudio({
       if (!clean) return false;
       try {
         window.speechSynthesis.cancel();
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
         const utter = new SpeechSynthesisUtterance(clean);
         utter.lang = 'en-US';
         const voice = pickFluentEnglishVoice();
         if (voice) utter.voice = voice;
         utter.rate = speed === 'slow' ? 0.68 : 0.96;
         utter.pitch = 1.0;
+        utter.volume = 1.0;
         utter.onstart = () => {
           if (playNonceRef.current !== nonce) return;
           setLoadingVoiceSpeed(null);
@@ -609,11 +738,17 @@ export function DrMacVocabStudio({
         if (!AudioCtxCtor) return false;
         if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
           audioCtxRef.current = new AudioCtxCtor();
+          drMacDecodedBuffers.clear();
         }
         const ctx = audioCtxRef.current;
-        if (ctx.state === 'suspended') {
-          await ctx.resume().catch(() => {});
+        if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+          // Never hang indefinitely on ctx.resume() when autoplay policy blocks before a user gesture
+          await Promise.race([
+            ctx.resume().catch(() => {}),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 220)),
+          ]);
         }
+        if (playNonceRef.current !== nonce) return true;
         if (ctx.state !== 'running') return false;
 
         const bufKey = `${speed}:${resolvedId}`;
@@ -641,7 +776,7 @@ export function DrMacVocabStudio({
 
         const source = ctx.createBufferSource();
         source.buffer = audioBuffer;
-        // Slow pack is already studio-slow (0.24x); 0.94x keeps clarity crisp with natural pitch
+        // Slow pack is already studio-slow; 0.94x keeps clarity crisp with natural pitch
         source.playbackRate.value = speed === 'slow' ? 0.94 : 1.0;
         source.connect(ctx.destination);
         activeBufferSourceRef.current = source;
@@ -667,61 +802,37 @@ export function DrMacVocabStudio({
     []
   );
 
-  const speakEnglish = useCallback(
-    async (text: string, speed: VoiceSpeed = prefs.voiceSpeed, wordId?: string) => {
-      if (typeof window === 'undefined' || !text.trim()) return;
-      stopActiveAudio();
-      const nonce = playNonceRef.current;
-      const controller = new AbortController();
-      ttsAbortRef.current = controller;
-      setVoiceError(null);
-
-      const resolvedId = wordId || wordIdByText.get(text.trim().toLowerCase());
-      const cacheKey = `${speed}:${resolvedId || text.trim().toLowerCase()}`;
-      const isAlreadyCached =
-        audioCacheRef.current.has(cacheKey) ||
-        (resolvedId ? drMacDecodedBuffers.has(`${speed}:${resolvedId}`) : false);
-      if (!isAlreadyCached) {
-        setLoadingVoiceSpeed(speed);
-      }
-
-      // Primary path: unlocked Web Audio API (immune to iOS/Safari/Chrome timer autoplay blocks in Akış)
-      if (resolvedId) {
-        const playedViaWebAudio = await playSliceWithAudioContext(speed, resolvedId, nonce);
-        if (playedViaWebAudio || playNonceRef.current !== nonce) {
-          return;
-        }
-      }
-
+  const playUrlWithHtmlAudio = useCallback(
+    async (
+      objectUrl: string,
+      speed: VoiceSpeed,
+      nonce: number,
+      onAsyncError?: () => void
+    ): Promise<'played' | 'aborted' | 'blocked' | 'error'> => {
       try {
-        const objectUrl = await fetchRealVoiceUrl(text, speed, resolvedId);
-        if (playNonceRef.current !== nonce) return;
-
-        if (!objectUrl) {
-          const started = speakWithBrowserFallback(text, speed, nonce);
-          if (!started) {
-            setLoadingVoiceSpeed(null);
-            setVoiceError('Ses dosyası oynatılamadı.');
-          }
-          return;
-        }
-
-        // Reuse one persistent HTMLAudioElement so mobile browsers preserve playback permission
-        const audio = (audioElementRef.current || new Audio()) as HTMLAudioElement & {
+        const audio = ensureAudioElement() as HTMLAudioElement & {
           preservesPitch?: boolean;
           webkitPreservesPitch?: boolean;
           mozPreservesPitch?: boolean;
         };
-        audioElementRef.current = audio;
+        const targetRate = speed === 'slow' ? 0.88 : 1.0;
+
         audio.preload = 'auto';
-        audio.src = objectUrl;
+        audio.muted = false;
+        audio.volume = 1;
         audio.preservesPitch = true;
         audio.webkitPreservesPitch = true;
         audio.mozPreservesPitch = true;
-        audio.playbackRate = speed === 'slow' ? 0.86 : 1.0;
+        audio.defaultPlaybackRate = targetRate;
+        audio.playbackRate = targetRate;
 
+        audio.onloadedmetadata = () => {
+          if (playNonceRef.current !== nonce) return;
+          audio.playbackRate = targetRate;
+        };
         audio.onplay = () => {
           if (playNonceRef.current !== nonce) return;
+          audio.playbackRate = targetRate;
           setLoadingVoiceSpeed(null);
           setSpeakingSpeed(speed);
         };
@@ -734,24 +845,110 @@ export function DrMacVocabStudio({
           if (playNonceRef.current !== nonce) return;
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
-          const started = speakWithBrowserFallback(text, speed, nonce);
-          if (!started) {
-            setVoiceError('Ses dosyası oynatılamadı.');
-          }
+          onAsyncError?.();
         };
 
+        if (audio.src !== objectUrl) {
+          audio.src = objectUrl;
+        } else {
+          try {
+            audio.currentTime = 0;
+          } catch {
+            audio.src = objectUrl;
+          }
+        }
+
         await audio.play();
-      } catch (err) {
-        if (controller.signal.aborted || playNonceRef.current !== nonce) return;
-        setSpeakingSpeed(null);
+        if (playNonceRef.current !== nonce) return 'aborted';
+        htmlAudioUnlockedRef.current = true;
+        audio.playbackRate = targetRate;
         setLoadingVoiceSpeed(null);
-        // Ignore browser autoplay policy blocks on automatic entry before first user gesture
+        setSpeakingSpeed(speed);
+        return 'played';
+      } catch (err) {
+        if (playNonceRef.current !== nonce) return 'aborted';
         if (err instanceof DOMException && err.name === 'NotAllowedError') {
+          return 'blocked';
+        }
+        return 'error';
+      }
+    },
+    [ensureAudioElement]
+  );
+
+  const speakEnglish = useCallback(
+    async (
+      text: string,
+      speed: VoiceSpeed = prefs.voiceSpeed,
+      wordId?: string,
+      options?: { userInitiated?: boolean }
+    ) => {
+      if (typeof window === 'undefined' || !text.trim()) return;
+      const userInitiated = Boolean(options?.userInitiated);
+      const clean = text.trim();
+      const resolvedId = wordId || wordIdByText.get(clean.toLowerCase());
+
+      // Check synchronously if MP3 slice is already ready so manual clicks call audio.play() with 0 awaits
+      const syncObjectUrl = getCachedSliceObjectUrl(audioCacheRef.current, speed, resolvedId);
+
+      stopActiveAudio();
+      const nonce = playNonceRef.current;
+      const controller = new AbortController();
+      ttsAbortRef.current = controller;
+      setVoiceError(null);
+
+      if (userInitiated) {
+        unlockAudioSession({ skipSilentPrime: Boolean(syncObjectUrl) });
+      }
+
+      if (!syncObjectUrl) {
+        const isDecodedCached = resolvedId ? drMacDecodedBuffers.has(`${speed}:${resolvedId}`) : false;
+        if (!isDecodedCached) {
+          setLoadingVoiceSpeed(speed);
+        }
+      }
+
+      // Tier 1 (Primary — Persistent HTMLAudioElement): Plays audibly on ALL devices including iOS hardware silent mode
+      const objectUrl = syncObjectUrl || (await fetchRealVoiceUrl(clean, speed, resolvedId));
+      if (playNonceRef.current !== nonce) return;
+
+      if (objectUrl) {
+        const htmlResult = await playUrlWithHtmlAudio(objectUrl, speed, nonce, () => {
+          if (playNonceRef.current !== nonce) return;
+          void (async () => {
+            if (resolvedId) {
+              const ok = await playSliceWithAudioContext(speed, resolvedId, nonce);
+              if (ok || playNonceRef.current !== nonce) return;
+            }
+            const started = speakWithBrowserFallback(clean, speed, nonce);
+            if (!started && playNonceRef.current === nonce) {
+              setVoiceError('Ses dosyası oynatılamadı.');
+            }
+          })();
+        });
+
+        if (htmlResult === 'played' || htmlResult === 'aborted' || playNonceRef.current !== nonce) {
           return;
         }
-        const started = speakWithBrowserFallback(text, speed, nonce);
-        if (!started) {
-          setVoiceError(err instanceof Error ? err.message : 'Ses oynatılamadı.');
+      }
+
+      // Tier 2 (Secondary — Web Audio API with non-hanging resume timeout): Ideal backup for strict mobile timers
+      if (resolvedId) {
+        const playedViaWebAudio = await playSliceWithAudioContext(speed, resolvedId, nonce);
+        if (playedViaWebAudio || playNonceRef.current !== nonce) {
+          return;
+        }
+      }
+
+      if (playNonceRef.current !== nonce) return;
+      setLoadingVoiceSpeed(null);
+      setSpeakingSpeed(null);
+
+      // Tier 3 (Tertiary — Browser SpeechSynthesis fallback): Always fire on manual clicks or once audio is unlocked
+      if (userInitiated || userGestureSeenRef.current) {
+        const started = speakWithBrowserFallback(clean, speed, nonce);
+        if (!started && userInitiated && playNonceRef.current === nonce) {
+          setVoiceError('Ses dosyası oynatılamadı.');
         }
       }
     },
@@ -759,8 +956,10 @@ export function DrMacVocabStudio({
       prefs.voiceSpeed,
       wordIdByText,
       stopActiveAudio,
-      playSliceWithAudioContext,
+      unlockAudioSession,
       fetchRealVoiceUrl,
+      playUrlWithHtmlAudio,
+      playSliceWithAudioContext,
       speakWithBrowserFallback,
     ]
   );
@@ -974,25 +1173,33 @@ export function DrMacVocabStudio({
     });
   }, [store, activeLesson, activeLessonWords, lexiconScope, searchQuery, lexiconLetter, scope, progress]);
 
-  // Gentle auto-speak on new card in EN->TR using selected voice speed (0.3x or 1x)
+  // Gentle auto-speak on new card in EN->TR or reveal in TR->EN using selected voice speed (0.3x or 1x)
   const lastSpokenRef = useRef<string>('');
   useEffect(() => {
     if (mode !== 'kart' || !currentWord || !prefs.autoSpeak) return;
     if (prefs.direction === 'en-tr') {
-      const key = `${currentWord.id}:${safeCardIndex}:${prefs.voiceSpeed}`;
+      const key = `${currentWord.id}:${safeCardIndex}:en-tr:${prefs.voiceSpeed}`;
+      if (lastSpokenRef.current !== key) {
+        lastSpokenRef.current = key;
+        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
+      }
+    } else if (prefs.direction === 'tr-en' && isRevealed) {
+      const key = `${currentWord.id}:${safeCardIndex}:tr-en-reveal:${prefs.voiceSpeed}`;
       if (lastSpokenRef.current !== key) {
         lastSpokenRef.current = key;
         void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
       }
     }
-  }, [mode, currentWord, safeCardIndex, prefs.autoSpeak, prefs.direction, prefs.voiceSpeed, speakEnglish]);
-
-  useEffect(() => {
-    if (mode !== 'kart' || !currentWord || !prefs.autoSpeak) return;
-    if (prefs.direction === 'tr-en' && isRevealed) {
-      void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
-    }
-  }, [mode, currentWord, isRevealed, prefs.autoSpeak, prefs.direction, prefs.voiceSpeed, speakEnglish]);
+  }, [
+    mode,
+    currentWord,
+    safeCardIndex,
+    isRevealed,
+    prefs.autoSpeak,
+    prefs.direction,
+    prefs.voiceSpeed,
+    speakEnglish,
+  ]);
 
   // Warm up packed audio bundles once so all 503 words play with instant 0ms latency
   useEffect(() => {
@@ -1035,21 +1242,24 @@ export function DrMacVocabStudio({
 
   const goNextCard = useCallback(() => {
     if (activeDeck.length === 0) return;
+    unlockAudioSession();
     setGlideDir('next');
     setIsRevealed(false);
     setCardIndex((prev) => (prev + 1) % activeDeck.length);
-  }, [activeDeck.length]);
+  }, [activeDeck.length, unlockAudioSession]);
 
   const goPrevCard = useCallback(() => {
     if (activeDeck.length === 0) return;
+    unlockAudioSession();
     setGlideDir('prev');
     setIsRevealed(false);
     setCardIndex((prev) => (prev - 1 + activeDeck.length) % activeDeck.length);
-  }, [activeDeck.length]);
+  }, [activeDeck.length, unlockAudioSession]);
 
   const handleRateCard = useCallback(
     (rating: 'learning' | 'known') => {
       if (!currentWord) return;
+      unlockAudioSession();
       const willDrop =
         (scope === 'kalan' && rating === 'known') ||
         (scope === 'tekrar' && rating === 'known') ||
@@ -1063,7 +1273,7 @@ export function DrMacVocabStudio({
         setCardIndex((prev) => (prev + 1) % activeDeck.length);
       }
     },
-    [currentWord, scope, markWordStatus, activeDeck.length]
+    [currentWord, scope, markWordStatus, activeDeck.length, unlockAudioSession]
   );
 
   // Auto-flow voice trigger: speaks cleanly whenever card changes (both auto-running and manual next/prev)
@@ -1138,7 +1348,9 @@ export function DrMacVocabStudio({
         markWordStatus(currentQuizWord.id, 'learning', true);
       }
       if (prefs.autoSpeak) {
-        void speakEnglish(currentQuizWord.speakText, prefs.voiceSpeed, currentQuizWord.id);
+        void speakEnglish(currentQuizWord.speakText, prefs.voiceSpeed, currentQuizWord.id, {
+          userInitiated: true,
+        });
       }
     },
     [currentQuizWord, quizPickedId, markWordStatus, prefs.autoSpeak, prefs.voiceSpeed, speakEnglish]
@@ -1168,6 +1380,7 @@ export function DrMacVocabStudio({
       if (mode === 'kart' && currentWord) {
         if (e.code === 'Space' || e.key === 'Enter') {
           e.preventDefault();
+          unlockAudioSession();
           setIsRevealed((r) => !r);
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
@@ -1177,7 +1390,9 @@ export function DrMacVocabStudio({
           goPrevCard();
         } else if (e.key.toLowerCase() === 's') {
           e.preventDefault();
-          void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
+          void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id, {
+            userInitiated: true,
+          });
         } else if (isRevealed && e.key === '1') {
           e.preventDefault();
           handleRateCard('learning');
@@ -1188,7 +1403,11 @@ export function DrMacVocabStudio({
       } else if (mode === 'akis') {
         if (e.code === 'Space') {
           e.preventDefault();
-          setAutoRunning((r) => !r);
+          unlockAudioSession();
+          setAutoRunning((r) => {
+            if (!r) setAutoRunSeq((s) => s + 1);
+            return !r;
+          });
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
           setAutoPhase('prompt');
@@ -1228,6 +1447,7 @@ export function DrMacVocabStudio({
     quizChoices,
     handleSelectQuizOption,
     handleNextQuiz,
+    unlockAudioSession,
   ]);
 
   // Smooth touch swipe on card
@@ -1329,43 +1549,47 @@ export function DrMacVocabStudio({
       data-kindle-theme={kindleTheme}
       className="kindle-reader fixed inset-0 z-[70] h-[100dvh] flex flex-col overflow-hidden overscroll-none"
     >
-      {/* Fixed Kindle Book Header */}
-      <header className="kindle-bar shrink-0 min-h-[64px] px-3 sm:px-6 py-2 border-b flex items-center justify-between gap-2 sm:gap-4">
-        {/* Zone 1: Back + Book Title */}
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
+      {/* Compact Fixed Kindle Book Header */}
+      <header className="kindle-bar shrink-0 h-13 sm:h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 sm:gap-3">
+        {/* Zone 1: Return to Dersler & Haberler + Book Title */}
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              stopActiveAudio();
+              setAutoRunning(false);
+              onLock();
+            }}
+            aria-label="Ders ekranına dön"
+            title="Ders ekranına dön"
+            className="kindle-btn-secondary min-h-[38px] px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+            <span>Dersler</span>
+          </button>
           {onExitDers && (
             <button
               type="button"
               onClick={() => {
+                stopActiveAudio();
                 setAutoRunning(false);
                 onExitDers();
               }}
-              aria-label="Ana ekrana dön"
-              className="kindle-btn-secondary min-h-[48px] px-3 sm:px-3.5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+              aria-label="Haber ekranına dön"
+              title="Haber ekranına dön"
+              className="kindle-btn-secondary min-h-[38px] px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
             >
-              <ArrowLeft className="w-4 h-4 shrink-0" />
-              <span className="hidden lg:inline">Ana Sayfa</span>
+              <Newspaper className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
+              <span>Haberler</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => {
-              setAutoRunning(false);
-              onLock();
-            }}
-            aria-label="Ders kütüphanesine dön"
-            className="kindle-btn-secondary min-h-[48px] px-3 sm:px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
-          >
-            {!onExitDers && <ArrowLeft className="w-4 h-4 shrink-0" />}
-            <span>Kitaplık</span>
-          </button>
-          <span className="font-serif text-base sm:text-xl font-bold tracking-tight whitespace-nowrap truncate max-w-[140px] sm:max-w-[260px]">
+          <span className="hidden sm:inline font-serif text-sm sm:text-base font-bold tracking-tight whitespace-nowrap truncate max-w-[140px] lg:max-w-[200px]">
             {activeLesson ? `Dr.Mac · ${activeLesson.title}` : 'Dr.Mac · 1. Kur'}
           </span>
         </div>
 
-        {/* Zone 2: Large Mode Tabs (Desktop) */}
-        <nav aria-label="Çalışma Modları" className="hidden md:flex items-center gap-1.5">
+        {/* Zone 2: Balanced Mode Tabs (Desktop) */}
+        <nav aria-label="Çalışma Modları" className="hidden md:flex items-center gap-1">
           {(
             [
               { id: 'kart', label: 'Ezber' },
@@ -1380,10 +1604,14 @@ export function DrMacVocabStudio({
                 key={item.id}
                 type="button"
                 onClick={() => {
+                  unlockAudioSession();
+                  if (item.id === 'test' || item.id === 'sozluk') {
+                    stopActiveAudio();
+                  }
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
                 }}
-                className={`min-h-[48px] px-5 rounded-xl text-sm sm:text-base font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-4 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -1394,14 +1622,14 @@ export function DrMacVocabStudio({
         </nav>
 
         {/* Zone 3: Theme + Dersler/Turlar Drawer */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           {onCycleKindleTheme && (
             <button
               type="button"
               onClick={onCycleKindleTheme}
               title={`Okuma teması: ${KINDLE_THEME_LABELS[kindleTheme]}`}
               aria-label={`Okuma teması: ${KINDLE_THEME_LABELS[kindleTheme]}`}
-              className="kindle-btn-secondary min-h-[48px] px-3 sm:px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="kindle-btn-secondary min-h-[38px] px-2.5 sm:px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               {kindleTheme === 'night' ? (
                 <Moon className="w-4 h-4 shrink-0" />
@@ -1416,9 +1644,9 @@ export function DrMacVocabStudio({
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="kindle-btn-primary min-h-[48px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="kindle-btn-primary min-h-[38px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <SlidersHorizontal className="w-4 h-4 shrink-0" />
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             <span>
               {activeLesson
                 ? activeLesson.title
@@ -1433,9 +1661,9 @@ export function DrMacVocabStudio({
         </div>
       </header>
 
-      {/* Mobile Large Mode Strip */}
-      <div className="md:hidden kindle-bar shrink-0 border-b px-3 py-2">
-        <div className="grid grid-cols-4 gap-1.5">
+      {/* Mobile Compact Mode Strip */}
+      <div className="md:hidden kindle-bar shrink-0 border-b px-2.5 py-1.5">
+        <div className="grid grid-cols-4 gap-1">
           {(
             [
               { id: 'kart', label: 'Ezber' },
@@ -1450,10 +1678,14 @@ export function DrMacVocabStudio({
                 key={item.id}
                 type="button"
                 onClick={() => {
+                  unlockAudioSession();
+                  if (item.id === 'test' || item.id === 'sozluk') {
+                    stopActiveAudio();
+                  }
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
                 }}
-                className={`min-h-[46px] px-2 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[38px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -1466,7 +1698,7 @@ export function DrMacVocabStudio({
 
       {/* Whisper-Thin Progress Thread */}
       {!loading && store && mode !== 'sozluk' && (
-        <div className="shrink-0 h-[3px] w-full bg-slate-200/70">
+        <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
           <div
             className="h-full bg-slate-900 transition-[width] duration-300"
             style={{ width: `${mode === 'akis' && autoRunning ? autoTickPct : deckProgressPct}%` }}
@@ -1474,50 +1706,54 @@ export function DrMacVocabStudio({
         </div>
       )}
 
-      {/* MAIN FIXED-STAGE CANVAS (Internal scroll only when needed) */}
-      <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden flex flex-col">
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable only for Sozluk */}
+      <main
+        className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
+          mode === 'sozluk' ? 'overflow-y-auto' : 'overflow-hidden'
+        }`}
+      >
         {loading ? (
-          <div className="flex-1 flex items-center justify-center p-8">
+          <div className="flex-1 flex items-center justify-center p-6">
             <p className="font-serif text-base text-slate-500">
               1. Kur kelime destesi hazırlanıyor...
             </p>
           </div>
         ) : error || !store ? (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-5">
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
             <p className="font-serif text-base font-medium text-rose-700">
               {error || 'Kelime verisi yüklenemedi.'}
             </p>
             <button
               type="button"
               onClick={onLock}
-              className="kindle-btn-primary min-h-[52px] px-7 rounded-xl text-base font-semibold cursor-pointer"
+              className="kindle-btn-primary min-h-[44px] px-6 rounded-xl text-sm font-semibold cursor-pointer"
             >
               Kitaplığa Dön
             </button>
           </div>
         ) : (
           <>
-            {/* 1. EZBER (KINDLE BOOK FOLIO) */}
+            {/* 1. EZBER (FIXED-SCREEN KINDLE FOLIO — NO SCROLL) */}
             {mode === 'kart' && (
-              <div className="flex-1 flex flex-col justify-between w-full max-w-5xl mx-auto px-3 sm:px-8 py-4 sm:py-6 gap-3">
-                {/* Top Context + Large Quick Switchers */}
-                <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm">
-                  <div className="flex flex-wrap items-center gap-2 tabular-nums">
-                    <span className="font-serif font-bold text-base">
+              <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 gap-2">
+                {/* Compact Top Context + Balanced Quick Switchers */}
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                  <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
+                    <span className="font-serif font-bold text-sm sm:text-base">
                       {activeLesson
                         ? `${activeLesson.title} · ${activeLesson.subtitle}`
                         : activePackMeta
-                        ? `1. Kur · Tur ${activePackMeta.packNo} (${activePackMeta.rangeLabel})`
-                        : '1. Kur · Tüm Kelimeler'}
+                        ? `1. Kur · Tur ${activePackMeta.packNo}`
+                        : '1. Kur · Tümü'}
                     </span>
                     <span aria-hidden="true">·</span>
-                    <span className="font-mono text-xs sm:text-sm font-semibold">
-                      {activeDeck.length > 0 ? `${safeCardIndex + 1} / ${activeDeck.length}` : '0 kelime'}
+                    <span className="font-mono text-xs font-semibold">
+                      {activeDeck.length > 0 ? `${safeCardIndex + 1}/${activeDeck.length}` : '0'}
                     </span>
                     {activeLesson && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-emerald-700 font-semibold text-xs sm:text-sm">
+                        <span className="text-emerald-700 font-semibold text-xs">
                           {activeStats.known}/{activeStats.total} ezberlendi
                         </span>
                       </>
@@ -1525,32 +1761,31 @@ export function DrMacVocabStudio({
                     {scope !== 'tumu' && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-teal-700 font-semibold text-xs sm:text-sm">
+                        <span className="text-teal-700 font-semibold text-xs">
                           {scope === 'tekrar'
-                            ? 'Tekrar Listesi'
+                            ? 'Tekrar'
                             : scope === 'kalan'
                             ? 'Kalanlar'
-                            : 'Ezberlenenler'}
+                            : 'Ezberlenen'}
                         </span>
                       </>
                     )}
                     {sessionStreak >= 3 && (
                       <>
                         <span aria-hidden="true">·</span>
-                        <span className="text-emerald-700 font-semibold text-xs sm:text-sm">
+                        <span className="text-emerald-700 font-semibold text-xs">
                           {sessionStreak} seri
                         </span>
                       </>
                     )}
                   </div>
 
-                  {/* Large Quick Switchers */}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     {activeLesson ? (
                       <button
                         type="button"
                         onClick={() => selectPack(1)}
-                        className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                       >
                         1. Kur ({stats.total})
                       </button>
@@ -1558,7 +1793,7 @@ export function DrMacVocabStudio({
                       <button
                         type="button"
                         onClick={() => selectLesson(lessons[0].id)}
-                        className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                        className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                       >
                         {lessons[0].title} ({lessons[0].wordIds.length})
                       </button>
@@ -1572,9 +1807,9 @@ export function DrMacVocabStudio({
                         }));
                         setIsRevealed(false);
                       }}
-                      className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowLeftRight className="w-4 h-4" />
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
                       <span>{prefs.direction === 'en-tr' ? 'EN → TR' : 'TR → EN'}</span>
                     </button>
                     <button
@@ -1585,11 +1820,11 @@ export function DrMacVocabStudio({
                           showVisuals: !p.showVisuals,
                         }))
                       }
-                      className={`min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         prefs.showVisuals ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
-                      {prefs.showVisuals ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                      {prefs.showVisuals ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                       <span>Görsel</span>
                     </button>
                     <button
@@ -1601,30 +1836,30 @@ export function DrMacVocabStudio({
                           shuffleSeed: p.isShuffled ? p.shuffleSeed : p.shuffleSeed + 1,
                         }))
                       }
-                      className={`min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                         prefs.isShuffled ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
-                      <Shuffle className="w-4 h-4" />
+                      <Shuffle className="w-3.5 h-3.5" />
                       <span>Karıştır</span>
                     </button>
                   </div>
                 </div>
 
-                {/* Centerpiece Wide Book Page with Large Flanking Arrows */}
+                {/* Centerpiece Book Page — Strictly Fitted Inside Remaining Viewport Height */}
                 {!currentWord ? (
-                  <div className="kindle-page my-auto py-12 px-6 rounded-2xl border text-center space-y-5 max-w-2xl mx-auto w-full">
-                    <h2 className="font-serif text-2xl sm:text-3xl font-bold">
+                  <div className="kindle-page my-auto py-8 px-6 rounded-2xl border text-center space-y-4 max-w-xl mx-auto w-full">
+                    <h2 className="font-serif text-xl sm:text-2xl font-bold">
                       {activeLesson
                         ? `${activeLesson.title} kelimeleri tamamlandı`
                         : 'Bu destedeki kelimeler tamamlandı'}
                     </h2>
-                    <p className="font-serif text-base text-slate-500 max-w-md mx-auto leading-relaxed">
+                    <p className="font-serif text-sm sm:text-base text-slate-500 max-w-md mx-auto leading-relaxed">
                       {activeLesson
                         ? 'Hemen 4 şıklı 1. Ders testine geçerek pekiştirebilir veya kelimeleri yeniden tekrarlayabilirsiniz.'
                         : 'Sonraki 1. Kur turuna geçebilir veya tüm kelimeleri yeniden açabilirsiniz.'}
                     </p>
-                    <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
                       {activeLesson ? (
                         <>
                           <button
@@ -1636,7 +1871,7 @@ export function DrMacVocabStudio({
                               setQuizPickedId(null);
                               setMode('test');
                             }}
-                            className="kindle-btn-primary min-h-[54px] px-7 rounded-xl text-base font-semibold transition-colors cursor-pointer"
+                            className="kindle-btn-primary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                           >
                             {activeLesson.title} Testine Başla
                           </button>
@@ -1648,7 +1883,7 @@ export function DrMacVocabStudio({
                               setCardIndex(0);
                               setIsRevealed(false);
                             }}
-                            className="kindle-btn-secondary min-h-[54px] px-6 rounded-xl text-base font-semibold transition-colors cursor-pointer"
+                            className="kindle-btn-secondary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                           >
                             Baştan Tekrarla
                           </button>
@@ -1663,7 +1898,7 @@ export function DrMacVocabStudio({
                                 setSelectedCategory('tumu');
                                 selectPack(activePackMeta.packNo + 1);
                               }}
-                              className="kindle-btn-primary min-h-[54px] px-7 rounded-xl text-base font-semibold transition-colors cursor-pointer"
+                              className="kindle-btn-primary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                             >
                               Tur {activePackMeta.packNo + 1}&apos;e Geç
                             </button>
@@ -1675,7 +1910,7 @@ export function DrMacVocabStudio({
                               setSelectedCategory('tumu');
                               selectPack(0);
                             }}
-                            className="kindle-btn-secondary min-h-[54px] px-6 rounded-xl text-base font-semibold transition-colors cursor-pointer"
+                            className="kindle-btn-secondary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                           >
                             Tüm 1. Kur&apos;u Göster
                           </button>
@@ -1684,22 +1919,22 @@ export function DrMacVocabStudio({
                     </div>
                   </div>
                 ) : (
-                  <div className="my-auto py-2 sm:py-4 flex items-center justify-center gap-3 sm:gap-5">
+                  <div className="flex-1 min-h-0 flex items-center justify-center gap-3 sm:gap-4 overflow-hidden">
                     {/* Desktop Left Page-Turn Arrow */}
                     <button
                       type="button"
                       onClick={goPrevCard}
                       aria-label="Önceki kelime"
-                      className="kindle-btn-secondary hidden md:flex w-14 h-14 rounded-2xl items-center justify-center transition-colors shrink-0 cursor-pointer"
+                      className="kindle-btn-secondary hidden md:flex w-11 h-11 rounded-xl items-center justify-center transition-colors shrink-0 cursor-pointer"
                     >
-                      <ChevronLeft className="w-6 h-6" />
+                      <ChevronLeft className="w-5 h-5" />
                     </button>
 
-                    {/* Kindle Book Folio Page */}
+                    {/* Fixed-Height Kindle Book Folio Page */}
                     <div
                       onTouchStart={handleTouchStart}
                       onTouchEnd={handleTouchEnd}
-                      className={`kindle-page w-full max-w-3xl rounded-2xl border transition-[transform,opacity] duration-150 ${
+                      className={`kindle-page w-full max-w-2xl h-full max-h-[470px] rounded-2xl border flex flex-col overflow-hidden transition-[transform,opacity] duration-150 ${
                         glideDir === 'next'
                           ? 'translate-x-2 opacity-80'
                           : glideDir === 'prev'
@@ -1707,9 +1942,9 @@ export function DrMacVocabStudio({
                           : 'translate-x-0 opacity-100'
                       }`}
                     >
-                      {/* Top hairline meta + Large Audio Buttons inside Folio */}
-                      <div className="px-5 sm:px-9 pt-5 flex flex-wrap items-center justify-between gap-3">
-                        <span className="font-serif text-sm text-slate-500 tabular-nums">
+                      {/* Top hairline meta + Compact Audio Buttons */}
+                      <div className="shrink-0 px-4 sm:px-7 pt-3.5 pb-1 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-serif text-xs sm:text-sm text-slate-500 tabular-nums">
                           {DR_MAC_CATEGORY_LABELS[currentWord.category]} ·{' '}
                           {activeLesson ? activeLesson.title : `s.${currentWord.page}`}
                           {currentStatus === 'known'
@@ -1719,15 +1954,20 @@ export function DrMacVocabStudio({
                             : ''}
                         </span>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => {
+                              lastSpokenRef.current = `${currentWord.id}:${safeCardIndex}:${
+                                prefs.direction === 'tr-en' ? 'tr-en-reveal' : 'en-tr'
+                              }:slow`;
                               setPrefs((p) => ({ ...p, voiceSpeed: 'slow' }));
-                              void speakEnglish(currentWord.speakText, 'slow', currentWord.id);
+                              void speakEnglish(currentWord.speakText, 'slow', currentWord.id, {
+                                userInitiated: true,
+                              });
                             }}
                             title="0.3x yavaş ve net ses"
-                            className={`min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${
+                            className={`min-h-[38px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors tabular-nums cursor-pointer ${
                               speakingSpeed === 'slow' || loadingVoiceSpeed === 'slow'
                                 ? 'kindle-btn-primary'
                                 : prefs.voiceSpeed === 'slow'
@@ -1735,18 +1975,23 @@ export function DrMacVocabStudio({
                                 : 'kindle-btn-secondary'
                             }`}
                           >
-                            <Volume2 className={`w-4 h-4 ${loadingVoiceSpeed === 'slow' ? 'animate-pulse' : ''}`} />
+                            <Volume2 className={`w-3.5 h-3.5 ${loadingVoiceSpeed === 'slow' ? 'animate-pulse' : ''}`} />
                             <span>0.3x</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => {
+                              lastSpokenRef.current = `${currentWord.id}:${safeCardIndex}:${
+                                prefs.direction === 'tr-en' ? 'tr-en-reveal' : 'en-tr'
+                              }:normal`;
                               setPrefs((p) => ({ ...p, voiceSpeed: 'normal' }));
-                              void speakEnglish(currentWord.speakText, 'normal', currentWord.id);
+                              void speakEnglish(currentWord.speakText, 'normal', currentWord.id, {
+                                userInitiated: true,
+                              });
                             }}
                             title="1x akıcı doğal ses"
                             aria-label="Akıcı doğal İngilizce telaffuzu dinle"
-                            className={`min-h-[46px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${
+                            className={`min-h-[38px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors tabular-nums cursor-pointer ${
                               speakingSpeed === 'normal' || loadingVoiceSpeed === 'normal'
                                 ? 'kindle-btn-primary'
                                 : prefs.voiceSpeed === 'normal'
@@ -1754,13 +1999,13 @@ export function DrMacVocabStudio({
                                 : 'kindle-btn-secondary'
                             }`}
                           >
-                            <Volume2 className={`w-4 h-4 ${loadingVoiceSpeed === 'normal' ? 'animate-pulse' : ''}`} />
+                            <Volume2 className={`w-3.5 h-3.5 ${loadingVoiceSpeed === 'normal' ? 'animate-pulse' : ''}`} />
                             <span>1x</span>
                           </button>
                         </div>
                       </div>
                       {voiceError && (
-                        <p className="px-5 sm:px-9 pt-2 text-xs text-rose-600 text-right">
+                        <p className="shrink-0 px-4 sm:px-7 text-[11px] text-rose-600 text-right">
                           {voiceError}
                         </p>
                       )}
@@ -1769,40 +2014,39 @@ export function DrMacVocabStudio({
                       <button
                         type="button"
                         onClick={() => setIsRevealed((r) => !r)}
-                        className="w-full px-6 sm:px-12 py-6 sm:py-10 min-h-[260px] sm:min-h-[330px] flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer"
+                        className="flex-1 min-h-0 w-full px-5 sm:px-10 py-2 flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer overflow-y-auto"
                       >
                         {(prefs.showVisuals || isRevealed) && (
-                          <DrMacWordVisual word={currentWord} size="lg" className="mb-4 sm:mb-5" />
+                          <DrMacWordVisual word={currentWord} size="md" className="mb-3 sm:mb-4 sm:w-24 sm:h-24" />
                         )}
 
                         <div
-                          className="font-serif font-bold tracking-tight leading-[1.15]"
+                          className="font-serif font-bold tracking-tight leading-[1.12]"
                           style={{
-                            fontSize: 'clamp(2.25rem, 5.5vw, 4.25rem)',
+                            fontSize: 'clamp(1.8rem, 4.4vw, 3.25rem)',
                             textWrap: 'balance',
                           }}
                         >
                           {promptText(currentWord)}
                         </div>
 
-                        <div className="mt-6 sm:mt-8 w-full max-w-xl">
+                        <div className="mt-3 sm:mt-5 w-full max-w-lg">
                           {isRevealed ? (
-                            <div className="pt-6 border-t border-slate-200/80 space-y-4">
+                            <div className="pt-3 sm:pt-4 border-t border-slate-200/80 space-y-2">
                               <p
                                 className="font-serif font-semibold text-teal-800 leading-snug"
                                 style={{
-                                  fontSize: 'clamp(1.6rem, 3.3vw, 2.5rem)',
+                                  fontSize: 'clamp(1.25rem, 2.7vw, 2rem)',
                                   textWrap: 'balance',
                                 }}
                               >
                                 {answerText(currentWord)}
                               </p>
 
-                              {/* Opposite-pair memory anchor */}
                               {oppositeWord && (
                                 <div
                                   onClick={(e) => e.stopPropagation()}
-                                  className="flex items-center justify-center gap-2 text-sm text-slate-500"
+                                  className="flex items-center justify-center gap-1.5 text-xs sm:text-sm text-slate-500"
                                 >
                                   <span>Zıt anlamlısı:</span>
                                   <button
@@ -1815,15 +2059,14 @@ export function DrMacVocabStudio({
                                 </div>
                               )}
 
-                              {/* Subtle inline vector neighbors */}
                               {relatedWords.length > 0 && (
                                 <div
                                   onClick={(e) => e.stopPropagation()}
-                                  className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm text-slate-500 pt-1"
+                                  className="hidden sm:flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 text-xs text-slate-500"
                                 >
                                   <span>İlişkili:</span>
                                   {relatedWords.map(({ word }, idx) => (
-                                    <span key={word.id} className="inline-flex items-center gap-3">
+                                    <span key={word.id} className="inline-flex items-center gap-2.5">
                                       <button
                                         type="button"
                                         onClick={() => jumpToWord(word)}
@@ -1838,31 +2081,31 @@ export function DrMacVocabStudio({
                               )}
                             </div>
                           ) : (
-                            <p className="pt-5 font-serif italic text-sm sm:text-base text-slate-400">
-                              Anlamı açmak için sayfaya dokun veya Boşluk tuşuna bas
+                            <p className="pt-2 font-serif italic text-xs sm:text-sm text-slate-400">
+                              Anlamı açmak için dokun veya Boşluk tuşuna bas
                             </p>
                           )}
                         </div>
                       </button>
 
-                      {/* Large Bottom Action Strip inside Folio */}
-                      <div className="px-5 sm:px-9 pb-6 pt-2 flex items-center justify-center gap-3">
+                      {/* Balanced Action Strip inside Folio */}
+                      <div className="shrink-0 px-4 sm:px-7 pb-4 pt-2 flex items-center justify-center gap-2.5">
                         {isRevealed ? (
                           <>
                             <button
                               type="button"
                               onClick={() => handleRateCard('learning')}
-                              className="flex-1 max-w-[260px] min-h-[56px] px-6 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-base font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                              className="flex-1 max-w-[210px] min-h-[46px] px-4 rounded-xl border border-rose-300 bg-rose-50 text-rose-800 text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <RotateCcw className="w-5 h-5" />
+                              <RotateCcw className="w-4 h-4" />
                               <span>Tekrar Et</span>
                             </button>
                             <button
                               type="button"
                               onClick={() => handleRateCard('known')}
-                              className="kindle-btn-primary flex-1 max-w-[260px] min-h-[56px] px-6 rounded-xl text-base font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                              className="kindle-btn-primary flex-1 max-w-[210px] min-h-[46px] px-4 rounded-xl text-sm sm:text-base font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                             >
-                              <Check className="w-5 h-5" />
+                              <Check className="w-4 h-4" />
                               <span>Ezberledim</span>
                             </button>
                           </>
@@ -1870,7 +2113,7 @@ export function DrMacVocabStudio({
                           <button
                             type="button"
                             onClick={() => setIsRevealed(true)}
-                            className="kindle-btn-primary min-h-[56px] px-10 rounded-xl text-base font-bold transition-colors cursor-pointer"
+                            className="kindle-btn-primary min-h-[46px] px-8 rounded-xl text-sm sm:text-base font-bold transition-colors cursor-pointer"
                           >
                             Anlamını Göster
                           </button>
@@ -1883,19 +2126,19 @@ export function DrMacVocabStudio({
                       type="button"
                       onClick={goNextCard}
                       aria-label="Sonraki kelime"
-                      className="kindle-btn-secondary hidden md:flex w-14 h-14 rounded-2xl items-center justify-center transition-colors shrink-0 cursor-pointer"
+                      className="kindle-btn-secondary hidden md:flex w-11 h-11 rounded-xl items-center justify-center transition-colors shrink-0 cursor-pointer"
                     >
-                      <ChevronRight className="w-6 h-6" />
+                      <ChevronRight className="w-5 h-5" />
                     </button>
                   </div>
                 )}
 
-                {/* Bottom Footer: Mastery Strip + Large Mobile Prev/Next */}
-                <div className="pt-2 flex flex-col items-center gap-3">
+                {/* Compact Bottom Footer: Mastery Dots + Mobile Prev/Next */}
+                <div className="shrink-0 flex flex-col items-center gap-2 pb-safe">
                   {activeLesson && activeDeck.length > 0 && activeDeck.length <= 30 && (
                     <div
                       aria-label={`${activeLesson.title} kelime ilerlemesi`}
-                      className="flex flex-wrap items-center justify-center gap-1.5 max-w-2xl"
+                      className="flex flex-wrap items-center justify-center gap-1.5 max-w-xl"
                     >
                       {activeDeck.map((w, idx) => {
                         const st = getWordStatus(w.id);
@@ -1915,8 +2158,8 @@ export function DrMacVocabStudio({
                               setCardIndex(idx);
                               setIsRevealed(false);
                             }}
-                            className={`h-2.5 rounded-full transition-all cursor-pointer ${dotCls} ${
-                              isCurrent ? 'w-7 opacity-100' : 'w-2.5 opacity-70 hover:opacity-100'
+                            className={`h-2 rounded-full transition-all cursor-pointer ${dotCls} ${
+                              isCurrent ? 'w-6 opacity-100' : 'w-2 opacity-70 hover:opacity-100'
                             }`}
                           />
                         );
@@ -1924,40 +2167,39 @@ export function DrMacVocabStudio({
                     </div>
                   )}
 
-                  {/* Large Mobile Prev/Next Row */}
                   {currentWord && (
-                    <div className="grid md:hidden grid-cols-2 gap-3 w-full max-w-3xl">
+                    <div className="grid md:hidden grid-cols-2 gap-2.5 w-full max-w-2xl">
                       <button
                         type="button"
                         onClick={goPrevCard}
-                        className="kindle-btn-secondary min-h-[54px] px-5 rounded-xl text-base font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                        className="kindle-btn-secondary min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
-                        <ChevronLeft className="w-5 h-5" />
+                        <ChevronLeft className="w-4 h-4" />
                         <span>Önceki</span>
                       </button>
                       <button
                         type="button"
                         onClick={goNextCard}
-                        className="kindle-btn-secondary min-h-[54px] px-5 rounded-xl text-base font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
+                        className="kindle-btn-secondary min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <span>Sonraki</span>
-                        <ChevronRight className="w-5 h-5" />
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   )}
 
-                  <p className="hidden md:block text-xs text-slate-400">
+                  <p className="hidden md:block text-[11px] text-slate-400">
                     Boşluk: çevir · 1: tekrar et · 2: ezberledim · S: telaffuz · ← / →: sayfa çevir
                   </p>
                 </div>
               </div>
             )}
 
-            {/* 2. AKIŞ (HANDS-FREE KINDLE READING FLOW) */}
+            {/* 2. AKIŞ (FIXED-SCREEN KINDLE READING FLOW — NO SCROLL) */}
             {mode === 'akis' && (
-              <div className="flex-1 flex flex-col justify-between w-full max-w-5xl mx-auto px-4 sm:px-10 py-6 sm:py-8 gap-4">
-                <div className="flex flex-wrap items-center justify-between gap-3 text-sm tabular-nums">
-                  <span className="font-serif font-bold text-base">
+              <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 gap-2.5">
+                <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
+                  <span className="font-serif font-bold text-sm sm:text-base">
                     {activeLesson
                       ? activeLesson.title
                       : activePackMeta
@@ -1965,13 +2207,13 @@ export function DrMacVocabStudio({
                       : '1. Kur · Tüm Kelimeler'}{' '}
                     · {activeDeck.length > 0 ? `${safeCardIndex + 1} / ${activeDeck.length}` : '0'}
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5">
                     {([3, 5, 8] as const).map((sec) => (
                       <button
                         key={sec}
                         type="button"
                         onClick={() => setPrefs((p) => ({ ...p, autoSpeedSec: sec }))}
-                        className={`min-h-[44px] px-4 rounded-xl text-sm font-semibold transition-colors tabular-nums cursor-pointer ${
+                        className={`min-h-[36px] px-3 rounded-lg text-xs sm:text-sm font-semibold transition-colors tabular-nums cursor-pointer ${
                           prefs.autoSpeedSec === sec ? 'kindle-btn-active' : 'kindle-btn-secondary'
                         }`}
                       >
@@ -1982,8 +2224,8 @@ export function DrMacVocabStudio({
                 </div>
 
                 {!currentWord ? (
-                  <div className="kindle-page my-auto py-12 px-6 rounded-2xl border text-center space-y-4 max-w-xl mx-auto w-full">
-                    <p className="font-serif text-2xl font-bold">Gösterilecek kelime kalmadı.</p>
+                  <div className="kindle-page my-auto py-8 px-6 rounded-2xl border text-center space-y-4 max-w-xl mx-auto w-full">
+                    <p className="font-serif text-xl font-bold">Gösterilecek kelime kalmadı.</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -1991,24 +2233,24 @@ export function DrMacVocabStudio({
                         if (activeLesson) setCardIndex(0);
                         else selectPack(0);
                       }}
-                      className="kindle-btn-primary min-h-[54px] px-7 rounded-xl text-base font-semibold cursor-pointer"
+                      className="kindle-btn-primary min-h-[46px] px-6 rounded-xl text-sm font-semibold cursor-pointer"
                     >
                       {activeLesson ? `${activeLesson.title} Kelimelerini Aç` : 'Tüm Kelimeleri Aç'}
                     </button>
                   </div>
                 ) : (
-                  <div className="kindle-page my-auto py-8 sm:py-12 px-6 sm:px-12 rounded-2xl border text-center flex flex-col items-center justify-center">
-                    <span className="font-serif text-sm text-slate-500 mb-4">
+                  <div className="kindle-page flex-1 min-h-0 w-full max-w-3xl mx-auto max-h-[460px] my-auto rounded-2xl border px-5 sm:px-10 py-4 sm:py-6 text-center flex flex-col items-center justify-center overflow-hidden">
+                    <span className="font-serif text-xs sm:text-sm text-slate-500 mb-3">
                       {DR_MAC_CATEGORY_LABELS[currentWord.category]} ·{' '}
                       {activeLesson ? activeLesson.title : `Sayfa ${currentWord.page}`}
                     </span>
                     {prefs.showVisuals && (
-                      <DrMacWordVisual word={currentWord} size="xl" className="mb-5 sm:mb-6" />
+                      <DrMacWordVisual word={currentWord} size="md" className="mb-3 sm:mb-5 sm:w-28 sm:h-28" />
                     )}
                     <div
-                      className="font-serif font-bold tracking-tight leading-[1.1] max-w-4xl"
+                      className="font-serif font-bold tracking-tight leading-[1.1] max-w-3xl"
                       style={{
-                        fontSize: 'clamp(2.5rem, 6.5vw, 5rem)',
+                        fontSize: 'clamp(1.9rem, 5vw, 3.75rem)',
                         textWrap: 'balance',
                       }}
                     >
@@ -2016,14 +2258,14 @@ export function DrMacVocabStudio({
                     </div>
 
                     <div
-                      className={`mt-8 sm:mt-12 transition-opacity duration-300 max-w-2xl ${
+                      className={`mt-5 sm:mt-8 transition-opacity duration-300 max-w-xl ${
                         autoPhase === 'reveal' ? 'opacity-100' : 'opacity-15'
                       }`}
                     >
                       <p
                         className="font-serif font-semibold text-teal-800 leading-snug"
                         style={{
-                          fontSize: 'clamp(1.75rem, 3.8vw, 3rem)',
+                          fontSize: 'clamp(1.35rem, 3vw, 2.35rem)',
                           textWrap: 'balance',
                         }}
                       >
@@ -2033,9 +2275,9 @@ export function DrMacVocabStudio({
                   </div>
                 )}
 
-                {/* Large Kindle Cinema Controls */}
+                {/* Balanced Kindle Flow Controls */}
                 {currentWord && (
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                  <div className="shrink-0 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pb-safe">
                     <button
                       type="button"
                       onClick={() => {
@@ -2044,9 +2286,9 @@ export function DrMacVocabStudio({
                         goPrevCard();
                       }}
                       aria-label="Önceki"
-                      className="kindle-btn-secondary min-h-[54px] min-w-[54px] px-4 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
+                      className="kindle-btn-secondary min-h-[44px] min-w-[44px] px-3 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <ChevronLeft className="w-6 h-6" />
+                      <ChevronLeft className="w-5 h-5" />
                     </button>
 
                     <button
@@ -2058,9 +2300,9 @@ export function DrMacVocabStudio({
                           return !r;
                         });
                       }}
-                      className="kindle-btn-primary min-h-[54px] px-8 rounded-xl text-base font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                      className="kindle-btn-primary min-h-[44px] px-6 rounded-xl text-sm sm:text-base font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      {autoRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                      {autoRunning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                       <span>{autoRunning ? 'Duraklat' : 'Akışı Başlat'}</span>
                     </button>
 
@@ -2072,9 +2314,9 @@ export function DrMacVocabStudio({
                         goNextCard();
                       }}
                       aria-label="Sonraki"
-                      className="kindle-btn-secondary min-h-[54px] min-w-[54px] px-4 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
+                      className="kindle-btn-secondary min-h-[44px] min-w-[44px] px-3 rounded-xl flex items-center justify-center transition-colors cursor-pointer"
                     >
-                      <ChevronRight className="w-6 h-6" />
+                      <ChevronRight className="w-5 h-5" />
                     </button>
 
                     <button
@@ -2091,43 +2333,47 @@ export function DrMacVocabStudio({
                       }}
                       aria-label={prefs.autoSpeak ? 'Sesi kıs' : 'Sesi aç'}
                       title={prefs.autoSpeak ? 'Sesi kıs' : 'Sesi aç'}
-                      className={`min-h-[54px] px-5 rounded-xl border text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+                      className={`min-h-[44px] px-3.5 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                         prefs.autoSpeak
                           ? 'kindle-btn-secondary'
                           : 'border-rose-400 bg-rose-50 text-rose-800'
                       }`}
                     >
-                      {prefs.autoSpeak ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
+                      {prefs.autoSpeak ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
                       <span>{prefs.autoSpeak ? 'Sesi Kıs' : 'Sessiz'}</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => {
-                        unlockAudioSession();
+                        lastAkisSpokenRef.current = `${currentWord.id}:${safeCardIndex}:${autoPhase}:slow:${autoRunSeq}`;
                         setPrefs((p) => ({ ...p, voiceSpeed: 'slow' }));
-                        void speakEnglish(currentWord.speakText, 'slow', currentWord.id);
+                        void speakEnglish(currentWord.speakText, 'slow', currentWord.id, {
+                          userInitiated: true,
+                        });
                       }}
                       aria-label="0.3x yavaş net sesle dinle"
-                      className={`min-h-[54px] px-5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${
+                      className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors tabular-nums cursor-pointer ${
                         speakingSpeed === 'slow' || prefs.voiceSpeed === 'slow'
                           ? 'kindle-btn-active'
                           : 'kindle-btn-secondary'
                       }`}
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-3.5 h-3.5" />
                       <span>0.3x</span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => {
-                        unlockAudioSession();
+                        lastAkisSpokenRef.current = `${currentWord.id}:${safeCardIndex}:${autoPhase}:normal:${autoRunSeq}`;
                         setPrefs((p) => ({ ...p, voiceSpeed: 'normal' }));
-                        void speakEnglish(currentWord.speakText, 'normal', currentWord.id);
+                        void speakEnglish(currentWord.speakText, 'normal', currentWord.id, {
+                          userInitiated: true,
+                        });
                       }}
                       aria-label="1x akıcı sesle dinle"
-                      className={`min-h-[54px] px-5 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums cursor-pointer ${
+                      className={`min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors tabular-nums cursor-pointer ${
                         speakingSpeed === 'normal'
                           ? 'kindle-btn-primary'
                           : prefs.voiceSpeed === 'normal'
@@ -2135,7 +2381,7 @@ export function DrMacVocabStudio({
                           : 'kindle-btn-secondary'
                       }`}
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-3.5 h-3.5" />
                       <span>1x</span>
                     </button>
 
@@ -2147,9 +2393,9 @@ export function DrMacVocabStudio({
                         setAutoPhase('prompt');
                         goNextCard();
                       }}
-                      className="min-h-[54px] px-5 rounded-xl border border-emerald-400 bg-emerald-50 text-emerald-800 text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer"
+                      className="min-h-[44px] px-4 rounded-xl border border-emerald-400 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <Check className="w-5 h-5" />
+                      <Check className="w-4 h-4" />
                       <span>Ezberledim</span>
                     </button>
                   </div>
@@ -2157,12 +2403,12 @@ export function DrMacVocabStudio({
               </div>
             )}
 
-            {/* 3. TEST (LARGE 4-CHOICE KINDLE EXAM) */}
+            {/* 3. TEST (FIXED-SCREEN 4-CHOICE KINDLE EXAM — NO SCROLL) */}
             {mode === 'test' && (
-              <div className="flex-1 flex flex-col justify-center w-full max-w-3xl mx-auto px-4 sm:px-8 py-5 sm:py-8">
+              <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4">
                 {!currentQuizWord ? (
-                  <div className="kindle-page rounded-2xl border p-8 text-center space-y-4">
-                    <p className="font-serif text-2xl font-bold">Test için kelime bulunamadı.</p>
+                  <div className="kindle-page rounded-2xl border p-6 text-center space-y-4 w-full max-w-lg">
+                    <p className="font-serif text-xl font-bold">Test için kelime bulunamadı.</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -2170,37 +2416,45 @@ export function DrMacVocabStudio({
                         setSelectedCategory('tumu');
                         selectPack(0);
                       }}
-                      className="kindle-btn-primary min-h-[54px] px-7 rounded-xl text-base font-semibold cursor-pointer"
+                      className="kindle-btn-primary min-h-[46px] px-6 rounded-xl text-sm font-semibold cursor-pointer"
                     >
                       Tüm 1. Kur&apos;u Aç
                     </button>
                   </div>
                 ) : (
-                  <div className="kindle-page rounded-2xl border p-5 sm:p-8 space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-2.5 text-sm tabular-nums">
-                      <span className="font-serif font-bold text-base">
+                  <div className="kindle-page w-full h-full max-h-[540px] rounded-2xl border p-4 sm:p-6 flex flex-col justify-between gap-3 overflow-hidden">
+                    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
+                      <span className="font-serif font-bold text-sm sm:text-base">
                         {activeLesson
                           ? activeLesson.title
                           : activePackMeta
                           ? `1. Kur · Tur ${activePackMeta.packNo}`
                           : '1. Kur · Tümü'}{' '}
-                        · Doğru: {quizCorrect} / {quizTotal}
+                        · Doğru: {quizCorrect}/{quizTotal}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
-                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'slow', currentQuizWord.id)}
-                          className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold tabular-nums cursor-pointer"
+                          onClick={() =>
+                            void speakEnglish(currentQuizWord.speakText, 'slow', currentQuizWord.id, {
+                              userInitiated: true,
+                            })
+                          }
+                          className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1 text-xs sm:text-sm font-semibold tabular-nums cursor-pointer"
                         >
-                          <Volume2 className="w-4 h-4" />
+                          <Volume2 className="w-3.5 h-3.5" />
                           <span>0.3x</span>
                         </button>
                         <button
                           type="button"
-                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'normal', currentQuizWord.id)}
-                          className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold cursor-pointer"
+                          onClick={() =>
+                            void speakEnglish(currentQuizWord.speakText, 'normal', currentQuizWord.id, {
+                              userInitiated: true,
+                            })
+                          }
+                          className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1 text-xs sm:text-sm font-semibold cursor-pointer"
                         >
-                          <Volume2 className="w-4 h-4" />
+                          <Volume2 className="w-3.5 h-3.5" />
                           <span>1x</span>
                         </button>
                         <button
@@ -2212,23 +2466,23 @@ export function DrMacVocabStudio({
                             }));
                             setQuizPickedId(null);
                           }}
-                          className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl inline-flex items-center gap-1.5 text-sm font-semibold cursor-pointer"
+                          className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1 text-xs sm:text-sm font-semibold cursor-pointer"
                         >
-                          <ArrowLeftRight className="w-4 h-4" />
+                          <ArrowLeftRight className="w-3.5 h-3.5" />
                           <span>{prefs.direction === 'en-tr' ? 'EN → TR' : 'TR → EN'}</span>
                         </button>
                       </div>
                     </div>
 
-                    <div className="text-center py-3 sm:py-5">
-                      <span className="font-serif text-sm text-slate-500">
+                    <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center py-1">
+                      <span className="font-serif text-xs sm:text-sm text-slate-500">
                         {DR_MAC_CATEGORY_LABELS[currentQuizWord.category]} ·{' '}
                         {activeLesson ? activeLesson.title : `s.${currentQuizWord.page}`}
                       </span>
                       <div
-                        className="mt-2 font-serif font-bold tracking-tight"
+                        className="mt-1.5 font-serif font-bold tracking-tight"
                         style={{
-                          fontSize: 'clamp(2.2rem, 5vw, 3.8rem)',
+                          fontSize: 'clamp(1.7rem, 4.2vw, 3rem)',
                           textWrap: 'balance',
                         }}
                       >
@@ -2236,7 +2490,7 @@ export function DrMacVocabStudio({
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
                       {quizChoices.map((choice, idx) => {
                         const answered = quizPickedId !== null;
                         const isPicked = quizPickedId === choice.id;
@@ -2260,34 +2514,34 @@ export function DrMacVocabStudio({
                             type="button"
                             disabled={answered}
                             onClick={() => handleSelectQuizOption(choice)}
-                            className={`min-h-[78px] px-5 py-4 rounded-xl border text-left transition-colors flex items-center justify-between gap-3 cursor-pointer ${cls}`}
+                            className={`min-h-[48px] sm:min-h-[56px] px-4 py-2.5 rounded-xl border text-left transition-colors flex items-center justify-between gap-2.5 cursor-pointer ${cls}`}
                           >
-                            <div className="flex items-baseline gap-3 min-w-0">
-                              <span className="font-mono text-sm font-bold text-slate-400 tabular-nums shrink-0">
+                            <div className="flex items-baseline gap-2.5 min-w-0">
+                              <span className="font-mono text-xs font-bold text-slate-400 tabular-nums shrink-0">
                                 {idx + 1}
                               </span>
-                              <span className="font-serif font-semibold text-base sm:text-lg leading-snug">
+                              <span className="font-serif font-semibold text-sm sm:text-base leading-snug">
                                 {answerText(choice)}
                               </span>
                             </div>
                             {answered && isCorrect && (
-                              <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0" />
+                              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
                             )}
                             {answered && isPicked && !isCorrect && (
-                              <XCircle className="w-6 h-6 text-rose-600 shrink-0" />
+                              <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
                             )}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div className="min-h-[58px] flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="shrink-0 min-h-[46px] flex items-center justify-between gap-2.5">
                       {quizPickedId !== null ? (
                         <>
-                          <div className="flex items-center gap-3 min-w-0">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             {prefs.showVisuals && <DrMacWordVisual word={currentQuizWord} size="sm" />}
                             <p
-                              className={`font-serif text-base font-semibold ${
+                              className={`font-serif text-sm sm:text-base font-semibold truncate ${
                                 quizPickedId === currentQuizWord.id
                                   ? 'text-emerald-700'
                                   : 'text-rose-700'
@@ -2295,20 +2549,20 @@ export function DrMacVocabStudio({
                             >
                               {quizPickedId === currentQuizWord.id
                                 ? 'Doğru cevap.'
-                                : `Tekrar listesine alındı · ${currentQuizWord.en}: ${currentQuizWord.tr}`}
+                                : `${currentQuizWord.en}: ${currentQuizWord.tr}`}
                             </p>
                           </div>
                           <button
                             type="button"
                             onClick={handleNextQuiz}
-                            className="kindle-btn-primary min-h-[54px] px-8 rounded-xl text-base font-bold inline-flex items-center gap-2 shrink-0 transition-colors cursor-pointer"
+                            className="kindle-btn-primary min-h-[44px] px-6 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer"
                           >
                             <span>Devam</span>
-                            <ChevronRight className="w-5 h-5" />
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                         </>
                       ) : (
-                        <p className="font-serif italic text-sm text-slate-400 mx-auto">
+                        <p className="font-serif italic text-xs sm:text-sm text-slate-400 mx-auto">
                           Seçmek için dokunun veya 1–4 tuşlarını kullanın
                         </p>
                       )}
@@ -2321,35 +2575,35 @@ export function DrMacVocabStudio({
             {/* 4. SÖZLÜK (KINDLE LEXICON BOOK) */}
             {mode === 'sozluk' && (
               <div className="w-full max-w-5xl mx-auto px-4 sm:px-8 py-5 sm:py-7 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
                   <div className="relative flex-1">
-                    <Search className="w-5 h-5 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Kelime veya kavram ara (ör. çiçek, mutlu, genç, aile)..."
-                      className="w-full min-h-[52px] pl-12 pr-11 py-2.5 rounded-xl border border-slate-300 bg-white font-serif text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500"
+                      className="w-full min-h-[42px] pl-10 pr-10 py-2 rounded-xl border border-slate-300 bg-white font-serif text-sm sm:text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-500"
                     />
                     {searchQuery && (
                       <button
                         type="button"
                         onClick={() => setSearchQuery('')}
                         aria-label="Temizle"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slate-500 cursor-pointer"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 cursor-pointer"
                       >
                         <X className="w-4 h-4" />
                       </button>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0">
                     {activeLesson && (
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => setLexiconScope('ders')}
-                          className={`min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             lexiconScope === 'ders' ? 'kindle-btn-active' : 'kindle-btn-secondary'
                           }`}
                         >
@@ -2358,7 +2612,7 @@ export function DrMacVocabStudio({
                         <button
                           type="button"
                           onClick={() => setLexiconScope('tumu')}
-                          className={`min-h-[48px] px-4 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             lexiconScope === 'tumu' ? 'kindle-btn-active' : 'kindle-btn-secondary'
                           }`}
                         >
@@ -2373,7 +2627,7 @@ export function DrMacVocabStudio({
                         setHideMeanings((prev) => !prev);
                         setRevealedRowIds({});
                       }}
-                      className={`min-h-[48px] px-4 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap cursor-pointer ${
+                      className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
                         hideMeanings ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
@@ -2381,7 +2635,7 @@ export function DrMacVocabStudio({
                       <span>{hideMeanings ? 'Anlamları Göster' : 'Kendini Dene'}</span>
                     </button>
 
-                    <span className="text-sm font-mono text-slate-500 tabular-nums shrink-0 px-1">
+                    <span className="text-xs sm:text-sm font-mono text-slate-500 tabular-nums shrink-0 px-1">
                       {lexiconItems.length} kelime
                     </span>
                   </div>
@@ -2389,13 +2643,13 @@ export function DrMacVocabStudio({
 
                 {/* Horizontal A-Z Ribbon */}
                 {!(activeLesson && lexiconScope === 'ders') && (
-                  <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-2 border-b border-slate-200/80">
+                  <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 border-b border-slate-200/80">
                     {['Tümü', ...store.letters].map((letter) => (
                       <button
                         key={letter}
                         type="button"
                         onClick={() => setLexiconLetter(letter)}
-                        className={`min-h-[44px] min-w-[44px] px-3 text-sm font-bold transition-colors whitespace-nowrap shrink-0 rounded-xl cursor-pointer ${
+                        className={`min-h-[36px] min-w-[36px] px-2.5 text-xs sm:text-sm font-bold transition-colors whitespace-nowrap shrink-0 rounded-lg cursor-pointer ${
                           lexiconLetter === letter ? 'kindle-btn-active' : 'kindle-btn-secondary'
                         }`}
                       >
@@ -2487,7 +2741,11 @@ export function DrMacVocabStudio({
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
-                              onClick={() => void speakEnglish(word.speakText, 'slow', word.id)}
+                              onClick={() =>
+                                void speakEnglish(word.speakText, 'slow', word.id, {
+                                  userInitiated: true,
+                                })
+                              }
                               aria-label={`${word.en} 0.3x yavaş dinle`}
                               className="kindle-btn-secondary min-h-[42px] px-2.5 rounded-xl text-xs font-bold tabular-nums cursor-pointer"
                             >
@@ -2495,7 +2753,11 @@ export function DrMacVocabStudio({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void speakEnglish(word.speakText, 'normal', word.id)}
+                              onClick={() =>
+                                void speakEnglish(word.speakText, 'normal', word.id, {
+                                  userInitiated: true,
+                                })
+                              }
                               aria-label={`${word.en} akıcı dinle`}
                               className="kindle-btn-secondary w-10 h-10 rounded-xl flex items-center justify-center cursor-pointer"
                             >
