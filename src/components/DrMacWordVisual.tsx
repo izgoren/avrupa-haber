@@ -89,6 +89,14 @@ const WORD_VISUAL_BY_ID: Record<string, VisualSpec> = {
   'dm-127': { type: 'number', label: '8', dots: 8, palette: 'sky' },
   'dm-283': { type: 'number', label: '9', dots: 9, palette: 'peach' },
   'dm-413': { type: 'number', label: '10', dots: 10, palette: 'indigo' },
+  'dm-num-30': { type: 'number', label: '30', dots: 12, palette: 'peach' },
+  'dm-num-40': { type: 'number', label: '40', dots: 12, palette: 'indigo' },
+  'dm-num-50': { type: 'number', label: '50', dots: 12, palette: 'amber' },
+  'dm-num-60': { type: 'number', label: '60', dots: 12, palette: 'rose' },
+  'dm-num-70': { type: 'number', label: '70', dots: 12, palette: 'mint' },
+  'dm-num-80': { type: 'number', label: '80', dots: 12, palette: 'sky' },
+  'dm-num-90': { type: 'number', label: '90', dots: 12, palette: 'peach' },
+  'dm-num-half': { type: 'number', label: '½', dots: 12, palette: 'sky' },
   'dm-210': { type: 'number', label: '100', dots: 12, palette: 'amber' },
   'dm-427': { type: 'number', label: '1K', dots: 12, palette: 'mint' },
   'dm-263': { type: 'number', label: '1M', dots: 12, palette: 'rose' },
@@ -2091,8 +2099,395 @@ function renderSceneSvg(icon: string, p: (typeof PALETTES)[PaletteKey]) {
   );
 }
 
-function resolveWordVisual(word: DrMacWordEntry): VisualSpec {
-  const direct = WORD_VISUAL_BY_ID[word.id];
+const TURKISH_MEANING_TO_VISUAL_ID: Record<string, string> = {
+  cicek: 'dm-155',
+  bahce: 'dm-171',
+  cocuk: 'dm-077',
+  'erkek kardes': 'dm-059',
+  kardes: 'dm-059',
+  'kiz kardes': 'dm-379',
+  kizkardes: 'dm-379',
+  ev: 'dm-199',
+  okul: 'dm-358',
+  sehir: 'dm-079',
+  koy: 'dm-464',
+  ulke: 'dm-093',
+  ve: 'dm-017',
+  yakin: 'dm-275',
+  uzak: 'dm-142',
+  mutlu: 'dm-187',
+  kizgin: 'dm-018',
+  temiz: 'dm-081',
+  kirli: 'dm-109',
+  yasli: 'dm-294',
+  eski: 'dm-294',
+  genc: 'dm-502',
+  zengin: 'dm-350',
+  fakir: 'dm-323',
+  elma: 'dm-021',
+  kitap: 'dm-052',
+  su: 'dm-475',
+  kahve: 'dm-086',
+  sut: 'dm-262',
+  yumurta: 'dm-126',
+  portakal: 'dm-301',
+  yemek: 'dm-124',
+  icmek: 'dm-118',
+  anne: 'dm-271',
+  baba: 'dm-144',
+  dede: 'dm-179',
+  aile: 'dm-141',
+  arkadas: 'dm-165',
+  adam: 'dm-253',
+  kadin: 'dm-492',
+  ogretmen: 'dm-412',
+  ogrenci: 'dm-402',
+  doktor: 'dm-112',
+  kedi: 'dm-073',
+  kopek: 'dm-114',
+  kus: 'dm-050',
+  balik: 'dm-153',
+  at: 'dm-202',
+  agac: 'dm-443',
+  araba: 'dm-070',
+  otobus: 'dm-063',
+  ucak: 'dm-005',
+  hastane: 'dm-203',
+  banka: 'dm-036',
+  universite: 'dm-456',
+  yol: 'dm-401',
+  dag: 'dm-463',
+  dunya: 'dm-495',
+  bayrak: 'dm-274',
+  yatak: 'dm-041',
+  uyumak: 'dm-383',
+  sandalye: 'dm-075',
+  kapi: 'dm-115',
+  duvar: 'dm-470',
+  kalem: 'dm-312',
+  kagit: 'dm-308',
+  telefon: 'dm-315',
+  resim: 'dm-318',
+  goz: 'dm-136',
+  kulak: 'dm-122',
+  burun: 'dm-287',
+  el: 'dm-184',
+  kafa: 'dm-191',
+  bas: 'dm-191',
+  sabah: 'dm-270',
+  aksam: 'dm-131',
+  gece: 'dm-282',
+  bugun: 'dm-435',
+  yarin: 'dm-437',
+  dun: 'dm-500',
+  simdi: 'dm-290',
+  gun: 'dm-099',
+  hafta: 'dm-479',
+  ay: 'dm-268',
+  yil: 'dm-498',
+  saat: 'dm-432',
+  gunes: 'dm-406',
+  yaz: 'dm-406',
+  kis: 'dm-488',
+  bahar: 'dm-395',
+  buyuk: 'dm-049',
+  kucuk: 'dm-386',
+  uzun: 'dm-245',
+  kisa: 'dm-372',
+  hizli: 'dm-143',
+  yavas: 'dm-385',
+  sicak: 'dm-204',
+  soguk: 'dm-087',
+  yeni: 'dm-279',
+  kolay: 'dm-123',
+  zor: 'dm-188',
+  acik: 'dm-298',
+  acmak: 'dm-298',
+  kapatmak: 'dm-084',
+  uzgun: 'dm-354',
+  gulumsemek: 'dm-387',
+  gulmek: 'dm-232',
+  iyi: 'dm-178',
+  kotu: 'dm-035',
+  guzel: 'dm-038',
+  sevgi: 'dm-250',
+  sevmek: 'dm-241',
+  baris: 'dm-311',
+  para: 'dm-267',
+  hediye: 'dm-173',
+  evet: 'dm-499',
+  hayir: 'dm-284',
+  okumak: 'dm-337',
+  yazmak: 'dm-497',
+  gitmek: 'dm-177',
+  gelmek: 'dm-089',
+  kosmak: 'dm-353',
+  yurumek: 'dm-469',
+  konusmak: 'dm-392',
+  dinlemek: 'dm-242',
+  gormek: 'dm-362',
+  bilmek: 'dm-228',
+  calismak: 'dm-494',
+  bir: 'dm-296',
+  iki: 'dm-449',
+  uc: 'dm-428',
+  dort: 'dm-162',
+  bes: 'dm-154',
+  alti: 'dm-381',
+  yedi: 'dm-370',
+  sekiz: 'dm-127',
+  dokuz: 'dm-283',
+  on: 'dm-413',
+  '1': 'dm-296',
+  '2': 'dm-449',
+  '3': 'dm-428',
+  '4': 'dm-162',
+  '5': 'dm-154',
+  '6': 'dm-381',
+  '7': 'dm-370',
+  '8': 'dm-127',
+  '9': 'dm-283',
+  '10': 'dm-413',
+  '30': 'dm-num-30',
+  '40': 'dm-num-40',
+  '50': 'dm-num-50',
+  '60': 'dm-num-60',
+  '70': 'dm-num-70',
+  '80': 'dm-num-80',
+  '90': 'dm-num-90',
+  '100': 'dm-210',
+  '1000': 'dm-427',
+  yarim: 'dm-num-half',
+  ben: 'dm-255',
+  sen: 'dm-501',
+  biz: 'dm-459',
+  onlar: 'dm-197',
+  // Extended Dr.Mac2 Arabic–Turkish vocabulary visual mappings
+  ekmek: 'dm-091',
+  corba: 'dm-124',
+  et: 'dm-124',
+  tuz: 'dm-404',
+  'meyve suyu': 'dm-118',
+  bisiklet: 'dm-063',
+  motosiklet: 'dm-070',
+  gemi: 'dm-442',
+  cadde: 'dm-401',
+  oda: 'dm-169',
+  salon: 'dm-169',
+  kutuphane: 'dm-052',
+  fakulte: 'dm-456',
+  fabrika: 'dm-061',
+  stadyum: 'dm-234',
+  mektup: 'dm-367',
+  bilet: 'dm-113',
+  elbise: 'dm-085',
+  renk: 'dm-088',
+  sarki: 'dm-391',
+  yagmur: 'dm-475',
+  deniz: 'dm-475',
+  hava: 'dm-477',
+  aslan: 'dm-073',
+  insan: 'dm-314',
+  misafir: 'dm-165',
+  mudur: 'dm-264',
+  muhendis: 'dm-129',
+  bakan: 'dm-264',
+  baskan: 'dm-227',
+  dusman: 'dm-146',
+  takim: 'dm-165',
+  odul: 'dm-393',
+  kural: 'dm-100',
+  temel: 'dm-061',
+  problem: 'dm-330',
+  gol: 'dm-336',
+  destek: 'dm-194',
+  parti: 'dm-274',
+  modern: 'dm-279',
+  soz: 'dm-392',
+  torun: 'dm-077',
+  ogul: 'dm-077',
+  kiz: 'dm-077',
+  amca: 'dm-451',
+  hala: 'dm-030',
+  dayi: 'dm-451',
+  teyze: 'dm-030',
+  nine: 'dm-179',
+  kayin: 'dm-141',
+  ayak: 'dm-469',
+  yuz: 'dm-137',
+  arazi: 'dm-495',
+  yer: 'dm-319',
+  dogu: 'dm-351',
+  bati: 'dm-236',
+  kuzey: 'dm-458',
+  guney: 'dm-116',
+  on_yon: 'dm-160',
+  arka: 'dm-045',
+  alt: 'dm-452',
+  ust: 'dm-306',
+  uzeri: 'dm-295',
+  once: 'dm-042',
+  sonra: 'dm-009',
+  son: 'dm-230',
+  final: 'dm-230',
+  pahali: 'dm-134',
+  ucuz: 'dm-076',
+  beyaz: 'dm-057',
+  kirmizi: 'dm-088',
+  dar: 'dm-422',
+  genis: 'dm-420',
+  az: 'dm-001',
+  cok: 'dm-002',
+  bazi: 'dm-388',
+  biraz: 'dm-388',
+  hasta: 'dm-212',
+  harika: 'dm-185',
+  kalabalik: 'dm-313',
+  erken: 'dm-270',
+  gec: 'dm-131',
+  uzuntulu: 'dm-354',
+  kim: 'dm-486',
+  ne: 'dm-481',
+  'ne zaman': 'dm-482',
+  nerede: 'dm-483',
+  nicin: 'dm-487',
+  nasil: 'dm-206',
+  kac: 'dm-207',
+  hangi: 'dm-484',
+  haric: 'dm-133',
+  degil: 'dm-284',
+  birlikte: 'dm-490',
+  ile: 'dm-490',
+  bu: 'dm-319',
+  bilakis: 'dm-349',
+  okudu: 'dm-337',
+  yazdi: 'dm-497',
+  gitti: 'dm-177',
+  geldi: 'dm-089',
+  uyudu: 'dm-383',
+  uyandi: 'dm-352',
+  yikadi: 'dm-474',
+  pisirdi: 'dm-062',
+  oynadi: 'dm-321',
+  kazandi: 'dm-393',
+  sordu: 'dm-334',
+  gordu: 'dm-362',
+  duydu: 'dm-192',
+  bildi: 'dm-228',
+  anladi: 'dm-453',
+  dusundu: 'dm-424',
+  sevindi: 'dm-187',
+  sevmedi: 'dm-035',
+  uzuldu: 'dm-354',
+  konustu: 'dm-392',
+  yurudu: 'dm-469',
+  durdu: 'dm-400',
+  dondu: 'dm-349',
+  cikti: 'dm-304',
+  girdi: 'dm-215',
+  indi: 'dm-116',
+  acti: 'dm-298',
+  aldi: 'dm-408',
+  verdi: 'dm-176',
+  kirdi: 'dm-056',
+  koydu: 'dm-333',
+  ekti: 'dm-317',
+  tasidi: 'dm-058',
+  tasindi: 'dm-177',
+  topladi: 'dm-190',
+  bekledi: 'dm-468',
+  izledi: 'dm-246',
+  inceledi: 'dm-248',
+  tedavi: 'dm-112',
+  yardim: 'dm-194',
+  korudu: 'dm-071',
+  ezberledi: 'dm-052',
+  yasakladi: 'dm-400',
+  yaydi: 'dm-367',
+  yoruldu: 'dm-433',
+  yoneldi: 'dm-160',
+  basardi: 'dm-499',
+  bindi: 'dm-070',
+  cagirdi: 'dm-067',
+  dua: 'dm-046',
+  ibadet: 'dm-046',
+  secde: 'dm-046',
+  oruc: 'dm-432',
+  ogut: 'dm-412',
+  vaaz: 'dm-412',
+  dedi: 'dm-357',
+  soyledi: 'dm-357',
+  degistirdi: 'dm-053',
+  dinlendi: 'dm-041',
+  dustu: 'dm-116',
+  edindi: 'dm-190',
+  fayda: 'dm-178',
+  gerekti: 'dm-467',
+  giydi: 'dm-085',
+  gizledi: 'dm-195',
+  hukum: 'dm-100',
+  hissetti: 'dm-250',
+  icti: 'dm-118',
+  ikamet: 'dm-199',
+  istedi: 'dm-471',
+  izin: 'dm-499',
+  kaldirdi: 'dm-458',
+  sicradi: 'dm-353',
+  sigindi: 'dm-071',
+  tuzak: 'dm-473',
+  unuttu: 'dm-249',
+  vaad: 'dm-013',
+  yapti: 'dm-494',
+  calisti: 'dm-494',
+  uretti: 'dm-061',
+  buyudu: 'dm-049',
+  kaldi: 'dm-398',
+  guvendi: 'dm-071',
+  kalkti: 'dm-458',
+  benzedi: 'dm-416',
+  asildi: 'dm-331',
+  cekti: 'dm-331',
+  hibe: 'dm-173',
+  oldu: 'dm-106',
+  olmak: 'dm-106',
+};
+
+function normalizeTrLookup(raw: string): string {
+  return raw
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ç/g, 'c')
+    .replace(/ğ/g, 'g')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ş/g, 's')
+    .replace(/ü/g, 'u')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function resolveMappedVisualId(word: DrMacWordEntry): string | null {
+  if (word.visualId) return word.visualId;
+  if (SPRITE_TILES[word.id] || WORD_VISUAL_BY_ID[word.id]) return word.id;
+
+  const normTr = normalizeTrLookup(word.tr);
+  if (TURKISH_MEANING_TO_VISUAL_ID[normTr]) {
+    return TURKISH_MEANING_TO_VISUAL_ID[normTr];
+  }
+  // Check comma/slash separated Turkish meanings or individual words
+  const segments = word.tr.split(/[,/;]+/).map(normalizeTrLookup).filter(Boolean);
+  for (const seg of segments) {
+    if (TURKISH_MEANING_TO_VISUAL_ID[seg]) return TURKISH_MEANING_TO_VISUAL_ID[seg];
+    for (const token of seg.split(' ')) {
+      if (TURKISH_MEANING_TO_VISUAL_ID[token]) return TURKISH_MEANING_TO_VISUAL_ID[token];
+    }
+  }
+  return null;
+}
+
+function resolveWordVisual(word: DrMacWordEntry, mappedId: string | null): VisualSpec {
+  const direct = (mappedId ? WORD_VISUAL_BY_ID[mappedId] : undefined) || WORD_VISUAL_BY_ID[word.id];
   if (direct) return direct;
 
   // Deterministic semantic fallback by category if a future word is added
@@ -2119,7 +2514,29 @@ const SIZE_CLASSES: Record<NonNullable<DrMacWordVisualProps['size']>, string> = 
 
 export function DrMacWordVisual({ word, size = 'lg', className = '' }: DrMacWordVisualProps) {
   const sizeCls = SIZE_CLASSES[size];
-  const spritePos = SPRITE_TILES[word.id];
+
+  if (word.imageUrl) {
+    const resolvedSrc = /^https?:|^data:/i.test(word.imageUrl)
+      ? word.imageUrl
+      : withBaseUrl(word.imageUrl);
+    return (
+      <div
+        role="img"
+        aria-label={`${word.en} görsel ipucu`}
+        className={`shrink-0 overflow-hidden border border-amber-200/80 dark:border-slate-700/80 bg-[#FFF8EB] shadow-sm select-none ${sizeCls} ${className}`}
+      >
+        <img
+          src={resolvedSrc}
+          alt={`${word.en} - ${word.tr}`}
+          className="w-full h-full object-cover"
+          loading="lazy"
+        />
+      </div>
+    );
+  }
+
+  const mappedId = resolveMappedVisualId(word);
+  const spritePos = mappedId ? SPRITE_TILES[mappedId] : SPRITE_TILES[word.id];
 
   if (spritePos) {
     const [col, row] = spritePos;
@@ -2140,7 +2557,7 @@ export function DrMacWordVisual({ word, size = 'lg', className = '' }: DrMacWord
     );
   }
 
-  const spec = resolveWordVisual(word);
+  const spec = resolveWordVisual(word, mappedId);
   const p = PALETTES[spec.palette];
 
   return (

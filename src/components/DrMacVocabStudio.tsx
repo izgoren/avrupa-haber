@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type TouchEvent } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -6,8 +6,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
+  FileText,
   Moon,
   Newspaper,
   Pause,
@@ -26,12 +28,14 @@ import {
 import { KINDLE_THEME_LABELS, type KindleTheme } from './DersTab';
 import {
   DR_MAC_CATEGORY_LABELS,
+  buildCustomDrMac2Store,
   buildSmartQuizOptions,
   findRelatedDrMacWords,
   getDrMacLessonWords,
   getLessonOppositeWord,
   loadDrMacVectorStore,
   searchDrMacVectors,
+  type DrMacDeckVariant,
   type DrMacLesson,
   type DrMacVectorStore,
   type DrMacWordCategory,
@@ -68,8 +72,21 @@ interface DrMacPreferences {
 }
 
 const PACK_SIZE = 25;
-const STORAGE_PROGRESS_KEY = 'pusula_drmac_progress_v1';
-const STORAGE_PREFS_KEY = 'pusula_drmac_prefs_v4';
+
+function getStorageKeys(variant: DrMacDeckVariant) {
+  if (variant === 'dr-mac-2') {
+    return {
+      progress: 'pusula_drmac2_progress_v2',
+      prefs: 'pusula_drmac2_prefs_v1',
+      customStore: 'pusula_drmac2_custom_store_v1',
+    };
+  }
+  return {
+    progress: 'pusula_drmac_progress_v1',
+    prefs: 'pusula_drmac_prefs_v4',
+    customStore: null,
+  };
+}
 
 const DEFAULT_PREFS: DrMacPreferences = {
   direction: 'en-tr',
@@ -83,10 +100,10 @@ const DEFAULT_PREFS: DrMacPreferences = {
   activeLessonId: 'ders-1',
 };
 
-function loadProgress(): ProgressMap {
+function loadProgress(storageKey: string): ProgressMap {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(STORAGE_PROGRESS_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Record<string, { status?: string; seen?: number; wrong?: number; updatedAt?: number }>;
     if (!parsed || typeof parsed !== 'object') return {};
@@ -108,10 +125,10 @@ function loadProgress(): ProgressMap {
   }
 }
 
-function loadPrefs(): DrMacPreferences {
+function loadPrefs(storageKey: string): DrMacPreferences {
   if (typeof window === 'undefined') return DEFAULT_PREFS;
   try {
-    const raw = localStorage.getItem(STORAGE_PREFS_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw) as Partial<DrMacPreferences>;
     return {
@@ -141,6 +158,21 @@ function loadPrefs(): DrMacPreferences {
     };
   } catch {
     return DEFAULT_PREFS;
+  }
+}
+
+function loadCustomDrMac2Store(storageKey: string | null): DrMacVectorStore | null {
+  if (!storageKey || typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as DrMacVectorStore;
+    if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.words) || parsed.words.length === 0) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
   }
 }
 
@@ -189,10 +221,26 @@ function cleanEnglishForSpeech(raw: string): string {
     .trim();
 }
 
-function pickFluentEnglishVoice(): SpeechSynthesisVoice | null {
+function pickFluentVoiceForLang(isArabic: boolean): SpeechSynthesisVoice | null {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
   const voices = window.speechSynthesis.getVoices();
   if (!voices.length) return null;
+
+  if (isArabic) {
+    const arVoices = voices.filter((v) => /^ar([-_]|$)/i.test(v.lang));
+    if (!arVoices.length) return null;
+    const preferredAr = [
+      /maged|majed|tariq|layla|laila|salma|hoda|naayf/i,
+      /google.*arab/i,
+      /natural|neural|enhanced|premium/i,
+    ];
+    for (const rx of preferredAr) {
+      const match = arVoices.find((v) => rx.test(v.name));
+      if (match) return match;
+    }
+    return arVoices.find((v) => /^ar[-_](SA|EG|AE)/i.test(v.lang)) || arVoices[0];
+  }
+
   const enVoices = voices.filter((v) => /^en([-_]|$)/i.test(v.lang));
   if (!enVoices.length) return null;
 
@@ -222,10 +270,14 @@ interface DrMacAudioIndex {
 const SILENT_WAV_DATA_URI =
   'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
-let drMacAudioIndexCache: DrMacAudioIndex | null = null;
-let drMacAudioIndexPromise: Promise<DrMacAudioIndex | null> | null = null;
-const drMacAudioPackCache: Partial<Record<VoiceSpeed, ArrayBuffer>> = {};
-const drMacAudioPackPromises: Partial<Record<VoiceSpeed, Promise<ArrayBuffer | null>>> = {};
+const drMacAudioIndexCache: Partial<Record<DrMacDeckVariant, DrMacAudioIndex>> = {};
+const drMacAudioIndexPromise: Partial<Record<DrMacDeckVariant, Promise<DrMacAudioIndex | null>>> = {};
+const drMacAudioPackCache: Partial<Record<string, ArrayBuffer>> = {};
+const drMacAudioPackPromises: Partial<Record<string, Promise<ArrayBuffer | null>>> = {};
+
+function getAudioPackPrefix(variant: DrMacDeckVariant): string {
+  return variant === 'dr-mac-2' ? 'drmac2' : 'drmac';
+}
 
 async function fetchWithAudioFallback(relativePath: string): Promise<Response | null> {
   const candidates = Array.from(
@@ -245,62 +297,73 @@ async function fetchWithAudioFallback(relativePath: string): Promise<Response | 
   return null;
 }
 
-async function loadDrMacAudioIndex(): Promise<DrMacAudioIndex | null> {
-  if (drMacAudioIndexCache) return drMacAudioIndexCache;
-  if (drMacAudioIndexPromise) return drMacAudioIndexPromise;
+async function loadDrMacAudioIndex(variant: DrMacDeckVariant): Promise<DrMacAudioIndex | null> {
+  const cached = drMacAudioIndexCache[variant];
+  if (cached) return cached;
+  const inflight = drMacAudioIndexPromise[variant];
+  if (inflight) return inflight;
 
-  drMacAudioIndexPromise = fetchWithAudioFallback('audio/drmac-index.json')
+  const prefix = getAudioPackPrefix(variant);
+  const promise = fetchWithAudioFallback(`audio/${prefix}-index.json`)
     .then(async (res) => {
       if (!res) return null;
       const data = (await res.json()) as DrMacAudioIndex;
       if (!data || typeof data !== 'object' || !data.normal || !data.slow) return null;
-      drMacAudioIndexCache = data;
+      drMacAudioIndexCache[variant] = data;
       return data;
     })
     .catch(() => null)
     .finally(() => {
-      drMacAudioIndexPromise = null;
+      delete drMacAudioIndexPromise[variant];
     });
 
-  return drMacAudioIndexPromise;
+  drMacAudioIndexPromise[variant] = promise;
+  return promise;
 }
 
-async function loadDrMacAudioPack(speed: VoiceSpeed): Promise<ArrayBuffer | null> {
-  const existing = drMacAudioPackCache[speed];
+async function loadDrMacAudioPack(
+  variant: DrMacDeckVariant,
+  speed: VoiceSpeed
+): Promise<ArrayBuffer | null> {
+  const key = `${variant}:${speed}`;
+  const existing = drMacAudioPackCache[key];
   if (existing) return existing;
-  const inflight = drMacAudioPackPromises[speed];
+  const inflight = drMacAudioPackPromises[key];
   if (inflight) return inflight;
 
-  const promise = fetchWithAudioFallback(`audio/drmac-${speed}.pack.mp3`)
+  const prefix = getAudioPackPrefix(variant);
+  const promise = fetchWithAudioFallback(`audio/${prefix}-${speed}.pack.mp3`)
     .then(async (res) => {
       if (!res) return null;
       const buf = await res.arrayBuffer();
       if (buf.byteLength < 1024) return null;
-      drMacAudioPackCache[speed] = buf;
+      drMacAudioPackCache[key] = buf;
       return buf;
     })
     .catch(() => null)
     .finally(() => {
-      delete drMacAudioPackPromises[speed];
+      delete drMacAudioPackPromises[key];
     });
 
-  drMacAudioPackPromises[speed] = promise;
+  drMacAudioPackPromises[key] = promise;
   return promise;
 }
 
 function getCachedSliceObjectUrl(
+  variant: DrMacDeckVariant,
   cache: Map<string, string>,
   speed: VoiceSpeed,
   resolvedId?: string
 ): string | null {
   if (!resolvedId) return null;
-  const cacheKey = `${speed}:${resolvedId}`;
+  const cacheKey = `${variant}:${speed}:${resolvedId}`;
   const existing = cache.get(cacheKey);
   if (existing) return existing;
-  if (!drMacAudioIndexCache) return null;
-  const packBuffer = drMacAudioPackCache[speed];
+  const idxCache = drMacAudioIndexCache[variant];
+  if (!idxCache) return null;
+  const packBuffer = drMacAudioPackCache[`${variant}:${speed}`];
   if (!packBuffer) return null;
-  const range = drMacAudioIndexCache[speed]?.[resolvedId];
+  const range = idxCache[speed]?.[resolvedId];
   if (!range) return null;
   const [offset, length] = range;
   if (offset < 0 || length <= 128 || offset + length > packBuffer.byteLength) return null;
@@ -314,6 +377,7 @@ function getCachedSliceObjectUrl(
 const drMacDecodedBuffers = new Map<string, AudioBuffer>();
 
 interface DrMacVocabStudioProps {
+  variant?: DrMacDeckVariant;
   onLock: () => void;
   onExitDers?: () => void;
   kindleTheme?: KindleTheme;
@@ -321,11 +385,17 @@ interface DrMacVocabStudioProps {
 }
 
 export function DrMacVocabStudio({
+  variant = 'dr-mac',
   onLock,
   onExitDers,
   kindleTheme = 'paper',
   onCycleKindleTheme,
 }: DrMacVocabStudioProps) {
+  const isArabic = variant === 'dr-mac-2';
+  const brandTitle = isArabic ? 'Dr.Mac2' : 'Dr.Mac';
+  const sourceLangCode = isArabic ? 'AR' : 'EN';
+  const storageKeys = useMemo(() => getStorageKeys(variant), [variant]);
+
   const [store, setStore] = useState<DrMacVectorStore | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -335,8 +405,20 @@ export function DrMacVocabStudio({
   const [selectedCategory, setSelectedCategory] = useState<'tumu' | DrMacWordCategory>('tumu');
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
 
-  const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
-  const [prefs, setPrefs] = useState<DrMacPreferences>(() => loadPrefs());
+  // Dr.Mac2 word import / export drawer state
+  const [importText, setImportText] = useState<string>('');
+  const [importLessonTitle, setImportLessonTitle] = useState<string>('');
+  const [importStatus, setImportStatus] = useState<string | null>(null);
+  const [hasCustomDeck, setHasCustomDeck] = useState<boolean>(() =>
+    Boolean(loadCustomDrMac2Store(getStorageKeys(variant).customStore))
+  );
+
+  const [progress, setProgress] = useState<ProgressMap>(() =>
+    loadProgress(getStorageKeys(variant).progress)
+  );
+  const [prefs, setPrefs] = useState<DrMacPreferences>(() =>
+    loadPrefs(getStorageKeys(variant).prefs)
+  );
 
   // Flashcard fluid state
   const [cardIndex, setCardIndex] = useState<number>(0);
@@ -561,15 +643,23 @@ export function DrMacVocabStudio({
     };
   }, [stopActiveAudio]);
 
-  // Load vector store
+  // Load vector store (prefer custom uploaded deck in Dr.Mac2 if present)
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setError(null);
-    loadDrMacVectorStore()
+    const customSaved = loadCustomDrMac2Store(storageKeys.customStore);
+    if (customSaved) {
+      setStore(customSaved);
+      setHasCustomDeck(true);
+      setLoading(false);
+      return;
+    }
+    loadDrMacVectorStore(variant)
       .then((data) => {
         if (!cancelled) {
           setStore(data);
+          setHasCustomDeck(false);
           setLoading(false);
         }
       })
@@ -582,24 +672,24 @@ export function DrMacVocabStudio({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [variant, storageKeys.customStore]);
 
   // Persist
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_PROGRESS_KEY, JSON.stringify(progress));
+      localStorage.setItem(storageKeys.progress, JSON.stringify(progress));
     } catch {
       // ignore
     }
-  }, [progress]);
+  }, [progress, storageKeys.progress]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_PREFS_KEY, JSON.stringify(prefs));
+      localStorage.setItem(storageKeys.prefs, JSON.stringify(prefs));
     } catch {
       // ignore
     }
-  }, [prefs]);
+  }, [prefs, storageKeys.prefs]);
 
   // Lookup map from English word/speakText -> static MP3 word ID (dm-001 .. dm-503)
   const wordIdByText = useMemo(() => {
@@ -618,7 +708,7 @@ export function DrMacVocabStudio({
     async (text: string, speed: VoiceSpeed, wordId?: string): Promise<string | null> => {
       const clean = text.trim();
       const resolvedId = wordId || wordIdByText.get(clean.toLowerCase());
-      const cacheKey = `${speed}:${resolvedId || clean.toLowerCase()}`;
+      const cacheKey = `${variant}:${speed}:${resolvedId || clean.toLowerCase()}`;
 
       const cached = audioCacheRef.current.get(cacheKey);
       if (cached) return cached;
@@ -627,12 +717,12 @@ export function DrMacVocabStudio({
       if (inflight) return inflight;
 
       const loader = (async (): Promise<string | null> => {
-        // Tier 1 (Primary — Packed static GitHub Pages MP3 bundle): 1 single fetch for all 503 words, 0ms slicing
+        // Tier 1 (Primary — Packed static GitHub Pages MP3 bundle): 1 single fetch, 0ms slicing
         if (resolvedId) {
           try {
             const [audioIndex, packBuffer] = await Promise.all([
-              loadDrMacAudioIndex(),
-              loadDrMacAudioPack(speed),
+              loadDrMacAudioIndex(variant),
+              loadDrMacAudioPack(variant, speed),
             ]);
             const range = audioIndex?.[speed]?.[resolvedId];
             if (range && packBuffer) {
@@ -656,7 +746,7 @@ export function DrMacVocabStudio({
             const res = await fetch('/api/drmac/tts', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ text: clean, speed }),
+              body: JSON.stringify({ text: clean, speed, lang: isArabic ? 'ar' : 'en' }),
             });
             const contentType = (res.headers.get('content-type') || '').toLowerCase();
             if (res.status === 404 || res.status === 405 || contentType.includes('text/html')) {
@@ -684,7 +774,7 @@ export function DrMacVocabStudio({
         audioInflightRef.current.delete(cacheKey);
       }
     },
-    [wordIdByText]
+    [wordIdByText, variant, isArabic]
   );
 
   const speakWithBrowserFallback = useCallback(
@@ -698,8 +788,8 @@ export function DrMacVocabStudio({
           window.speechSynthesis.resume();
         }
         const utter = new SpeechSynthesisUtterance(clean);
-        utter.lang = 'en-US';
-        const voice = pickFluentEnglishVoice();
+        utter.lang = isArabic ? 'ar-SA' : 'en-US';
+        const voice = pickFluentVoiceForLang(isArabic);
         if (voice) utter.voice = voice;
         utter.rate = speed === 'slow' ? 0.68 : 0.96;
         utter.pitch = 1.0;
@@ -725,7 +815,7 @@ export function DrMacVocabStudio({
         return false;
       }
     },
-    []
+    [isArabic]
   );
 
   const playSliceWithAudioContext = useCallback(
@@ -751,12 +841,12 @@ export function DrMacVocabStudio({
         if (playNonceRef.current !== nonce) return true;
         if (ctx.state !== 'running') return false;
 
-        const bufKey = `${speed}:${resolvedId}`;
+        const bufKey = `${variant}:${speed}:${resolvedId}`;
         let audioBuffer = drMacDecodedBuffers.get(bufKey);
         if (!audioBuffer) {
           const [audioIndex, packBuffer] = await Promise.all([
-            loadDrMacAudioIndex(),
-            loadDrMacAudioPack(speed),
+            loadDrMacAudioIndex(variant),
+            loadDrMacAudioPack(variant, speed),
           ]);
           if (playNonceRef.current !== nonce) return true;
           const range = audioIndex?.[speed]?.[resolvedId];
@@ -799,7 +889,7 @@ export function DrMacVocabStudio({
         return false;
       }
     },
-    []
+    [variant]
   );
 
   const playUrlWithHtmlAudio = useCallback(
@@ -889,7 +979,7 @@ export function DrMacVocabStudio({
       const resolvedId = wordId || wordIdByText.get(clean.toLowerCase());
 
       // Check synchronously if MP3 slice is already ready so manual clicks call audio.play() with 0 awaits
-      const syncObjectUrl = getCachedSliceObjectUrl(audioCacheRef.current, speed, resolvedId);
+      const syncObjectUrl = getCachedSliceObjectUrl(variant, audioCacheRef.current, speed, resolvedId);
 
       stopActiveAudio();
       const nonce = playNonceRef.current;
@@ -902,7 +992,9 @@ export function DrMacVocabStudio({
       }
 
       if (!syncObjectUrl) {
-        const isDecodedCached = resolvedId ? drMacDecodedBuffers.has(`${speed}:${resolvedId}`) : false;
+        const isDecodedCached = resolvedId
+          ? drMacDecodedBuffers.has(`${variant}:${speed}:${resolvedId}`)
+          : false;
         if (!isDecodedCached) {
           setLoadingVoiceSpeed(speed);
         }
@@ -953,6 +1045,7 @@ export function DrMacVocabStudio({
       }
     },
     [
+      variant,
       prefs.voiceSpeed,
       wordIdByText,
       stopActiveAudio,
@@ -1201,22 +1294,22 @@ export function DrMacVocabStudio({
     speakEnglish,
   ]);
 
-  // Warm up packed audio bundles once so all 503 words play with instant 0ms latency
+  // Warm up packed audio bundles once so all words play with instant 0ms latency
   useEffect(() => {
     if (!store) return;
     const altSpeed: VoiceSpeed = prefs.voiceSpeed === 'slow' ? 'normal' : 'slow';
     const primaryTimer = window.setTimeout(() => {
-      void loadDrMacAudioIndex();
-      void loadDrMacAudioPack(prefs.voiceSpeed);
+      void loadDrMacAudioIndex(variant);
+      void loadDrMacAudioPack(variant, prefs.voiceSpeed);
     }, 100);
     const secondaryTimer = window.setTimeout(() => {
-      void loadDrMacAudioPack(altSpeed);
+      void loadDrMacAudioPack(variant, altSpeed);
     }, 1200);
     return () => {
       window.clearTimeout(primaryTimer);
       window.clearTimeout(secondaryTimer);
     };
-  }, [store, prefs.voiceSpeed]);
+  }, [store, variant, prefs.voiceSpeed]);
 
   // Clear subtle glide animation
   useEffect(() => {
@@ -1528,14 +1621,122 @@ export function DrMacVocabStudio({
     setQuizTotal(0);
     setConfirmReset(false);
     try {
-      localStorage.removeItem(STORAGE_PROGRESS_KEY);
+      localStorage.removeItem(storageKeys.progress);
     } catch {
       // ignore
     }
   };
 
+  const handleImportDrMac2Words = useCallback(
+    (replaceAll: boolean) => {
+      if (!isArabic || !store || !storageKeys.customStore) return;
+      const trimmed = importText.trim();
+      if (!trimmed) {
+        setImportStatus('Lütfen her satıra "Arapça = Türkçe" şeklinde kelime yazın.');
+        return;
+      }
+
+      // Also allow pasting full dr-mac-2.json directly
+      if (trimmed.startsWith('{')) {
+        try {
+          const parsedJson = JSON.parse(trimmed) as DrMacVectorStore;
+          if (parsedJson && Array.isArray(parsedJson.words) && parsedJson.words.length > 0) {
+            const normalized: DrMacVectorStore = { ...parsedJson, id: 'dr-mac-2' };
+            localStorage.setItem(storageKeys.customStore, JSON.stringify(normalized));
+            setStore(normalized);
+            setHasCustomDeck(true);
+            setImportText('');
+            setImportStatus(`${normalized.words.length} kelime JSON dosyasından yüklendi.`);
+            const firstLessonId = normalized.lessons?.[0]?.id || null;
+            setPrefs((p) => ({ ...p, activeLessonId: firstLessonId, activePack: firstLessonId ? 1 : 0 }));
+            setCardIndex(0);
+            setIsRevealed(false);
+            return;
+          }
+        } catch {
+          // fall through to line parser
+        }
+      }
+
+      const { store: updated, addedCount, newLessonId } = buildCustomDrMac2Store(
+        store,
+        trimmed,
+        importLessonTitle,
+        replaceAll
+      );
+      if (addedCount === 0) {
+        setImportStatus('Geçerli satır bulunamadı. Örnek: كِتَاب = kitap veya كِتَاب | kitâb | kitap');
+        return;
+      }
+      try {
+        localStorage.setItem(storageKeys.customStore, JSON.stringify(updated));
+      } catch {
+        // ignore storage quota errors
+      }
+      setStore(updated);
+      setHasCustomDeck(true);
+      setImportText('');
+      setImportLessonTitle('');
+      setImportStatus(`${addedCount} Arapça–Türkçe kelime eklendi.`);
+      setPrefs((p) => ({ ...p, activeLessonId: newLessonId }));
+      setCardIndex(0);
+      setIsRevealed(false);
+    },
+    [isArabic, store, storageKeys.customStore, importText, importLessonTitle]
+  );
+
+  const handleImportDrMac2File = useCallback(
+    (e: ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const content = typeof reader.result === 'string' ? reader.result : '';
+        if (content) {
+          setImportText(content);
+          setImportStatus(`"${file.name}" okundu. Eklemek için aşağıdaki düğmeye dokunun.`);
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      e.target.value = '';
+    },
+    []
+  );
+
+  const handleExportDrMac2Json = useCallback(() => {
+    if (!store) return;
+    const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'dr-mac-2.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }, [store]);
+
+  const handleRestoreDefaultDrMac2 = useCallback(() => {
+    if (!isArabic || !storageKeys.customStore) return;
+    try {
+      localStorage.removeItem(storageKeys.customStore);
+    } catch {
+      // ignore
+    }
+    setHasCustomDeck(false);
+    setImportStatus('Varsayılan Dr.Mac2 başlangıç listesine dönüldü.');
+    void loadDrMacVectorStore('dr-mac-2').then((data) => {
+      setStore(data);
+      setPrefs((p) => ({ ...p, activeLessonId: data.lessons?.[0]?.id || null, activePack: 1 }));
+      setCardIndex(0);
+      setIsRevealed(false);
+    });
+  }, [isArabic, storageKeys.customStore]);
+
   const promptText = (w: DrMacWordEntry) => (prefs.direction === 'en-tr' ? w.en : w.tr);
   const answerText = (w: DrMacWordEntry) => (prefs.direction === 'en-tr' ? w.tr : w.en);
+  const isPromptArabic = isArabic && prefs.direction === 'en-tr';
+  const isAnswerArabic = isArabic && prefs.direction === 'tr-en';
   const currentStatus: MasteryStatus = currentWord ? getWordStatus(currentWord.id) : 'new';
 
   const deckProgressPct =
@@ -1545,7 +1746,11 @@ export function DrMacVocabStudio({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Dr.Mac 1. Kur İngilizce Kelime Ezberleme"
+      aria-label={
+        isArabic
+          ? 'Dr.Mac2 Arapça–Türkçe Kelime Ezberleme'
+          : 'Dr.Mac 1. Kur İngilizce Kelime Ezberleme'
+      }
       data-kindle-theme={kindleTheme}
       className="kindle-reader fixed inset-0 z-[70] h-[100dvh] flex flex-col overflow-hidden overscroll-none"
     >
@@ -1584,7 +1789,7 @@ export function DrMacVocabStudio({
             </button>
           )}
           <span className="hidden sm:inline font-serif text-sm sm:text-base font-bold tracking-tight whitespace-nowrap truncate max-w-[140px] lg:max-w-[200px]">
-            {activeLesson ? `Dr.Mac · ${activeLesson.title}` : 'Dr.Mac · 1. Kur'}
+            {activeLesson ? `${brandTitle} · ${activeLesson.title}` : `${brandTitle} · 1. Kur`}
           </span>
         </div>
 
@@ -1810,7 +2015,11 @@ export function DrMacVocabStudio({
                       className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg inline-flex items-center gap-1 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <ArrowLeftRight className="w-3.5 h-3.5" />
-                      <span>{prefs.direction === 'en-tr' ? 'EN → TR' : 'TR → EN'}</span>
+                      <span>
+                        {prefs.direction === 'en-tr'
+                          ? `${sourceLangCode} → TR`
+                          : `TR → ${sourceLangCode}`}
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -1990,7 +2199,11 @@ export function DrMacVocabStudio({
                               });
                             }}
                             title="1x akıcı doğal ses"
-                            aria-label="Akıcı doğal İngilizce telaffuzu dinle"
+                            aria-label={
+                              isArabic
+                                ? 'Akıcı doğal Arapça telaffuzu dinle'
+                                : 'Akıcı doğal İngilizce telaffuzu dinle'
+                            }
                             className={`min-h-[38px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors tabular-nums cursor-pointer ${
                               speakingSpeed === 'normal' || loadingVoiceSpeed === 'normal'
                                 ? 'kindle-btn-primary'
@@ -2021,7 +2234,9 @@ export function DrMacVocabStudio({
                         )}
 
                         <div
-                          className="font-serif font-bold tracking-tight leading-[1.08]"
+                          dir={isPromptArabic ? 'rtl' : undefined}
+                          lang={isPromptArabic ? 'ar' : undefined}
+                          className="font-serif font-bold tracking-tight leading-[1.15]"
                           style={{
                             fontSize: 'clamp(2.4rem, 9.5vw, 3.85rem)',
                             textWrap: 'balance',
@@ -2029,11 +2244,18 @@ export function DrMacVocabStudio({
                         >
                           {promptText(currentWord)}
                         </div>
+                        {isPromptArabic && currentWord.translit && isRevealed && (
+                          <p className="mt-1 font-serif text-sm sm:text-base text-slate-500">
+                            ({currentWord.translit})
+                          </p>
+                        )}
 
                         <div className="mt-3 sm:mt-4 w-full max-w-lg">
                           {isRevealed ? (
                             <div className="pt-2.5 sm:pt-3.5 border-t border-slate-200/80 space-y-2">
                               <p
+                                dir={isAnswerArabic ? 'rtl' : undefined}
+                                lang={isAnswerArabic ? 'ar' : undefined}
                                 className="font-serif font-semibold text-teal-800 leading-snug"
                                 style={{
                                   fontSize: 'clamp(1.65rem, 5.8vw, 2.5rem)',
@@ -2042,6 +2264,11 @@ export function DrMacVocabStudio({
                               >
                                 {answerText(currentWord)}
                               </p>
+                              {isAnswerArabic && currentWord.translit && (
+                                <p className="font-serif text-sm text-slate-500">
+                                  ({currentWord.translit})
+                                </p>
+                              )}
 
                               {oppositeWord && (
                                 <div
@@ -2248,7 +2475,9 @@ export function DrMacVocabStudio({
                       <DrMacWordVisual word={currentWord} size="xl" className="mb-4 sm:mb-6" />
                     )}
                     <div
-                      className="font-serif font-bold tracking-tight leading-[1.06] max-w-3xl"
+                      dir={isPromptArabic ? 'rtl' : undefined}
+                      lang={isPromptArabic ? 'ar' : undefined}
+                      className="font-serif font-bold tracking-tight leading-[1.14] max-w-3xl"
                       style={{
                         fontSize: 'clamp(2.75rem, 11vw, 4.5rem)',
                         textWrap: 'balance',
@@ -2256,6 +2485,11 @@ export function DrMacVocabStudio({
                     >
                       {promptText(currentWord)}
                     </div>
+                    {isArabic && currentWord.translit && autoPhase === 'reveal' && (
+                      <p className="mt-1 font-serif text-sm sm:text-base text-slate-500">
+                        ({currentWord.translit})
+                      </p>
+                    )}
 
                     <div
                       className={`mt-4 sm:mt-6 transition-opacity duration-300 max-w-xl ${
@@ -2263,6 +2497,8 @@ export function DrMacVocabStudio({
                       }`}
                     >
                       <p
+                        dir={isAnswerArabic && autoPhase === 'reveal' ? 'rtl' : undefined}
+                        lang={isAnswerArabic && autoPhase === 'reveal' ? 'ar' : undefined}
                         className="font-serif font-semibold text-teal-800 leading-snug"
                         style={{
                           fontSize: 'clamp(1.9rem, 6.8vw, 3rem)',
@@ -2469,7 +2705,11 @@ export function DrMacVocabStudio({
                           className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg inline-flex items-center gap-1 text-xs sm:text-sm font-semibold cursor-pointer"
                         >
                           <ArrowLeftRight className="w-3.5 h-3.5" />
-                          <span>{prefs.direction === 'en-tr' ? 'EN → TR' : 'TR → EN'}</span>
+                          <span>
+                            {prefs.direction === 'en-tr'
+                              ? `${sourceLangCode} → TR`
+                              : `TR → ${sourceLangCode}`}
+                          </span>
                         </button>
                       </div>
                     </div>
@@ -2480,7 +2720,9 @@ export function DrMacVocabStudio({
                         {activeLesson ? activeLesson.title : `s.${currentQuizWord.page}`}
                       </span>
                       <div
-                        className="mt-1.5 font-serif font-bold tracking-tight leading-[1.08]"
+                        dir={isPromptArabic ? 'rtl' : undefined}
+                        lang={isPromptArabic ? 'ar' : undefined}
+                        className="mt-1.5 font-serif font-bold tracking-tight leading-[1.15]"
                         style={{
                           fontSize: 'clamp(2.25rem, 8.5vw, 3.5rem)',
                           textWrap: 'balance',
@@ -2520,7 +2762,11 @@ export function DrMacVocabStudio({
                               <span className="font-mono text-xs font-bold text-slate-400 tabular-nums shrink-0">
                                 {idx + 1}
                               </span>
-                              <span className="font-serif font-semibold text-base sm:text-lg leading-snug">
+                              <span
+                                dir={isAnswerArabic ? 'rtl' : undefined}
+                                lang={isAnswerArabic ? 'ar' : undefined}
+                                className="font-serif font-semibold text-base sm:text-lg leading-snug"
+                              >
                                 {answerText(choice)}
                               </span>
                             </div>
@@ -2715,9 +2961,18 @@ export function DrMacVocabStudio({
                                     {idx + 1}.
                                   </span>
                                 )}
-                                <span className="font-serif text-xl font-bold">
+                                <span
+                                  dir={isArabic ? 'rtl' : undefined}
+                                  lang={isArabic ? 'ar' : undefined}
+                                  className="font-serif text-xl font-bold"
+                                >
                                   {word.en}
                                 </span>
+                                {isArabic && word.translit && !isMasked && (
+                                  <span className="text-xs font-serif text-slate-500">
+                                    ({word.translit})
+                                  </span>
+                                )}
                                 {isMasked ? (
                                   <span className="text-xs font-semibold text-teal-700 px-2.5 py-1 rounded-lg border border-slate-200">
                                     görmek için dokun
@@ -3034,6 +3289,82 @@ export function DrMacVocabStudio({
                   ))}
                 </div>
               </div>
+
+              {/* Dr.Mac2 Arapça–Türkçe Kelime Yükle / Dışa Aktar */}
+              {isArabic && (
+                <div className="space-y-2.5 pt-4 border-t border-slate-200">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-bold">Arapça–Türkçe Kelime Yükle</span>
+                    <label className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer">
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>Dosya Seç</span>
+                      <input
+                        type="file"
+                        accept=".txt,.csv,.tsv,.json"
+                        onChange={handleImportDrMac2File}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <p className="text-xs opacity-75 leading-relaxed">
+                    Her satıra <strong>Arapça = Türkçe</strong> veya{' '}
+                    <strong>Arapça | Okunuş | Türkçe</strong> yazıp ekleyebilir ya da JSON dosyası
+                    yükleyebilirsiniz.
+                  </p>
+                  <input
+                    type="text"
+                    value={importLessonTitle}
+                    onChange={(e) => setImportLessonTitle(e.target.value)}
+                    placeholder="Ders başlığı (örn. 2. Ders)"
+                    className="w-full min-h-[40px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-700"
+                  />
+                  <textarea
+                    value={importText}
+                    onChange={(e) => setImportText(e.target.value)}
+                    rows={4}
+                    placeholder={'مَاء = su\nشَمْس | şems | güneş\nقَمَر = ay'}
+                    className="w-full p-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-slate-700"
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleImportDrMac2Words(false)}
+                      className="kindle-btn-primary min-h-[42px] px-3 rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      Yeni Ders Ekle
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleImportDrMac2Words(true)}
+                      className="kindle-btn-secondary min-h-[42px] px-3 rounded-xl text-xs font-bold cursor-pointer"
+                    >
+                      Listeyi Değiştir
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={handleExportDrMac2Json}
+                      className="kindle-btn-secondary min-h-[38px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>dr-mac-2.json İndir</span>
+                    </button>
+                    {hasCustomDeck && (
+                      <button
+                        type="button"
+                        onClick={handleRestoreDefaultDrMac2}
+                        className="kindle-btn-secondary min-h-[38px] px-3 rounded-xl text-xs font-semibold cursor-pointer"
+                      >
+                        Varsayılana Dön
+                      </button>
+                    )}
+                  </div>
+                  {importStatus && (
+                    <p className="text-xs font-semibold text-teal-700">{importStatus}</p>
+                  )}
+                </div>
+              )}
 
               {/* Reset */}
               <div className="pt-4 border-t border-slate-200">

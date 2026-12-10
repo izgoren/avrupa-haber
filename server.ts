@@ -33,7 +33,11 @@ const DR_MAC_TTS_CACHE_LIMIT = 600;
 const drMacTtsCache = new Map<string, Buffer>();
 const drMacTtsInFlight = new Map<string, Promise<Buffer>>();
 
-async function synthesizeDrMacSpeech(text: string, speed: 'slow' | 'normal'): Promise<Buffer> {
+async function synthesizeDrMacSpeech(
+  text: string,
+  speed: 'slow' | 'normal',
+  lang: 'en' | 'ar' = 'en'
+): Promise<Buffer> {
   if (!ttsAi) {
     throw new Error('GEMINI_API_KEY tanımlı değil. Gerçek ses sentezi şu anda kullanılamıyor.');
   }
@@ -48,7 +52,7 @@ async function synthesizeDrMacSpeech(text: string, speed: 'slow' | 'normal'): Pr
     throw new Error('Seslendirilecek metin boş.');
   }
 
-  const cacheKey = `${speed}:${normalizedText.toLowerCase()}`;
+  const cacheKey = `${lang}:${speed}:${normalizedText.toLowerCase()}`;
   const cached = drMacTtsCache.get(cacheKey);
   if (cached) {
     // Refresh LRU order
@@ -62,13 +66,17 @@ async function synthesizeDrMacSpeech(text: string, speed: 'slow' | 'normal'): Pr
 
   const spokenPrompt =
     speed === 'slow'
-      ? normalizedText.replace(/\s*[,/]\s*/g, '. ')
+      ? normalizedText.replace(/\s*[,/،]\s*/g, '. ')
       : normalizedText;
 
   const speechStyle =
-    speed === 'slow'
-      ? 'Warm, crystal-clear native American English pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every single syllable, vowel, and final consonant clearly for a beginner learner, with natural human warmth and zero distortion.'
-      : 'Warm, natural, crystal-clear native American English teacher pronouncing vocabulary cleanly at a comfortable, articulate pace.';
+    lang === 'ar'
+      ? speed === 'slow'
+        ? 'Warm, crystal-clear native Modern Standard Arabic (Fusha) pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every Arabic letter, short vowel (harakat), and shadda clearly for a beginner learner, with natural human warmth and zero distortion.'
+        : 'Warm, natural, crystal-clear native Modern Standard Arabic (Fusha) teacher pronouncing Arabic vocabulary cleanly at a comfortable, articulate pace.'
+      : speed === 'slow'
+        ? 'Warm, crystal-clear native American English pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every single syllable, vowel, and final consonant clearly for a beginner learner, with natural human warmth and zero distortion.'
+        : 'Warm, natural, crystal-clear native American English teacher pronouncing vocabulary cleanly at a comfortable, articulate pace.';
 
   const promise = (async () => {
     const response = await ttsAi.models.generateContent({
@@ -2712,12 +2720,13 @@ async function startServer() {
     try {
       const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       const speedParam = req.body?.speed === 'slow' ? 'slow' : 'normal';
+      const langParam = req.body?.lang === 'ar' ? 'ar' : 'en';
       if (!rawText || rawText.length > 120) {
         res.status(400).json({ error: 'Geçersiz kelime veya metin.' });
         return;
       }
 
-      const wavBuffer = await synthesizeDrMacSpeech(rawText, speedParam);
+      const wavBuffer = await synthesizeDrMacSpeech(rawText, speedParam, langParam);
       res.setHeader('Content-Type', 'audio/wav');
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.send(wavBuffer);

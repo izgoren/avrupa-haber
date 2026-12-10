@@ -92,12 +92,12 @@ export default defineConfig(() => {
           globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**'],
           runtimeCaching: [
             {
-              urlPattern: /\/audio\/drmac-(?:index\.json|(?:normal|slow)\.pack\.mp3)$/i,
+              urlPattern: /\/audio\/drmac2?-(?:index\.json|(?:normal|slow)\.pack\.mp3)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'drmac-audio-pack-cache-v2',
+                cacheName: 'drmac-audio-pack-cache-v5',
                 expiration: {
-                  maxEntries: 10,
+                  maxEntries: 14,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {

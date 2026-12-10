@@ -241,7 +241,7 @@ const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
 const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v3';
 
-type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'sayac';
+type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'dr-mac-2' | 'sayac';
 
 interface CourseAccessGroupConfig {
   id: CourseAccessGroupId;
@@ -259,6 +259,14 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     id: 'dr-mac',
     title: 'Dr.Mac',
     badge: 'Dr.Mac',
+    departmentIds: [],
+    passcode: SHARED_PASSCODE,
+    defaultCourseId: 'genel-isletme',
+  },
+  {
+    id: 'dr-mac-2',
+    title: 'Dr.Mac2',
+    badge: 'Dr.Mac2',
     departmentIds: [],
     passcode: SHARED_PASSCODE,
     defaultCourseId: 'genel-isletme',
@@ -692,7 +700,14 @@ function loadActiveAccessGroup(): CourseAccessGroupId | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_DERS_ACTIVE_GROUP_KEY);
-    if (raw === 'aof' || raw === 'dsi' || raw === 'osym' || raw === 'dr-mac' || raw === 'sayac') {
+    if (
+      raw === 'aof' ||
+      raw === 'dsi' ||
+      raw === 'osym' ||
+      raw === 'dr-mac' ||
+      raw === 'dr-mac-2' ||
+      raw === 'sayac'
+    ) {
       return raw;
     }
     return null;
@@ -832,7 +847,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Dersler
               </h1>
               <p className="font-serif text-sm sm:text-base text-slate-600 max-w-md mx-auto">
-                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, AÖF, ÖSYM ve Sayaç şifre ile, DSİ doğrudan açılır.
+                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, Dr.Mac2, AÖF, ÖSYM ve Sayaç şifre ile, DSİ doğrudan açılır.
               </p>
             </div>
 
@@ -953,6 +968,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-5 py-4 text-center">
                 <p className="font-serif text-sm text-slate-600">
                   Başlamak için yukarıdan <strong className="text-slate-900">Dr.Mac</strong>,{' '}
+                  <strong className="text-slate-900">Dr.Mac2</strong>,{' '}
                   <strong className="text-slate-900">AÖF</strong>,{' '}
                   <strong className="text-slate-900">ÖSYM</strong>,{' '}
                   <strong className="text-slate-900">DSİ</strong> veya{' '}
@@ -971,10 +987,12 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
     );
   }
 
-  if (activeAccessGroup === 'dr-mac') {
+  if (activeAccessGroup === 'dr-mac' || activeAccessGroup === 'dr-mac-2') {
     if (!isActive) return null;
     return (
       <DrMacVocabStudio
+        key={activeAccessGroup}
+        variant={activeAccessGroup}
         onLock={handleLock}
         onExitDers={onExitDers}
         kindleTheme={kindleTheme}
