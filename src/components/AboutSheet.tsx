@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.20';
+export const APP_VERSION = '2.7.22';
 
 export const RELEASE_NOTES: string[] = [
   'Dersler',
@@ -27,7 +27,7 @@ export function AboutSheet({ open, onClose }: AboutSheetProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/55"
       role="dialog"
       aria-modal="true"
       aria-labelledby="about-sheet-title"

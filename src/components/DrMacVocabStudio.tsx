@@ -1550,7 +1550,7 @@ export function DrMacVocabStudio({
       className="kindle-reader fixed inset-0 z-[70] h-[100dvh] flex flex-col overflow-hidden overscroll-none"
     >
       {/* Compact Fixed Kindle Book Header */}
-      <header className="kindle-bar shrink-0 h-13 sm:h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 sm:gap-3">
+      <header className="kindle-bar pt-safe shrink-0 min-h-13 sm:min-h-14 px-3 sm:px-5 border-b flex items-center justify-between gap-2 sm:gap-3">
         {/* Zone 1: Return to Dersler & Haberler + Book Title */}
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 shrink-0">
           <button
@@ -2801,7 +2801,7 @@ export function DrMacVocabStudio({
         <div className="fixed inset-0 z-[80] flex justify-end">
           <div
             onClick={() => setDrawerOpen(false)}
-            className="absolute inset-0 bg-slate-950/35 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-slate-950/45"
           />
           <aside className="kindle-page relative z-10 w-full max-w-md h-full border-l flex flex-col shadow-2xl">
             <div className="kindle-bar px-5 min-h-[68px] border-b flex items-center justify-between gap-3">

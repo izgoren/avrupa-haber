@@ -1133,7 +1133,7 @@ export function Dsi2026Studio({
                   <button
                     type="button"
                     onClick={() => setShowAllAnswers((prev) => !prev)}
-                    className={`min-h-[30px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
+                    className={`h-6.5 px-2 rounded border text-[10.5px] font-semibold inline-flex items-center gap-1 whitespace-nowrap transition-colors ${
                       showAllAnswers
                         ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-500 dark:bg-teal-600'
                         : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -1141,12 +1141,12 @@ export function Dsi2026Studio({
                   >
                     {showAllAnswers ? (
                       <>
-                        <EyeOff className="w-3.5 h-3.5 shrink-0" />
+                        <EyeOff className="w-3 h-3 shrink-0" />
                         <span>Cevapları Gizle</span>
                       </>
                     ) : (
                       <>
-                        <Eye className="w-3.5 h-3.5 shrink-0" />
+                        <Eye className="w-3 h-3 shrink-0" />
                         <span>Cevapları Göster</span>
                       </>
                     )}
@@ -1805,7 +1805,7 @@ export function Dsi2026Studio({
       {/* Read-Only, Copy-Protected, Download-Disabled Structured Booklet Reader Modal */}
       {readerTarget && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex flex-col p-2 sm:p-4 md:p-6 select-none"
+          className="fixed inset-0 z-50 bg-slate-950/75 flex flex-col p-2 sm:p-4 md:p-6 select-none"
           role="dialog"
           aria-modal="true"
           aria-label={readerTarget.booklet.title}

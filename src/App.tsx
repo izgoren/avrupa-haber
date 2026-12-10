@@ -517,7 +517,7 @@ export default function App() {
       )}
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar (Hidden in Dersler Kindle Mode) */}
       {!isDersMode && (
-      <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] w-full max-w-full overflow-x-clip bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+      <header className="print:hidden sticky top-0 z-30 h-16 md:h-[72px] w-full max-w-full overflow-x-clip bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-6xl w-full mx-auto h-full px-2.5 sm:px-4 md:px-6 flex items-center justify-between gap-1.5 sm:gap-2 md:gap-6 min-w-0">
           {/* Zone 1: Stacked Brand Wordmark with Adjacent Turkish Flag */}
           <button
@@ -910,7 +910,7 @@ export default function App() {
       {!isDersMode && (
       <nav
         aria-label="Mobil alt menü"
-        className="print:hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+        className="print:hidden md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
         <div className="grid grid-cols-4 items-center h-16">
           {navItems.map((item) => {
@@ -969,7 +969,7 @@ export default function App() {
 
         {updateNotesOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/55"
             role="dialog"
             aria-modal="true"
             aria-labelledby="update-notes-title"
@@ -1047,7 +1047,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="print:hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
+          className="print:hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-lg inline-flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-100 whitespace-nowrap"
         >
           <Radio
             className={`w-3.5 h-3.5 shrink-0 ${
@@ -1071,7 +1071,7 @@ export default function App() {
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="Yukarı çık"
           title="Sayfa başına git"
-          className="print:hidden fixed right-4 bottom-28 md:bottom-14 md:right-7 z-40 h-24 w-14 rounded-2xl bg-orange-500/20 hover:bg-orange-500/35 dark:bg-orange-500/25 dark:hover:bg-orange-500/40 backdrop-blur-sm border-2 border-orange-500/70 text-orange-600 dark:text-orange-400 animate-orange-blink inline-flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95"
+          className="print:hidden fixed right-4 bottom-28 md:bottom-14 md:right-7 z-40 h-24 w-14 rounded-2xl bg-orange-500/20 hover:bg-orange-500/35 dark:bg-orange-500/25 dark:hover:bg-orange-500/40 border-2 border-orange-500/70 text-orange-600 dark:text-orange-400 animate-orange-blink inline-flex flex-col items-center justify-center gap-0.5 transition-colors active:scale-95"
         >
           <TallArrowUp className="w-7 h-14 shrink-0" strokeWidth={2.75} />
           <span className="text-[11px] font-bold tracking-tight leading-none">Yukarı</span>

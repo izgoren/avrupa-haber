@@ -50,6 +50,10 @@
   scrollbar-width: none;
 }
 
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
 .pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -240,7 +244,7 @@
     --k-warn-bg: #f4ebd4;
     --k-warn-border: #b88b3b;
     --k-warn-ink: #6e4e15;
-    --k-page-shadow: 0 1px 0 rgba(30, 26, 21, 0.05), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+    --k-page-shadow: none;
     background-color: var(--k-canvas);
     color: var(--k-ink);
     color-scheme: light;
@@ -274,7 +278,7 @@
     --k-warn-bg: #eadcb8;
     --k-warn-border: #a67c2e;
     --k-warn-ink: #634610;
-    --k-page-shadow: 0 1px 0 rgba(38, 29, 19, 0.08), inset 0 0 0 1px rgba(255, 248, 234, 0.4);
+    --k-page-shadow: none;
   }
 
   .kindle-reader[data-kindle-theme="night"] {
@@ -303,7 +307,7 @@
     --k-warn-bg: #302819;
     --k-warn-border: #b88f44;
     --k-warn-ink: #e8cb8e;
-    --k-page-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+    --k-page-shadow: none;
     color-scheme: dark;
   }
 

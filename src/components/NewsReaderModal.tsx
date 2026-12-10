@@ -83,7 +83,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
       aria-labelledby="pwa-reader-title"
     >
       {/* Top In-PWA Reader Navigation Bar */}
-      <header className="sticky top-0 z-20 h-14 md:h-16 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-20 h-14 md:h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 md:px-6 flex items-center justify-between gap-3">
         <button
           type="button"
           onClick={onClose}
@@ -193,7 +193,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
       </div>
 
       {/* Bottom Safe-Area Return Bar */}
-      <div className="border-t border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md px-4 py-3 pb-safe flex items-center justify-between gap-3">
+      <div className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-3 pb-safe flex items-center justify-between gap-3">
         <span className="text-xs text-slate-500 dark:text-slate-400 truncate">
           {item.source} · {article?.domain || domainLabel}
         </span>
