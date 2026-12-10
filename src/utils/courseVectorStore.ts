@@ -214,9 +214,9 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
   'ingilizce-1': {
     courseId: 'ingilizce-1',
     bookTitle: 'İngilizce I — AÖF Çıkmış Sınav Soruları & Konu Vektör İndeksi',
-    shortLabel: 'İngilizce I Vektör İndeksi (8 Ünite + 304 Soru + Sözlük)',
+    shortLabel: 'İngilizce I Vektör İndeksi (8 Ünite + 459 Soru + Sözlük)',
     dataPath: 'data/vectors/ingilizce-1.json',
-    sourcePdf: 'assets/aistudio/_NG_L_ZCE_I_-___km___S_nav_Sorular___6__d176b261.pdf',
+    sourcePdf: 'assets/aistudio/_NG_L_ZCE_I_-___km___S_nav_Sorular___11__b1e06051.pdf',
     searchPlaceholder:
       'İngilizce kalıp, zaman veya kelime arayın (ör. simple present, what time, soap opera, there are, how often, possessive)...',
     quickChips: [
@@ -228,6 +228,25 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
       'there is there are',
       'possessive adjectives',
       'some any',
+    ],
+  },
+  'siyaset-bilimi': {
+    courseId: 'siyaset-bilimi',
+    bookTitle: 'Siyaset Bilimi — AÖF Çıkmış Sınav Soruları & Konu Vektör İndeksi',
+    shortLabel: 'Siyaset Bilimi Vektör İndeksi (8 Ünite + 237 Soru + Sözlük)',
+    dataPath: 'data/vectors/siyaset-bilimi.json',
+    sourcePdf: '',
+    searchPlaceholder:
+      'Kavram, düşünür veya rejim arayın (ör. Max Weber, poliarşi, meşruluk krizi, Magna Carta, federal devlet, gündem belirleme)...',
+    quickChips: [
+      'Max Weber otorite',
+      'poliarşi',
+      'meşruluk krizi',
+      'Magna Carta',
+      'siyasal toplumsallaşma',
+      'gündem belirleme',
+      'Üçüncü Yol',
+      'Avrupa Komisyonu',
     ],
   },
 };

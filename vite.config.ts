@@ -89,8 +89,22 @@ export default defineConfig(() => {
           navigateFallback: `${base}index.html`,
           navigateFallbackDenylist: [/^\/api\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,woff,woff2}'],
-          globIgnores: ['assets/aistudio/**', '_tmp_verify/**'],
+          globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**'],
           runtimeCaching: [
+            {
+              urlPattern: /\/audio\/drmac-(?:index\.json|(?:normal|slow)\.pack\.mp3)$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'drmac-audio-pack-cache-v1',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/api\/radio\/.*/i,
               handler: 'NetworkOnly',

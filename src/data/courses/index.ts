@@ -591,29 +591,10 @@ export const COURSES: CourseDefinition[] = [
         totalQuestions: 60,
       },
       {
-        id: '2425-guz-ara',
-        label: '2024–2025 Güz Dönemi Ara Sınavı',
-        shortLabel: '24–25 Güz Ara',
+        id: 'guz-sonu',
+        label: '2025–2026 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '25–26 Dönem Sonu',
         totalQuestions: 60,
-      },
-      {
-        id: '2324-guz-ara',
-        label: '2023–2024 Güz Dönemi Ara Sınavı',
-        shortLabel: '23–24 Güz Ara',
-        totalQuestions: 59,
-        note: 'Resmi cevap anahtarında 50. soru iptal edildiği için 59 aktif soru içerir.',
-      },
-      {
-        id: '2223-guz-ara',
-        label: '2022–2023 Güz Dönemi Ara Sınavı',
-        shortLabel: '22–23 Güz Ara',
-        totalQuestions: 48,
-      },
-      {
-        id: '2122-guz-ara',
-        label: '2021–2022 Güz Dönemi Ara Sınavı',
-        shortLabel: '21–22 Güz Ara',
-        totalQuestions: 63,
       },
       {
         id: 'yaz-okulu',
@@ -628,10 +609,35 @@ export const COURSES: CourseDefinition[] = [
         totalQuestions: 20,
       },
       {
+        id: '2425-guz-ara',
+        label: '2024–2025 Güz Dönemi Ara Sınavı',
+        shortLabel: '24–25 Güz Ara',
+        totalQuestions: 60,
+      },
+      {
+        id: '2425-guz-sonu',
+        label: '2024–2025 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '24–25 Dönem Sonu',
+        totalQuestions: 60,
+      },
+      {
         id: '2324-yaz-okulu',
         label: '2023–2024 Yaz Okulu Sınavı',
         shortLabel: '23–24 Yaz Okulu',
         totalQuestions: 20,
+      },
+      {
+        id: '2324-guz-sonu',
+        label: '2023–2024 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '23–24 Dönem Sonu',
+        totalQuestions: 60,
+      },
+      {
+        id: '2324-guz-ara',
+        label: '2023–2024 Güz Dönemi Ara Sınavı',
+        shortLabel: '23–24 Güz Ara',
+        totalQuestions: 59,
+        note: 'Resmi cevap anahtarında 50. soru iptal edildiği için 59 aktif soru içerir.',
       },
       {
         id: '2223-yaz-okulu',
@@ -640,10 +646,34 @@ export const COURSES: CourseDefinition[] = [
         totalQuestions: 20,
       },
       {
+        id: '2223-guz-sonu',
+        label: '2022–2023 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '22–23 Dönem Sonu',
+        totalQuestions: 60,
+      },
+      {
+        id: '2223-guz-ara',
+        label: '2022–2023 Güz Dönemi Ara Sınavı',
+        shortLabel: '22–23 Güz Ara',
+        totalQuestions: 48,
+      },
+      {
         id: '2122-yaz-okulu',
         label: '2021–2022 Yaz Okulu Sınavı',
         shortLabel: '21–22 Yaz Okulu',
         totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-sonu',
+        label: '2021–2022 Güz Dönemi Dönem Sonu Sınavı',
+        shortLabel: '21–22 Dönem Sonu',
+        totalQuestions: 20,
+      },
+      {
+        id: '2122-guz-ara',
+        label: '2021–2022 Güz Dönemi Ara Sınavı',
+        shortLabel: '21–22 Güz Ara',
+        totalQuestions: 63,
       },
       {
         id: '2021-yaz-okulu',

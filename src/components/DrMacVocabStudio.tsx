@@ -161,6 +161,104 @@ const CATEGORY_ORDER: ('tumu' | DrMacWordCategory)[] = [
   'ifade',
 ];
 
+function withBaseUrl(relativePath: string): string {
+  const base =
+    typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+      ? import.meta.env.BASE_URL
+      : '/';
+  const cleanBase = base.endsWith('/') ? base : `${base}/`;
+  const cleanPath = relativePath.replace(/^\/+/, '');
+  return `${cleanBase}${cleanPath}`;
+}
+
+function cleanEnglishForSpeech(raw: string): string {
+  return raw
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s*\/\s*/g, ', ')
+    .replace(/\.{2,}/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function pickFluentEnglishVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices.length) return null;
+  const enVoices = voices.filter((v) => /^en([-_]|$)/i.test(v.lang));
+  if (!enVoices.length) return null;
+
+  const preferredPatterns = [
+    /google us english/i,
+    /samantha/i,
+    /ava|allison|nicky|aria|jenny|guy/i,
+    /google uk english/i,
+    /karen|daniel|moira|tessa/i,
+    /natural|neural|enhanced|premium/i,
+  ];
+  for (const rx of preferredPatterns) {
+    const match = enVoices.find((v) => rx.test(v.name));
+    if (match) return match;
+  }
+  return enVoices.find((v) => /^en[-_]US/i.test(v.lang)) || enVoices[0];
+}
+
+interface DrMacAudioIndex {
+  version: number;
+  count: number;
+  normal: Record<string, [number, number]>;
+  slow: Record<string, [number, number]>;
+}
+
+let drMacAudioIndexCache: DrMacAudioIndex | null = null;
+let drMacAudioIndexPromise: Promise<DrMacAudioIndex | null> | null = null;
+const drMacAudioPackCache: Partial<Record<VoiceSpeed, ArrayBuffer>> = {};
+const drMacAudioPackPromises: Partial<Record<VoiceSpeed, Promise<ArrayBuffer | null>>> = {};
+
+async function loadDrMacAudioIndex(): Promise<DrMacAudioIndex | null> {
+  if (drMacAudioIndexCache) return drMacAudioIndexCache;
+  if (drMacAudioIndexPromise) return drMacAudioIndexPromise;
+
+  drMacAudioIndexPromise = fetch(withBaseUrl('audio/drmac-index.json'))
+    .then(async (res) => {
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || ct.includes('text/html')) return null;
+      const data = (await res.json()) as DrMacAudioIndex;
+      if (!data || typeof data !== 'object' || !data.normal || !data.slow) return null;
+      drMacAudioIndexCache = data;
+      return data;
+    })
+    .catch(() => null)
+    .finally(() => {
+      drMacAudioIndexPromise = null;
+    });
+
+  return drMacAudioIndexPromise;
+}
+
+async function loadDrMacAudioPack(speed: VoiceSpeed): Promise<ArrayBuffer | null> {
+  const existing = drMacAudioPackCache[speed];
+  if (existing) return existing;
+  const inflight = drMacAudioPackPromises[speed];
+  if (inflight) return inflight;
+
+  const promise = fetch(withBaseUrl(`audio/drmac-${speed}.pack.mp3`))
+    .then(async (res) => {
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || ct.includes('text/html')) return null;
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength < 1024) return null;
+      drMacAudioPackCache[speed] = buf;
+      return buf;
+    })
+    .catch(() => null)
+    .finally(() => {
+      delete drMacAudioPackPromises[speed];
+    });
+
+  drMacAudioPackPromises[speed] = promise;
+  return promise;
+}
+
 interface DrMacVocabStudioProps {
   onLock: () => void;
 }
@@ -204,11 +302,13 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
   const [hideMeanings, setHideMeanings] = useState<boolean>(false);
   const [revealedRowIds, setRevealedRowIds] = useState<Record<string, boolean>>({});
 
-  // Real human voice audio state (server-side Gemini 3.8 TTS WAV + client cache)
+  // Fluent static MP3 audio state (GitHub Pages CDN + memory cache + graceful fallback)
   const [speakingSpeed, setSpeakingSpeed] = useState<VoiceSpeed | null>(null);
   const [loadingVoiceSpeed, setLoadingVoiceSpeed] = useState<VoiceSpeed | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const audioInflightRef = useRef<Map<string, Promise<string | null>>>(new Map());
+  const apiTtsUnavailableRef = useRef<boolean>(false);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
   const ttsAbortRef = useRef<AbortController | null>(null);
   const playNonceRef = useRef<number>(0);
@@ -228,6 +328,13 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
         // ignore
       }
       audioElementRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
     }
     setSpeakingSpeed(null);
     setLoadingVoiceSpeed(null);
@@ -288,64 +395,170 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     }
   }, [prefs]);
 
+  // Lookup map from English word/speakText -> static MP3 word ID (dm-001 .. dm-503)
+  const wordIdByText = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!store) return map;
+    for (const w of store.words) {
+      const speakKey = w.speakText.trim().toLowerCase();
+      const enKey = w.en.trim().toLowerCase();
+      if (speakKey && !map.has(speakKey)) map.set(speakKey, w.id);
+      if (enKey && !map.has(enKey)) map.set(enKey, w.id);
+    }
+    return map;
+  }, [store]);
+
   const fetchRealVoiceUrl = useCallback(
-    async (text: string, speed: VoiceSpeed, signal?: AbortSignal): Promise<string> => {
+    async (text: string, speed: VoiceSpeed, wordId?: string): Promise<string | null> => {
       const clean = text.trim();
-      const cacheKey = `${speed}:${clean.toLowerCase()}`;
+      const resolvedId = wordId || wordIdByText.get(clean.toLowerCase());
+      const cacheKey = `${speed}:${resolvedId || clean.toLowerCase()}`;
+
       const cached = audioCacheRef.current.get(cacheKey);
       if (cached) return cached;
 
-      const res = await fetch('/api/drmac/tts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: clean, speed }),
-        signal,
-      });
+      const inflight = audioInflightRef.current.get(cacheKey);
+      if (inflight) return inflight;
 
-      if (!res.ok) {
-        let message = 'Gerçek ses şu anda alınamıyor.';
-        try {
-          const errJson = (await res.json()) as { error?: string };
-          if (errJson?.error) message = errJson.error;
-        } catch {
-          // ignore parse error
+      const loader = (async (): Promise<string | null> => {
+        // Tier 1 (Primary — Packed static GitHub Pages MP3 bundle): 1 single fetch for all 503 words, 0ms slicing
+        if (resolvedId) {
+          try {
+            const [audioIndex, packBuffer] = await Promise.all([
+              loadDrMacAudioIndex(),
+              loadDrMacAudioPack(speed),
+            ]);
+            const range = audioIndex?.[speed]?.[resolvedId];
+            if (range && packBuffer) {
+              const [offset, length] = range;
+              if (offset >= 0 && length > 128 && offset + length <= packBuffer.byteLength) {
+                const slice = packBuffer.slice(offset, offset + length);
+                const blob = new Blob([slice], { type: 'audio/mpeg' });
+                const objectUrl = URL.createObjectURL(blob);
+                audioCacheRef.current.set(cacheKey, objectUrl);
+                return objectUrl;
+              }
+            }
+          } catch {
+            // Fall through to secondary tier
+          }
         }
-        throw new Error(message);
-      }
 
-      const blob = await res.blob();
-      const objectUrl = URL.createObjectURL(blob);
-      audioCacheRef.current.set(cacheKey, objectUrl);
-      return objectUrl;
+        // Tier 2 (Optional dev server API fallback if available)
+        if (!apiTtsUnavailableRef.current) {
+          try {
+            const res = await fetch('/api/drmac/tts', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ text: clean, speed }),
+            });
+            const contentType = (res.headers.get('content-type') || '').toLowerCase();
+            if (res.status === 404 || res.status === 405 || contentType.includes('text/html')) {
+              apiTtsUnavailableRef.current = true;
+            } else if (res.ok) {
+              const blob = await res.blob();
+              if (blob.size > 256) {
+                const objectUrl = URL.createObjectURL(blob);
+                audioCacheRef.current.set(cacheKey, objectUrl);
+                return objectUrl;
+              }
+            }
+          } catch {
+            apiTtsUnavailableRef.current = true;
+          }
+        }
+
+        return null;
+      })();
+
+      audioInflightRef.current.set(cacheKey, loader);
+      try {
+        return await loader;
+      } finally {
+        audioInflightRef.current.delete(cacheKey);
+      }
+    },
+    [wordIdByText]
+  );
+
+  const speakWithBrowserFallback = useCallback(
+    (text: string, speed: VoiceSpeed, nonce: number): boolean => {
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
+      const clean = cleanEnglishForSpeech(text);
+      if (!clean) return false;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = 'en-US';
+        const voice = pickFluentEnglishVoice();
+        if (voice) utter.voice = voice;
+        utter.rate = speed === 'slow' ? 0.68 : 0.96;
+        utter.pitch = 1.0;
+        utter.onstart = () => {
+          if (playNonceRef.current !== nonce) return;
+          setLoadingVoiceSpeed(null);
+          setSpeakingSpeed(speed);
+        };
+        utter.onend = () => {
+          if (playNonceRef.current !== nonce) return;
+          setSpeakingSpeed(null);
+          setLoadingVoiceSpeed(null);
+        };
+        utter.onerror = () => {
+          if (playNonceRef.current !== nonce) return;
+          setSpeakingSpeed(null);
+          setLoadingVoiceSpeed(null);
+        };
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch {
+        return false;
+      }
     },
     []
   );
 
   const speakEnglish = useCallback(
-    async (text: string, speed: VoiceSpeed = prefs.voiceSpeed) => {
+    async (text: string, speed: VoiceSpeed = prefs.voiceSpeed, wordId?: string) => {
       if (typeof window === 'undefined' || !text.trim()) return;
       stopActiveAudio();
       const nonce = playNonceRef.current;
       const controller = new AbortController();
       ttsAbortRef.current = controller;
       setVoiceError(null);
-      setLoadingVoiceSpeed(speed);
+
+      const resolvedId = wordId || wordIdByText.get(text.trim().toLowerCase());
+      const cacheKey = `${speed}:${resolvedId || text.trim().toLowerCase()}`;
+      const isAlreadyCached = audioCacheRef.current.has(cacheKey);
+      if (!isAlreadyCached) {
+        setLoadingVoiceSpeed(speed);
+      }
 
       try {
-        const objectUrl = await fetchRealVoiceUrl(text, speed, controller.signal);
+        const objectUrl = await fetchRealVoiceUrl(text, speed, resolvedId);
         if (playNonceRef.current !== nonce) return;
+
+        if (!objectUrl) {
+          const started = speakWithBrowserFallback(text, speed, nonce);
+          if (!started) {
+            setLoadingVoiceSpeed(null);
+            setVoiceError('Ses dosyası oynatılamadı.');
+          }
+          return;
+        }
 
         const audio = new Audio(objectUrl) as HTMLAudioElement & {
           preservesPitch?: boolean;
           webkitPreservesPitch?: boolean;
           mozPreservesPitch?: boolean;
         };
+        audio.preload = 'auto';
         audio.preservesPitch = true;
         audio.webkitPreservesPitch = true;
         audio.mozPreservesPitch = true;
-        // Slow (0.3x): studio-recorded very slow pronunciation coach + gentle pitch-preserved 0.78x playback
-        // delivers crisp, crystal-clear ~0.3x slow human voice with zero robotic distortion.
-        audio.playbackRate = speed === 'slow' ? 0.78 : 1.0;
+        // Normal (1x): fluent natural US English MP3 at native 1.0x speed.
+        // Slow (0.3x): studio-slow MP3 + gentle pitch-preserved 0.86x for crystal clarity without distortion.
+        audio.playbackRate = speed === 'slow' ? 0.86 : 1.0;
 
         audioElementRef.current = audio;
         audio.onplay = () => {
@@ -362,7 +575,10 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
           if (playNonceRef.current !== nonce) return;
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
-          setVoiceError('Ses dosyası oynatılamadı.');
+          const started = speakWithBrowserFallback(text, speed, nonce);
+          if (!started) {
+            setVoiceError('Ses dosyası oynatılamadı.');
+          }
         };
 
         await audio.play();
@@ -370,14 +586,17 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
         if (controller.signal.aborted || playNonceRef.current !== nonce) return;
         setSpeakingSpeed(null);
         setLoadingVoiceSpeed(null);
-        // Ignore browser autoplay policy blocks on automatic card entry; show real API errors
+        // Ignore browser autoplay policy blocks on automatic card entry
         if (err instanceof DOMException && err.name === 'NotAllowedError') {
           return;
         }
-        setVoiceError(err instanceof Error ? err.message : 'Gerçek ses oynatılamadı.');
+        const started = speakWithBrowserFallback(text, speed, nonce);
+        if (!started) {
+          setVoiceError(err instanceof Error ? err.message : 'Ses oynatılamadı.');
+        }
       }
     },
-    [prefs.voiceSpeed, stopActiveAudio, fetchRealVoiceUrl]
+    [prefs.voiceSpeed, wordIdByText, stopActiveAudio, fetchRealVoiceUrl, speakWithBrowserFallback]
   );
 
   const getWordStatus = useCallback(
@@ -589,7 +808,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
     });
   }, [store, activeLesson, activeLessonWords, lexiconScope, searchQuery, lexiconLetter, scope, progress]);
 
-  // Gentle auto-speak on new card in EN->TR using selected real voice speed (0.3x or 1x)
+  // Gentle auto-speak on new card in EN->TR using selected voice speed (0.3x or 1x)
   const lastSpokenRef = useRef<string>('');
   useEffect(() => {
     if (mode !== 'kart' || !currentWord || !prefs.autoSpeak) return;
@@ -597,7 +816,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
       const key = `${currentWord.id}:${safeCardIndex}:${prefs.voiceSpeed}`;
       if (lastSpokenRef.current !== key) {
         lastSpokenRef.current = key;
-        void speakEnglish(currentWord.speakText, prefs.voiceSpeed);
+        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
       }
     }
   }, [mode, currentWord, safeCardIndex, prefs.autoSpeak, prefs.direction, prefs.voiceSpeed, speakEnglish]);
@@ -605,22 +824,26 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
   useEffect(() => {
     if (mode !== 'kart' || !currentWord || !prefs.autoSpeak) return;
     if (prefs.direction === 'tr-en' && isRevealed) {
-      void speakEnglish(currentWord.speakText, prefs.voiceSpeed);
+      void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
     }
   }, [mode, currentWord, isRevealed, prefs.autoSpeak, prefs.direction, prefs.voiceSpeed, speakEnglish]);
 
-  // Preload next card's real human voice silently for instant 0ms playback
+  // Warm up packed audio bundles once so all 503 words play with instant 0ms latency
   useEffect(() => {
-    if ((mode !== 'kart' && mode !== 'akis') || activeDeck.length < 2) return;
-    const nextWord = activeDeck[(safeCardIndex + 1) % activeDeck.length];
-    if (!nextWord) return;
-    const timer = window.setTimeout(() => {
-      void fetchRealVoiceUrl(nextWord.speakText, prefs.voiceSpeed).catch(() => {
-        // silent background prefetch
-      });
-    }, 350);
-    return () => window.clearTimeout(timer);
-  }, [mode, activeDeck, safeCardIndex, prefs.voiceSpeed, fetchRealVoiceUrl]);
+    if (!store) return;
+    const altSpeed: VoiceSpeed = prefs.voiceSpeed === 'slow' ? 'normal' : 'slow';
+    const primaryTimer = window.setTimeout(() => {
+      void loadDrMacAudioIndex();
+      void loadDrMacAudioPack(prefs.voiceSpeed);
+    }, 100);
+    const secondaryTimer = window.setTimeout(() => {
+      void loadDrMacAudioPack(altSpeed);
+    }, 1200);
+    return () => {
+      window.clearTimeout(primaryTimer);
+      window.clearTimeout(secondaryTimer);
+    };
+  }, [store, prefs.voiceSpeed]);
 
   // Clear subtle glide animation
   useEffect(() => {
@@ -690,9 +913,9 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
 
     if (prefs.autoSpeak) {
       if (autoPhase === 'prompt' && prefs.direction === 'en-tr') {
-        void speakEnglish(currentWord.speakText, prefs.voiceSpeed);
+        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
       } else if (autoPhase === 'reveal' && prefs.direction === 'tr-en') {
-        void speakEnglish(currentWord.speakText, prefs.voiceSpeed);
+        void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
       }
     }
 
@@ -738,7 +961,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
         markWordStatus(currentQuizWord.id, 'learning', true);
       }
       if (prefs.autoSpeak) {
-        void speakEnglish(currentQuizWord.speakText, prefs.voiceSpeed);
+        void speakEnglish(currentQuizWord.speakText, prefs.voiceSpeed, currentQuizWord.id);
       }
     },
     [currentQuizWord, quizPickedId, markWordStatus, prefs.autoSpeak, prefs.voiceSpeed, speakEnglish]
@@ -777,7 +1000,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
           goPrevCard();
         } else if (e.key.toLowerCase() === 's') {
           e.preventDefault();
-          void speakEnglish(currentWord.speakText, prefs.voiceSpeed);
+          void speakEnglish(currentWord.speakText, prefs.voiceSpeed, currentWord.id);
         } else if (isRevealed && e.key === '1') {
           e.preventDefault();
           handleRateCard('learning');
@@ -1287,9 +1510,9 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                             type="button"
                             onClick={() => {
                               setPrefs((p) => ({ ...p, voiceSpeed: 'slow' }));
-                              void speakEnglish(currentWord.speakText, 'slow');
+                              void speakEnglish(currentWord.speakText, 'slow', currentWord.id);
                             }}
-                            title="0.3x yavaş ve net gerçek ses"
+                            title="0.3x yavaş ve net ses"
                             className={`h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums ${
                               speakingSpeed === 'slow' || loadingVoiceSpeed === 'slow'
                                 ? 'bg-teal-700 text-white dark:bg-teal-500'
@@ -1305,10 +1528,10 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                             type="button"
                             onClick={() => {
                               setPrefs((p) => ({ ...p, voiceSpeed: 'normal' }));
-                              void speakEnglish(currentWord.speakText, 'normal');
+                              void speakEnglish(currentWord.speakText, 'normal', currentWord.id);
                             }}
-                            title="Normal hızda gerçek ses"
-                            aria-label="Normal hızda İngilizce telaffuzu dinle"
+                            title="1x akıcı doğal ses"
+                            aria-label="Akıcı doğal İngilizce telaffuzu dinle"
                             className={`h-9 px-3 rounded-full text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums ${
                               speakingSpeed === 'normal' || loadingVoiceSpeed === 'normal'
                                 ? 'bg-teal-700 text-white dark:bg-teal-500'
@@ -1638,9 +1861,9 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                       type="button"
                       onClick={() => {
                         setPrefs((p) => ({ ...p, voiceSpeed: 'slow' }));
-                        void speakEnglish(currentWord.speakText, 'slow');
+                        void speakEnglish(currentWord.speakText, 'slow', currentWord.id);
                       }}
-                      aria-label="0.3x yavaş gerçek sesle dinle"
+                      aria-label="0.3x yavaş net sesle dinle"
                       className={`h-11 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums ${
                         speakingSpeed === 'slow' || prefs.voiceSpeed === 'slow'
                           ? 'border-teal-600 dark:border-teal-400 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200'
@@ -1655,16 +1878,19 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                       type="button"
                       onClick={() => {
                         setPrefs((p) => ({ ...p, voiceSpeed: 'normal' }));
-                        void speakEnglish(currentWord.speakText, 'normal');
+                        void speakEnglish(currentWord.speakText, 'normal', currentWord.id);
                       }}
-                      aria-label="Normal hızda dinle"
-                      className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
+                      aria-label="1x akıcı sesle dinle"
+                      className={`h-11 px-3.5 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors tabular-nums ${
                         speakingSpeed === 'normal'
                           ? 'border-teal-600 bg-teal-700 text-white'
+                          : prefs.voiceSpeed === 'normal'
+                          ? 'border-teal-600 dark:border-teal-400 bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200'
                           : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400'
                       }`}
                     >
-                      <Volume2 className="w-4 h-4" />
+                      <Volume2 className="w-3.5 h-3.5" />
+                      <span>1x</span>
                     </button>
 
                     <button
@@ -1716,7 +1942,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                       <div className="flex items-center gap-3">
                         <button
                           type="button"
-                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'slow')}
+                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'slow', currentQuizWord.id)}
                           className="inline-flex items-center gap-1 font-semibold text-teal-700 dark:text-teal-400 hover:underline tabular-nums"
                         >
                           <Volume2 className="w-3.5 h-3.5" />
@@ -1724,11 +1950,11 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'normal')}
+                          onClick={() => void speakEnglish(currentQuizWord.speakText, 'normal', currentQuizWord.id)}
                           className="inline-flex items-center gap-1.5 font-medium text-slate-600 dark:text-slate-300 hover:text-teal-700 dark:hover:text-teal-400"
                         >
                           <Volume2 className="w-3.5 h-3.5" />
-                          <span>Dinle</span>
+                          <span>1x</span>
                         </button>
                         <button
                           type="button"
@@ -2020,7 +2246,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                           <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
-                              onClick={() => void speakEnglish(word.speakText, 'slow')}
+                              onClick={() => void speakEnglish(word.speakText, 'slow', word.id)}
                               aria-label={`${word.en} 0.3x yavaş dinle`}
                               className="h-7 px-2 rounded-full text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:bg-teal-50 dark:hover:bg-teal-950/50 transition-colors tabular-nums"
                             >
@@ -2028,8 +2254,8 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void speakEnglish(word.speakText, 'normal')}
-                              aria-label={`${word.en} dinle`}
+                              onClick={() => void speakEnglish(word.speakText, 'normal', word.id)}
+                              aria-label={`${word.en} akıcı dinle`}
                               className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-teal-700 dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                             >
                               <Volume2 className="w-4 h-4" />
@@ -2287,7 +2513,7 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                   {(
                     [
                       { id: 'slow', label: '0.3x Yavaş (Net)' },
-                      { id: 'normal', label: '1x Normal' },
+                      { id: 'normal', label: '1x Akıcı' },
                     ] as { id: VoiceSpeed; label: string }[]
                   ).map((opt) => (
                     <button
