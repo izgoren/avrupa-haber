@@ -32,6 +32,7 @@ import {
   type DrMacWordCategory,
   type DrMacWordEntry,
 } from '../utils/drMacVectorStore';
+import { DrMacWordVisual } from './DrMacWordVisual';
 
 type StudyMode = 'kart' | 'akis' | 'test' | 'sozluk';
 type MasteryStatus = 'new' | 'learning' | 'known';
@@ -52,6 +53,7 @@ type VoiceSpeed = 'slow' | 'normal';
 interface DrMacPreferences {
   direction: Direction;
   autoSpeak: boolean;
+  showVisuals: boolean;
   voiceSpeed: VoiceSpeed;
   autoSpeedSec: 3 | 5 | 8;
   isShuffled: boolean;
@@ -67,6 +69,7 @@ const STORAGE_PREFS_KEY = 'pusula_drmac_prefs_v4';
 const DEFAULT_PREFS: DrMacPreferences = {
   direction: 'en-tr',
   autoSpeak: true,
+  showVisuals: true,
   voiceSpeed: 'slow',
   autoSpeedSec: 5,
   isShuffled: false,
@@ -109,6 +112,7 @@ function loadPrefs(): DrMacPreferences {
     return {
       direction: parsed.direction === 'tr-en' ? 'tr-en' : 'en-tr',
       autoSpeak: typeof parsed.autoSpeak === 'boolean' ? parsed.autoSpeak : true,
+      showVisuals: typeof parsed.showVisuals === 'boolean' ? parsed.showVisuals : true,
       voiceSpeed: parsed.voiceSpeed === 'normal' ? 'normal' : 'slow',
       autoSpeedSec:
         parsed.autoSpeedSec === 3 || parsed.autoSpeedSec === 5 || parsed.autoSpeedSec === 8
@@ -1381,6 +1385,23 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                       onClick={() =>
                         setPrefs((p) => ({
                           ...p,
+                          showVisuals: !p.showVisuals,
+                        }))
+                      }
+                      className={`inline-flex items-center gap-1.5 font-medium transition-colors whitespace-nowrap ${
+                        prefs.showVisuals
+                          ? 'text-teal-700 dark:text-teal-400 font-semibold'
+                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      {prefs.showVisuals ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      <span>Görsel</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPrefs((p) => ({
+                          ...p,
                           isShuffled: !p.isShuffled,
                           shuffleSeed: p.isShuffled ? p.shuffleSeed : p.shuffleSeed + 1,
                         }))
@@ -1555,12 +1576,16 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                       <button
                         type="button"
                         onClick={() => setIsRevealed((r) => !r)}
-                        className="w-full px-6 sm:px-12 py-12 sm:py-16 min-h-[290px] sm:min-h-[360px] flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 cursor-pointer"
+                        className="w-full px-6 sm:px-12 py-8 sm:py-12 min-h-[290px] sm:min-h-[360px] flex flex-col items-center justify-center text-center focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-teal-600 cursor-pointer"
                       >
+                        {(prefs.showVisuals || isRevealed) && (
+                          <DrMacWordVisual word={currentWord} size="lg" className="mb-5 sm:mb-6" />
+                        )}
+
                         <div
                           className="font-display font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.12]"
                           style={{
-                            fontSize: 'clamp(2.4rem, 6vw, 4.75rem)',
+                            fontSize: 'clamp(2.25rem, 5.5vw, 4.4rem)',
                             textWrap: 'balance',
                           }}
                         >
@@ -1788,15 +1813,18 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     </button>
                   </div>
                 ) : (
-                  <div className="my-auto py-10 text-center flex flex-col items-center justify-center">
-                    <span className="text-xs text-slate-400 dark:text-slate-500 mb-5">
+                  <div className="my-auto py-6 sm:py-8 text-center flex flex-col items-center justify-center">
+                    <span className="text-xs text-slate-400 dark:text-slate-500 mb-4">
                       {DR_MAC_CATEGORY_LABELS[currentWord.category]} ·{' '}
                       {activeLesson ? activeLesson.title : `Sayfa ${currentWord.page}`}
                     </span>
+                    {prefs.showVisuals && (
+                      <DrMacWordVisual word={currentWord} size="xl" className="mb-5 sm:mb-7" />
+                    )}
                     <div
                       className="font-display font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-[1.08] max-w-4xl"
                       style={{
-                        fontSize: 'clamp(2.8rem, 7.5vw, 5.75rem)',
+                        fontSize: 'clamp(2.5rem, 6.8vw, 5.2rem)',
                         textWrap: 'balance',
                       }}
                     >
@@ -2040,17 +2068,20 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                     <div className="min-h-[52px] flex items-center justify-between gap-3">
                       {quizPickedId !== null ? (
                         <>
-                          <p
-                            className={`text-sm font-medium ${
-                              quizPickedId === currentQuizWord.id
-                                ? 'text-emerald-700 dark:text-emerald-400'
-                                : 'text-rose-700 dark:text-rose-300'
-                            }`}
-                          >
-                            {quizPickedId === currentQuizWord.id
-                              ? 'Doğru cevap.'
-                              : `Tekrar listesine alındı · ${currentQuizWord.en}: ${currentQuizWord.tr}`}
-                          </p>
+                          <div className="flex items-center gap-3 min-w-0">
+                            {prefs.showVisuals && <DrMacWordVisual word={currentQuizWord} size="sm" />}
+                            <p
+                              className={`text-sm font-medium ${
+                                quizPickedId === currentQuizWord.id
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-rose-700 dark:text-rose-300'
+                              }`}
+                            >
+                              {quizPickedId === currentQuizWord.id
+                                ? 'Doğru cevap.'
+                                : `Tekrar listesine alındı · ${currentQuizWord.en}: ${currentQuizWord.tr}`}
+                            </p>
+                          </div>
                           <button
                             type="button"
                             onClick={handleNextQuiz}
@@ -2213,34 +2244,37 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                                 setRevealedRowIds((prev) => ({ ...prev, [word.id]: !prev[word.id] }));
                               }
                             }}
-                            className={`min-w-0 flex-1 ${hideMeanings ? 'cursor-pointer' : ''}`}
+                            className={`min-w-0 flex-1 flex items-center gap-3 ${hideMeanings ? 'cursor-pointer' : ''}`}
                           >
-                            <div className="flex items-baseline gap-2.5 flex-wrap">
-                              {showNumber && (
-                                <span className="font-mono text-xs text-slate-400 dark:text-slate-500 tabular-nums w-5 shrink-0">
-                                  {idx + 1}.
+                            {prefs.showVisuals && !isMasked && <DrMacWordVisual word={word} size="sm" />}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-baseline gap-2.5 flex-wrap">
+                                {showNumber && (
+                                  <span className="font-mono text-xs text-slate-400 dark:text-slate-500 tabular-nums w-5 shrink-0">
+                                    {idx + 1}.
+                                  </span>
+                                )}
+                                <span className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                                  {word.en}
                                 </span>
-                              )}
-                              <span className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                                {word.en}
+                                {isMasked ? (
+                                  <span className="text-xs font-medium text-teal-700/80 dark:text-teal-400/80 bg-teal-50/70 dark:bg-teal-950/40 px-2 py-0.5 rounded-full">
+                                    görmek için dokun
+                                  </span>
+                                ) : (
+                                  <span className="text-sm text-slate-600 dark:text-slate-300">
+                                    {word.tr}
+                                  </span>
+                                )}
+                              </div>
+                              <span className={`text-[11px] text-slate-400 dark:text-slate-500 tabular-nums ${showNumber ? 'pl-7' : ''}`}>
+                                {DR_MAC_CATEGORY_LABELS[word.category]}
+                                {activeLesson && lexiconScope === 'ders'
+                                  ? ` · ${activeLesson.title}`
+                                  : ` · s.${word.page}`}
+                                {st === 'known' ? ' · Ezberlendi' : st === 'learning' ? ' · Tekrar' : ''}
                               </span>
-                              {isMasked ? (
-                                <span className="text-xs font-medium text-teal-700/80 dark:text-teal-400/80 bg-teal-50/70 dark:bg-teal-950/40 px-2 py-0.5 rounded-full">
-                                  görmek için dokun
-                                </span>
-                              ) : (
-                                <span className="text-sm text-slate-600 dark:text-slate-300">
-                                  {word.tr}
-                                </span>
-                              )}
                             </div>
-                            <span className={`text-[11px] text-slate-400 dark:text-slate-500 tabular-nums ${showNumber ? 'pl-7' : ''}`}>
-                              {DR_MAC_CATEGORY_LABELS[word.category]}
-                              {activeLesson && lexiconScope === 'ders'
-                                ? ` · ${activeLesson.title}`
-                                : ` · s.${word.page}`}
-                              {st === 'known' ? ' · Ezberlendi' : st === 'learning' ? ' · Tekrar' : ''}
-                            </span>
                           </div>
 
                           <div className="flex items-center gap-1 shrink-0">
@@ -2489,8 +2523,26 @@ export function DrMacVocabStudio({ onLock }: DrMacVocabStudioProps) {
                 </div>
               </div>
 
-              {/* Ses & Telaffuz */}
+              {/* Ses, Görsel & Telaffuz */}
               <div className="space-y-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setPrefs((p) => ({ ...p, showVisuals: !p.showVisuals }))}
+                  className="w-full min-h-[42px] px-3.5 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {prefs.showVisuals ? (
+                      <Eye className="w-4 h-4 text-teal-600" />
+                    ) : (
+                      <EyeOff className="w-4 h-4 text-slate-400" />
+                    )}
+                    <span>Akılda Kalıcı Kelime Görselleri</span>
+                  </span>
+                  <span className={prefs.showVisuals ? 'text-teal-700 dark:text-teal-400' : 'text-slate-400'}>
+                    {prefs.showVisuals ? 'Açık' : 'Kapalı'}
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setPrefs((p) => ({ ...p, autoSpeak: !p.autoSpeak }))}
