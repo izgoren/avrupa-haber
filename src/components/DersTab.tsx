@@ -36,6 +36,7 @@ import {
 } from './Icons';
 import { Dsi2026Studio } from './Dsi2026Studio';
 import { DrMacVocabStudio } from './DrMacVocabStudio';
+import { SayacNameStudio } from './SayacNameStudio';
 import {
   CourseQuestionSummaryCard,
   CourseVectorExplorer,
@@ -240,7 +241,7 @@ const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
 const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v3';
 
-type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac';
+type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'sayac';
 
 interface CourseAccessGroupConfig {
   id: CourseAccessGroupId;
@@ -284,6 +285,14 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     badge: 'DSİ',
     departmentIds: ['dsi-uds'],
     defaultCourseId: 'dsi-teknikerlik',
+  },
+  {
+    id: 'sayac',
+    title: 'Sayaç',
+    badge: 'Sayaç',
+    departmentIds: [],
+    passcode: SHARED_PASSCODE,
+    defaultCourseId: 'genel-isletme',
   },
 ];
 
@@ -683,7 +692,7 @@ function loadActiveAccessGroup(): CourseAccessGroupId | null {
   if (typeof window === 'undefined') return null;
   try {
     const raw = sessionStorage.getItem(STORAGE_DERS_ACTIVE_GROUP_KEY);
-    if (raw === 'aof' || raw === 'dsi' || raw === 'osym' || raw === 'dr-mac') {
+    if (raw === 'aof' || raw === 'dsi' || raw === 'osym' || raw === 'dr-mac' || raw === 'sayac') {
       return raw;
     }
     return null;
@@ -823,7 +832,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Dersler
               </h1>
               <p className="font-serif text-sm sm:text-base text-slate-600 max-w-md mx-auto">
-                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, AÖF ve ÖSYM şifre ile, DSİ doğrudan açılır.
+                Çalışmak istediğiniz kitaplığı seçin. Dr.Mac, AÖF, ÖSYM ve Sayaç şifre ile, DSİ doğrudan açılır.
               </p>
             </div>
 
@@ -833,15 +842,19 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Kitaplık Seçin
               </p>
               <div className="grid grid-cols-2 gap-3.5">
-                {COURSE_ACCESS_GROUPS.map((group) => {
+                {COURSE_ACCESS_GROUPS.map((group, idx) => {
                   const isSelected = selectedGateGroup === group.id;
                   const requiresPasscode = Boolean(group.passcode);
+                  const isFullWidthLast =
+                    COURSE_ACCESS_GROUPS.length % 2 === 1 && idx === COURSE_ACCESS_GROUPS.length - 1;
                   return (
                     <button
                       key={group.id}
                       type="button"
                       onClick={() => handleSelectGateGroup(group.id)}
                       className={`min-h-[64px] sm:min-h-[70px] rounded-xl border px-4 py-3 transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer ${
+                        isFullWidthLast ? 'col-span-2' : ''
+                      } ${
                         isSelected
                           ? 'kindle-btn-active border-2'
                           : 'kindle-btn-secondary border hover:bg-slate-100'
@@ -941,8 +954,9 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 <p className="font-serif text-sm text-slate-600">
                   Başlamak için yukarıdan <strong className="text-slate-900">Dr.Mac</strong>,{' '}
                   <strong className="text-slate-900">AÖF</strong>,{' '}
-                  <strong className="text-slate-900">ÖSYM</strong> veya{' '}
-                  <strong className="text-slate-900">DSİ</strong> kitaplığını seçin.
+                  <strong className="text-slate-900">ÖSYM</strong>,{' '}
+                  <strong className="text-slate-900">DSİ</strong> veya{' '}
+                  <strong className="text-slate-900">Sayaç</strong> kartını seçin.
                 </p>
               </div>
             )}
@@ -961,6 +975,18 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
     if (!isActive) return null;
     return (
       <DrMacVocabStudio
+        onLock={handleLock}
+        onExitDers={onExitDers}
+        kindleTheme={kindleTheme}
+        onCycleKindleTheme={cycleKindleTheme}
+      />
+    );
+  }
+
+  if (activeAccessGroup === 'sayac') {
+    if (!isActive) return null;
+    return (
+      <SayacNameStudio
         onLock={handleLock}
         onExitDers={onExitDers}
         kindleTheme={kindleTheme}
