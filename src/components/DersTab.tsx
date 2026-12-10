@@ -2952,7 +2952,7 @@ function DersTabContent({
     const isNegative = analysis.polarity === 'negative';
 
     return (
-      <p className={`${sizeClass} font-serif font-medium text-slate-900 dark:text-slate-50 leading-[1.7] whitespace-pre-line`}>
+      <p className={`${sizeClass} font-serif font-medium text-slate-900 dark:text-slate-50 leading-[1.45] whitespace-pre-line`}>
         {analysis.before}
         {analysis.predicate ? (
           <span
@@ -2979,20 +2979,20 @@ function DersTabContent({
         className="kindle-reader h-full w-full overflow-hidden flex flex-col print:hidden"
         data-kindle-theme={kindleTheme}
       >
-      {/* Fixed Kindle Top Reader Toolbar */}
+      {/* Fixed Compact Kindle Top Reader Toolbar */}
       <header className="shrink-0 kindle-bar border-b z-30">
-        <div className="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 space-y-2.5">
-          {/* Row 1: Primary Navigation, Active Course Picker & Reader Tools (Large Buttons) */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 py-1.5 space-y-1.5">
+          {/* Row 1: Primary Navigation & Compact Reader Tools */}
+          <div className="flex items-center justify-between gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5 min-w-0">
               <button
                 type="button"
                 onClick={onLock}
                 aria-label="Ders ekranına dön"
                 title="Ders ekranına dön"
-                className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                className="h-8 sm:h-8.5 px-2 sm:px-2.5 rounded-lg border kindle-btn-secondary text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
               >
-                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span>Dersler</span>
               </button>
 
@@ -3002,24 +3002,24 @@ function DersTabContent({
                   onClick={onExitDers}
                   aria-label="Haber ekranına dön"
                   title="Haber ekranına dön"
-                  className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                  className="h-8 sm:h-8.5 px-2 sm:px-2.5 rounded-lg border kindle-btn-secondary text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
                 >
-                  <Newspaper className="w-4 h-4 shrink-0" />
+                  <Newspaper className="w-3.5 h-3.5 shrink-0" />
                   <span>Haberler</span>
                 </button>
               )}
 
-              <div className="min-w-0 hidden md:block pl-1">
-                <p className="text-[11px] font-mono uppercase tracking-wider text-slate-500 truncate">
-                  {activeGroupConfig.badge} · {activeCourse.subtitle}
-                </p>
-                <h1 className="font-serif text-sm sm:text-base font-bold text-slate-900 truncate leading-tight">
+              <div className="min-w-0 hidden md:flex items-baseline gap-1.5 pl-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500 shrink-0">
+                  {activeGroupConfig.badge} ·
+                </span>
+                <h1 className="font-serif text-xs sm:text-sm font-bold text-slate-900 truncate leading-tight">
                   {activeCourse.title}
                 </h1>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               {activeCourseHasVector && (
                 <button
                   type="button"
@@ -3029,12 +3029,13 @@ function DersTabContent({
                     setShowSettingsPanel(false);
                     setOpenDepartmentId(null);
                   }}
-                  className={`min-h-[40px] px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                  title="Kitap Özetleri"
+                  className={`h-8 sm:h-8.5 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer ${
                     showVectorExplorer ? 'kindle-btn-active' : 'kindle-btn-secondary'
                   }`}
                 >
-                  <BookOpen className="w-4 h-4 shrink-0" />
-                  <span className="hidden sm:inline">Kitap Özetleri</span>
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">Özet</span>
                 </button>
               )}
 
@@ -3046,22 +3047,22 @@ function DersTabContent({
                   setShowVectorExplorer(false);
                   setOpenDepartmentId(null);
                 }}
-                className={`min-h-[40px] px-3 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer ${
+                className={`h-8 sm:h-8.5 px-2 sm:px-2.5 rounded-lg border text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer ${
                   showSettingsPanel ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
-                <SlidersHorizontal className="w-4 h-4 shrink-0" />
-                <span>Ayarlar</span>
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden xs:inline sm:inline">Ayarlar</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => setShowMobileMap(true)}
                 aria-label="Soru haritası ve başarı istatistikleri"
-                className="lg:hidden min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                className="lg:hidden h-8 sm:h-8.5 px-2 rounded-lg border kindle-btn-secondary text-[11px] font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
               >
-                <LayoutGrid className="w-4 h-4 shrink-0" />
-                <span className="font-mono tabular-nums text-xs">
+                <LayoutGrid className="w-3.5 h-3.5 shrink-0" />
+                <span className="font-mono tabular-nums">
                   {filteredQuestions.length > 0 ? `${currentIndex + 1}/${filteredQuestions.length}` : '0'}
                 </span>
               </button>
@@ -3070,32 +3071,28 @@ function DersTabContent({
                 type="button"
                 onClick={onCycleKindleTheme}
                 title="Kindle okuma teması (Kağıt · Sepya · Gece)"
-                className="min-h-[40px] px-3 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors shrink-0 cursor-pointer"
+                className="h-8 sm:h-8.5 px-2 sm:px-2.5 rounded-lg border kindle-btn-secondary text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors shrink-0 cursor-pointer"
               >
-                <KindleThemeIcon className="w-4 h-4 shrink-0" />
+                <KindleThemeIcon className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">{KINDLE_THEME_LABELS[kindleTheme]}</span>
               </button>
             </div>
           </div>
 
-          {/* Row 2: Course Dropdown Selector(s) + Large 3-Mode Study Switcher */}
-          <div className="flex flex-col lg:flex-row lg:items-center gap-2">
+          {/* Row 2: Compact Course Dropdown Selector(s) + Compact 3-Mode Switcher */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-1.5">
             <div
               ref={departmentSelectorRef}
-              className={`flex-1 grid gap-2 ${
-                visibleDepartments.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
+              className={`flex-1 grid gap-1.5 ${
+                visibleDepartments.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
               }`}
             >
               {visibleDepartments.map((dept) => {
                 const deptCourses = COURSES.filter((c) => c.departmentId === dept.id);
-                const deptTotalQuestions = deptCourses.reduce(
-                  (sum, c) => sum + (ALL_COURSE_QUESTIONS[c.id]?.length || 0),
-                  0
-                );
                 const activeInDept = deptCourses.find((c) => c.id === selectedCourseId);
                 const isOpen = openDepartmentId === dept.id;
 
-                let activeDeptSummary = `${deptCourses.length} ders · açmak için dokun`;
+                let activeDeptSummary = dept.title;
                 if (activeInDept) {
                   const activeList = ALL_COURSE_QUESTIONS[activeInDept.id] || [];
                   const saved = progressByCourse[activeInDept.id] || EMPTY_PROGRESS;
@@ -3105,8 +3102,8 @@ function DersTabContent({
                   }
                   activeDeptSummary =
                     cAnswered > 0
-                      ? `${activeInDept.title} · ${cAnswered}/${activeList.length}`
-                      : `${activeInDept.title} · ${activeList.length} soru`;
+                      ? `${activeInDept.title} (${cAnswered}/${activeList.length})`
+                      : `${activeInDept.title} (${activeList.length})`;
                 }
 
                 return (
@@ -3120,26 +3117,27 @@ function DersTabContent({
                         setShowSettingsPanel(false);
                         setShowVectorExplorer(false);
                       }}
-                      className={`w-full min-h-[42px] text-left rounded-xl border px-3 py-1.5 transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                      className={`w-full h-8 sm:h-8.5 text-left rounded-lg border px-2.5 transition-colors flex items-center justify-between gap-1.5 cursor-pointer ${
                         isOpen
                           ? 'kindle-btn-active'
                           : activeInDept
                           ? 'kindle-btn-secondary border-2'
-                          : 'kindle-btn-secondary'
+                          : 'kindle-btn-secondary opacity-85'
                       }`}
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider opacity-75">
-                          <span>{dept.title}</span>
-                          <span>({deptCourses.length} · {deptTotalQuestions})</span>
-                        </div>
-                        <p className="font-serif text-xs sm:text-sm font-bold truncate leading-snug">
+                      <div className="min-w-0 flex items-baseline gap-1.5">
+                        {visibleDepartments.length > 1 && !activeInDept && (
+                          <span className="text-[10px] font-mono uppercase opacity-70 shrink-0 hidden sm:inline">
+                            {deptCourses.length} ders ·
+                          </span>
+                        )}
+                        <p className="font-serif text-[11px] sm:text-xs font-bold truncate leading-none">
                           {activeDeptSummary}
                         </p>
                       </div>
 
                       <ChevronDown
-                        className={`w-4 h-4 shrink-0 transition-transform duration-200 ${
+                        className={`w-3.5 h-3.5 shrink-0 transition-transform duration-200 ${
                           isOpen ? 'rotate-180' : ''
                         }`}
                       />
@@ -3149,16 +3147,16 @@ function DersTabContent({
                       <div
                         role="listbox"
                         aria-label={`${dept.title} ders listesi`}
-                        className="absolute left-0 right-0 top-[calc(100%+6px)] z-40 rounded-xl border kindle-page shadow-xl overflow-hidden"
+                        className="absolute left-0 right-0 top-[calc(100%+4px)] z-40 rounded-xl border kindle-page shadow-xl overflow-hidden min-w-[230px]"
                       >
-                        <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-100 flex items-center justify-between text-xs font-semibold text-slate-700">
-                          <span className="font-serif">{dept.title} Kitapları</span>
+                        <div className="px-3 py-2 border-b border-slate-200 bg-slate-100 flex items-center justify-between text-[11px] font-semibold text-slate-700">
+                          <span className="font-serif">{dept.title}</span>
                           <span className="font-mono tabular-nums text-slate-500">
                             {deptCourses.length} Ders
                           </span>
                         </div>
 
-                        <div className="max-h-[55vh] overflow-y-auto divide-y divide-slate-200">
+                        <div className="max-h-[52vh] overflow-y-auto divide-y divide-slate-200">
                           {deptCourses.map((course) => {
                             const list = ALL_COURSE_QUESTIONS[course.id] || [];
                             const dupStats = COURSE_DUPLICATE_STATS[course.id];
@@ -3180,38 +3178,38 @@ function DersTabContent({
                                 role="option"
                                 aria-selected={isSelected}
                                 onClick={() => handleSelectCourse(course.id)}
-                                className={`w-full min-h-[56px] text-left px-4 py-3 transition-colors flex items-center justify-between gap-3 ${
+                                className={`w-full min-h-[44px] text-left px-3 py-2 transition-colors flex items-center justify-between gap-2.5 ${
                                   isSelected
                                     ? 'bg-teal-50 text-slate-950 font-semibold'
                                     : 'bg-white hover:bg-slate-100 text-slate-900'
                                 }`}
                               >
-                                <div className="min-w-0 flex items-center gap-3">
+                                <div className="min-w-0 flex items-center gap-2.5">
                                   <span
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${
+                                    className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
                                       isSelected
                                         ? 'kindle-btn-primary'
                                         : 'bg-slate-100 text-slate-500'
                                     }`}
                                   >
                                     {isSelected ? (
-                                      <Check className="w-4 h-4" />
+                                      <Check className="w-3.5 h-3.5" />
                                     ) : (
-                                      <BookOpen className="w-3.5 h-3.5" />
+                                      <BookOpen className="w-3 h-3" />
                                     )}
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="font-serif text-sm sm:text-base font-bold leading-snug">
+                                    <p className="font-serif text-xs sm:text-sm font-bold leading-snug">
                                       {course.title}
                                     </p>
-                                    <p className="text-xs font-mono tabular-nums text-slate-500 mt-0.5">
+                                    <p className="text-[11px] font-mono tabular-nums text-slate-500">
                                       {list.length} Tekil Soru
                                       {dupStats.removedCount > 0 ? ` (-${dupStats.removedCount} tekrar)` : ''}
                                     </p>
                                   </div>
                                 </div>
 
-                                <span className="text-xs font-mono tabular-nums shrink-0 text-slate-600">
+                                <span className="text-[11px] font-mono tabular-nums shrink-0 text-slate-600">
                                   {cAnswered > 0
                                     ? `${cAnswered}/${list.length} · ${cCorrect}D`
                                     : 'Yeni'}
@@ -3228,11 +3226,11 @@ function DersTabContent({
             </div>
 
             {/* Compact 3-Mode Book Switcher */}
-            <div className="grid grid-cols-3 lg:w-auto items-center gap-1 p-1 rounded-xl kindle-surface border shrink-0">
+            <div className="grid grid-cols-3 sm:w-auto items-center gap-0.5 p-0.5 rounded-lg kindle-surface border shrink-0">
               <button
                 type="button"
                 onClick={() => setStudyMode('soru-cevap')}
-                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
+                className={`h-7 sm:h-7.5 px-2.5 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
                   studyMode === 'soru-cevap'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
@@ -3243,19 +3241,19 @@ function DersTabContent({
               <button
                 type="button"
                 onClick={() => setStudyMode('liste')}
-                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1.5 cursor-pointer ${
+                className={`h-7 sm:h-7.5 px-2.5 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer ${
                   studyMode === 'liste'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                <ListChecks className="hidden sm:inline w-3.5 h-3.5 shrink-0" />
+                <ListChecks className="hidden sm:inline w-3 h-3 shrink-0" />
                 <span>Liste</span>
               </button>
               <button
                 type="button"
                 onClick={() => setStudyMode('deneme')}
-                className={`min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
+                className={`h-7 sm:h-7.5 px-2.5 sm:px-3 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
                   studyMode === 'deneme'
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
@@ -4075,7 +4073,7 @@ function DersTabContent({
       {/* Main Fixed-Viewport Kindle Book Reading Workspace */}
       <div
         ref={questionWorkspaceRef}
-        className={`flex-1 min-h-0 overflow-hidden w-full max-w-6xl mx-auto px-3 sm:px-5 py-3 grid grid-cols-1 lg:grid-cols-12 gap-4 ${
+        className={`flex-1 min-h-0 overflow-hidden w-full max-w-6xl mx-auto px-2 sm:px-4 py-1.5 sm:py-2.5 grid grid-cols-1 lg:grid-cols-12 gap-3 ${
           selectedCourseId === 'dsi-teknikerlik' ? 'select-none' : ''
         }`}
         onCopy={selectedCourseId === 'dsi-teknikerlik' ? (e) => e.preventDefault() : undefined}
@@ -4085,7 +4083,7 @@ function DersTabContent({
         }
       >
         {/* Left Zone: Active Kindle Book Page OR Scrollable List Book */}
-        <section className="lg:col-span-8 h-full min-h-0 flex flex-col kindle-page rounded-2xl border overflow-hidden">
+        <section className="lg:col-span-8 h-full min-h-0 flex flex-col kindle-page rounded-xl sm:rounded-2xl border overflow-hidden">
           {filteredQuestions.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-4">
               <p className="font-serif text-base sm:text-lg font-semibold text-slate-900">
@@ -4427,43 +4425,42 @@ function DersTabContent({
             </div>
           ) : currentQuestion ? (
             <div className="h-full min-h-0 flex flex-col overflow-hidden">
-              {/* Single Question Fixed Kindle Chapter Header + Hairline Progress */}
-              <div className="shrink-0 px-4 sm:px-7 py-3 border-b border-slate-200 space-y-2">
+              {/* Single Question Compact Kindle Chapter Header + Hairline Progress */}
+              <div className="shrink-0 px-3 sm:px-5 py-1.5 sm:py-2 border-b border-slate-200 space-y-1">
                 {(() => {
                   const meta = getQuestionAppearanceMeta(currentQuestion);
                   const pred = predictionMap.get(currentQuestion.id);
                   return (
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1 text-[11px]">
                           {pred && (focusFilter === 'tahmin' || pred.tier === 'cok-yuksek') && (
                             <span
-                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border font-mono font-bold tabular-nums ${
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border font-mono font-bold tabular-nums ${
                                 pred.tier === 'cok-yuksek'
                                   ? 'border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200'
                                   : 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
                               }`}
                               title={pred.reasons.join(' · ')}
                             >
-                              <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                              <span>%{pred.probabilityPct} Çıkma İhtimali</span>
+                              <TrendingUp className="w-3 h-3 shrink-0" />
+                              <span>%{pred.probabilityPct} İhtimal</span>
                             </span>
                           )}
                           {showQuestionMeta && (
                             <>
                               {meta.isMultiYear ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
-                                  <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
+                                  <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
                                   <span>
-                                    Farklı Yıllarda Çıkan Soru ({meta.distinctYears.length} Yıl:{' '}
-                                    {meta.distinctYears.join(', ')})
+                                    Farklı Yıllarda ({meta.distinctYears.length} Yıl: {meta.distinctYears.join(', ')})
                                   </span>
                                 </span>
                               ) : meta.isRepeated ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
-                                  <Calendar className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-amber-300/90 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 font-semibold">
+                                  <Calendar className="w-3 h-3 text-amber-700 dark:text-amber-300 shrink-0" />
                                   <span>
-                                    {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınavda Çıktı
+                                    {meta.distinctYears[0]} · {meta.appearances.length} Farklı Sınav
                                   </span>
                                 </span>
                               ) : (
@@ -4473,9 +4470,9 @@ function DersTabContent({
                                   return (
                                     <span
                                       key={`${app.examId}-${app.number}`}
-                                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800 font-medium text-slate-700 dark:text-slate-200 font-mono tabular-nums"
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 font-medium text-slate-700 dark:text-slate-200 font-mono tabular-nums"
                                     >
-                                      <Calendar className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                                      <Calendar className="w-3 h-3 text-teal-700 dark:text-teal-400 shrink-0" />
                                       <span>
                                         <strong className="text-slate-900 dark:text-slate-50">
                                           {year}
@@ -4487,20 +4484,20 @@ function DersTabContent({
                                 })
                               )}
                               <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                {activeCourse.departmentId === 'dgs' ? 'ÖSYM Kitapçığı' : 'A Grubu'}
+                                {activeCourse.departmentId === 'dgs' ? 'ÖSYM' : 'A Grubu'}
                               </span>
                             </>
                           )}
                         </div>
-                        <span className="ml-auto text-xs font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
-                          {currentIndex + 1} / {filteredQuestions.length}
+                        <span className="ml-auto text-[11px] font-mono tabular-nums font-semibold text-teal-700 dark:text-teal-400">
+                          Soru {currentIndex + 1} / {filteredQuestions.length}
                         </span>
                       </div>
 
                       {showQuestionMeta && meta.isRepeated && (
-                        <div className="flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/25 text-xs">
+                        <div className="flex flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/25 text-[11px]">
                           <span className="font-semibold text-amber-900 dark:text-amber-200 mr-0.5">
-                            Çıktığı Sınav Tarihleri:
+                            Tarihler:
                           </span>
                           {meta.appearances.map((app) => {
                             const year = getAcademicYear(app.examId, app.examLabel);
@@ -4508,7 +4505,7 @@ function DersTabContent({
                             return (
                               <span
                                 key={`${app.examId}-${app.number}`}
-                                className="px-2 py-0.5 rounded-md bg-white dark:bg-slate-900 border border-amber-200/90 dark:border-amber-800/70 text-slate-700 dark:text-slate-200 font-mono tabular-nums text-[11px]"
+                                className="px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-amber-200/90 dark:border-amber-800/70 text-slate-700 dark:text-slate-200 font-mono tabular-nums text-[10px]"
                               >
                                 <strong className="text-amber-800 dark:text-amber-300">
                                   {year}
@@ -4521,11 +4518,11 @@ function DersTabContent({
                       )}
 
                       {showQuestionMeta && pred && focusFilter === 'tahmin' && pred.reasons.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-indigo-800 dark:text-indigo-200">
+                        <div className="flex flex-wrap items-center gap-1 text-[10px] text-indigo-800 dark:text-indigo-200">
                           {pred.reasons.map((reason) => (
                             <span
                               key={reason}
-                              className="px-2 py-0.5 rounded-md bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50"
+                              className="px-1.5 py-0.5 rounded bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/50"
                             >
                               {reason}
                             </span>
@@ -4536,9 +4533,9 @@ function DersTabContent({
                   );
                 })()}
 
-                {/* Progress Bar */}
+                {/* Hairline Progress Bar */}
                 <div
-                  className="h-1.5 w-full rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden"
+                  className="h-1 w-full rounded-sm bg-slate-100 dark:bg-slate-800 overflow-hidden"
                   role="progressbar"
                   aria-valuenow={stats.answered}
                   aria-valuemin={0}
@@ -4553,19 +4550,19 @@ function DersTabContent({
                 </div>
               </div>
 
-              {/* Scrollable Kindle Book Page Body & Large Tactile Answer Choices */}
+              {/* Single-Screen Fitted Kindle Book Page Body & Compact Answer Choices */}
               <div
                 ref={questionPageScrollRef}
-                className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-8 py-5 sm:py-6 space-y-5"
+                className="flex-1 min-h-0 overflow-y-auto px-3.5 sm:px-6 py-2.5 sm:py-3.5 space-y-2.5 sm:space-y-3"
               >
-                {renderQuestionWithPredicate(currentQuestion.question, 'text-[17px] sm:text-[20px]')}
+                {renderQuestionWithPredicate(currentQuestion.question, 'text-[14.5px] sm:text-[16.5px]')}
 
                 {currentQuestion.imageUrl && (
-                  <figure className="rounded-xl border border-slate-200 bg-white p-3 inline-block max-w-full">
+                  <figure className="rounded-lg border border-slate-200 bg-white p-2 inline-block max-w-full">
                     <img
                       src={withBaseUrl(currentQuestion.imageUrl)}
                       alt={currentQuestion.imageAlt || 'Soru görseli'}
-                      className="max-h-56 w-auto object-contain rounded-lg"
+                      className="max-h-36 sm:max-h-44 w-auto object-contain rounded"
                       loading="lazy"
                     />
                   </figure>
@@ -4583,7 +4580,7 @@ function DersTabContent({
                     : currentQuestion.options;
 
                   return (
-                    <div className="space-y-2.5" role="radiogroup" aria-label="Soru seçenekleri">
+                    <div className="space-y-1.5" role="radiogroup" aria-label="Soru seçenekleri">
                       {visibleOptions.map((option) => {
                         const isPicked = currentUserAnswer === option.key;
                         const isCorrectOption = option.key === currentQuestion.correctAnswer;
@@ -4620,17 +4617,17 @@ function DersTabContent({
                             type="button"
                             disabled={locked}
                             onClick={() => handleAnswerOption(currentQuestion, option.key)}
-                            className={`w-full text-left min-h-[48px] px-4 py-2.5 rounded-xl border transition-colors flex items-center justify-between gap-2.5 ${cardStyle} ${
+                            className={`w-full text-left min-h-[36px] sm:min-h-[40px] px-2.5 sm:px-3.5 py-1.5 rounded-lg border transition-colors flex items-center justify-between gap-2 ${cardStyle} ${
                               locked ? 'cursor-default' : 'cursor-pointer'
                             }`}
                           >
-                            <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="flex items-start gap-2 min-w-0">
                               <span
-                                className={`w-7 h-7 rounded-full border font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
+                                className={`w-5 h-5 sm:w-6 sm:h-6 rounded-full border font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${badgeStyle}`}
                               >
                                 {option.key}
                               </span>
-                              <span className="font-serif text-[15px] sm:text-[16px] text-slate-900 leading-snug pt-0.5">
+                              <span className="font-serif text-[13px] sm:text-[14.5px] text-slate-900 leading-snug pt-0.5">
                                 {option.text}
                               </span>
                             </div>
@@ -4648,10 +4645,10 @@ function DersTabContent({
                   );
                 })()}
 
-                {/* Explicit Dual-Coded Feedback Panel */}
+                {/* Compact Dual-Coded Feedback Panel */}
                 {showFeedback && (
                   <div
-                    className={`p-4 sm:p-5 rounded-xl border flex items-start gap-3 ${
+                    className={`p-2.5 sm:p-3 rounded-lg border flex items-start gap-2.5 ${
                       isCurrentCorrect
                         ? 'border-emerald-500 bg-emerald-50 text-emerald-950'
                         : currentUserAnswer
@@ -4660,23 +4657,23 @@ function DersTabContent({
                     }`}
                   >
                     {isCurrentCorrect ? (
-                      <CheckCircle2 className="w-5 h-5 text-emerald-700 shrink-0 mt-0.5" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
                     ) : currentUserAnswer ? (
-                      <XCircle className="w-5 h-5 text-rose-700 shrink-0 mt-0.5" />
+                      <XCircle className="w-4 h-4 text-rose-700 shrink-0 mt-0.5" />
                     ) : (
-                      <HelpCircle className="w-5 h-5 text-slate-700 shrink-0 mt-0.5" />
+                      <HelpCircle className="w-4 h-4 text-slate-700 shrink-0 mt-0.5" />
                     )}
 
-                    <div className="flex-1 min-w-0 space-y-1.5 text-sm sm:text-base font-serif">
-                      <p className="font-bold">
+                    <div className="flex-1 min-w-0 space-y-1 text-xs sm:text-sm font-serif">
+                      <p className="font-bold leading-snug">
                         {isCurrentCorrect
                           ? `Doğru Cevap (${currentQuestion.correctAnswer})`
                           : currentUserAnswer
-                          ? `Yanlış Cevap — Seçiminiz: ${currentUserAnswer}, Doğru Cevap: ${currentQuestion.correctAnswer}`
+                          ? `Yanlış — Seçiminiz: ${currentUserAnswer}, Doğru: ${currentQuestion.correctAnswer}`
                           : `Resmi Cevap Anahtarı: ${currentQuestion.correctAnswer}`}
                       </p>
                       {currentCorrectOption && (
-                        <p className="text-slate-700 leading-relaxed">
+                        <p className="text-slate-700 leading-snug">
                           <span className="font-semibold">{currentQuestion.correctAnswer})</span>{' '}
                           {currentCorrectOption.text}
                         </p>
@@ -4700,20 +4697,21 @@ function DersTabContent({
                       topic={currentQuestion.topic}
                       vectorSummary={vecMatch?.summary}
                       vectorChunk={vecMatch?.chunk}
+                      compact
                     />
                   );
                 })()}
 
                 {/* Exam Mode Summary Banner if Submitted */}
                 {studyMode === 'deneme' && courseState.examSubmitted && (
-                  <div className="p-4 sm:p-5 rounded-xl border border-slate-300 bg-slate-100 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <Trophy className="w-5 h-5 text-slate-800 shrink-0" />
+                  <div className="p-3 sm:p-3.5 rounded-lg border border-slate-300 bg-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <Trophy className="w-4 h-4 text-slate-800 shrink-0" />
                       <div>
-                        <p className="font-serif text-base font-bold text-slate-900">
-                          Deneme Sınavı Tamamlandı · Puan: {stats.scoreOver100} / 100
+                        <p className="font-serif text-sm font-bold text-slate-900">
+                          Deneme Tamamlandı · Puan: {stats.scoreOver100} / 100
                         </p>
-                        <p className="text-xs sm:text-sm text-slate-600 font-mono tabular-nums">
+                        <p className="text-[11px] sm:text-xs text-slate-600 font-mono tabular-nums">
                           {stats.correct} Doğru · {stats.wrong} Yanlış · {stats.remaining} Boş
                         </p>
                       </div>
@@ -4722,7 +4720,7 @@ function DersTabContent({
                       <button
                         type="button"
                         onClick={() => handleSelectFocusFilter('yanlislar')}
-                        className="min-h-[48px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm font-semibold transition-colors"
+                        className="h-9 px-3.5 rounded-lg border kindle-btn-primary text-xs font-semibold transition-colors cursor-pointer"
                       >
                         Yanlışları İncele ({wrongQuestionIds.size})
                       </button>
@@ -4731,8 +4729,8 @@ function DersTabContent({
                 )}
               </div>
 
-              {/* Fixed Kindle Page-Turn Bottom Bar */}
-              <div className="shrink-0 px-3 sm:px-6 py-2.5 border-t border-slate-200 kindle-bar flex items-center justify-between gap-2 pb-safe">
+              {/* Fixed Compact Kindle Page-Turn Bottom Bar */}
+              <div className="shrink-0 px-2.5 sm:px-5 py-1.5 sm:py-2 border-t border-slate-200 kindle-bar flex items-center justify-between gap-2 pb-safe">
                 <button
                   type="button"
                   onClick={() => {
@@ -4740,21 +4738,21 @@ function DersTabContent({
                     questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
                   }}
                   disabled={currentIndex === 0}
-                  className="min-h-[46px] px-4 sm:px-5 rounded-xl border kindle-btn-secondary disabled:opacity-35 disabled:pointer-events-none text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[124px] cursor-pointer"
+                  className="h-9 sm:h-9.5 px-3 sm:px-4 rounded-lg border kindle-btn-secondary disabled:opacity-35 disabled:pointer-events-none text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 transition-colors flex-1 sm:flex-none sm:min-w-[108px] cursor-pointer"
                 >
-                  <ChevronLeft className="w-4 h-4 shrink-0" />
+                  <ChevronLeft className="w-3.5 h-3.5 shrink-0" />
                   <span>Önceki</span>
                 </button>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {studyMode === 'soru-cevap' && !showFeedback && !showOnlyCorrectOption && (
                     <button
                       type="button"
                       onClick={handleRevealCurrent}
-                      className="min-h-[46px] px-3.5 sm:px-4 rounded-xl border kindle-btn-secondary text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-9 sm:h-9.5 px-3 rounded-lg border kindle-btn-secondary text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 transition-colors cursor-pointer"
                     >
-                      <Eye className="w-4 h-4 shrink-0" />
-                      <span className="hidden xs:inline sm:inline">Cevabı Gör</span>
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
+                      <span>Cevabı Gör</span>
                     </button>
                   )}
 
@@ -4762,7 +4760,7 @@ function DersTabContent({
                     <button
                       type="button"
                       onClick={handleSubmitExam}
-                      className="min-h-[46px] px-3.5 sm:px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-bold transition-colors cursor-pointer"
+                      className="h-9 sm:h-9.5 px-3 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
                     >
                       Bitir ({stats.answered}/{stats.total})
                     </button>
@@ -4776,10 +4774,10 @@ function DersTabContent({
                     questionPageScrollRef.current?.scrollTo({ top: 0, behavior: 'auto' });
                   }}
                   disabled={currentIndex >= filteredQuestions.length - 1}
-                  className="min-h-[46px] px-4 sm:px-5 rounded-xl border kindle-btn-primary disabled:opacity-35 disabled:pointer-events-none text-sm font-bold inline-flex items-center justify-center gap-1.5 transition-colors flex-1 sm:flex-none sm:min-w-[136px] cursor-pointer"
+                  className="h-9 sm:h-9.5 px-3 sm:px-4 rounded-lg border kindle-btn-primary disabled:opacity-35 disabled:pointer-events-none text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 transition-colors flex-1 sm:flex-none sm:min-w-[114px] cursor-pointer"
                 >
                   <span>Sonraki</span>
-                  <ChevronRight className="w-4 h-4 shrink-0" />
+                  <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </div>
@@ -4789,38 +4787,38 @@ function DersTabContent({
         {/* Right Zone (Desktop): Fixed Scrollable Kindle Margin Stats & Question Map */}
         <aside className="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col gap-3 overflow-y-auto pr-0.5">
           {/* Performance Metrics */}
-          <div className="shrink-0 kindle-page rounded-2xl border p-4 space-y-3">
+          <div className="shrink-0 kindle-page rounded-xl border p-3 space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif text-base font-bold text-slate-900">
+              <h2 className="font-serif text-sm font-bold text-slate-900">
                 Çalışma Özeti
               </h2>
-              <span className="text-sm font-mono tabular-nums font-bold text-slate-800">
+              <span className="text-xs font-mono tabular-nums font-bold text-slate-800">
                 Başarı %{stats.accuracy}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-                <p className="text-xs font-semibold text-emerald-800">Doğru</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
+            <div className="grid grid-cols-4 gap-1.5 text-center">
+              <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                <p className="text-[10px] font-semibold text-emerald-800">Doğru</p>
+                <p className="text-base font-bold font-mono tabular-nums text-emerald-700">
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.correct}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200">
-                <p className="text-xs font-semibold text-rose-800">Yanlış</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-rose-700 mt-0.5">
+              <div className="p-2 rounded-lg bg-rose-50 border border-rose-200">
+                <p className="text-[10px] font-semibold text-rose-800">Yanlış</p>
+                <p className="text-base font-bold font-mono tabular-nums text-rose-700">
                   {studyMode === 'deneme' && !courseState.examSubmitted ? '—' : stats.wrong}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
-                <p className="text-xs font-semibold text-slate-600">Cevaplanan</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              <div className="p-2 rounded-lg bg-slate-100 border border-slate-200">
+                <p className="text-[10px] font-semibold text-slate-600">Çözülen</p>
+                <p className="text-base font-bold font-mono tabular-nums text-slate-900">
                   {stats.answered}
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-slate-100 border border-slate-200">
-                <p className="text-xs font-semibold text-slate-600">Kalan</p>
-                <p className="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5">
+              <div className="p-2 rounded-lg bg-slate-100 border border-slate-200">
+                <p className="text-[10px] font-semibold text-slate-600">Kalan</p>
+                <p className="text-base font-bold font-mono tabular-nums text-slate-900">
                   {stats.remaining}
                 </p>
               </div>
@@ -4828,17 +4826,17 @@ function DersTabContent({
           </div>
 
           {/* Clickable Question Navigator Grid */}
-          <div className="flex-1 min-h-0 flex flex-col kindle-page rounded-2xl border p-4 space-y-3 overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col kindle-page rounded-xl border p-3 space-y-2 overflow-hidden">
             <div className="shrink-0 flex items-center justify-between gap-2">
-              <h2 className="font-serif text-base font-bold text-slate-900">
-                Sayfa &amp; Soru Haritası
+              <h2 className="font-serif text-sm font-bold text-slate-900">
+                Soru Haritası
               </h2>
-              <span className="text-xs text-slate-500 font-mono tabular-nums">
+              <span className="text-[11px] text-slate-500 font-mono tabular-nums">
                 {filteredQuestions.length} Soru
               </span>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-5 gap-2 content-start p-0.5">
+            <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-6 gap-1.5 content-start p-0.5">
               {filteredQuestions.map((q, idx) => {
                 const isCurrent = idx === currentIndex;
                 const picked = courseState.answers[q.id];
@@ -4879,7 +4877,7 @@ function DersTabContent({
                     }
                     aria-label={`Soru ${idx + 1}${meta.isMultiYear ? ` (${meta.distinctYears.join(', ')})` : ''}`}
                     aria-current={isCurrent ? 'step' : undefined}
-                    className={`relative w-11 h-11 mx-auto rounded-xl border font-mono text-sm font-bold tabular-nums flex items-center justify-center transition-colors ${
+                    className={`relative w-9 h-9 mx-auto rounded-lg border font-mono text-xs font-bold tabular-nums flex items-center justify-center transition-colors cursor-pointer ${
                       isCurrent ? 'kindle-btn-active border-2' : btnStyle
                     }`}
                   >
@@ -4887,7 +4885,7 @@ function DersTabContent({
                     {meta.isMultiYear && (
                       <span
                         aria-hidden="true"
-                        className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-500"
+                        className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-amber-500"
                       />
                     )}
                   </button>
