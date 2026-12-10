@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.22';
+export const APP_VERSION = '2.7.23';
 
 export const RELEASE_NOTES: string[] = [
   'Dersler',

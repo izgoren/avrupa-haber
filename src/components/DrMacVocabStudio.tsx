@@ -1934,7 +1934,7 @@ export function DrMacVocabStudio({
                     <div
                       onTouchStart={handleTouchStart}
                       onTouchEnd={handleTouchEnd}
-                      className={`kindle-page w-full max-w-2xl h-full max-h-[470px] rounded-2xl border flex flex-col overflow-hidden transition-[transform,opacity] duration-150 ${
+                      className={`kindle-page w-full max-w-2xl h-full max-h-[560px] rounded-2xl border flex flex-col overflow-hidden transition-[transform,opacity] duration-150 ${
                         glideDir === 'next'
                           ? 'translate-x-2 opacity-80'
                           : glideDir === 'prev'
@@ -2017,26 +2017,26 @@ export function DrMacVocabStudio({
                         className="flex-1 min-h-0 w-full px-5 sm:px-10 py-2 flex flex-col items-center justify-center text-center focus:outline-none cursor-pointer overflow-y-auto"
                       >
                         {(prefs.showVisuals || isRevealed) && (
-                          <DrMacWordVisual word={currentWord} size="md" className="mb-3 sm:mb-4 sm:w-24 sm:h-24" />
+                          <DrMacWordVisual word={currentWord} size="lg" className="mb-3 sm:mb-4" />
                         )}
 
                         <div
-                          className="font-serif font-bold tracking-tight leading-[1.12]"
+                          className="font-serif font-bold tracking-tight leading-[1.08]"
                           style={{
-                            fontSize: 'clamp(1.8rem, 4.4vw, 3.25rem)',
+                            fontSize: 'clamp(2.4rem, 9.5vw, 3.85rem)',
                             textWrap: 'balance',
                           }}
                         >
                           {promptText(currentWord)}
                         </div>
 
-                        <div className="mt-3 sm:mt-5 w-full max-w-lg">
+                        <div className="mt-3 sm:mt-4 w-full max-w-lg">
                           {isRevealed ? (
-                            <div className="pt-3 sm:pt-4 border-t border-slate-200/80 space-y-2">
+                            <div className="pt-2.5 sm:pt-3.5 border-t border-slate-200/80 space-y-2">
                               <p
                                 className="font-serif font-semibold text-teal-800 leading-snug"
                                 style={{
-                                  fontSize: 'clamp(1.25rem, 2.7vw, 2rem)',
+                                  fontSize: 'clamp(1.65rem, 5.8vw, 2.5rem)',
                                   textWrap: 'balance',
                                 }}
                               >
@@ -2239,18 +2239,18 @@ export function DrMacVocabStudio({
                     </button>
                   </div>
                 ) : (
-                  <div className="kindle-page flex-1 min-h-0 w-full max-w-3xl mx-auto max-h-[460px] my-auto rounded-2xl border px-5 sm:px-10 py-4 sm:py-6 text-center flex flex-col items-center justify-center overflow-hidden">
-                    <span className="font-serif text-xs sm:text-sm text-slate-500 mb-3">
+                  <div className="kindle-page flex-1 min-h-0 w-full max-w-3xl mx-auto max-h-[560px] my-auto rounded-2xl border px-4 sm:px-10 py-4 sm:py-6 text-center flex flex-col items-center justify-center overflow-hidden">
+                    <span className="font-serif text-sm sm:text-base text-slate-500 mb-3 sm:mb-4">
                       {DR_MAC_CATEGORY_LABELS[currentWord.category]} ·{' '}
                       {activeLesson ? activeLesson.title : `Sayfa ${currentWord.page}`}
                     </span>
                     {prefs.showVisuals && (
-                      <DrMacWordVisual word={currentWord} size="md" className="mb-3 sm:mb-5 sm:w-28 sm:h-28" />
+                      <DrMacWordVisual word={currentWord} size="xl" className="mb-4 sm:mb-6" />
                     )}
                     <div
-                      className="font-serif font-bold tracking-tight leading-[1.1] max-w-3xl"
+                      className="font-serif font-bold tracking-tight leading-[1.06] max-w-3xl"
                       style={{
-                        fontSize: 'clamp(1.9rem, 5vw, 3.75rem)',
+                        fontSize: 'clamp(2.75rem, 11vw, 4.5rem)',
                         textWrap: 'balance',
                       }}
                     >
@@ -2258,14 +2258,14 @@ export function DrMacVocabStudio({
                     </div>
 
                     <div
-                      className={`mt-5 sm:mt-8 transition-opacity duration-300 max-w-xl ${
+                      className={`mt-4 sm:mt-6 transition-opacity duration-300 max-w-xl ${
                         autoPhase === 'reveal' ? 'opacity-100' : 'opacity-15'
                       }`}
                     >
                       <p
                         className="font-serif font-semibold text-teal-800 leading-snug"
                         style={{
-                          fontSize: 'clamp(1.35rem, 3vw, 2.35rem)',
+                          fontSize: 'clamp(1.9rem, 6.8vw, 3rem)',
                           textWrap: 'balance',
                         }}
                       >
@@ -2480,9 +2480,9 @@ export function DrMacVocabStudio({
                         {activeLesson ? activeLesson.title : `s.${currentQuizWord.page}`}
                       </span>
                       <div
-                        className="mt-1.5 font-serif font-bold tracking-tight"
+                        className="mt-1.5 font-serif font-bold tracking-tight leading-[1.08]"
                         style={{
-                          fontSize: 'clamp(1.7rem, 4.2vw, 3rem)',
+                          fontSize: 'clamp(2.25rem, 8.5vw, 3.5rem)',
                           textWrap: 'balance',
                         }}
                       >
@@ -2520,7 +2520,7 @@ export function DrMacVocabStudio({
                               <span className="font-mono text-xs font-bold text-slate-400 tabular-nums shrink-0">
                                 {idx + 1}
                               </span>
-                              <span className="font-serif font-semibold text-sm sm:text-base leading-snug">
+                              <span className="font-serif font-semibold text-base sm:text-lg leading-snug">
                                 {answerText(choice)}
                               </span>
                             </div>
@@ -2715,7 +2715,7 @@ export function DrMacVocabStudio({
                                     {idx + 1}.
                                   </span>
                                 )}
-                                <span className="font-serif text-lg font-bold">
+                                <span className="font-serif text-xl font-bold">
                                   {word.en}
                                 </span>
                                 {isMasked ? (
@@ -2723,7 +2723,7 @@ export function DrMacVocabStudio({
                                     görmek için dokun
                                   </span>
                                 ) : (
-                                  <span className="font-serif text-base text-slate-600">
+                                  <span className="font-serif text-lg text-slate-600">
                                     {word.tr}
                                   </span>
                                 )}

@@ -2111,10 +2111,10 @@ interface DrMacWordVisualProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<DrMacWordVisualProps['size']>, string> = {
-  sm: 'w-11 h-11 rounded-xl',
-  md: 'w-20 h-20 rounded-2xl',
-  lg: 'w-28 h-28 sm:w-36 sm:h-36 rounded-2xl',
-  xl: 'w-32 h-32 sm:w-44 sm:h-44 rounded-3xl',
+  sm: 'w-14 h-14 rounded-xl',
+  md: 'w-24 h-24 sm:w-28 sm:h-28 rounded-2xl',
+  lg: 'w-36 h-36 sm:w-44 sm:h-44 rounded-3xl',
+  xl: 'w-44 h-44 sm:w-56 sm:h-56 rounded-3xl',
 };
 
 export function DrMacWordVisual({ word, size = 'lg', className = '' }: DrMacWordVisualProps) {
