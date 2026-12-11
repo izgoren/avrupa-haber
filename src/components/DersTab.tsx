@@ -725,6 +725,45 @@ function saveActiveAccessGroup(groupId: CourseAccessGroupId | null) {
   }
 }
 
+function getExamCountdown(
+  now: Date,
+  startYmd: [number, number, number],
+  endYmd: [number, number, number] = startYmd
+): {
+  status: 'upcoming' | 'exam-day' | 'passed';
+  daysLeft: number;
+} {
+  let todayUtcMs: number;
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const y = Number(parts.find((p) => p.type === 'year')?.value);
+    const m = Number(parts.find((p) => p.type === 'month')?.value);
+    const d = Number(parts.find((p) => p.type === 'day')?.value);
+    todayUtcMs = Date.UTC(y, m - 1, d);
+  } catch {
+    todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  const examStartMs = Date.UTC(startYmd[0], startYmd[1] - 1, startYmd[2]);
+  const examEndMs = Date.UTC(endYmd[0], endYmd[1] - 1, endYmd[2]);
+  const dayMs = 86_400_000;
+
+  if (todayUtcMs < examStartMs) {
+    return {
+      status: 'upcoming',
+      daysLeft: Math.round((examStartMs - todayUtcMs) / dayMs),
+    };
+  }
+  if (todayUtcMs <= examEndMs) {
+    return { status: 'exam-day', daysLeft: 0 };
+  }
+  return { status: 'passed', daysLeft: 0 };
+}
+
 export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
   const [activeAccessGroup, setActiveAccessGroup] = useState<CourseAccessGroupId | null>(() =>
     loadActiveAccessGroup()
@@ -734,7 +773,33 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
   const [pinInput, setPinInput] = useState<string>('');
   const [showPin, setShowPin] = useState<boolean>(false);
   const [pinError, setPinError] = useState<string | null>(null);
+  const [countdownNow, setCountdownNow] = useState<Date>(() => new Date());
   const pinInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (activeAccessGroup) return;
+    setCountdownNow(new Date());
+    const timer = window.setInterval(() => setCountdownNow(new Date()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [activeAccessGroup]);
+
+  const examCountdowns = useMemo(
+    () => [
+      {
+        id: 'aof-final',
+        title: 'AÖF Final',
+        dateLabel: '16–17 Ocak 2027',
+        ...getExamCountdown(countdownNow, [2027, 1, 16], [2027, 1, 17]),
+      },
+      {
+        id: 'osym',
+        title: 'ÖSYM',
+        dateLabel: '18 Temmuz 2027',
+        ...getExamCountdown(countdownNow, [2027, 7, 18]),
+      },
+    ],
+    [countdownNow]
+  );
 
   const cycleKindleTheme = useCallback(() => {
     setKindleTheme((prev) => {
@@ -834,22 +899,64 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
         </header>
 
         {/* Centered Kindle Book Cover Stage */}
-        <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-4 sm:p-6">
-          <section className="w-full max-w-2xl kindle-page rounded-2xl border p-6 sm:p-9 space-y-6">
-            <div className="text-center space-y-2 pb-5 border-b border-slate-200">
-              <p className="text-xs font-mono uppercase tracking-[0.2em] text-slate-500">
+        <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-3.5 sm:p-6">
+          <section className="w-full max-w-2xl kindle-page rounded-2xl border p-5 sm:p-7 space-y-4 sm:space-y-5">
+            {/* Exam Countdown Row: AÖF Final (16–17 Ocak 2027) & ÖSYM (18 Temmuz 2027) */}
+            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+              {examCountdowns.map((exam) => (
+                <div
+                  key={exam.id}
+                  className="rounded-xl border border-slate-300 bg-slate-50 px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-slate-600 shrink-0" />
+                      <p className="font-serif text-xs sm:text-sm font-bold text-slate-900 leading-tight truncate">
+                        {exam.title}
+                      </p>
+                    </div>
+                    <p className="text-[11px] font-mono text-slate-600 mt-0.5 truncate">
+                      {exam.dateLabel}
+                    </p>
+                  </div>
+                  <div className="text-right shrink-0">
+                    {exam.status === 'upcoming' ? (
+                      <div className="flex flex-col items-end leading-none">
+                        <span className="font-serif text-xl sm:text-2xl font-bold tabular-nums text-slate-900">
+                          {exam.daysLeft}
+                        </span>
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-600 mt-0.5">
+                          gün
+                        </span>
+                      </div>
+                    ) : exam.status === 'exam-day' ? (
+                      <span className="font-serif text-xs sm:text-sm font-bold text-slate-900">
+                        Bugün!
+                      </span>
+                    ) : (
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Bitti
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center space-y-1.5 pb-4 border-b border-slate-200">
+              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
                 KİTAP OKUMA &amp; ÇALIŞMA MODU
               </p>
               <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 Dersler
               </h1>
-              <p className="font-serif text-sm sm:text-base text-slate-600 max-w-md mx-auto">
+              <p className="font-serif text-sm text-slate-600 max-w-md mx-auto">
                 Çalışmak istediğiniz kitaplığı seçin. ÖSYM ve Sayaç şifre ile, Dr.Mac1, Dr.Mac2, AÖF ve DSİ doğrudan açılır.
               </p>
             </div>
 
             {/* Large Tactile Kindle Chapter Cards */}
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
                 Kitaplık Seçin
               </p>
