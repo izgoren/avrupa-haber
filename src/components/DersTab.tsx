@@ -37,6 +37,7 @@ import {
 import { Dsi2026Studio } from './Dsi2026Studio';
 import { DrMacVocabStudio } from './DrMacVocabStudio';
 import { SayacNameStudio } from './SayacNameStudio';
+import { OsymRehberStudio, type OsymGuideTabId } from './OsymRehberStudio';
 import {
   CourseQuestionSummaryCard,
   CourseVectorExplorer,
@@ -1198,6 +1199,7 @@ function DersTabContent({
   const [dsiGuideTab, setDsiGuideTab] = useState<
     'kitapciklar' | 'soru-turet' | 'deneme' | 'dagilim' | null
   >(null);
+  const [osymGuideTab, setOsymGuideTab] = useState<OsymGuideTabId | null>(null);
   const [requestedHistoricalTopic, setRequestedHistoricalTopic] = useState<{
     topicTitle: string;
     nonce: number;
@@ -1687,6 +1689,7 @@ function DersTabContent({
 
   const handleSelectCourse = (courseId: CourseId) => {
     setOpenDepartmentId(null);
+    setOsymGuideTab(null);
     setSelectedTopic('tumu');
     setSession((prev) => ({
       ...prev,
@@ -3386,9 +3389,12 @@ function DersTabContent({
             <div className="grid grid-cols-3 sm:w-auto items-center gap-0.5 p-0.5 rounded-lg kindle-surface border shrink-0">
               <button
                 type="button"
-                onClick={() => setStudyMode('soru-cevap')}
+                onClick={() => {
+                  setOsymGuideTab(null);
+                  setStudyMode('soru-cevap');
+                }}
                 className={`h-6.5 sm:h-7 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
-                  studyMode === 'soru-cevap'
+                  studyMode === 'soru-cevap' && !osymGuideTab
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
@@ -3397,9 +3403,12 @@ function DersTabContent({
               </button>
               <button
                 type="button"
-                onClick={() => setStudyMode('liste')}
+                onClick={() => {
+                  setOsymGuideTab(null);
+                  setStudyMode('liste');
+                }}
                 className={`h-6.5 sm:h-7 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center gap-1 cursor-pointer ${
-                  studyMode === 'liste'
+                  studyMode === 'liste' && !osymGuideTab
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
@@ -3409,9 +3418,12 @@ function DersTabContent({
               </button>
               <button
                 type="button"
-                onClick={() => setStudyMode('deneme')}
+                onClick={() => {
+                  setOsymGuideTab(null);
+                  setStudyMode('deneme');
+                }}
                 className={`h-6.5 sm:h-7 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap flex items-center justify-center cursor-pointer ${
-                  studyMode === 'deneme'
+                  studyMode === 'deneme' && !osymGuideTab
                     ? 'kindle-btn-active'
                     : 'text-slate-700 hover:bg-slate-100'
                 }`}
@@ -3420,6 +3432,39 @@ function DersTabContent({
               </button>
             </div>
           </div>
+
+          {/* ÖSYM Özel Rehber Şeridi: Kontenjanlar, Çarpım Tablosu, DGS Sayısal, Kazanma Püfleri */}
+          {activeAccessGroup === 'osym' && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1 pt-0.5">
+              {(
+                [
+                  { id: 'kontenjanlar', label: 'Kontenjanlar (Harita/Geomatik)' },
+                  { id: 'carpim', label: 'Çarpım Tablosu' },
+                  { id: 'sayisal', label: 'DGS Sayısal Konu' },
+                  { id: 'puflar', label: 'Kazanma Püfleri' },
+                ] as { id: OsymGuideTabId; label: string }[]
+              ).map((item) => {
+                const isActive = osymGuideTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={isActive}
+                    onClick={() => {
+                      setShowSettingsPanel(false);
+                      setOpenDepartmentId(null);
+                      setOsymGuideTab((prev) => (prev === item.id ? null : item.id));
+                    }}
+                    className={`h-7 sm:h-7.5 px-2 rounded-lg border text-[11px] sm:text-xs font-semibold truncate transition-colors cursor-pointer ${
+                      isActive ? 'kindle-btn-active border-2' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* Active Filters Quiet Strip (when active) */}
           {(selectedTopic !== 'tumu' || isShuffled || showOnlyCorrectOption || defaultsFeedback) && (
@@ -4227,7 +4272,16 @@ function DersTabContent({
         </div>
       </header>
 
-      {/* Main Fixed-Viewport Kindle Book Reading Workspace */}
+      {/* Main Fixed-Viewport Kindle Book Reading Workspace (or ÖSYM Rehber Studio) */}
+      {activeAccessGroup === 'osym' && osymGuideTab ? (
+        <div className="flex-1 min-h-0 overflow-y-auto pb-safe">
+          <OsymRehberStudio
+            activeTab={osymGuideTab}
+            onSelectTab={(tab) => setOsymGuideTab(tab)}
+            onClose={() => setOsymGuideTab(null)}
+          />
+        </div>
+      ) : (
       <div
         ref={questionWorkspaceRef}
         className={`flex-1 min-h-0 overflow-hidden w-full max-w-6xl mx-auto px-0 sm:px-3 py-0 sm:py-1.5 grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-2.5 ${
@@ -5064,6 +5118,7 @@ function DersTabContent({
           </div>
         </aside>
       </div>
+      )}
 
       {/* Mobile / Tablet Question Map & Stats Sheet */}
       {showMobileMap && (
