@@ -36,7 +36,7 @@ const drMacTtsInFlight = new Map<string, Promise<Buffer>>();
 async function synthesizeDrMacSpeech(
   text: string,
   speed: 'slow' | 'normal',
-  lang: 'en' | 'ar' = 'en'
+  lang: 'en' | 'ar' | 'tr' = 'en'
 ): Promise<Buffer> {
   if (!ttsAi) {
     throw new Error('GEMINI_API_KEY tanımlı değil. Gerçek ses sentezi şu anda kullanılamıyor.');
@@ -70,7 +70,11 @@ async function synthesizeDrMacSpeech(
       : normalizedText;
 
   const speechStyle =
-    lang === 'ar'
+    lang === 'tr'
+      ? speed === 'slow'
+        ? 'Warm, crystal-clear native Istanbul Turkish pronunciation coach speaking slowly, calmly, and distinctly. Enunciate every Turkish syllable clearly for a learner, with natural human warmth and zero distortion.'
+        : 'Warm, natural, crystal-clear native Istanbul Turkish teacher pronouncing Turkish vocabulary cleanly at a comfortable, articulate pace.'
+      : lang === 'ar'
       ? speed === 'slow'
         ? 'Warm, crystal-clear native Modern Standard Arabic (Fusha) pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every Arabic letter, short vowel (harakat), and shadda clearly for a beginner learner, with natural human warmth and zero distortion.'
         : 'Warm, natural, crystal-clear native Modern Standard Arabic (Fusha) teacher pronouncing Arabic vocabulary cleanly at a comfortable, articulate pace.'
@@ -2720,7 +2724,7 @@ async function startServer() {
     try {
       const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       const speedParam = req.body?.speed === 'slow' ? 'slow' : 'normal';
-      const langParam = req.body?.lang === 'ar' ? 'ar' : 'en';
+      const langParam = req.body?.lang === 'ar' ? 'ar' : req.body?.lang === 'tr' ? 'tr' : 'en';
       if (!rawText || rawText.length > 120) {
         res.status(400).json({ error: 'Geçersiz kelime veya metin.' });
         return;
