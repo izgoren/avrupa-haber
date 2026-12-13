@@ -56,6 +56,10 @@ const EXAM_ACADEMIC_YEAR_INDEX: Record<ExamTerm, number> = {
   '2009-gys-memur': 2009,
   'dsi-gys-a': 2021,
   '2026-dsi-turetilmis': 2026,
+  '2025-dgs': 2025,
+  '2024-dgs': 2024,
+  '2023-dgs': 2023,
+  '2022-dgs': 2022,
   '2021-dgs': 2021,
   '2020-dgs': 2020,
   '2019-dgs': 2019,
@@ -87,6 +91,10 @@ const EXAM_ACADEMIC_YEAR_LABEL: Record<ExamTerm, string> = {
   '2009-gys-memur': '2009 GYS',
   'dsi-gys-a': '2021 DSİ GYS',
   '2026-dsi-turetilmis': '2026 Türetilmiş',
+  '2025-dgs': '2025 DGS',
+  '2024-dgs': '2024 DGS',
+  '2023-dgs': '2023 DGS',
+  '2022-dgs': '2022 DGS',
   '2021-dgs': '2021 DGS',
   '2020-dgs': '2020 DGS',
   '2019-dgs': '2019 DGS',
@@ -428,6 +436,10 @@ const TERM_GROUP_DISPLAY_NAME: Record<ExamTermGroup, string> = {
 };
 
 const DGS_TERM_DISPLAY_NAME: Record<DgsExamTerm, string> = {
+  '2025-dgs': '2025 DGS',
+  '2024-dgs': '2024 DGS',
+  '2023-dgs': '2023 DGS',
+  '2022-dgs': '2022 DGS',
   '2021-dgs': '2021 DGS',
   '2020-dgs': '2020 DGS',
   '2019-dgs': '2019 DGS',

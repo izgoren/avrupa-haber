@@ -1,3 +1,26 @@
 import type { QuizQuestion } from '../../types';
+import {
+  DGS_2025_SOZEL_QUESTIONS,
+  DGS_2024_SOZEL_QUESTIONS,
+  DGS_2023_SOZEL_QUESTIONS,
+} from './dgs2023to2025Sozel';
+import {
+  DGS_2022_SOZEL_QUESTIONS,
+  DGS_2021_SOZEL_QUESTIONS,
+} from './dgs2021to2022Sozel';
+import { DGS_2017_SOZEL_QUESTIONS } from './dgs2017Sozel';
+import { DGS_2016_SOZEL_QUESTIONS } from './dgs2016Sozel';
+import { DGS_2015_SOZEL_QUESTIONS } from './dgs2015Sozel';
+import { DGS_2014_SOZEL_QUESTIONS } from './dgs2014Sozel';
 
-export const DGS_SOZEL_QUESTIONS: QuizQuestion[] = [];
+export const DGS_SOZEL_QUESTIONS: QuizQuestion[] = [
+  ...DGS_2025_SOZEL_QUESTIONS,
+  ...DGS_2024_SOZEL_QUESTIONS,
+  ...DGS_2023_SOZEL_QUESTIONS,
+  ...DGS_2022_SOZEL_QUESTIONS,
+  ...DGS_2021_SOZEL_QUESTIONS,
+  ...DGS_2017_SOZEL_QUESTIONS,
+  ...DGS_2016_SOZEL_QUESTIONS,
+  ...DGS_2015_SOZEL_QUESTIONS,
+  ...DGS_2014_SOZEL_QUESTIONS,
+];

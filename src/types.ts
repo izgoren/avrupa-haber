@@ -26,6 +26,10 @@ export type CourseId =
 export type ExamTermGroup = 'guz-ara' | 'guz-sonu' | 'yaz-okulu';
 
 export type DgsExamTerm =
+  | '2025-dgs'
+  | '2024-dgs'
+  | '2023-dgs'
+  | '2022-dgs'
   | '2021-dgs'
   | '2020-dgs'
   | '2019-dgs'

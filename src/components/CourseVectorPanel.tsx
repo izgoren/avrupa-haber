@@ -12,6 +12,7 @@ interface QuestionSummaryCardProps {
   vectorSummary?: CourseQuestionSummary | null;
   vectorChunk?: CourseVectorChunk | null;
   compact?: boolean;
+  headingOverride?: string;
 }
 
 export function CourseQuestionSummaryCard({
@@ -20,6 +21,7 @@ export function CourseQuestionSummaryCard({
   vectorSummary,
   vectorChunk,
   compact = false,
+  headingOverride,
 }: QuestionSummaryCardProps) {
   const [showSource, setShowSource] = useState(false);
 
@@ -27,7 +29,7 @@ export function CourseQuestionSummaryCard({
   if (!summaryText) return null;
 
   const isFromBook = !noteSummary && Boolean(vectorSummary);
-  const headingLabel = isFromBook ? 'Kitap Özeti' : 'Not Özeti';
+  const headingLabel = headingOverride || (isFromBook ? 'Kitap Özeti' : 'Not Özeti');
   const topicLabel = topic || vectorSummary?.topic;
   const pageNum = isFromBook && vectorSummary?.page ? vectorSummary.page : null;
   const hasExpandablePassage =
@@ -79,7 +81,9 @@ export function CourseQuestionSummaryCard({
 
       <div className="space-y-1.5">
         {paragraphs.map((para, idx) => (
-          <p key={idx}>{para}</p>
+          <p key={idx} className="whitespace-pre-line">
+            {para}
+          </p>
         ))}
       </div>
 

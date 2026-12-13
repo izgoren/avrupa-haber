@@ -126,6 +126,10 @@ const ALL_VALID_TERMS: TermScope[] = [
   'guz-ara',
   'guz-sonu',
   'yaz-okulu',
+  '2025-dgs',
+  '2024-dgs',
+  '2023-dgs',
+  '2022-dgs',
   '2021-dgs',
   '2020-dgs',
   '2019-dgs',
@@ -141,6 +145,10 @@ const TERM_SCOPE_LABELS: Record<TermScope, string> = {
   'guz-ara': 'Güz Ara',
   'guz-sonu': 'Güz Dönem Sonu',
   'yaz-okulu': 'Yaz Okulu',
+  '2025-dgs': '2025 DGS',
+  '2024-dgs': '2024 DGS',
+  '2023-dgs': '2023 DGS',
+  '2022-dgs': '2022 DGS',
   '2021-dgs': '2021 DGS',
   '2020-dgs': '2020 DGS',
   '2019-dgs': '2019 DGS',
@@ -602,6 +610,10 @@ const EXAM_TERM_SORT_ORDER: Record<ExamTerm, number> = {
   '2009-gys-memur': 20091,
   'dsi-gys-a': 20211,
   '2026-dsi-turetilmis': 20261,
+  '2025-dgs': 20259,
+  '2024-dgs': 20249,
+  '2023-dgs': 20239,
+  '2022-dgs': 20229,
   '2021-dgs': 20219,
   '2020-dgs': 20209,
   '2019-dgs': 20199,
@@ -633,6 +645,10 @@ const EXAM_ACADEMIC_YEAR_MAP: Record<ExamTerm, string> = {
   '2009-gys-memur': '2009 GYS',
   'dsi-gys-a': '2021 DSİ GYS',
   '2026-dsi-turetilmis': '2026 Türetilmiş',
+  '2025-dgs': '2025 DGS',
+  '2024-dgs': '2024 DGS',
+  '2023-dgs': '2023 DGS',
+  '2022-dgs': '2022 DGS',
   '2021-dgs': '2021 DGS',
   '2020-dgs': '2020 DGS',
   '2019-dgs': '2019 DGS',
@@ -1476,6 +1492,10 @@ function DersTabContent({
 
   const dgsTermCounts = useMemo<Record<DgsExamTerm, number>>(() => {
     const counts: Record<DgsExamTerm, number> = {
+      '2025-dgs': 0,
+      '2024-dgs': 0,
+      '2023-dgs': 0,
+      '2022-dgs': 0,
       '2021-dgs': 0,
       '2020-dgs': 0,
       '2019-dgs': 0,
@@ -3887,7 +3907,7 @@ function DersTabContent({
                       Tümü ({courseQuestions.length})
                     </button>
                     {isDgsCourse(selectedCourseId)
-                      ? DGS_EXAM_TERM_TABS.map((tab) => {
+                      ? DGS_EXAM_TERM_TABS.filter((tab) => dgsTermCounts[tab.id] > 0).map((tab) => {
                           const count = dgsTermCounts[tab.id];
                           return (
                             <button
@@ -3897,8 +3917,6 @@ function DersTabContent({
                               className={`min-h-[34px] px-3.5 py-1 rounded-full text-xs border transition-colors ${
                                 selectedTerm === tab.id
                                   ? 'border-teal-700 bg-teal-700 text-white font-semibold dark:border-teal-500 dark:bg-teal-600'
-                                  : count === 0
-                                  ? 'border-slate-200/70 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 font-medium'
                                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 font-medium hover:bg-slate-50 dark:hover:bg-slate-800'
                               }`}
                             >
@@ -4616,6 +4634,7 @@ function DersTabContent({
                             topic={q.topic}
                             vectorSummary={vecMatch?.summary}
                             vectorChunk={vecMatch?.chunk}
+                            headingOverride={isDgsCourse(selectedCourseId) ? 'Çözüm Yolu' : undefined}
                             compact
                           />
                         );
@@ -4912,6 +4931,7 @@ function DersTabContent({
                       topic={currentQuestion.topic}
                       vectorSummary={vecMatch?.summary}
                       vectorChunk={vecMatch?.chunk}
+                      headingOverride={isDgsCourse(selectedCourseId) ? 'Çözüm Yolu' : undefined}
                       compact
                     />
                   );
@@ -5340,7 +5360,7 @@ function DersTabContent({
                       {(isDgsCourse(selectedCourseId)
                         ? [
                             { id: 'tumu' as const, label: `Tümü (${courseQuestions.length})` },
-                            ...DGS_EXAM_TERM_TABS.map((tab) => ({
+                            ...DGS_EXAM_TERM_TABS.filter((tab) => dgsTermCounts[tab.id] > 0).map((tab) => ({
                               id: tab.id,
                               label: `${tab.label} (${dgsTermCounts[tab.id]})`,
                             })),
