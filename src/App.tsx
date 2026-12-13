@@ -835,6 +835,7 @@ export default function App() {
               loading={prayerLoading}
               error={prayerError}
               now={now}
+              geoCoords={geoCoords}
               geolocating={geolocating}
               onUseGeolocation={handleUseGeolocation}
               onRetry={() => fetchPrayer(geoCoords)}

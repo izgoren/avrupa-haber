@@ -1,4 +1,4 @@
-import { Bell, BellOff, BellRing, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from './Icons';
+import { Bell, BellOff, BellRing, Compass, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from './Icons';
 import type { BrowserNotificationPermission } from '../hooks/usePrayerNotifications';
 import type {
   PrayerNotificationLeadMinutes,
@@ -7,12 +7,14 @@ import type {
   PrayerTimings,
 } from '../types';
 import { computePrayerCountdown } from '../utils/formatters';
+import { QiblaCompassCard } from './QiblaCompassCard';
 
 interface PrayerTabProps {
   prayer: PrayerTimesResponse | null;
   loading: boolean;
   error: string | null;
   now: Date;
+  geoCoords: { lat: number; lng: number } | null;
   geolocating: boolean;
   onUseGeolocation: () => void;
   onRetry: () => void;
@@ -37,6 +39,7 @@ export function PrayerTab({
   loading,
   error,
   now,
+  geoCoords,
   geolocating,
   onUseGeolocation,
   onRetry,
@@ -102,6 +105,17 @@ export function PrayerTab({
 
           <button
             type="button"
+            onClick={() => {
+              document.getElementById('kible-pusulasi')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Compass className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span>Kıble Pusulası</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onUseGeolocation}
             disabled={geolocating}
             aria-label="Konumumu kullan"
@@ -119,15 +133,22 @@ export function PrayerTab({
           <div className="lg:col-span-7 h-72 rounded-2xl bg-slate-200 dark:bg-slate-800" />
         </div>
       ) : error && !prayer ? (
-        <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-3">
-          <p className="text-sm text-slate-600 dark:text-slate-300">{error}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition-colors"
-          >
-            Tekrar Dene
-          </button>
+        <div className="space-y-6">
+          <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center space-y-3">
+            <p className="text-sm text-slate-600 dark:text-slate-300">{error}</p>
+            <button
+              type="button"
+              onClick={onRetry}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-teal-700 text-white text-sm font-medium hover:bg-teal-800 transition-colors"
+            >
+              Tekrar Dene
+            </button>
+          </div>
+          <QiblaCompassCard
+            geoCoords={geoCoords}
+            geolocating={geolocating}
+            onUseGeolocation={onUseGeolocation}
+          />
         </div>
       ) : prayer && state ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -296,92 +317,101 @@ export function PrayerTab({
             </section>
           </div>
 
-          {/* Right 7 cols: All 6 Prayer Times + Per-Prayer Bell Toggle */}
-          <section className="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
-              <div>
-                <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
-                  Günlük Vakit Çizelgesi
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Bildirim almak istediğiniz vakitleri zil simgesinden seçebilirsiniz.
-                </p>
+          {/* Right 7 cols: All 6 Prayer Times + Qibla Compass */}
+          <div className="lg:col-span-7 space-y-6">
+            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+                <div>
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-slate-50">
+                    Günlük Vakit Çizelgesi
+                  </h2>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Bildirim almak istediğiniz vakitleri zil simgesinden seçebilirsiniz.
+                  </p>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
+                  {prayer.city}
+                </span>
               </div>
-              <span className="text-xs text-slate-500 dark:text-slate-400 shrink-0">
-                {prayer.city}
-              </span>
-            </div>
 
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {state.schedule.map((item) => {
-                const isNext = item.key === state.nextKey;
-                const Icon = getPrayerIcon(item.key);
-                const bellOn = notifySettings.prayers[item.key];
-                return (
-                  <div
-                    key={item.key}
-                    className={`px-5 py-4 flex items-center justify-between gap-4 transition-colors ${
-                      isNext ? 'bg-teal-50/75 dark:bg-teal-950/40' : ''
-                    }`}
-                  >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                          isNext
-                            ? 'bg-teal-700 text-white dark:bg-teal-600'
-                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                          {item.label}
+              <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                {state.schedule.map((item) => {
+                  const isNext = item.key === state.nextKey;
+                  const Icon = getPrayerIcon(item.key);
+                  const bellOn = notifySettings.prayers[item.key];
+                  return (
+                    <div
+                      key={item.key}
+                      className={`px-5 py-4 flex items-center justify-between gap-4 transition-colors ${
+                        isNext ? 'bg-teal-50/75 dark:bg-teal-950/40' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <div
+                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                            isNext
+                              ? 'bg-teal-700 text-white dark:bg-teal-600'
+                              : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                          }`}
+                        >
+                          <Icon className="w-5 h-5" />
                         </div>
-                        <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                          {isNext && (
-                            <>
-                              <span className="font-medium text-teal-700 dark:text-teal-400">
-                                Sıradaki Vakit
-                              </span>
-                              <span aria-hidden="true">·</span>
-                            </>
-                          )}
-                          <span>{bellOn ? 'Bildirim seçili' : 'Bildirim kapalı'}</span>
+                        <div className="min-w-0">
+                          <div className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                            {item.label}
+                          </div>
+                          <div className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            {isNext && (
+                              <>
+                                <span className="font-medium text-teal-700 dark:text-teal-400">
+                                  Sıradaki Vakit
+                                </span>
+                                <span aria-hidden="true">·</span>
+                              </>
+                            )}
+                            <span>{bellOn ? 'Bildirim seçili' : 'Bildirim kapalı'}</span>
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="flex items-center gap-3 shrink-0">
-                      <div
-                        className={`font-mono tabular-nums text-xl font-bold ${
-                          isNext
-                            ? 'text-teal-800 dark:text-teal-300'
-                            : 'text-slate-900 dark:text-slate-100'
-                        }`}
-                      >
-                        {item.time}
+                      <div className="flex items-center gap-3 shrink-0">
+                        <div
+                          className={`font-mono tabular-nums text-xl font-bold ${
+                            isNext
+                              ? 'text-teal-800 dark:text-teal-300'
+                              : 'text-slate-900 dark:text-slate-100'
+                          }`}
+                        >
+                          {item.time}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onTogglePrayerItem(item.key)}
+                          aria-pressed={bellOn}
+                          aria-label={`${item.label} vakti bildirimini ${bellOn ? 'kapat' : 'aç'}`}
+                          className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center border transition-colors ${
+                            bellOn
+                              ? 'border-teal-700/30 dark:border-teal-500/40 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300'
+                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          {bellOn ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                        </button>
                       </div>
-
-                      <button
-                        type="button"
-                        onClick={() => onTogglePrayerItem(item.key)}
-                        aria-pressed={bellOn}
-                        aria-label={`${item.label} vakti bildirimini ${bellOn ? 'kapat' : 'aç'}`}
-                        className={`min-h-[44px] min-w-[44px] rounded-xl flex items-center justify-center border transition-colors ${
-                          bellOn
-                            ? 'border-teal-700/30 dark:border-teal-500/40 bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300'
-                            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
-                        }`}
-                      >
-                        {bellOn ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
-                      </button>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+                  );
+                })}
+              </div>
+            </section>
+
+            <QiblaCompassCard
+              geoCoords={geoCoords}
+              cityLabel={prayer.city}
+              geolocating={geolocating}
+              onUseGeolocation={onUseGeolocation}
+            />
+          </div>
         </div>
       ) : null}
     </div>
