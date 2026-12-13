@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2, Compass, LocateFixed, RotateCcw } from './Icons';
+import { Camera, CheckCircle2, Compass, LocateFixed, RotateCcw } from './Icons';
+import { QiblaArModal, requestCompassSensorPermission } from './QiblaArModal';
 
 const KAABA_LAT = 21.422487;
 const KAABA_LNG = 39.826206;
@@ -96,6 +97,9 @@ interface QiblaCompassCardProps {
   cityLabel?: string;
   geolocating: boolean;
   onUseGeolocation: () => void;
+  arOpen?: boolean;
+  onOpenAr?: () => void;
+  onCloseAr?: () => void;
 }
 
 const COMPASS_TICKS = Array.from({ length: 72 }, (_, idx) => idx * 5);
@@ -105,13 +109,19 @@ export function QiblaCompassCard({
   cityLabel,
   geolocating,
   onUseGeolocation,
+  arOpen: controlledArOpen,
+  onOpenAr,
+  onCloseAr,
 }: QiblaCompassCardProps) {
   const [selectedCityId, setSelectedCityId] = useState<string>('bursa');
   const [useCityOverride, setUseCityOverride] = useState<boolean>(false);
   const [liveActive, setLiveActive] = useState<boolean>(false);
+  const [internalArOpen, setInternalArOpen] = useState<boolean>(false);
   const [heading, setHeading] = useState<number | null>(null);
   const [sensorNote, setSensorNote] = useState<string | null>(null);
   const [isAbsoluteHeading, setIsAbsoluteHeading] = useState<boolean>(false);
+
+  const isArOpen = controlledArOpen !== undefined ? controlledArOpen : internalArOpen;
 
   const smoothHeadingRef = useRef<number | null>(null);
   const alignedHapticRef = useRef<boolean>(false);
@@ -164,6 +174,32 @@ export function QiblaCompassCard({
       sensorTimeoutRef.current = null;
     }
   }, []);
+
+  useEffect(() => {
+    if (isArOpen && liveActive) {
+      stopLiveCompass();
+    }
+  }, [isArOpen, liveActive, stopLiveCompass]);
+
+  const handleOpenArCamera = async () => {
+    if (liveActive) {
+      stopLiveCompass();
+    }
+    await requestCompassSensorPermission();
+    if (onOpenAr) {
+      onOpenAr();
+    } else {
+      setInternalArOpen(true);
+    }
+  };
+
+  const handleCloseArCamera = () => {
+    if (onCloseAr) {
+      onCloseAr();
+    } else {
+      setInternalArOpen(false);
+    }
+  };
 
   useEffect(() => {
     if (!liveActive) return;
@@ -671,44 +707,57 @@ export function QiblaCompassCard({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="space-y-2">
             <button
               type="button"
               onClick={() => {
-                void handleToggleLiveCompass();
+                void handleOpenArCamera();
               }}
-              aria-pressed={liveActive}
-              className={`min-h-[42px] flex-1 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
-                liveActive
-                  ? 'bg-teal-700 hover:bg-teal-800 text-white'
-                  : 'border border-teal-700/30 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/70 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200'
-              }`}
+              className="min-h-[44px] w-full px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap"
             >
-              {liveActive ? (
-                <>
-                  <RotateCcw className="w-4 h-4 shrink-0" />
-                  <span>Canlı Pusulayı Durdur</span>
-                </>
-              ) : (
-                <>
-                  <Compass className="w-4 h-4 shrink-0" />
-                  <span>Canlı Pusulayı Başlat</span>
-                </>
-              )}
+              <Camera className="w-4 h-4 shrink-0" />
+              <span>AR Kamera ile Kıbleyi Bul</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setUseCityOverride(false);
-                onUseGeolocation();
-              }}
-              disabled={geolocating}
-              className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-60"
-            >
-              <LocateFixed className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
-              <span>{geolocating ? 'Konum...' : 'GPS Konumum'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleToggleLiveCompass();
+                }}
+                aria-pressed={liveActive}
+                className={`min-h-[42px] flex-1 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
+                  liveActive
+                    ? 'bg-slate-900 hover:bg-slate-800 dark:bg-slate-100 dark:hover:bg-slate-200 text-white dark:text-slate-900'
+                    : 'border border-teal-700/30 dark:border-teal-500/40 bg-teal-50/70 dark:bg-teal-950/40 hover:bg-teal-100/70 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200'
+                }`}
+              >
+                {liveActive ? (
+                  <>
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>Canlı Pusulayı Durdur</span>
+                  </>
+                ) : (
+                  <>
+                    <Compass className="w-4 h-4 shrink-0" />
+                    <span>Canlı Pusulayı Başlat</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setUseCityOverride(false);
+                  onUseGeolocation();
+                }}
+                disabled={geolocating}
+                className="min-h-[42px] px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap disabled:opacity-60"
+              >
+                <LocateFixed className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400 shrink-0" />
+                <span>{geolocating ? 'Konum...' : 'GPS Konumum'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Sensor / Calibration Hint */}
@@ -722,11 +771,24 @@ export function QiblaCompassCard({
                 ? isAbsoluteHeading
                   ? 'Doğruluk için telefonu yere paralel tutun, metal yüzeylerden uzak durun ve gerekirse havada 8 çizerek kalibre edin.'
                   : 'Bağıl sensör algılandı; en doğru sonuç için cihazı yere paralel tutup kalibre edin.'
-                : 'Mobilde canlı pusulayı başlatıp telefonu çevirerek Kâbe simgesini üstteki okla hizalayabilirsiniz.'}
+                : 'AR Kamera ile telefonu dik tutarak gerçek görüntü üzerinde Kâbe yönünü görebilir veya canlı pusulayı kullanabilirsiniz.'}
             </p>
           )}
         </div>
       </div>
+
+      <QiblaArModal
+        open={isArOpen}
+        onClose={handleCloseArCamera}
+        qiblaBearing={qiblaBearing}
+        distanceKm={distanceKm}
+        locationLabel={activeLocation.label}
+        geolocating={geolocating}
+        onUseGeolocation={() => {
+          setUseCityOverride(false);
+          onUseGeolocation();
+        }}
+      />
     </section>
   );
 }

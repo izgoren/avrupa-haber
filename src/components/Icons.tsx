@@ -125,5 +125,8 @@ export const XCircle = makeIcon([ ["circle", { cx: "12", cy: "12", r: "10", key:
 export const Heart = makeIcon([ ["path", { d: "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z", key: "heart-1" }] ]);
 export const Sparkles = makeIcon([ ["path", { d: "M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z", key: "sp-1" }], ["path", { d: "M20 3v4", key: "sp-2" }], ["path", { d: "M22 5h-4", key: "sp-3" }], ["path", { d: "M4 17v2", key: "sp-4" }], ["path", { d: "M5 18H3", key: "sp-5" }] ]);
 export const Compass = makeIcon([ ["circle", { cx: "12", cy: "12", r: "10", key: "cmp-1" }], ["polygon", { points: "16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76", key: "cmp-2" }] ]);
+export const Camera = makeIcon([ ["path", { d: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z", key: "cam-1" }], ["circle", { cx: "12", cy: "13", r: "3", key: "cam-2" }] ]);
+export const CameraOff = makeIcon([ ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "coff-1" }], ["path", { d: "M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16", key: "coff-2" }], ["path", { d: "M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5", key: "coff-3" }], ["path", { d: "M14.121 15.121A3 3 0 1 1 9.88 10.88", key: "coff-4" }] ]);
+
 
 

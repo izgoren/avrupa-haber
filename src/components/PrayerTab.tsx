@@ -1,4 +1,5 @@
-import { Bell, BellOff, BellRing, Compass, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from './Icons';
+import { useState } from 'react';
+import { Bell, BellOff, BellRing, Camera, Compass, LocateFixed, Moon, Sun, Sunrise, Sunset, Volume2, VolumeX } from './Icons';
 import type { BrowserNotificationPermission } from '../hooks/usePrayerNotifications';
 import type {
   PrayerNotificationLeadMinutes,
@@ -8,6 +9,7 @@ import type {
 } from '../types';
 import { computePrayerCountdown } from '../utils/formatters';
 import { QiblaCompassCard } from './QiblaCompassCard';
+import { requestCompassSensorPermission } from './QiblaArModal';
 
 interface PrayerTabProps {
   prayer: PrayerTimesResponse | null;
@@ -51,7 +53,13 @@ export function PrayerTab({
   onTogglePrayerItem,
   onSendTestNotification,
 }: PrayerTabProps) {
+  const [arQiblaOpen, setArQiblaOpen] = useState(false);
   const state = prayer ? computePrayerCountdown(prayer.timings, prayer.timezone, now) : null;
+
+  const handleOpenArQibla = async () => {
+    await requestCompassSensorPermission();
+    setArQiblaOpen(true);
+  };
 
   const getPrayerIcon = (key: string) => {
     switch (key) {
@@ -116,6 +124,17 @@ export function PrayerTab({
 
           <button
             type="button"
+            onClick={() => {
+              void handleOpenArQibla();
+            }}
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-teal-700/30 dark:border-teal-500/40 bg-teal-50/80 dark:bg-teal-950/50 text-teal-800 dark:text-teal-200 hover:bg-teal-100/80 dark:hover:bg-teal-900/60 text-xs font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Camera className="w-4 h-4 text-teal-700 dark:text-teal-400 shrink-0" />
+            <span>AR Kıble</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onUseGeolocation}
             disabled={geolocating}
             aria-label="Konumumu kullan"
@@ -148,6 +167,9 @@ export function PrayerTab({
             geoCoords={geoCoords}
             geolocating={geolocating}
             onUseGeolocation={onUseGeolocation}
+            arOpen={arQiblaOpen}
+            onOpenAr={() => setArQiblaOpen(true)}
+            onCloseAr={() => setArQiblaOpen(false)}
           />
         </div>
       ) : prayer && state ? (
@@ -410,6 +432,9 @@ export function PrayerTab({
               cityLabel={prayer.city}
               geolocating={geolocating}
               onUseGeolocation={onUseGeolocation}
+              arOpen={arQiblaOpen}
+              onOpenAr={() => setArQiblaOpen(true)}
+              onCloseAr={() => setArQiblaOpen(false)}
             />
           </div>
         </div>
