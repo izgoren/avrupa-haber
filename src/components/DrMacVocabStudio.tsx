@@ -42,8 +42,9 @@ import {
   type DrMacWordEntry,
 } from '../utils/drMacVectorStore';
 import { DrMacWordVisual } from './DrMacWordVisual';
+import { DrMacSentenceStudio } from './DrMacSentenceStudio';
 
-type StudyMode = 'kart' | 'akis' | 'test' | 'sozluk';
+type StudyMode = 'kart' | 'akis' | 'cumle' | 'test' | 'sozluk';
 type MasteryStatus = 'new' | 'learning' | 'known';
 type DeckScope = 'tumu' | 'kalan' | 'tekrar' | 'ezberlenen';
 type Direction = 'en-tr' | 'tr-en';
@@ -470,6 +471,9 @@ export function DrMacVocabStudio({
   const [autoPhase, setAutoPhase] = useState<'prompt' | 'reveal'>('prompt');
   const [autoTickPct, setAutoTickPct] = useState<number>(0);
   const [autoRunSeq, setAutoRunSeq] = useState<number>(0);
+
+  // Explicit user-triggered audio start gate: never emit lesson audio until user clicks "Başla"
+  const [audioStarted, setAudioStarted] = useState<boolean>(false);
 
   // Quiz state
   const [quizIndex, setQuizIndex] = useState<number>(0);
@@ -1355,10 +1359,15 @@ export function DrMacVocabStudio({
     });
   }, [store, activeLesson, activeLessonWords, lexiconScope, searchQuery, lexiconLetter, scope, progress]);
 
-  // Bilingual auto-speak in Ezber: speaks prompt language on card front AND answer language on reveal
+  // Bilingual auto-speak in Ezber: strictly silent until user presses "Başla"
   const lastSpokenRef = useRef<string>('');
   useEffect(() => {
-    if (mode !== 'kart' || !currentWord || !prefs.autoSpeak) return;
+    if (mode !== 'kart' || !currentWord || !prefs.autoSpeak || !audioStarted) {
+      if (!audioStarted || mode !== 'kart') {
+        lastSpokenRef.current = '';
+      }
+      return;
+    }
     const speakLang: AudioLang =
       prefs.direction === 'tr-en'
         ? isRevealed
@@ -1379,6 +1388,7 @@ export function DrMacVocabStudio({
     currentWord,
     safeCardIndex,
     isRevealed,
+    audioStarted,
     prefs.autoSpeak,
     prefs.direction,
     prefs.voiceSpeed,
@@ -1463,10 +1473,10 @@ export function DrMacVocabStudio({
     [currentWord, scope, markWordStatus, activeDeck.length, unlockAudioSession]
   );
 
-  // Bilingual auto-flow voice trigger: speaks prompt language on stage 1 AND answer language on stage 2
+  // Bilingual auto-flow voice trigger: strictly silent until user presses "Akışı Başlat"
   const lastAkisSpokenRef = useRef<string>('');
   useEffect(() => {
-    if (mode !== 'akis' || !prefs.autoSpeak) {
+    if (mode !== 'akis' || !autoRunning || !prefs.autoSpeak) {
       lastAkisSpokenRef.current = '';
       return;
     }
@@ -1488,6 +1498,7 @@ export function DrMacVocabStudio({
     }
   }, [
     mode,
+    autoRunning,
     currentWord,
     safeCardIndex,
     autoPhase,
@@ -1539,13 +1550,21 @@ export function DrMacVocabStudio({
       } else {
         markWordStatus(currentQuizWord.id, 'learning', true);
       }
-      if (prefs.autoSpeak) {
+      if (audioStarted && prefs.autoSpeak) {
         void speakEnglish(currentQuizWord.speakText, prefs.voiceSpeed, currentQuizWord.id, {
           userInitiated: true,
         });
       }
     },
-    [currentQuizWord, quizPickedId, markWordStatus, prefs.autoSpeak, prefs.voiceSpeed, speakEnglish]
+    [
+      currentQuizWord,
+      quizPickedId,
+      markWordStatus,
+      audioStarted,
+      prefs.autoSpeak,
+      prefs.voiceSpeed,
+      speakEnglish,
+    ]
   );
 
   const handleNextQuiz = useCallback(() => {
@@ -1595,10 +1614,14 @@ export function DrMacVocabStudio({
       } else if (mode === 'akis') {
         if (e.code === 'Space') {
           e.preventDefault();
-          unlockAudioSession();
           setAutoRunning((r) => {
-            if (!r) setAutoRunSeq((s) => s + 1);
-            return !r;
+            if (r) {
+              stopActiveAudio();
+              return false;
+            }
+            unlockAudioSession();
+            setAutoRunSeq((s) => s + 1);
+            return true;
           });
         } else if (e.key === 'Enter' && currentWord) {
           e.preventDefault();
@@ -1889,6 +1912,7 @@ export function DrMacVocabStudio({
             onClick={() => {
               stopActiveAudio();
               setAutoRunning(false);
+              setAudioStarted(false);
               onLock();
             }}
             aria-label="Ders ekranına dön"
@@ -1904,6 +1928,7 @@ export function DrMacVocabStudio({
               onClick={() => {
                 stopActiveAudio();
                 setAutoRunning(false);
+                setAudioStarted(false);
                 onExitDers();
               }}
               aria-label="Haber ekranına dön"
@@ -1925,6 +1950,7 @@ export function DrMacVocabStudio({
             [
               { id: 'kart', label: 'Ezber' },
               { id: 'akis', label: 'Akış' },
+              { id: 'cumle', label: 'Cümle Kur' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
             ] as { id: StudyMode; label: string }[]
@@ -1935,14 +1961,12 @@ export function DrMacVocabStudio({
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  unlockAudioSession();
-                  if (item.id === 'test' || item.id === 'sozluk') {
-                    stopActiveAudio();
-                  }
+                  stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
+                  if (item.id === 'sozluk') setAudioStarted(false);
                 }}
-                className={`min-h-[38px] px-4 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -1993,12 +2017,13 @@ export function DrMacVocabStudio({
       </header>
 
       {/* Mobile Compact Mode Strip */}
-      <div className="md:hidden kindle-bar shrink-0 border-b px-2.5 py-1.5">
-        <div className="grid grid-cols-4 gap-1">
+      <div className="md:hidden kindle-bar shrink-0 border-b px-2 py-1.5">
+        <div className="grid grid-cols-5 gap-1">
           {(
             [
               { id: 'kart', label: 'Ezber' },
               { id: 'akis', label: 'Akış' },
+              { id: 'cumle', label: 'Cümle' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
             ] as { id: StudyMode; label: string }[]
@@ -2009,14 +2034,12 @@ export function DrMacVocabStudio({
                 key={item.id}
                 type="button"
                 onClick={() => {
-                  unlockAudioSession();
-                  if (item.id === 'test' || item.id === 'sozluk') {
-                    stopActiveAudio();
-                  }
+                  stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
+                  if (item.id === 'sozluk') setAudioStarted(false);
                 }}
-                className={`min-h-[38px] px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[38px] px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -2028,7 +2051,7 @@ export function DrMacVocabStudio({
       </div>
 
       {/* Whisper-Thin Progress Thread */}
-      {!loading && store && mode !== 'sozluk' && (
+      {!loading && store && mode !== 'sozluk' && mode !== 'cumle' && (
         <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
           <div
             className="h-full bg-slate-900 transition-[width] duration-300"
@@ -2037,10 +2060,10 @@ export function DrMacVocabStudio({
         </div>
       )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable only for Sozluk */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle & Sozluk */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
-          mode === 'sozluk' ? 'overflow-y-auto' : 'overflow-hidden'
+          mode === 'sozluk' || mode === 'cumle' ? 'overflow-y-auto' : 'overflow-hidden'
         }`}
       >
         {loading ? (
@@ -2200,13 +2223,23 @@ export function DrMacVocabStudio({
                           <button
                             type="button"
                             onClick={() => {
+                              stopActiveAudio();
+                              setMode('cumle');
+                            }}
+                            className="kindle-btn-primary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+                          >
+                            1. Ders Cümle Kur
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
                               setScope('tumu');
                               setSelectedCategory('tumu');
                               setQuizIndex(0);
                               setQuizPickedId(null);
                               setMode('test');
                             }}
-                            className="kindle-btn-primary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+                            className="kindle-btn-secondary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                           >
                             {activeLesson.title} Testine Başla
                           </button>
@@ -2292,7 +2325,33 @@ export function DrMacVocabStudio({
                             : ''}
                         </span>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (audioStarted) {
+                                stopActiveAudio();
+                                setAudioStarted(false);
+                              } else {
+                                unlockAudioSession();
+                                setPrefs((p) => (p.autoSpeak ? p : { ...p, autoSpeak: true }));
+                                lastSpokenRef.current = '';
+                                setAudioStarted(true);
+                              }
+                            }}
+                            aria-pressed={audioStarted}
+                            title={audioStarted ? 'Otomatik sesli okumayı durdur' : 'Sesli derse başla'}
+                            className={`min-h-[38px] px-3 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
+                              audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
+                            }`}
+                          >
+                            {audioStarted ? (
+                              <Pause className="w-3.5 h-3.5 shrink-0" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5 shrink-0" />
+                            )}
+                            <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -2806,11 +2865,14 @@ export function DrMacVocabStudio({
                     <button
                       type="button"
                       onClick={() => {
-                        unlockAudioSession();
-                        setAutoRunning((r) => {
-                          if (!r) setAutoRunSeq((s) => s + 1);
-                          return !r;
-                        });
+                        if (autoRunning) {
+                          stopActiveAudio();
+                          setAutoRunning(false);
+                        } else {
+                          unlockAudioSession();
+                          setAutoRunSeq((s) => s + 1);
+                          setAutoRunning(true);
+                        }
                       }}
                       className="kindle-btn-primary min-h-[44px] px-6 rounded-xl text-sm sm:text-base font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
@@ -2937,6 +2999,29 @@ export function DrMacVocabStudio({
                   </div>
                 )}
               </div>
+            )}
+
+            {/* 2.5. CÜMLE KUR (1. DERS KELİMELERİYLE CÜMLE KURMA STÜDYOSU) */}
+            {mode === 'cumle' && (
+              <DrMacSentenceStudio
+                variant={variant}
+                audioStarted={audioStarted}
+                onStartAudio={() => {
+                  unlockAudioSession();
+                  setAudioStarted(true);
+                }}
+                onStopAudio={() => {
+                  stopActiveAudio();
+                  setAudioStarted(false);
+                }}
+                onSpeakText={(text, lang) => {
+                  void speakEnglish(text, prefs.voiceSpeed, undefined, {
+                    userInitiated: true,
+                    lang,
+                  });
+                }}
+                speakingLang={speakingLang}
+              />
             )}
 
             {/* 3. TEST (FIXED-SCREEN 4-CHOICE KINDLE EXAM — NO SCROLL) */}

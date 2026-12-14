@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.38';
+export const APP_VERSION = '2.7.39';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Namaz Vakitleri: Kıble pusulası ve AR kamera ile kıble yönü eklendi.',
+  'Dersler: 1. Ders cümle kurma özelliği eklendi; Başla demeden ses çıkışı kapatıldı.',
 ];
 
 interface AboutSheetProps {
