@@ -33,8 +33,9 @@ interface DrMacSentenceStudioProps {
   audioStarted: boolean;
   onStartAudio: () => void;
   onStopAudio: () => void;
-  onSpeakText: (text: string, lang: 'target' | 'tr') => void;
+  onSpeakText: (text: string, lang: 'target' | 'tr', sentenceKey?: string) => void;
   speakingLang: 'target' | 'tr' | null;
+  loadingVoiceLang?: 'target' | 'tr' | null;
 }
 
 const CATEGORY_LABELS: Record<'isim-cumlesi' | 'sifat-tamlamasi' | 'baglacli', string> = {
@@ -50,6 +51,7 @@ export function DrMacSentenceStudio({
   onStopAudio,
   onSpeakText,
   speakingLang,
+  loadingVoiceLang = null,
 }: DrMacSentenceStudioProps) {
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
@@ -112,11 +114,25 @@ export function DrMacSentenceStudio({
     return { ...res, translit: undefined };
   }, [isArabic, arPattern, arNounId, arAdj1Id, arAdj2Id, enPattern, enNoun1Id, enNoun2Id, enAdj1Id, enAdj2Id]);
 
+  const findMatchingSentenceKey = (text: string, lang: 'target' | 'tr'): string | undefined => {
+    const norm = text.trim().toLowerCase();
+    const hit = exercises.find((ex) =>
+      lang === 'tr' ? ex.tr.trim().toLowerCase() === norm : ex.target.trim().toLowerCase() === norm
+    );
+    return hit ? `${hit.id}:${lang}` : undefined;
+  };
+
   const goExercise = (nextIdx: number) => {
     const wrapped = (nextIdx + exercises.length) % exercises.length;
     setExIndex(wrapped);
     setPickedIndices([]);
     setCheckState('idle');
+    if (audioStarted) {
+      const nextEx = exercises[wrapped];
+      if (nextEx) {
+        onSpeakText(nextEx.tr, 'tr', `${nextEx.id}:tr`);
+      }
+    }
   };
 
   const handleToggleToken = (originalIdx: number) => {
@@ -135,7 +151,7 @@ export function DrMacSentenceStudio({
       setCheckState('correct');
       setSolvedIds((prev) => ({ ...prev, [currentEx.id]: true }));
       if (audioStarted) {
-        onSpeakText(currentEx.target, 'target');
+        onSpeakText(currentEx.target, 'target', `${currentEx.id}:target`);
       }
     } else {
       setCheckState('wrong');
@@ -166,6 +182,10 @@ export function DrMacSentenceStudio({
       setArNounId(n.id);
       setArAdj1Id(a1.id);
       setArAdj2Id(a2.id);
+      if (audioStarted) {
+        const next = buildArabicLesson1Sentence({ pattern: arPattern, noun: n, adj1: a1, adj2: a2 });
+        onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+      }
     } else {
       const n1 = DR_MAC1_NOUNS[Math.floor(Math.random() * DR_MAC1_NOUNS.length)];
       const otherNouns = DR_MAC1_NOUNS.filter((n) => n.id !== n1.id);
@@ -177,6 +197,16 @@ export function DrMacSentenceStudio({
       setEnNoun2Id(n2.id);
       setEnAdj1Id(a1.id);
       setEnAdj2Id(a2.id);
+      if (audioStarted) {
+        const next = buildEnglishLesson1Sentence({
+          pattern: enPattern,
+          noun1: n1,
+          noun2: n2,
+          adj1: a1,
+          adj2: a2,
+        });
+        onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+      }
     }
   };
 
@@ -185,9 +215,15 @@ export function DrMacSentenceStudio({
       onStopAudio();
     } else {
       onStartAudio();
-      const textToRead = subMode === 'serbest' ? builtSentence.target : currentEx.tr;
-      const langToRead = subMode === 'serbest' ? 'target' : 'tr';
-      onSpeakText(textToRead, langToRead);
+      if (subMode === 'serbest') {
+        onSpeakText(
+          builtSentence.target,
+          'target',
+          findMatchingSentenceKey(builtSentence.target, 'target')
+        );
+      } else {
+        onSpeakText(currentEx.target, 'target', `${currentEx.id}:target`);
+      }
     }
   };
 
@@ -248,22 +284,28 @@ export function DrMacSentenceStudio({
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => onSpeakText(currentEx.tr, 'tr')}
+                onClick={() => onSpeakText(currentEx.tr, 'tr', `${currentEx.id}:tr`)}
                 className={`min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                  speakingLang === 'tr' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                  speakingLang === 'tr' || loadingVoiceLang === 'tr'
+                    ? 'kindle-btn-primary'
+                    : 'kindle-btn-secondary'
                 }`}
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2 className={`w-3.5 h-3.5 ${loadingVoiceLang === 'tr' ? 'animate-pulse' : ''}`} />
                 <span>TR</span>
               </button>
               <button
                 type="button"
-                onClick={() => onSpeakText(currentEx.target, 'target')}
+                onClick={() => onSpeakText(currentEx.target, 'target', `${currentEx.id}:target`)}
                 className={`min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                  speakingLang === 'target' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                  speakingLang === 'target' || loadingVoiceLang === 'target'
+                    ? 'kindle-btn-primary'
+                    : 'kindle-btn-secondary'
                 }`}
               >
-                <Volume2 className="w-3.5 h-3.5" />
+                <Volume2
+                  className={`w-3.5 h-3.5 ${loadingVoiceLang === 'target' ? 'animate-pulse' : ''}`}
+                />
                 <span>{targetCode}</span>
               </button>
             </div>
@@ -473,22 +515,44 @@ export function DrMacSentenceStudio({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSpeakText(builtSentence.tr, 'tr')}
+                  onClick={() =>
+                    onSpeakText(
+                      builtSentence.tr,
+                      'tr',
+                      findMatchingSentenceKey(builtSentence.tr, 'tr')
+                    )
+                  }
                   className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                    speakingLang === 'tr' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                    speakingLang === 'tr' || loadingVoiceLang === 'tr'
+                      ? 'kindle-btn-primary'
+                      : 'kindle-btn-secondary'
                   }`}
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2
+                    className={`w-3.5 h-3.5 ${loadingVoiceLang === 'tr' ? 'animate-pulse' : ''}`}
+                  />
                   <span>TR</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSpeakText(builtSentence.target, 'target')}
+                  onClick={() =>
+                    onSpeakText(
+                      builtSentence.target,
+                      'target',
+                      findMatchingSentenceKey(builtSentence.target, 'target')
+                    )
+                  }
                   className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                    speakingLang === 'target' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                    speakingLang === 'target' || loadingVoiceLang === 'target'
+                      ? 'kindle-btn-primary'
+                      : 'kindle-btn-secondary'
                   }`}
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2
+                    className={`w-3.5 h-3.5 ${
+                      loadingVoiceLang === 'target' ? 'animate-pulse' : ''
+                    }`}
+                  />
                   <span>{targetCode}</span>
                 </button>
               </div>

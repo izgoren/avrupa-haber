@@ -29,24 +29,48 @@ const ttsAi = process.env.GEMINI_API_KEY
     })
   : null;
 
+interface CachedTtsAudio {
+  buffer: Buffer;
+  contentType: string;
+}
+
 const DR_MAC_TTS_CACHE_LIMIT = 600;
-const drMacTtsCache = new Map<string, Buffer>();
-const drMacTtsInFlight = new Map<string, Promise<Buffer>>();
+const drMacTtsCache = new Map<string, CachedTtsAudio>();
+const drMacTtsInFlight = new Map<string, Promise<CachedTtsAudio>>();
+let geminiTtsCooldownUntil = 0;
+
+async function fetchGoogleTranslateTtsMp3(
+  text: string,
+  lang: 'en' | 'ar' | 'tr'
+): Promise<CachedTtsAudio> {
+  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${encodeURIComponent(text)}`;
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+      Referer: 'https://translate.google.com/',
+    },
+  });
+  if (!res.ok) {
+    throw new Error(`Yedek ses sentezi başarısız (${res.status}).`);
+  }
+  const mp3Buffer = Buffer.from(await res.arrayBuffer());
+  if (mp3Buffer.byteLength < 256) {
+    throw new Error('Yedek ses dosyası boş döndü.');
+  }
+  return { buffer: mp3Buffer, contentType: 'audio/mpeg' };
+}
 
 async function synthesizeDrMacSpeech(
   text: string,
   speed: 'slow' | 'normal',
   lang: 'en' | 'ar' | 'tr' = 'en'
-): Promise<Buffer> {
-  if (!ttsAi) {
-    throw new Error('GEMINI_API_KEY tanımlı değil. Gerçek ses sentezi şu anda kullanılamıyor.');
-  }
-
+): Promise<CachedTtsAudio> {
   const normalizedText = text
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 120);
+    .slice(0, 160);
 
   if (!normalizedText) {
     throw new Error('Seslendirilecek metin boş.');
@@ -82,45 +106,58 @@ async function synthesizeDrMacSpeech(
         ? 'Warm, crystal-clear native American English pronunciation coach speaking very slowly, calmly, and distinctly. Enunciate every single syllable, vowel, and final consonant clearly for a beginner learner, with natural human warmth and zero distortion.'
         : 'Warm, natural, crystal-clear native American English teacher pronouncing vocabulary cleanly at a comfortable, articulate pace.';
 
-  const promise = (async () => {
-    const response = await ttsAi.models.generateContent({
-      model: 'gemini-3.8-flash-lite-tts',
-      contents: [
-        {
-          role: 'user',
-          parts: [
+  const promise = (async (): Promise<CachedTtsAudio> => {
+    let result: CachedTtsAudio | null = null;
+
+    if (ttsAi && Date.now() >= geminiTtsCooldownUntil) {
+      try {
+        const response = await ttsAi.models.generateContent({
+          model: 'gemini-3.8-flash-lite-tts',
+          contents: [
             {
-              text: spokenPrompt,
-              speechMetadata: {
-                style: speechStyle,
-              },
+              role: 'user',
+              parts: [
+                {
+                  text: spokenPrompt,
+                  speechMetadata: {
+                    style: speechStyle,
+                  },
+                },
+              ],
             },
           ],
-        },
-      ],
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Kore' },
+          config: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: 'Kore' },
+              },
+            },
           },
-        },
-      },
-    });
+        });
 
-    const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-    if (!base64Audio) {
-      throw new Error('Ses verisi oluşturulamadı.');
+        const base64Audio = response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+        if (base64Audio) {
+          result = { buffer: Buffer.from(base64Audio, 'base64'), contentType: 'audio/wav' };
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('429') || msg.toLowerCase().includes('quota')) {
+          geminiTtsCooldownUntil = Date.now() + 5 * 60 * 1000;
+        }
+      }
     }
 
-    // Unary default from gemini-3.8-flash-lite-tts is a complete WAV file (24kHz mono 16-bit)
-    const wavBuffer = Buffer.from(base64Audio, 'base64');
+    if (!result) {
+      result = await fetchGoogleTranslateTtsMp3(normalizedText, lang);
+    }
+
     if (drMacTtsCache.size >= DR_MAC_TTS_CACHE_LIMIT) {
       const oldestKey = drMacTtsCache.keys().next().value;
       if (oldestKey) drMacTtsCache.delete(oldestKey);
     }
-    drMacTtsCache.set(cacheKey, wavBuffer);
-    return wavBuffer;
+    drMacTtsCache.set(cacheKey, result);
+    return result;
   })();
 
   drMacTtsInFlight.set(cacheKey, promise);
@@ -2725,19 +2762,18 @@ async function startServer() {
       const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       const speedParam = req.body?.speed === 'slow' ? 'slow' : 'normal';
       const langParam = req.body?.lang === 'ar' ? 'ar' : req.body?.lang === 'tr' ? 'tr' : 'en';
-      if (!rawText || rawText.length > 120) {
+      if (!rawText || rawText.length > 160) {
         res.status(400).json({ error: 'Geçersiz kelime veya metin.' });
         return;
       }
 
-      const wavBuffer = await synthesizeDrMacSpeech(rawText, speedParam, langParam);
-      res.setHeader('Content-Type', 'audio/wav');
+      const audio = await synthesizeDrMacSpeech(rawText, speedParam, langParam);
+      res.setHeader('Content-Type', audio.contentType);
       res.setHeader('Cache-Control', 'public, max-age=86400');
-      res.send(wavBuffer);
+      res.send(audio.buffer);
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Ses sentezi başarısız oldu.';
-      const status = !ttsAi ? 503 : 502;
-      res.status(status).json({ error: message });
+      res.status(502).json({ error: message });
     }
   });
 

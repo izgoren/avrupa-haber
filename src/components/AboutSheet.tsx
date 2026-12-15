@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.39';
+export const APP_VERSION = '2.7.40';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler: 1. Ders cümle kurma özelliği eklendi; Başla demeden ses çıkışı kapatıldı.',
+  'Dersler: Cümle Kur sesli okuma sorunu giderildi.',
 ];
 
 interface AboutSheetProps {

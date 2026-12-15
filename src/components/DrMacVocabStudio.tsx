@@ -411,6 +411,75 @@ function getCachedSliceObjectUrl(
   return objectUrl;
 }
 
+interface DrMacSentenceAudioIndex {
+  version: number;
+  count: number;
+  clips: Record<string, [number, number]>;
+}
+
+let drMacSentenceIndexCache: DrMacSentenceAudioIndex | null = null;
+let drMacSentenceIndexPromise: Promise<DrMacSentenceAudioIndex | null> | null = null;
+let drMacSentencePackCache: ArrayBuffer | null = null;
+let drMacSentencePackPromise: Promise<ArrayBuffer | null> | null = null;
+
+async function loadDrMacSentenceAudioIndex(): Promise<DrMacSentenceAudioIndex | null> {
+  if (drMacSentenceIndexCache) return drMacSentenceIndexCache;
+  if (drMacSentenceIndexPromise) return drMacSentenceIndexPromise;
+  drMacSentenceIndexPromise = fetchWithAudioFallback('audio/drmac-sentences-index.json')
+    .then(async (res) => {
+      if (!res) return null;
+      const data = (await res.json()) as DrMacSentenceAudioIndex;
+      if (!data || typeof data !== 'object' || !data.clips) return null;
+      drMacSentenceIndexCache = data;
+      return data;
+    })
+    .catch(() => null)
+    .finally(() => {
+      drMacSentenceIndexPromise = null;
+    });
+  return drMacSentenceIndexPromise;
+}
+
+async function loadDrMacSentenceAudioPack(): Promise<ArrayBuffer | null> {
+  if (drMacSentencePackCache) return drMacSentencePackCache;
+  if (drMacSentencePackPromise) return drMacSentencePackPromise;
+  drMacSentencePackPromise = fetchWithAudioFallback('audio/drmac-sentences.pack.mp3')
+    .then(async (res) => {
+      if (!res) return null;
+      const buf = await res.arrayBuffer();
+      if (buf.byteLength < 1024) return null;
+      drMacSentencePackCache = buf;
+      return buf;
+    })
+    .catch(() => null)
+    .finally(() => {
+      drMacSentencePackPromise = null;
+    });
+  return drMacSentencePackPromise;
+}
+
+function getCachedSentenceClipUrl(
+  cache: Map<string, string>,
+  sentenceKey?: string
+): string | null {
+  if (!sentenceKey) return null;
+  const cacheKey = `sentence:${sentenceKey}`;
+  const existing = cache.get(cacheKey);
+  if (existing) return existing;
+  if (!drMacSentenceIndexCache || !drMacSentencePackCache) return null;
+  const range = drMacSentenceIndexCache.clips[sentenceKey];
+  if (!range) return null;
+  const [offset, length] = range;
+  if (offset < 0 || length <= 128 || offset + length > drMacSentencePackCache.byteLength) {
+    return null;
+  }
+  const slice = drMacSentencePackCache.slice(offset, offset + length);
+  const blob = new Blob([slice], { type: 'audio/mpeg' });
+  const objectUrl = URL.createObjectURL(blob);
+  cache.set(cacheKey, objectUrl);
+  return objectUrl;
+}
+
 const drMacDecodedBuffers = new Map<string, AudioBuffer>();
 
 interface DrMacVocabStudioProps {
@@ -496,11 +565,13 @@ export function DrMacVocabStudio({
   const [loadingVoiceLang, setLoadingVoiceLang] = useState<AudioLang | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const audioRawBytesRef = useRef<Map<string, ArrayBuffer>>(new Map());
   const audioInflightRef = useRef<Map<string, Promise<string | null>>>(new Map());
   const apiTtsUnavailableRef = useRef<boolean>(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const activeBufferSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const audioElementRef = useRef<HTMLAudioElement | null>(null);
+  const activeUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const htmlAudioUnlockedRef = useRef<boolean>(false);
   const userGestureSeenRef = useRef<boolean>(false);
   const ttsAbortRef = useRef<AbortController | null>(null);
@@ -617,11 +688,14 @@ export function DrMacVocabStudio({
     }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
       } catch {
         // ignore
       }
     }
+    activeUtteranceRef.current = null;
     setSpeakingSpeed(null);
     setLoadingVoiceSpeed(null);
     setSpeakingLang(null);
@@ -755,11 +829,14 @@ export function DrMacVocabStudio({
       text: string,
       speed: VoiceSpeed,
       wordId?: string,
-      audioLang: AudioLang = 'target'
+      audioLang: AudioLang = 'target',
+      sentenceKey?: string
     ): Promise<string | null> => {
       const clean = text.trim();
       const resolvedId = wordId || (audioLang === 'target' ? wordIdByText.get(clean.toLowerCase()) : undefined);
-      const cacheKey = `${variant}:${audioLang}:${speed}:${resolvedId || clean.toLowerCase()}`;
+      const cacheKey = sentenceKey
+        ? `sentence:${sentenceKey}`
+        : `${variant}:${audioLang}:${speed}:${resolvedId || clean.toLowerCase()}`;
 
       const cached = audioCacheRef.current.get(cacheKey);
       if (cached) return cached;
@@ -768,7 +845,31 @@ export function DrMacVocabStudio({
       if (inflight) return inflight;
 
       const loader = (async (): Promise<string | null> => {
-        // Tier 1 (Primary — Packed static GitHub Pages MP3 bundle): 1 single fetch, 0ms slicing
+        // Tier 0 (Primary for Cümle Kur — Packed static Lesson 1 sentence MP3 bundle)
+        if (sentenceKey) {
+          try {
+            const [sentIndex, sentPack] = await Promise.all([
+              loadDrMacSentenceAudioIndex(),
+              loadDrMacSentenceAudioPack(),
+            ]);
+            const range = sentIndex?.clips?.[sentenceKey];
+            if (range && sentPack) {
+              const [offset, length] = range;
+              if (offset >= 0 && length > 128 && offset + length <= sentPack.byteLength) {
+                const slice = sentPack.slice(offset, offset + length);
+                audioRawBytesRef.current.set(cacheKey, slice);
+                const blob = new Blob([slice], { type: 'audio/mpeg' });
+                const objectUrl = URL.createObjectURL(blob);
+                audioCacheRef.current.set(cacheKey, objectUrl);
+                return objectUrl;
+              }
+            }
+          } catch {
+            // Fall through to dynamic TTS tier
+          }
+        }
+
+        // Tier 1 (Primary for Words — Packed static GitHub Pages MP3 bundle): 1 single fetch, 0ms slicing
         if (resolvedId) {
           try {
             const [audioIndex, packBuffer] = await Promise.all([
@@ -791,7 +892,7 @@ export function DrMacVocabStudio({
           }
         }
 
-        // Tier 2 (Optional dev server API fallback if available)
+        // Tier 2 (Live server TTS API with automatic MP3 fallback for custom Serbest Kur sentences)
         if (!apiTtsUnavailableRef.current) {
           try {
             const apiLang = audioLang === 'tr' ? 'tr' : isArabic ? 'ar' : 'en';
@@ -808,8 +909,11 @@ export function DrMacVocabStudio({
             if (res.status === 404 || res.status === 405 || contentType.includes('text/html')) {
               apiTtsUnavailableRef.current = true;
             } else if (res.ok) {
-              const blob = await res.blob();
-              if (blob.size > 256) {
+              const arrayBuf = await res.arrayBuffer();
+              if (arrayBuf.byteLength > 256) {
+                audioRawBytesRef.current.set(cacheKey, arrayBuf);
+                const mime = contentType.includes('mpeg') ? 'audio/mpeg' : 'audio/wav';
+                const blob = new Blob([arrayBuf], { type: mime });
                 const objectUrl = URL.createObjectURL(blob);
                 audioCacheRef.current.set(cacheKey, objectUrl);
                 return objectUrl;
@@ -840,7 +944,9 @@ export function DrMacVocabStudio({
         audioLang === 'tr' ? cleanTurkishForSpeechClient(text) : cleanEnglishForSpeech(text);
       if (!clean) return false;
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
         if (window.speechSynthesis.paused) {
           window.speechSynthesis.resume();
         }
@@ -850,7 +956,7 @@ export function DrMacVocabStudio({
         utter.lang = resolvedLang === 'tr' ? 'tr-TR' : resolvedLang === 'ar' ? 'ar-SA' : 'en-US';
         const voice = pickFluentVoiceForLang(resolvedLang);
         if (voice) utter.voice = voice;
-        utter.rate = speed === 'slow' ? 0.72 : 0.96;
+        utter.rate = speed === 'slow' ? 0.78 : 0.96;
         utter.pitch = 1.0;
         utter.volume = 1.0;
         utter.onstart = () => {
@@ -861,6 +967,7 @@ export function DrMacVocabStudio({
           setSpeakingLang(audioLang);
         };
         utter.onend = () => {
+          if (activeUtteranceRef.current === utter) activeUtteranceRef.current = null;
           if (playNonceRef.current !== nonce) return;
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
@@ -868,12 +975,14 @@ export function DrMacVocabStudio({
           setLoadingVoiceLang(null);
         };
         utter.onerror = () => {
+          if (activeUtteranceRef.current === utter) activeUtteranceRef.current = null;
           if (playNonceRef.current !== nonce) return;
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
           setLoadingVoiceLang(null);
         };
+        activeUtteranceRef.current = utter;
         window.speechSynthesis.speak(utter);
         return true;
       } catch {
@@ -1049,27 +1158,82 @@ export function DrMacVocabStudio({
     [ensureAudioElement]
   );
 
+  const playRawBufferWithAudioContext = useCallback(
+    async (
+      rawBuffer: ArrayBuffer,
+      speed: VoiceSpeed,
+      nonce: number,
+      audioLang: AudioLang = 'target'
+    ): Promise<boolean> => {
+      if (typeof window === 'undefined') return false;
+      try {
+        const AudioCtxCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+        if (!AudioCtxCtor) return false;
+        if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+          audioCtxRef.current = new AudioCtxCtor();
+          drMacDecodedBuffers.clear();
+        }
+        const ctx = audioCtxRef.current;
+        if (ctx.state === 'suspended' || (ctx.state as string) === 'interrupted') {
+          await Promise.race([
+            ctx.resume().catch(() => {}),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 250)),
+          ]);
+        }
+        if (playNonceRef.current !== nonce || ctx.state !== 'running') return false;
+        const decoded = await ctx.decodeAudioData(rawBuffer.slice(0));
+        if (playNonceRef.current !== nonce) return true;
+        const source = ctx.createBufferSource();
+        source.buffer = decoded;
+        source.playbackRate.value = speed === 'slow' ? 0.9 : 1.0;
+        source.connect(ctx.destination);
+        activeBufferSourceRef.current = source;
+        setLoadingVoiceSpeed(null);
+        setLoadingVoiceLang(null);
+        setSpeakingSpeed(speed);
+        setSpeakingLang(audioLang);
+        source.onended = () => {
+          if (activeBufferSourceRef.current === source) activeBufferSourceRef.current = null;
+          if (playNonceRef.current !== nonce) return;
+          setSpeakingSpeed(null);
+          setLoadingVoiceSpeed(null);
+          setSpeakingLang(null);
+          setLoadingVoiceLang(null);
+        };
+        source.start(0);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    []
+  );
+
   const speakEnglish = useCallback(
     async (
       text: string,
       speed: VoiceSpeed = prefs.voiceSpeed,
       wordId?: string,
-      options?: { userInitiated?: boolean; lang?: AudioLang }
+      options?: { userInitiated?: boolean; lang?: AudioLang; sentenceKey?: string }
     ) => {
       if (typeof window === 'undefined' || !text.trim()) return;
       const userInitiated = Boolean(options?.userInitiated);
       const audioLang: AudioLang = options?.lang === 'tr' ? 'tr' : 'target';
+      const sentenceKey = options?.sentenceKey;
       const clean = text.trim();
       const resolvedId = wordId || (audioLang === 'target' ? wordIdByText.get(clean.toLowerCase()) : undefined);
+      const cacheKey = sentenceKey
+        ? `sentence:${sentenceKey}`
+        : `${variant}:${audioLang}:${speed}:${resolvedId || clean.toLowerCase()}`;
 
-      // Check synchronously if MP3 slice is already ready so manual clicks call audio.play() with 0 awaits
-      const syncObjectUrl = getCachedSliceObjectUrl(
-        variant,
-        audioCacheRef.current,
-        speed,
-        resolvedId,
-        audioLang
-      );
+      // Check synchronously if static MP3 slice (sentence or word) is already cached for 0-await playback
+      const syncObjectUrl =
+        getCachedSentenceClipUrl(audioCacheRef.current, sentenceKey) ||
+        getCachedSliceObjectUrl(variant, audioCacheRef.current, speed, resolvedId, audioLang) ||
+        audioCacheRef.current.get(cacheKey) ||
+        null;
 
       stopActiveAudio();
       const nonce = playNonceRef.current;
@@ -1079,6 +1243,15 @@ export function DrMacVocabStudio({
 
       if (userInitiated) {
         unlockAudioSession({ skipSilentPrime: Boolean(syncObjectUrl) });
+      }
+
+      // If no static bundle ID and server TTS is known unavailable, call SpeechSynthesis synchronously inside user gesture
+      if (!syncObjectUrl && !resolvedId && !sentenceKey && apiTtsUnavailableRef.current) {
+        const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
+        if (!started && userInitiated && playNonceRef.current === nonce) {
+          setVoiceError('Ses dosyası oynatılamadı.');
+        }
+        return;
       }
 
       if (!syncObjectUrl) {
@@ -1092,7 +1265,8 @@ export function DrMacVocabStudio({
       }
 
       // Tier 1 (Primary — Persistent HTMLAudioElement): Plays audibly on ALL devices including iOS hardware silent mode
-      const objectUrl = syncObjectUrl || (await fetchRealVoiceUrl(clean, speed, resolvedId, audioLang));
+      const objectUrl =
+        syncObjectUrl || (await fetchRealVoiceUrl(clean, speed, resolvedId, audioLang, sentenceKey));
       if (playNonceRef.current !== nonce) return;
 
       if (objectUrl) {
@@ -1101,6 +1275,11 @@ export function DrMacVocabStudio({
           void (async () => {
             if (resolvedId) {
               const ok = await playSliceWithAudioContext(speed, resolvedId, nonce, audioLang);
+              if (ok || playNonceRef.current !== nonce) return;
+            }
+            const rawBytes = audioRawBytesRef.current.get(cacheKey);
+            if (rawBytes) {
+              const ok = await playRawBufferWithAudioContext(rawBytes, speed, nonce, audioLang);
               if (ok || playNonceRef.current !== nonce) return;
             }
             const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
@@ -1115,10 +1294,18 @@ export function DrMacVocabStudio({
         }
       }
 
-      // Tier 2 (Secondary — Web Audio API with non-hanging resume timeout): Ideal backup for strict mobile timers
+      // Tier 2 (Secondary — Web Audio API): Decodes word slice OR fetched sentence buffer through already-unlocked AudioContext
       if (resolvedId) {
         const playedViaWebAudio = await playSliceWithAudioContext(speed, resolvedId, nonce, audioLang);
         if (playedViaWebAudio || playNonceRef.current !== nonce) {
+          return;
+        }
+      }
+
+      const rawBytes = audioRawBytesRef.current.get(cacheKey);
+      if (rawBytes) {
+        const playedRaw = await playRawBufferWithAudioContext(rawBytes, speed, nonce, audioLang);
+        if (playedRaw || playNonceRef.current !== nonce) {
           return;
         }
       }
@@ -1129,7 +1316,7 @@ export function DrMacVocabStudio({
       setSpeakingSpeed(null);
       setSpeakingLang(null);
 
-      // Tier 3 (Tertiary — Browser SpeechSynthesis fallback): Always fire on manual clicks or once audio is unlocked
+      // Tier 3 (Tertiary — Browser SpeechSynthesis fallback)
       if (userInitiated || userGestureSeenRef.current) {
         const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
         if (!started && userInitiated && playNonceRef.current === nonce) {
@@ -1146,6 +1333,7 @@ export function DrMacVocabStudio({
       fetchRealVoiceUrl,
       playUrlWithHtmlAudio,
       playSliceWithAudioContext,
+      playRawBufferWithAudioContext,
       speakWithBrowserFallback,
     ]
   );
@@ -1408,7 +1596,9 @@ export function DrMacVocabStudio({
     const secondaryTimer = window.setTimeout(() => {
       void loadDrMacAudioPack(variant, altSpeed, 'target');
       void loadDrMacAudioPack(variant, altSpeed, 'tr');
-    }, 1400);
+      void loadDrMacSentenceAudioIndex();
+      void loadDrMacSentenceAudioPack();
+    }, 1200);
     return () => {
       window.clearTimeout(primaryTimer);
       window.clearTimeout(secondaryTimer);
@@ -3014,13 +3204,15 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setAudioStarted(false);
                 }}
-                onSpeakText={(text, lang) => {
+                onSpeakText={(text, lang, sentenceKey) => {
                   void speakEnglish(text, prefs.voiceSpeed, undefined, {
                     userInitiated: true,
                     lang,
+                    sentenceKey,
                   });
                 }}
                 speakingLang={speakingLang}
+                loadingVoiceLang={loadingVoiceLang}
               />
             )}
 
