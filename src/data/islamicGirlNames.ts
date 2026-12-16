@@ -1151,6 +1151,7 @@ export interface GeneratedNameSuggestion {
   harmonyNote: string;
   combinedMeaning: string;
   harmonyScore: number;
+  harmonyPercent: number;
 }
 
 export interface GeneratorFilterOptions {
@@ -1162,12 +1163,126 @@ export interface GeneratorFilterOptions {
   anchorNameId?: string | null;
 }
 
+export interface CustomHarmonyMetric {
+  id: 'ses' | 'unlu' | 'ritim' | 'anlam' | 'soyadi';
+  label: string;
+  percent: number;
+  note: string;
+}
+
+export interface CustomDoubleNameAnalysis {
+  key: string;
+  firstName: string;
+  secondName: string;
+  displayName: string;
+  surname: string;
+  firstMatch: IslamicGirlName | null;
+  secondMatch: IslamicGirlName | null;
+  firstSyllables: number;
+  secondSyllables: number;
+  totalSyllables: number;
+  harmonyPercent: number;
+  verdict: string;
+  summaryNote: string;
+  combinedMeaning: string;
+  metrics: CustomHarmonyMetric[];
+  reverseDisplayName: string;
+  reversePercent: number;
+}
+
 const VOWELS = new Set(['a', 'e', 'ı', 'i', 'o', 'ö', 'u', 'ü']);
 const FRONT_VOWELS = new Set(['e', 'i', 'ö', 'ü']);
 const BACK_VOWELS = new Set(['a', 'ı', 'o', 'u']);
 
+const COMMON_SPELLING_ALIASES: Record<string, string> = {
+  zeynep: 'zeyneb',
+  ayse: 'aise',
+  fatma: 'fatima',
+  emine: 'amine',
+  sara: 'sare',
+  rukiye: 'rukiyye',
+  safiye: 'safiyye',
+  sumeyye: 'sumeyye',
+  rumeysa: 'rumeysa',
+  zulal: 'zulal',
+  betul: 'betul',
+  kubra: 'kubra',
+  zumra: 'zumra',
+  humeyra: 'humeyra',
+  muberra: 'muberra',
+  huda: 'huda',
+  yusra: 'yusra',
+  busra: 'busra',
+  husna: 'husna',
+  sifa: 'sifa',
+  insirah: 'insirah',
+  ikra: 'ikra',
+  irem: 'irem',
+  isra: 'isra',
+  ikram: 'ikram',
+  ihsan: 'ihsan',
+  ihlas: 'ihlas',
+};
+
 export function normalizeTurkish(text: string): string {
   return text.trim().toLocaleLowerCase('tr-TR');
+}
+
+function stripTurkishDiacritics(text: string): string {
+  return normalizeTurkish(text)
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ı/g, 'i')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .replace(/â/g, 'a')
+    .replace(/î/g, 'i')
+    .replace(/û/g, 'u')
+    .replace(/['’`]/g, '');
+}
+
+export function formatTurkishName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, ' ')
+    .split(' ')
+    .filter(Boolean)
+    .map((word) => {
+      const lower = word.toLocaleLowerCase('tr-TR');
+      return lower.charAt(0).toLocaleUpperCase('tr-TR') + lower.slice(1);
+    })
+    .join(' ');
+}
+
+function countTurkishSyllables(name: string): number {
+  const n = normalizeTurkish(name);
+  let count = 0;
+  for (let i = 0; i < n.length; i++) {
+    if (VOWELS.has(n[i])) count++;
+  }
+  return Math.max(1, count);
+}
+
+export function findIslamicGirlNameByText(rawName: string): IslamicGirlName | null {
+  const clean = normalizeTurkish(rawName);
+  if (!clean) return null;
+
+  const exact = ISLAMIC_GIRL_NAMES.find((n) => normalizeTurkish(n.name) === clean);
+  if (exact) return exact;
+
+  const ascii = stripTurkishDiacritics(clean);
+  const aliasId = COMMON_SPELLING_ALIASES[ascii];
+  if (aliasId) {
+    const aliased = ISLAMIC_GIRL_NAMES.find((n) => n.id === aliasId);
+    if (aliased) return aliased;
+  }
+
+  return (
+    ISLAMIC_GIRL_NAMES.find(
+      (n) => stripTurkishDiacritics(n.name) === ascii || n.id === ascii
+    ) || null
+  );
 }
 
 function getFirstLetter(name: string): string {
@@ -1204,6 +1319,43 @@ function sharesVowelHarmony(a: string, b: string): boolean {
     (FRONT_VOWELS.has(lastV) && FRONT_VOWELS.has(firstV)) ||
     (BACK_VOWELS.has(lastV) && BACK_VOWELS.has(firstV))
   );
+}
+
+function hasInternalVowelHarmony(word: string): boolean {
+  const n = normalizeTurkish(word);
+  let hasFront = false;
+  let hasBack = false;
+  for (let i = 0; i < n.length; i++) {
+    if (FRONT_VOWELS.has(n[i])) hasFront = true;
+    if (BACK_VOWELS.has(n[i])) hasBack = true;
+  }
+  return !(hasFront && hasBack);
+}
+
+function clampPercent(value: number): number {
+  return Math.max(25, Math.min(99, Math.round(value)));
+}
+
+export function getHarmonyVerdict(percent: number): string {
+  if (percent >= 92) return 'Mükemmel Uyum';
+  if (percent >= 84) return 'Çok Uyumlu';
+  if (percent >= 74) return 'İyi Uyum';
+  if (percent >= 62) return 'Dengeli Uyum';
+  return 'Geliştirilebilir Uyum';
+}
+
+function scoreToPairPercent(score: number, hasSurname: boolean): number {
+  const minScore = hasSurname ? 58 : 65;
+  const maxScore = hasSurname ? 136 : 122;
+  const normalized = (score - minScore) / (maxScore - minScore);
+  return clampPercent(68 + normalized * 31);
+}
+
+function scoreToSinglePercent(score: number, hasSurname: boolean): number {
+  const minScore = hasSurname ? 55 : 78;
+  const maxScore = hasSurname ? 101 : 86;
+  const normalized = (score - minScore) / (maxScore - minScore);
+  return clampPercent(76 + normalized * 22);
 }
 
 function scoreSurnameFit(lastWord: string, surname: string): number {
@@ -1321,6 +1473,17 @@ function matchesBaseFilters(
   return true;
 }
 
+export const MAX_SAYAC_NAME_LIMIT = 3000;
+
+function deterministicTieBreak(key: string): number {
+  let hash = 2166136261;
+  for (let i = 0; i < key.length; i++) {
+    hash ^= key.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 export function buildCandidateSuggestions(
   options: GeneratorFilterOptions
 ): GeneratedNameSuggestion[] {
@@ -1339,6 +1502,7 @@ export function buildCandidateSuggestions(
     return filtered
       .map((item) => {
         const surnameBonus = scoreSurnameFit(item.name, cleanSurname);
+        const harmonyScore = 80 + surnameBonus + (item.source === 'kuran' ? 5 : 0);
         return {
           key: `tek:${item.id}`,
           mode: 'tek' as const,
@@ -1352,10 +1516,12 @@ export function buildCandidateSuggestions(
               ? "Kur'an'da doğrudan geçen anlamlı isim"
               : 'İslami gelenekte köklü ve zarif isim',
           combinedMeaning: item.meaning,
-          harmonyScore: 80 + surnameBonus + (item.source === 'kuran' ? 5 : 0),
+          harmonyScore,
+          harmonyPercent: scoreToSinglePercent(harmonyScore, Boolean(cleanSurname)),
         };
       })
-      .sort((a, b) => b.harmonyScore - a.harmonyScore);
+      .sort((a, b) => b.harmonyScore - a.harmonyScore)
+      .slice(0, MAX_SAYAC_NAME_LIMIT);
   }
 
   // Çift isim modu
@@ -1404,6 +1570,7 @@ export function buildCandidateSuggestions(
           : evaluated.reason,
         combinedMeaning: buildCombinedMeaning(first, second),
         harmonyScore: evaluated.score,
+        harmonyPercent: scoreToPairPercent(evaluated.score, Boolean(cleanSurname)),
       });
     }
   }
@@ -1429,12 +1596,243 @@ export function buildCandidateSuggestions(
           harmonyNote: evaluated.reason,
           combinedMeaning: buildCombinedMeaning(first, second),
           harmonyScore: evaluated.score,
+          harmonyPercent: scoreToPairPercent(evaluated.score, Boolean(cleanSurname)),
         });
       }
     }
   }
 
-  return candidates.sort((a, b) => b.harmonyScore - a.harmonyScore);
+  return candidates
+    .sort(
+      (a, b) =>
+        b.harmonyScore - a.harmonyScore ||
+        deterministicTieBreak(a.key) - deterministicTieBreak(b.key)
+    )
+    .slice(0, MAX_SAYAC_NAME_LIMIT);
+}
+
+function evaluateCustomDirection(
+  firstName: string,
+  secondName: string,
+  surname: string,
+  firstMatch: IslamicGirlName | null,
+  secondMatch: IslamicGirlName | null
+): {
+  harmonyPercent: number;
+  metrics: CustomHarmonyMetric[];
+  summaryNote: string;
+} {
+  const n1 = normalizeTurkish(firstName);
+  const n2 = normalizeTurkish(secondName);
+  const sameWord = stripTurkishDiacritics(n1) === stripTurkishDiacritics(n2);
+
+  const end1 = getLastLetter(firstName);
+  const start2 = getFirstLetter(secondName);
+  const s1 = firstMatch ? firstMatch.syllables : countTurkishSyllables(firstName);
+  const s2 = secondMatch ? secondMatch.syllables : countTurkishSyllables(secondName);
+  const totalSyllables = s1 + s2;
+
+  // 1. Ses geçişi (fonolojik akıcılık)
+  let sesPercent = 82;
+  let sesNote = 'Dengeli ses geçişi';
+  if (sameWord) {
+    sesPercent = 32;
+    sesNote = 'Aynı isim iki kez girildi; farklı iki isim daha uyumlu olur.';
+  } else if (end1 === start2) {
+    sesPercent = 54;
+    sesNote = `İlk isim "${end1.toLocaleUpperCase('tr-TR')}" ile bitip ikincisi aynı harfle başlıyor; duraksama yapabilir.`;
+  } else if (n1.length >= 2 && n2.length >= 2 && n1.slice(-2) === n2.slice(-2)) {
+    sesPercent = 66;
+    sesNote = 'Benzer son ek tekrarı var; söylerken kafiyeli durabilir.';
+  } else if (VOWELS.has(end1) !== VOWELS.has(start2)) {
+    sesPercent = 96;
+    sesNote = 'Ünlü-ünsüz geçişi son derece akıcı ve doğal okunuyor.';
+  } else if (!VOWELS.has(end1) && !VOWELS.has(start2)) {
+    sesPercent = 82;
+    sesNote = 'İki ünsüz yan yana geliyor; net telaffuzla dengeli duruyor.';
+  } else {
+    sesPercent = 70;
+    sesNote = 'İki ünlü harf yan yana geliyor; hafif duraklamalı geçiş oluşuyor.';
+  }
+
+  // 2. Ünlü uyumu (tını)
+  const boundaryHarmony = sharesVowelHarmony(firstName, secondName);
+  const internal1 = hasInternalVowelHarmony(firstName);
+  const internal2 = hasInternalVowelHarmony(secondName);
+  let unluPercent = 74;
+  let unluNote = 'İnce-kalın ünlü geçişi dengeli.';
+  if (boundaryHarmony && internal1 && internal2) {
+    unluPercent = 97;
+    unluNote = 'İki isim arasında güçlü Türkçe ünlü uyumu ve yumuşak tını var.';
+  } else if (boundaryHarmony) {
+    unluPercent = 91;
+    unluNote = 'Birleşim noktasında ince/kalın ünlü uyumu akıcılığı artırıyor.';
+  } else if (internal1 && internal2) {
+    unluPercent = 78;
+    unluNote = 'Her isim kendi içinde uyumlu; birlikte belirgin bir kontrast oluşturuyor.';
+  } else {
+    unluPercent = 70;
+    unluNote = 'İnce ve kalın ünlüler karışık; telaffuzda orta düzey tını dengesi var.';
+  }
+
+  // 3. Hece ritmi
+  let ritimPercent = 84;
+  let ritimNote = `${s1}+${s2} hece (${totalSyllables} hece) ritmik denge.`;
+  if (totalSyllables === 3 || totalSyllables === 4) {
+    ritimPercent = 96;
+    ritimNote = `${s1}+${s2} hece (${totalSyllables} hece) günlük söylem için ideal ritim.`;
+  } else if (totalSyllables === 5 && s1 <= 3 && s2 <= 2) {
+    ritimPercent = 90;
+    ritimNote = `${s1}+${s2} hece akıcı ve ağırbaşlı bir ritim oluşturuyor.`;
+  } else if (totalSyllables === 5) {
+    ritimPercent = 84;
+    ritimNote = `${s1}+${s2} hece dengeli; ikinci isim biraz uzun tınlıyor.`;
+  } else if (totalSyllables === 2) {
+    ritimPercent = 78;
+    ritimNote = 'Kısa ve net birleşim (2 hece); hızlı söyleniş sağlar.';
+  } else {
+    ritimPercent = 66;
+    ritimNote = `${totalSyllables} hece biraz uzun; günlük kullanımda tek isim öne çıkabilir.`;
+  }
+  if (firstMatch?.role === 'second') {
+    ritimPercent = Math.max(58, ritimPercent - 8);
+    ritimNote = `${firstMatch.name} genelde ikinci isim olarak daha akıcı tınlar.`;
+  } else if (secondMatch?.role === 'first') {
+    ritimPercent = Math.max(62, ritimPercent - 6);
+  }
+
+  // 4. Anlam & köken uyumu
+  let anlamPercent = 82;
+  let anlamNote = 'Özel isim birleşimi; ses, tını ve hece dengesine göre değerlendirildi.';
+  if (sameWord) {
+    anlamPercent = 35;
+    anlamNote = 'İki isim aynı olduğu için anlam tekrarı oluşuyor.';
+  } else if (firstMatch && secondMatch) {
+    if (firstMatch.semanticGroup === secondMatch.semanticGroup) {
+      anlamPercent = 76;
+      anlamNote = 'İki isim benzer anlam alanından; anlam tekrarı hafif yüksek.';
+    } else if (firstMatch.theme !== secondMatch.theme) {
+      anlamPercent =
+        firstMatch.source === 'kuran' || secondMatch.source === 'kuran' ? 97 : 93;
+      anlamNote = 'Farklı ve birbirini tamamlayan köklü anlam katmanları oluşturuyor.';
+    } else {
+      anlamPercent =
+        firstMatch.source === 'kuran' || secondMatch.source === 'kuran' ? 91 : 87;
+      anlamNote = 'Aynı manevi iklimde uyumlu ve derin bir anlam bütünlüğü taşıyor.';
+    }
+  } else if (firstMatch || secondMatch) {
+    const matched = firstMatch || secondMatch;
+    anlamPercent = matched?.source === 'kuran' ? 88 : 85;
+    anlamNote = `${matched?.name} rehberde kayıtlı (${matched?.source === 'kuran' ? "Kur'an" : 'İslami'}); diğer isim ses dengesiyle birleştirildi.`;
+  }
+
+  const metrics: CustomHarmonyMetric[] = [
+    { id: 'ses', label: 'Ses Geçişi', percent: clampPercent(sesPercent), note: sesNote },
+    { id: 'unlu', label: 'Ünlü Uyumu', percent: clampPercent(unluPercent), note: unluNote },
+    { id: 'ritim', label: 'Hece Ritmi', percent: clampPercent(ritimPercent), note: ritimNote },
+    { id: 'anlam', label: 'Anlam & Köken', percent: clampPercent(anlamPercent), note: anlamNote },
+  ];
+
+  let weighted =
+    sesPercent * 0.34 +
+    unluPercent * 0.24 +
+    ritimPercent * 0.22 +
+    anlamPercent * 0.20;
+
+  const cleanSurname = surname.trim();
+  if (cleanSurname) {
+    const surFit = scoreSurnameFit(secondName, cleanSurname);
+    const soyadiPercent = clampPercent(78 + surFit * 1.15);
+    let soyadiNote = `${cleanSurname} soyadıyla dengeli geçiş.`;
+    if (surFit >= 12) {
+      soyadiNote = `${secondName} ${cleanSurname} geçişi ses ve ünlü uyumu açısından çok akıcı.`;
+    } else if (surFit >= 6) {
+      soyadiNote = `${cleanSurname} soyadıyla uyumlu ve yumuşak söyleniş.`;
+    } else if (surFit <= -12) {
+      soyadiNote = `${secondName} ile ${cleanSurname} aynı harfle buluşuyor; hafif duraklama olabilir.`;
+    }
+    metrics.push({
+      id: 'soyadi',
+      label: 'Soyadı Uyumu',
+      percent: soyadiPercent,
+      note: soyadiNote,
+    });
+    weighted = weighted * 0.85 + soyadiPercent * 0.15;
+  }
+
+  const harmonyPercent = clampPercent(sameWord ? Math.min(weighted, 42) : weighted);
+
+  const strongest = [...metrics].sort((a, b) => b.percent - a.percent)[0];
+  const summaryNote = sameWord
+    ? 'İki farklı isim girerek gerçek uyumu ölçebilirsiniz.'
+    : `${getHarmonyVerdict(harmonyPercent)} · En güçlü yön: ${strongest.label} (%${strongest.percent})`;
+
+  return { harmonyPercent, metrics, summaryNote };
+}
+
+export function analyzeCustomDoubleName(
+  firstRaw: string,
+  secondRaw: string,
+  surnameRaw = ''
+): CustomDoubleNameAnalysis | null {
+  const firstName = formatTurkishName(firstRaw);
+  const secondName = formatTurkishName(secondRaw);
+  if (!firstName || !secondName) return null;
+
+  const surname = formatTurkishName(surnameRaw);
+  const firstMatch = findIslamicGirlNameByText(firstName);
+  const secondMatch = findIslamicGirlNameByText(secondName);
+
+  const forward = evaluateCustomDirection(
+    firstName,
+    secondName,
+    surname,
+    firstMatch,
+    secondMatch
+  );
+  const reverse = evaluateCustomDirection(
+    secondName,
+    firstName,
+    surname,
+    secondMatch,
+    firstMatch
+  );
+
+  const firstSyllables = firstMatch ? firstMatch.syllables : countTurkishSyllables(firstName);
+  const secondSyllables = secondMatch ? secondMatch.syllables : countTurkishSyllables(secondName);
+
+  let combinedMeaning: string;
+  if (firstMatch && secondMatch) {
+    combinedMeaning = buildCombinedMeaning(firstMatch, secondMatch);
+  } else if (firstMatch) {
+    combinedMeaning = `${firstName} (${firstMatch.shortMeaning.charAt(0).toLocaleLowerCase('tr-TR') + firstMatch.shortMeaning.slice(1)}) ile ${secondName} birleşimi.`;
+  } else if (secondMatch) {
+    combinedMeaning = `${firstName} ile ${secondName} (${secondMatch.shortMeaning.charAt(0).toLocaleLowerCase('tr-TR') + secondMatch.shortMeaning.slice(1)}) birleşimi.`;
+  } else {
+    combinedMeaning = `${firstName} ${secondName} çift ismi için fonetik akıcılık, ünlü uyumu ve hece ritmi analizi.`;
+  }
+
+  const key = `elle:${stripTurkishDiacritics(firstName)}-${stripTurkishDiacritics(secondName)}`;
+
+  return {
+    key,
+    firstName,
+    secondName,
+    displayName: `${firstName} ${secondName}`,
+    surname,
+    firstMatch,
+    secondMatch,
+    firstSyllables,
+    secondSyllables,
+    totalSyllables: firstSyllables + secondSyllables,
+    harmonyPercent: forward.harmonyPercent,
+    verdict: getHarmonyVerdict(forward.harmonyPercent),
+    summaryNote: forward.summaryNote,
+    combinedMeaning,
+    metrics: forward.metrics,
+    reverseDisplayName: `${secondName} ${firstName}`,
+    reversePercent: reverse.harmonyPercent,
+  };
 }
 
 export function pickNextHarmoniousSuggestion(

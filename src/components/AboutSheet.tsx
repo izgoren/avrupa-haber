@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.40';
+export const APP_VERSION = '2.7.42';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler: Cümle Kur sesli okuma sorunu giderildi.',
+  'Sayaç: İsim limiti 3000 yapıldı; elle çift isim uyumu ve uyum oranları eklendi.',
 ];
 
 interface AboutSheetProps {

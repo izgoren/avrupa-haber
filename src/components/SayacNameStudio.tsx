@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   Check,
   ChevronLeft,
   Copy,
@@ -19,13 +20,17 @@ import {
 import { KINDLE_THEME_LABELS, type KindleTheme } from './DersTab';
 import {
   ISLAMIC_GIRL_NAMES,
+  MAX_SAYAC_NAME_LIMIT,
   NAME_SOURCE_OPTIONS,
   NAME_THEME_OPTIONS,
   THEME_SHORT_LABELS,
   TURKISH_ALPHABET_FILTERS,
+  analyzeCustomDoubleName,
   buildCandidateSuggestions,
+  getHarmonyVerdict,
   normalizeTurkish,
   pickNextHarmoniousSuggestion,
+  type CustomDoubleNameAnalysis,
   type GeneratedNameSuggestion,
   type GenerationMode,
   type IslamicGirlName,
@@ -33,7 +38,7 @@ import {
   type NameThemeId,
 } from '../data/islamicGirlNames';
 
-type SayacTab = 'turet' | 'favoriler' | 'rehber';
+type SayacTab = 'turet' | 'elle' | 'favoriler' | 'rehber';
 
 interface SavedFavoriteName {
   key: string;
@@ -43,6 +48,7 @@ interface SavedFavoriteName {
   combinedMeaning: string;
   references: string[];
   sources: NameSourceType[];
+  harmonyPercent?: number;
   savedAt: number;
 }
 
@@ -80,7 +86,8 @@ function loadCounter(): number {
   if (typeof window === 'undefined') return 1;
   try {
     const raw = Number(localStorage.getItem(STORAGE_COUNTER_KEY));
-    return Number.isFinite(raw) && raw >= 1 ? Math.floor(raw) : 1;
+    if (!Number.isFinite(raw) || raw < 1) return 1;
+    return Math.min(Math.floor(raw), MAX_SAYAC_NAME_LIMIT);
   } catch {
     return 1;
   }
@@ -119,6 +126,8 @@ export function SayacNameStudio({
   const [filterDrawerOpen, setFilterDrawerOpen] = useState(false);
   const [guideQuery, setGuideQuery] = useState('');
   const [guideSource, setGuideSource] = useState<'tumu' | NameSourceType>('tumu');
+  const [customFirstName, setCustomFirstName] = useState('');
+  const [customSecondName, setCustomSecondName] = useState('');
 
   const [favorites, setFavorites] = useState<SavedFavoriteName[]>(() => loadFavorites());
   const [generatedCount, setGeneratedCount] = useState<number>(() => loadCounter());
@@ -196,7 +205,7 @@ export function SayacNameStudio({
     });
     setHistoryIndex((prev) => Math.min(prev + 1, 39));
     setGeneratedCount((prev) => {
-      const updated = prev + 1;
+      const updated = prev >= MAX_SAYAC_NAME_LIMIT ? 1 : prev + 1;
       saveCounter(updated);
       return updated;
     });
@@ -221,6 +230,7 @@ export function SayacNameStudio({
                 combinedMeaning: suggestion.combinedMeaning,
                 references: suggestion.parts.map((p) => `${p.name}: ${p.reference}`),
                 sources: suggestion.parts.map((p) => p.source),
+                harmonyPercent: suggestion.harmonyPercent,
                 savedAt: Date.now(),
               },
               ...prev,
@@ -232,7 +242,44 @@ export function SayacNameStudio({
     [surname]
   );
 
-  const handleToggleSingleFavorite = useCallback((item: IslamicGirlName) => {
+  const handleToggleCustomFavorite = useCallback((analysis: CustomDoubleNameAnalysis) => {
+    setFavorites((prev) => {
+      const exists = prev.some((f) => f.key === analysis.key);
+      const refs: string[] = [];
+      const sources: NameSourceType[] = [];
+      if (analysis.firstMatch) {
+        refs.push(`${analysis.firstMatch.name}: ${analysis.firstMatch.reference}`);
+        sources.push(analysis.firstMatch.source);
+      }
+      if (analysis.secondMatch) {
+        refs.push(`${analysis.secondMatch.name}: ${analysis.secondMatch.reference}`);
+        sources.push(analysis.secondMatch.source);
+      }
+      if (refs.length === 0) {
+        refs.push('Elle girilen çift isim');
+      }
+      const next = exists
+        ? prev.filter((f) => f.key !== analysis.key)
+        : [
+            {
+              key: analysis.key,
+              displayName: analysis.displayName,
+              surname: analysis.surname || undefined,
+              mode: 'cift' as const,
+              combinedMeaning: analysis.combinedMeaning,
+              references: refs,
+              sources,
+              harmonyPercent: analysis.harmonyPercent,
+              savedAt: Date.now(),
+            },
+            ...prev,
+          ];
+      saveFavorites(next);
+      return next;
+    });
+  }, []);
+
+  const handleToggleSingleFavorite = useCallback((item: IslamicGirlName, harmonyPercent?: number) => {
     const key = `tek:${item.id}`;
     setFavorites((prev) => {
       const exists = prev.some((f) => f.key === key);
@@ -246,6 +293,7 @@ export function SayacNameStudio({
               combinedMeaning: item.meaning,
               references: [`${item.name}: ${item.reference}`],
               sources: [item.source],
+              harmonyPercent,
               savedAt: Date.now(),
             },
             ...prev,
@@ -298,9 +346,67 @@ export function SayacNameStudio({
     (surname.trim() ? 1 : 0) +
     (anchorNameId ? 1 : 0);
 
+  const handleInspectInCustom = useCallback((first: string, second: string) => {
+    setCustomFirstName(first);
+    setCustomSecondName(second);
+    setActiveTab('elle');
+  }, []);
+
+  const handleSwapCustomNames = useCallback(() => {
+    const firstTrim = customFirstName.trim();
+    const secondTrim = customSecondName.trim();
+    if (!secondTrim && firstTrim.includes(' ')) {
+      const parts = firstTrim.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) {
+        setCustomFirstName(parts.slice(1).join(' '));
+        setCustomSecondName(parts[0]);
+        return;
+      }
+    }
+    setCustomFirstName(customSecondName);
+    setCustomSecondName(customFirstName);
+  }, [customFirstName, customSecondName]);
+
+  const customAnalysis = useMemo(() => {
+    const firstTrim = customFirstName.trim();
+    const secondTrim = customSecondName.trim();
+    if (firstTrim && secondTrim) {
+      return analyzeCustomDoubleName(firstTrim, secondTrim, surname);
+    }
+    // If user typed both names into the first input separated by space
+    if (firstTrim && !secondTrim) {
+      const parts = firstTrim.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) {
+        return analyzeCustomDoubleName(parts[0], parts.slice(1).join(' '), surname);
+      }
+    }
+    return null;
+  }, [customFirstName, customSecondName, surname]);
+
+  const isCustomFavorite = customAnalysis
+    ? favorites.some((f) => f.key === customAnalysis.key)
+    : false;
+
   const isCurrentFavorite = currentSuggestion
     ? favorites.some((f) => f.key === currentSuggestion.key)
     : false;
+
+  const singleHarmonyById = useMemo(() => {
+    const list = buildCandidateSuggestions({
+      mode: 'tek',
+      source: 'tumu',
+      theme: 'tumu',
+      startsWith: '',
+      surname,
+      anchorNameId: null,
+    });
+    const map = new Map<string, number>();
+    for (const item of list) {
+      const part = item.parts[0];
+      if (part) map.set(part.id, item.harmonyPercent);
+    }
+    return map;
+  }, [surname]);
 
   const filteredGuideNames = useMemo(() => {
     const q = normalizeTurkish(guideQuery);
@@ -507,11 +613,12 @@ export function SayacNameStudio({
         aria-label="Sayaç bölümleri"
         className="shrink-0 kindle-bar border-b px-3 sm:px-5 py-1.5"
       >
-        <div className="max-w-5xl mx-auto grid grid-cols-3 gap-1.5">
+        <div className="max-w-5xl mx-auto grid grid-cols-4 gap-1.5">
           {(
             [
               { id: 'turet', label: 'Türet' },
-              { id: 'favoriler', label: `Favoriler (${favorites.length})` },
+              { id: 'elle', label: 'Elle Uyum' },
+              { id: 'favoriler', label: `Favori (${favorites.length})`, fullLabel: `Favoriler (${favorites.length})` },
               { id: 'rehber', label: `Rehber (${ISLAMIC_GIRL_NAMES.length})` },
             ] as const
           ).map((tab) => {
@@ -521,11 +628,18 @@ export function SayacNameStudio({
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`min-h-[38px] px-2.5 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer ${
+                className={`min-h-[38px] px-1.5 sm:px-2.5 rounded-xl text-[11px] sm:text-sm font-bold transition-colors truncate cursor-pointer ${
                   active ? 'kindle-btn-active' : 'hover:bg-black/5 opacity-80'
                 }`}
               >
-                {tab.label}
+                {'fullLabel' in tab ? (
+                  <>
+                    <span className="sm:hidden">{tab.label}</span>
+                    <span className="hidden sm:inline">{tab.fullLabel}</span>
+                  </>
+                ) : (
+                  tab.label
+                )}
               </button>
             );
           })}
@@ -633,6 +747,42 @@ export function SayacNameStudio({
                       <p className="font-serif text-xs sm:text-sm opacity-75 pt-0.5">
                         {currentSuggestion.harmonyNote}
                       </p>
+
+                      {/* Harmony Percentage Bar */}
+                      <div className="max-w-xs mx-auto pt-2 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-xs font-serif">
+                          <span className="opacity-75">
+                            {getHarmonyVerdict(currentSuggestion.harmonyPercent)}
+                          </span>
+                          <span className="font-bold tabular-nums">
+                            %{currentSuggestion.harmonyPercent} Uyum
+                          </span>
+                        </div>
+                        <div
+                          className="h-1.5 w-full rounded-full bg-current/15 overflow-hidden"
+                          aria-label={`Uyum oranı yüzde ${currentSuggestion.harmonyPercent}`}
+                        >
+                          <div
+                            className="h-full rounded-full bg-current/80 transition-all duration-300"
+                            style={{ width: `${currentSuggestion.harmonyPercent}%` }}
+                          />
+                        </div>
+                        {currentSuggestion.mode === 'cift' &&
+                          currentSuggestion.parts.length === 2 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleInspectInCustom(
+                                  currentSuggestion.parts[0].name,
+                                  currentSuggestion.parts[1].name
+                                )
+                              }
+                              className="text-[11px] font-semibold underline underline-offset-2 opacity-70 hover:opacity-100 cursor-pointer pt-0.5"
+                            >
+                              Detaylı uyum analizini aç
+                            </button>
+                          )}
+                      </div>
                     </div>
 
                     {/* Meaning & Verified Source Block */}
@@ -780,7 +930,338 @@ export function SayacNameStudio({
         </div>
       )}
 
-      {/* TAB 2: FAVORİLER */}
+      {/* TAB 2: ELLE ÇİFT İSİM UYUMU */}
+      {activeTab === 'elle' && (
+        <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3 pb-safe">
+          <div className="max-w-4xl mx-auto space-y-3">
+            {/* Manual Input Card */}
+            <section className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h1 className="font-serif text-lg sm:text-xl font-bold">
+                    Elle Çift İsim Uyumu
+                  </h1>
+                  <p className="font-serif text-xs sm:text-sm opacity-75">
+                    İki ismi girin; ses geçişi, ünlü uyumu, hece ritmi ve anlam oranını anında görün.
+                  </p>
+                </div>
+                {(customFirstName || customSecondName) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomFirstName('');
+                      setCustomSecondName('');
+                    }}
+                    className="min-h-[34px] px-2.5 rounded-xl border kindle-btn-secondary text-xs font-semibold shrink-0 cursor-pointer"
+                  >
+                    Temizle
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 items-end">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="sayac-custom-first"
+                    className="block text-[11px] font-semibold uppercase tracking-wider opacity-70"
+                  >
+                    1. İsim
+                  </label>
+                  <input
+                    id="sayac-custom-first"
+                    type="text"
+                    value={customFirstName}
+                    onChange={(e) => setCustomFirstName(e.target.value)}
+                    placeholder="Örn: Meryem"
+                    maxLength={32}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-700"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSwapCustomNames}
+                  disabled={!customFirstName.trim() && !customSecondName.trim()}
+                  aria-label="İsimlerin sırasını değiştir"
+                  title="İsimlerin sırasını değiştir"
+                  className="min-h-[42px] min-w-[42px] px-3 rounded-xl border kindle-btn-secondary inline-flex items-center justify-center gap-1.5 text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                >
+                  <ArrowLeftRight className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Sırayı Değiştir</span>
+                </button>
+
+                <div className="space-y-1">
+                  <label
+                    htmlFor="sayac-custom-second"
+                    className="block text-[11px] font-semibold uppercase tracking-wider opacity-70"
+                  >
+                    2. İsim
+                  </label>
+                  <input
+                    id="sayac-custom-second"
+                    type="text"
+                    value={customSecondName}
+                    onChange={(e) => setCustomSecondName(e.target.value)}
+                    placeholder="Örn: Nur"
+                    maxLength={32}
+                    className="w-full min-h-[42px] px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-700"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor="sayac-custom-surname"
+                  className="block text-[11px] font-semibold uppercase tracking-wider opacity-70"
+                >
+                  Soyadı (İsteğe Bağlı)
+                </label>
+                <div className="relative">
+                  <input
+                    id="sayac-custom-surname"
+                    type="text"
+                    value={surname}
+                    onChange={(e) => setSurname(e.target.value)}
+                    placeholder="Örn: Yılmaz, Kaya, Demir"
+                    maxLength={28}
+                    className="w-full min-h-[40px] pl-3 pr-9 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-700"
+                  />
+                  {surname && (
+                    <button
+                      type="button"
+                      onClick={() => setSurname('')}
+                      aria-label="Soyadını temizle"
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-lg flex items-center justify-center text-slate-500 hover:bg-slate-100 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {!customAnalysis && (
+                <div className="pt-1 space-y-1.5">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider opacity-60">
+                    Hızlı Örnekler
+                  </p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      ['Meryem', 'Nur'],
+                      ['Elif', 'Asel'],
+                      ['Zeyneb', 'Ravza'],
+                      ['Hira', 'Zehra'],
+                      ['Eslem', 'Sena'],
+                    ].map(([first, second]) => (
+                      <button
+                        key={`${first}-${second}`}
+                        type="button"
+                        onClick={() => {
+                          setCustomFirstName(first);
+                          setCustomSecondName(second);
+                        }}
+                        className="min-h-[34px] px-3 rounded-xl border kindle-btn-secondary text-xs font-semibold cursor-pointer"
+                      >
+                        {first} {second}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+
+            {/* Live Compatibility Analysis Result */}
+            {customAnalysis && (
+              <section className="kindle-page rounded-2xl border p-4 sm:p-6 space-y-4">
+                <div className="text-center space-y-2">
+                  <p className="text-xs font-serif opacity-70">
+                    {customAnalysis.firstSyllables}+{customAnalysis.secondSyllables} hece (
+                    {customAnalysis.totalSyllables} hece)
+                  </p>
+                  <h2 className="font-serif text-3xl sm:text-4xl font-bold tracking-tight leading-tight">
+                    {customAnalysis.displayName}
+                  </h2>
+                  {customAnalysis.surname && (
+                    <p className="font-serif text-sm sm:text-base opacity-75">
+                      {customAnalysis.displayName} {customAnalysis.surname}
+                    </p>
+                  )}
+
+                  {/* Overall Percentage Gauge */}
+                  <div className="max-w-sm mx-auto pt-2 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-serif text-sm font-bold">
+                        {customAnalysis.verdict}
+                      </span>
+                      <span className="font-serif text-2xl sm:text-3xl font-bold tabular-nums">
+                        %{customAnalysis.harmonyPercent}
+                      </span>
+                    </div>
+                    <div
+                      className="h-2.5 w-full rounded-full bg-current/15 overflow-hidden"
+                      aria-label={`Genel uyum oranı yüzde ${customAnalysis.harmonyPercent}`}
+                    >
+                      <div
+                        className="h-full rounded-full bg-current/85 transition-all duration-300"
+                        style={{ width: `${customAnalysis.harmonyPercent}%` }}
+                      />
+                    </div>
+                    <p className="font-serif text-xs opacity-75">{customAnalysis.summaryNote}</p>
+                  </div>
+                </div>
+
+                {/* Reverse-order suggestion if better */}
+                {customAnalysis.reversePercent >= customAnalysis.harmonyPercent + 2 && (
+                  <div className="rounded-xl border border-current/15 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-serif">
+                      Ters sıra daha uyumlu:{' '}
+                      <strong>
+                        {customAnalysis.reverseDisplayName} (%{customAnalysis.reversePercent})
+                      </strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleSwapCustomNames}
+                      className="min-h-[32px] px-3 rounded-lg border kindle-btn-secondary font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      <span>Sırayı Değiştir</span>
+                    </button>
+                  </div>
+                )}
+
+                {/* Metric Breakdown */}
+                <div className="space-y-2.5 pt-2 border-t border-current/10">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider opacity-65">
+                    Uyum Oranı Dağılımı
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {customAnalysis.metrics.map((metric) => (
+                      <div
+                        key={metric.id}
+                        className="rounded-xl border border-current/10 p-3 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs font-bold">
+                          <span>{metric.label}</span>
+                          <span className="tabular-nums">%{metric.percent}</span>
+                        </div>
+                        <div className="h-1.5 w-full rounded-full bg-current/15 overflow-hidden">
+                          <div
+                            className="h-full rounded-full bg-current/80 transition-all duration-300"
+                            style={{ width: `${metric.percent}%` }}
+                          />
+                        </div>
+                        <p className="font-serif text-xs leading-relaxed opacity-80">
+                          {metric.note}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Individual Name Details */}
+                <div className="space-y-2.5 pt-2 border-t border-current/10">
+                  <p className="font-serif text-sm leading-relaxed text-center opacity-90">
+                    {customAnalysis.combinedMeaning}
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {[
+                      {
+                        label: '1. İsim',
+                        name: customAnalysis.firstName,
+                        syllables: customAnalysis.firstSyllables,
+                        match: customAnalysis.firstMatch,
+                      },
+                      {
+                        label: '2. İsim',
+                        name: customAnalysis.secondName,
+                        syllables: customAnalysis.secondSyllables,
+                        match: customAnalysis.secondMatch,
+                      },
+                    ].map((entry) => (
+                      <div
+                        key={entry.label}
+                        className="rounded-xl border border-current/10 p-3 space-y-1"
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <h3 className="font-serif text-base font-bold">{entry.name}</h3>
+                          <span className="text-[11px] font-medium opacity-70">
+                            {entry.syllables} hece ·{' '}
+                            {entry.match
+                              ? entry.match.source === 'kuran'
+                                ? "Kur'an"
+                                : 'İslami'
+                              : 'Özel'}
+                          </span>
+                        </div>
+                        {entry.match ? (
+                          <>
+                            <p className="text-xs font-serif leading-relaxed opacity-90">
+                              {entry.match.meaning}
+                            </p>
+                            <p className="text-[11px] font-serif opacity-65 pt-0.5">
+                              {entry.match.reference}
+                            </p>
+                          </>
+                        ) : (
+                          <p className="text-xs font-serif leading-relaxed opacity-75">
+                            Rehberde kayıtlı değil; ses geçişi, ünlü uyumu ve hece ritmi üzerinden
+                            analiz edildi.
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2 pt-2 border-t border-current/10">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleCustomFavorite(customAnalysis)}
+                    className={`flex-1 min-h-[44px] px-4 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
+                      isCustomFavorite ? 'kindle-btn-active' : 'kindle-btn-primary'
+                    }`}
+                  >
+                    <Heart
+                      className="w-4 h-4 shrink-0"
+                      fill={isCustomFavorite ? 'currentColor' : 'none'}
+                    />
+                    <span>{isCustomFavorite ? 'Favorilerde Kayıtlı' : 'Favorilere Kaydet'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleCopyText(
+                        customAnalysis.key,
+                        customAnalysis.surname
+                          ? `${customAnalysis.displayName} ${customAnalysis.surname}`
+                          : customAnalysis.displayName,
+                        `Uyum Oranı: %${customAnalysis.harmonyPercent} (${customAnalysis.verdict}) · ${customAnalysis.combinedMeaning}`
+                      )
+                    }
+                    className="min-h-[44px] px-4 rounded-xl border kindle-btn-secondary text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedKey === customAnalysis.key ? (
+                      <>
+                        <Check className="w-4 h-4 shrink-0" />
+                        <span>Kopyalandı</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 shrink-0" />
+                        <span>Kopyala</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: FAVORİLER */}
       {activeTab === 'favoriler' && (
         <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-5 py-3 pb-safe">
           <div className="max-w-4xl mx-auto space-y-2.5">
@@ -812,9 +1293,16 @@ export function SayacNameStudio({
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <h2 className="font-serif text-xl sm:text-2xl font-bold leading-tight">
-                          {fullTitle}
-                        </h2>
+                        <div className="flex flex-wrap items-baseline gap-2">
+                          <h2 className="font-serif text-xl sm:text-2xl font-bold leading-tight">
+                            {fullTitle}
+                          </h2>
+                          {typeof fav.harmonyPercent === 'number' && (
+                            <span className="text-xs font-bold tabular-nums opacity-80">
+                              %{fav.harmonyPercent} Uyum
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs font-serif opacity-65 mt-0.5">
                           {fav.mode === 'cift' ? 'Çift İsim' : 'Tek İsim'} ·{' '}
                           {fav.references.join(' · ')}
@@ -902,6 +1390,7 @@ export function SayacNameStudio({
             <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-2.5">
               {filteredGuideNames.map((item) => {
                 const isFav = favorites.some((f) => f.key === `tek:${item.id}`);
+                const singlePercent = singleHarmonyById.get(item.id) ?? 88;
                 return (
                   <article
                     key={item.id}
@@ -909,7 +1398,12 @@ export function SayacNameStudio({
                   >
                     <div className="space-y-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <h3 className="font-serif text-lg font-bold">{item.name}</h3>
+                        <div className="flex items-baseline gap-2 min-w-0">
+                          <h3 className="font-serif text-lg font-bold truncate">{item.name}</h3>
+                          <span className="text-xs font-bold tabular-nums opacity-75 shrink-0">
+                            %{singlePercent}
+                          </span>
+                        </div>
                         <span className="text-[11px] font-serif opacity-65 shrink-0">
                           {item.source === 'kuran' ? "Kur'an" : 'İslami'} ·{' '}
                           {THEME_SHORT_LABELS[item.theme]}
@@ -933,7 +1427,7 @@ export function SayacNameStudio({
 
                       <button
                         type="button"
-                        onClick={() => handleToggleSingleFavorite(item)}
+                        onClick={() => handleToggleSingleFavorite(item, singlePercent)}
                         aria-label={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
                         className={`min-h-[34px] min-w-[34px] px-2.5 rounded-xl border inline-flex items-center justify-center cursor-pointer ${
                           isFav ? 'kindle-btn-active' : 'kindle-btn-secondary'
