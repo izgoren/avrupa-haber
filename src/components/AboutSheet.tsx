@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.43';
+export const APP_VERSION = '2.7.44';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac1: Topluluk Kuralları soru-cevap sekmesi eklendi.',
+  'Dersler: Dil paketlerine konuşma ipuçları ve sesli soru-cevap eklendi.',
 ];
 
 interface AboutSheetProps {

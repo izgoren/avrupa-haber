@@ -44,8 +44,9 @@ import {
 import { DrMacWordVisual } from './DrMacWordVisual';
 import { DrMacSentenceStudio } from './DrMacSentenceStudio';
 import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
+import { DrMacVoiceCoach } from './DrMacVoiceCoach';
 
-type StudyMode = 'kart' | 'akis' | 'cumle' | 'test' | 'sozluk' | 'kurallar';
+type StudyMode = 'kart' | 'akis' | 'cumle' | 'konusma' | 'test' | 'sozluk' | 'kurallar';
 type MasteryStatus = 'new' | 'learning' | 'known';
 type DeckScope = 'tumu' | 'kalan' | 'tekrar' | 'ezberlenen';
 type Direction = 'en-tr' | 'tr-en';
@@ -2141,12 +2142,13 @@ export function DrMacVocabStudio({
         </div>
 
         {/* Zone 2: Balanced Mode Tabs (Desktop) */}
-        <nav aria-label="Çalışma Modları" className="hidden md:flex items-center gap-1">
+        <nav aria-label="Çalışma Modları" className="hidden md:flex items-center gap-1 overflow-x-auto">
           {(
             [
               { id: 'kart', label: 'Ezber' },
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle Kur' },
+              { id: 'konusma', label: 'Konuşma' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
               ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
@@ -2161,9 +2163,11 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk' || item.id === 'kurallar') setAudioStarted(false);
+                  if (item.id === 'sozluk' || item.id === 'kurallar' || item.id === 'konusma') {
+                    setAudioStarted(false);
+                  }
                 }}
-                className={`min-h-[38px] px-2.5 lg:px-3.5 rounded-xl text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-2 lg:px-3 rounded-xl text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -2215,18 +2219,20 @@ export function DrMacVocabStudio({
 
       {/* Mobile Compact Mode Strip */}
       <div className="md:hidden kindle-bar shrink-0 border-b px-2 py-1.5">
-        <div className={`grid gap-1 ${isArabic ? 'grid-cols-5' : 'grid-cols-3'}`}>
+        <div className={`grid gap-1 ${isArabic ? 'grid-cols-3' : 'grid-cols-4'}`}>
           {(
             [
               { id: 'kart', label: 'Ezber' },
               { id: 'akis', label: 'Akış' },
-              { id: 'cumle', label: isArabic ? 'Cümle' : 'Cümle Kur' },
+              { id: 'cumle', label: isArabic ? 'Cümle Kur' : 'Cümle' },
+              { id: 'konusma', label: 'Konuşma' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
               ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
             ] as { id: StudyMode; label: string }[]
           ).map((item) => {
             const active = mode === item.id;
+            const spanTwo = !isArabic && item.id === 'kurallar';
             return (
               <button
                 key={item.id}
@@ -2235,11 +2241,13 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk' || item.id === 'kurallar') setAudioStarted(false);
+                  if (item.id === 'sozluk' || item.id === 'kurallar' || item.id === 'konusma') {
+                    setAudioStarted(false);
+                  }
                 }}
                 className={`min-h-[36px] px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                  active ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                }`}
+                  spanTwo ? 'col-span-2' : ''
+                } ${active ? 'kindle-btn-active' : 'kindle-btn-secondary'}`}
               >
                 {item.label}
               </button>
@@ -2249,19 +2257,24 @@ export function DrMacVocabStudio({
       </div>
 
       {/* Whisper-Thin Progress Thread */}
-      {!loading && store && mode !== 'sozluk' && mode !== 'cumle' && mode !== 'kurallar' && (
-        <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
-          <div
-            className="h-full bg-slate-900 transition-[width] duration-300"
-            style={{ width: `${mode === 'akis' && autoRunning ? autoTickPct : deckProgressPct}%` }}
-          />
-        </div>
-      )}
+      {!loading &&
+        store &&
+        mode !== 'sozluk' &&
+        mode !== 'cumle' &&
+        mode !== 'kurallar' &&
+        mode !== 'konusma' && (
+          <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
+            <div
+              className="h-full bg-slate-900 transition-[width] duration-300"
+              style={{ width: `${mode === 'akis' && autoRunning ? autoTickPct : deckProgressPct}%` }}
+            />
+          </div>
+        )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Konusma, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
-          mode === 'sozluk' || mode === 'cumle' || mode === 'kurallar'
+          mode === 'sozluk' || mode === 'cumle' || mode === 'kurallar' || mode === 'konusma'
             ? 'overflow-y-auto'
             : 'overflow-hidden'
         }`}
@@ -3219,6 +3232,25 @@ export function DrMacVocabStudio({
                     userInitiated: true,
                     lang,
                     sentenceKey,
+                  });
+                }}
+                speakingLang={speakingLang}
+                loadingVoiceLang={loadingVoiceLang}
+              />
+            )}
+
+            {/* 2.6. KONUŞMA (SESLİ SOR & CEVAP AL + KONUŞMA İPUÇLARI) */}
+            {mode === 'konusma' && (
+              <DrMacVoiceCoach
+                variant={variant}
+                voiceSpeed={prefs.voiceSpeed}
+                onChangeVoiceSpeed={(speed) => setPrefs((p) => ({ ...p, voiceSpeed: speed }))}
+                onUnlockAudio={unlockAudioSession}
+                onStopAudio={stopActiveAudio}
+                onSpeakText={(text, lang) => {
+                  void speakEnglish(text, prefs.voiceSpeed, undefined, {
+                    userInitiated: true,
+                    lang,
                   });
                 }}
                 speakingLang={speakingLang}

@@ -127,6 +127,11 @@ export const Sparkles = makeIcon([ ["path", { d: "M9.937 15.5A2 2 0 0 0 8.5 14.0
 export const Compass = makeIcon([ ["circle", { cx: "12", cy: "12", r: "10", key: "cmp-1" }], ["polygon", { points: "16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76", key: "cmp-2" }] ]);
 export const Camera = makeIcon([ ["path", { d: "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z", key: "cam-1" }], ["circle", { cx: "12", cy: "13", r: "3", key: "cam-2" }] ]);
 export const CameraOff = makeIcon([ ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "coff-1" }], ["path", { d: "M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16", key: "coff-2" }], ["path", { d: "M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5", key: "coff-3" }], ["path", { d: "M14.121 15.121A3 3 0 1 1 9.88 10.88", key: "coff-4" }] ]);
+export const Mic = makeIcon([ ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "mic-1" }], ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "mic-2" }], ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "mic-3" }] ]);
+export const MicOff = makeIcon([ ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "moff-1" }], ["path", { d: "M18.89 13.23A7.12 7.12 0 0 0 19 12v-2", key: "moff-2" }], ["path", { d: "M5 10v2a7 7 0 0 0 12 5", key: "moff-3" }], ["path", { d: "M15 9.34V5a3 3 0 0 0-5.68-1.33", key: "moff-4" }], ["path", { d: "M9 9v3a3 3 0 0 0 5.12 2.12", key: "moff-5" }], ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "moff-6" }] ]);
+export const Send = makeIcon([ ["path", { d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z", key: "snd-1" }], ["path", { d: "m21.854 2.147-10.94 10.939", key: "snd-2" }] ]);
+export const MessageCircle = makeIcon([ ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "mc-1" }] ]);
+
 
 
 

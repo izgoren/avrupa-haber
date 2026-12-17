@@ -16,6 +16,18 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 
+// Dedicated client for Gemini 4 Hydrogen Interactions API (voice Q&A)
+const qaAi = process.env.GEMINI_API_KEY
+  ? new GoogleGenAI({
+      apiKey: process.env.GEMINI_API_KEY,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    })
+  : null;
+
 // Dedicated v1beta client for Gemini 3.8 TTS (speechMetadata & speechConfig require v1beta)
 const ttsAi = process.env.GEMINI_API_KEY
   ? new GoogleGenAI({
@@ -39,26 +51,61 @@ const drMacTtsCache = new Map<string, CachedTtsAudio>();
 const drMacTtsInFlight = new Map<string, Promise<CachedTtsAudio>>();
 let geminiTtsCooldownUntil = 0;
 
+function splitTextForTtsChunks(text: string, maxChunkLen = 175): string[] {
+  if (text.length <= maxChunkLen) return [text];
+  const chunks: string[] = [];
+  const sentences = text.split(/(?<=[.!?؟،,])\s+/);
+  let current = '';
+  for (const sentence of sentences) {
+    const piece = sentence.trim();
+    if (!piece) continue;
+    if (current && current.length + 1 + piece.length > maxChunkLen) {
+      chunks.push(current);
+      current = piece;
+    } else {
+      current = current ? `${current} ${piece}` : piece;
+    }
+  }
+  if (current) chunks.push(current);
+
+  const normalized: string[] = [];
+  for (const ch of chunks) {
+    if (ch.length <= maxChunkLen) {
+      normalized.push(ch);
+    } else {
+      for (let i = 0; i < ch.length; i += maxChunkLen) {
+        normalized.push(ch.slice(i, i + maxChunkLen).trim());
+      }
+    }
+  }
+  return normalized.filter(Boolean).slice(0, 3);
+}
+
 async function fetchGoogleTranslateTtsMp3(
   text: string,
   lang: 'en' | 'ar' | 'tr'
 ): Promise<CachedTtsAudio> {
-  const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${encodeURIComponent(text)}`;
-  const res = await fetch(url, {
-    headers: {
-      'User-Agent':
-        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
-      Referer: 'https://translate.google.com/',
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Yedek ses sentezi başarısız (${res.status}).`);
+  const chunks = splitTextForTtsChunks(text, 175);
+  const buffers: Buffer[] = [];
+  for (const chunk of chunks) {
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${lang}&q=${encodeURIComponent(chunk)}`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36',
+        Referer: 'https://translate.google.com/',
+      },
+    });
+    if (!res.ok) {
+      throw new Error(`Yedek ses sentezi başarısız (${res.status}).`);
+    }
+    const mp3Buffer = Buffer.from(await res.arrayBuffer());
+    if (mp3Buffer.byteLength < 256) {
+      throw new Error('Yedek ses dosyası boş döndü.');
+    }
+    buffers.push(mp3Buffer);
   }
-  const mp3Buffer = Buffer.from(await res.arrayBuffer());
-  if (mp3Buffer.byteLength < 256) {
-    throw new Error('Yedek ses dosyası boş döndü.');
-  }
-  return { buffer: mp3Buffer, contentType: 'audio/mpeg' };
+  return { buffer: Buffer.concat(buffers), contentType: 'audio/mpeg' };
 }
 
 async function synthesizeDrMacSpeech(
@@ -70,7 +117,7 @@ async function synthesizeDrMacSpeech(
     .replace(/[\r\n\t]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 160);
+    .slice(0, 280);
 
   if (!normalizedText) {
     throw new Error('Seslendirilecek metin boş.');
@@ -2466,7 +2513,14 @@ async function fetchBursaData(forceRefresh = false) {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '256kb' }));
+  const defaultJsonParser = express.json({ limit: '256kb' });
+  app.use((req, res, next) => {
+    if (req.path === '/api/drmac/voice-qa') {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   const httpServer = createHttpServer(app);
 
   app.use('/api', (req: Request, res: Response, next) => {
@@ -2757,12 +2811,211 @@ async function startServer() {
     }
   });
 
+  const ALLOWED_VOICE_AUDIO_MIMES = new Set([
+    'audio/webm',
+    'audio/mp4',
+    'audio/ogg',
+    'audio/wav',
+    'audio/mpeg',
+    'audio/mp3',
+    'audio/aac',
+    'audio/x-m4a',
+  ]);
+
+  app.post(
+    '/api/drmac/voice-qa',
+    express.json({ limit: '6mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        if (!qaAi) {
+          res.status(503).json({
+            error:
+              'Sesli yanıt servisi şu anda yapılandırılmamış. Lütfen Settings > Secrets bölümünden API anahtarını kontrol edin.',
+          });
+          return;
+        }
+
+        const targetLang: 'en' | 'ar' = req.body?.lang === 'ar' ? 'ar' : 'en';
+        const rawText =
+          typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 400) : '';
+        const rawAudioBase64 =
+          typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+        const rawAudioMime =
+          typeof req.body?.audioMimeType === 'string'
+            ? req.body.audioMimeType.split(';')[0].trim().toLowerCase()
+            : 'audio/webm';
+
+        if (!rawText && !rawAudioBase64) {
+          res.status(400).json({ error: 'Ses kaydı veya soru metni gerekli.' });
+          return;
+        }
+
+        if (rawAudioBase64) {
+          if (rawAudioBase64.length > 4_800_000) {
+            res.status(400).json({ error: 'Ses kaydı çok uzun (en fazla ~30 saniye).' });
+            return;
+          }
+          if (!ALLOWED_VOICE_AUDIO_MIMES.has(rawAudioMime)) {
+            res.status(400).json({ error: 'Desteklenmeyen ses biçimi.' });
+            return;
+          }
+        }
+
+        const rawHistory = Array.isArray(req.body?.history) ? req.body.history.slice(-6) : [];
+        const historyLines: string[] = [];
+        for (const item of rawHistory) {
+          if (!item || typeof item !== 'object') continue;
+          const role = item.role === 'assistant' ? 'Öğretmen' : 'Öğrenci';
+          const content =
+            typeof item.text === 'string' ? item.text.replace(/\s+/g, ' ').trim().slice(0, 260) : '';
+          if (content) historyLines.push(`${role}: ${content}`);
+        }
+
+        const langLabel =
+          targetLang === 'ar'
+            ? 'Modern Standard Arabic (Fusha, with clear diacritics/harakat on key words)'
+            : 'clear, everyday natural English';
+
+        const systemInstruction =
+          `You are a warm, encouraging ${targetLang === 'ar' ? 'Arabic (Dr.Mac2)' : 'English (Dr.Mac1)'} speaking coach for Turkish learners.\n` +
+          `The student may speak or write in Turkish, ${targetLang === 'ar' ? 'Arabic' : 'English'}, or a mix of both.\n` +
+          `Rules:\n` +
+          `1. First accurately transcribe or normalize what the student asked into "transcript".\n` +
+          `2. Answer naturally and helpfully in ${langLabel} inside "replyTarget" (keep it concise, 1–2 short spoken sentences, under 180 characters so text-to-speech sounds clear and immediate).\n` +
+          `3. Provide the natural Turkish meaning/explanation of your reply inside "replyTurkish" (1–2 short sentences).\n` +
+          `4. Give ONE ultra-short, practical speaking/pronunciation or expression tip in Turkish inside "tip" (max 1 sentence; if the student made a small mistake in ${targetLang === 'ar' ? 'Arabic' : 'English'}, gently show the natural version).\n` +
+          `5. Provide ONE short, friendly follow-up question in ${langLabel} inside "followUpQuestion" (under 90 characters) to invite the student to keep speaking.\n` +
+          `Return strictly valid JSON matching the requested schema.`;
+
+        const contextPrefix =
+          historyLines.length > 0
+            ? `Önceki konuşma özeti:\n${historyLines.join('\n')}\n\n`
+            : '';
+
+        const inputBlocks: Array<
+          | { type: 'text'; text: string }
+          | { type: 'audio'; mime_type: string; data: string }
+        > = [];
+
+        if (rawAudioBase64) {
+          const normalizedMime =
+            rawAudioMime === 'audio/mp3'
+              ? 'audio/mpeg'
+              : rawAudioMime === 'audio/x-m4a'
+              ? 'audio/mp4'
+              : rawAudioMime;
+          inputBlocks.push({
+            type: 'audio',
+            mime_type: normalizedMime,
+            data: rawAudioBase64,
+          });
+          inputBlocks.push({
+            type: 'text',
+            text: `${contextPrefix}Öğrencinin ses kaydını dinle, ne sorduğunu "transcript" alanına yaz ve ${
+              targetLang === 'ar' ? 'Fasih Arapça' : 'İngilizce'
+            } kısa, doğal sesli cevap ver.`,
+          });
+        } else {
+          inputBlocks.push({
+            type: 'text',
+            text: `${contextPrefix}Öğrencinin sorusu: ${rawText}`,
+          });
+        }
+
+        const interaction = await qaAi.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: inputBlocks,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                transcript: {
+                  type: 'string',
+                  description: 'Exact transcription or cleaned version of what the student asked.',
+                },
+                replyTarget: {
+                  type: 'string',
+                  description: 'Short, natural spoken reply in target language (under 180 chars).',
+                },
+                replyTurkish: {
+                  type: 'string',
+                  description: 'Natural Turkish translation or explanation of replyTarget.',
+                },
+                tip: {
+                  type: 'string',
+                  description: 'One short speaking/pronunciation/usage tip in Turkish.',
+                },
+                followUpQuestion: {
+                  type: 'string',
+                  description: 'One short follow-up question in target language.',
+                },
+              },
+              required: ['transcript', 'replyTarget', 'replyTurkish', 'tip', 'followUpQuestion'],
+            },
+          },
+        });
+
+        const rawJson = interaction.output_text?.trim() || '';
+        if (!rawJson) {
+          res.status(502).json({ error: 'Sesli yanıt oluşturulamadı. Lütfen tekrar deneyin.' });
+          return;
+        }
+
+        const parsed = JSON.parse(rawJson) as {
+          transcript?: string;
+          replyTarget?: string;
+          replyTurkish?: string;
+          tip?: string;
+          followUpQuestion?: string;
+        };
+
+        const replyTarget = (parsed.replyTarget || '').trim().slice(0, 260);
+        if (!replyTarget) {
+          res.status(502).json({ error: 'Yanıt metni boş döndü. Lütfen tekrar deneyin.' });
+          return;
+        }
+
+        res.json({
+          transcript: (parsed.transcript || rawText || 'Sesli soru').trim().slice(0, 400),
+          replyTarget,
+          replyTurkish: (parsed.replyTurkish || '').trim().slice(0, 400),
+          tip: (parsed.tip || '').trim().slice(0, 260),
+          followUpQuestion: (parsed.followUpQuestion || '').trim().slice(0, 140),
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('429') || msg.toLowerCase().includes('quota') || msg.includes('RESOURCE_EXHAUSTED')) {
+          res.status(429).json({
+            error:
+              'Sesli yanıt kotası geçici olarak doldu. Kısa bir süre sonra tekrar deneyebilir veya Settings > Secrets üzerinden API anahtarınızı kontrol edebilirsiniz.',
+          });
+          return;
+        }
+        if (msg.includes('403') || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+          res.status(403).json({
+            error:
+              'API anahtarı doğrulanamadı. Lütfen Settings > Secrets panelinden Gemini API anahtarını kontrol edin.',
+          });
+          return;
+        }
+        res.status(502).json({
+          error: 'Sesli soru yanıtlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+        });
+      }
+    }
+  );
+
   app.post('/api/drmac/tts', async (req: Request, res: Response) => {
     try {
       const rawText = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
       const speedParam = req.body?.speed === 'slow' ? 'slow' : 'normal';
       const langParam = req.body?.lang === 'ar' ? 'ar' : req.body?.lang === 'tr' ? 'tr' : 'en';
-      if (!rawText || rawText.length > 160) {
+      if (!rawText || rawText.length > 280) {
         res.status(400).json({ error: 'Geçersiz kelime veya metin.' });
         return;
       }
