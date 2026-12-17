@@ -43,8 +43,9 @@ import {
 } from '../utils/drMacVectorStore';
 import { DrMacWordVisual } from './DrMacWordVisual';
 import { DrMacSentenceStudio } from './DrMacSentenceStudio';
+import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
 
-type StudyMode = 'kart' | 'akis' | 'cumle' | 'test' | 'sozluk';
+type StudyMode = 'kart' | 'akis' | 'cumle' | 'test' | 'sozluk' | 'kurallar';
 type MasteryStatus = 'new' | 'learning' | 'known';
 type DeckScope = 'tumu' | 'kalan' | 'tekrar' | 'ezberlenen';
 type Direction = 'en-tr' | 'tr-en';
@@ -507,6 +508,11 @@ export function DrMacVocabStudio({
   const [error, setError] = useState<string | null>(null);
 
   const [mode, setMode] = useState<StudyMode>('kart');
+  useEffect(() => {
+    if (isArabic && mode === 'kurallar') {
+      setMode('kart');
+    }
+  }, [isArabic, mode]);
   const [scope, setScope] = useState<DeckScope>('tumu');
   const [selectedCategory, setSelectedCategory] = useState<'tumu' | DrMacWordCategory>('tumu');
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -2143,6 +2149,7 @@ export function DrMacVocabStudio({
               { id: 'cumle', label: 'Cümle Kur' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
+              ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
             ] as { id: StudyMode; label: string }[]
           ).map((item) => {
             const active = mode === item.id;
@@ -2154,9 +2161,9 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk') setAudioStarted(false);
+                  if (item.id === 'sozluk' || item.id === 'kurallar') setAudioStarted(false);
                 }}
-                className={`min-h-[38px] px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-2.5 lg:px-3.5 rounded-xl text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -2208,14 +2215,15 @@ export function DrMacVocabStudio({
 
       {/* Mobile Compact Mode Strip */}
       <div className="md:hidden kindle-bar shrink-0 border-b px-2 py-1.5">
-        <div className="grid grid-cols-5 gap-1">
+        <div className={`grid gap-1 ${isArabic ? 'grid-cols-5' : 'grid-cols-3'}`}>
           {(
             [
               { id: 'kart', label: 'Ezber' },
               { id: 'akis', label: 'Akış' },
-              { id: 'cumle', label: 'Cümle' },
+              { id: 'cumle', label: isArabic ? 'Cümle' : 'Cümle Kur' },
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
+              ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
             ] as { id: StudyMode; label: string }[]
           ).map((item) => {
             const active = mode === item.id;
@@ -2227,9 +2235,9 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk') setAudioStarted(false);
+                  if (item.id === 'sozluk' || item.id === 'kurallar') setAudioStarted(false);
                 }}
-                className={`min-h-[38px] px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                className={`min-h-[36px] px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -2241,7 +2249,7 @@ export function DrMacVocabStudio({
       </div>
 
       {/* Whisper-Thin Progress Thread */}
-      {!loading && store && mode !== 'sozluk' && mode !== 'cumle' && (
+      {!loading && store && mode !== 'sozluk' && mode !== 'cumle' && mode !== 'kurallar' && (
         <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
           <div
             className="h-full bg-slate-900 transition-[width] duration-300"
@@ -2250,10 +2258,12 @@ export function DrMacVocabStudio({
         </div>
       )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle & Sozluk */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
-          mode === 'sozluk' || mode === 'cumle' ? 'overflow-y-auto' : 'overflow-hidden'
+          mode === 'sozluk' || mode === 'cumle' || mode === 'kurallar'
+            ? 'overflow-y-auto'
+            : 'overflow-hidden'
         }`}
       >
         {loading ? (
@@ -3412,6 +3422,9 @@ export function DrMacVocabStudio({
                 )}
               </div>
             )}
+
+            {/* 5. TOPLULUK KURALLARI (SADECE DR.MAC1) */}
+            {!isArabic && mode === 'kurallar' && <DrMacCommunityRulesTab />}
 
             {/* 4. SÖZLÜK (KINDLE LEXICON BOOK) */}
             {mode === 'sozluk' && (

@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.42';
+export const APP_VERSION = '2.7.43';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Sayaç: İsim limiti 3000 yapıldı; elle çift isim uyumu ve uyum oranları eklendi.',
+  'Dr.Mac1: Topluluk Kuralları soru-cevap sekmesi eklendi.',
 ];
 
 interface AboutSheetProps {
