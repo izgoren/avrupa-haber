@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  CheckCircle2,
   MessageCircle,
   Mic,
   MicOff,
@@ -11,9 +12,11 @@ import {
   VolumeX,
 } from './Icons';
 import { DR_MAC_SPEAKING_GUIDES } from '../data/drMacSpeakingTips';
-import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
+import type { DrMacDeckVariant, DrMacLesson, DrMacVectorStore } from '../utils/drMacVectorStore';
+import { DrMacDailyVoiceDrill } from './DrMacDailyVoiceDrill';
+import { buildLocalVoiceQaReply } from '../utils/voiceAnswerMatcher';
 
-type CoachSubTab = 'sesli' | 'ipuclari';
+type CoachSubTab = 'kontrol' | 'ipuclari' | 'sesli';
 
 interface VoiceTurn {
   id: string;
@@ -27,13 +30,45 @@ interface VoiceTurn {
 
 interface DrMacVoiceCoachProps {
   variant: DrMacDeckVariant;
+  store: DrMacVectorStore;
+  lessons: DrMacLesson[];
+  activeLessonId: string | null;
+  activePack: number;
   voiceSpeed: 'slow' | 'normal';
   onChangeVoiceSpeed: (speed: 'slow' | 'normal') => void;
   onUnlockAudio: () => void;
   onStopAudio: () => void;
-  onSpeakText: (text: string, lang: 'target' | 'tr') => void;
+  onSpeakText: (text: string, lang: 'target' | 'tr', wordId?: string) => void;
   speakingLang: 'target' | 'tr' | null;
   loadingVoiceLang: 'target' | 'tr' | null;
+}
+
+function isStaticHostedOrigin(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return host.endsWith('.github.io') || host === 'github.io';
+}
+
+interface SimpleSpeechRecognition {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((ev: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+function getBrowserSpeechRecognition(): (new () => SimpleSpeechRecognition) | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as {
+    SpeechRecognition?: new () => SimpleSpeechRecognition;
+    webkitSpeechRecognition?: new () => SimpleSpeechRecognition;
+  };
+  return w.SpeechRecognition || w.webkitSpeechRecognition || null;
 }
 
 const MAX_RECORD_SECONDS = 30;
@@ -78,6 +113,10 @@ function formatSeconds(sec: number): string {
 
 export function DrMacVoiceCoach({
   variant,
+  store,
+  lessons,
+  activeLessonId,
+  activePack,
   voiceSpeed,
   onChangeVoiceSpeed,
   onUnlockAudio,
@@ -89,7 +128,7 @@ export function DrMacVoiceCoach({
   const isArabic = variant === 'dr-mac-2';
   const guide = useMemo(() => DR_MAC_SPEAKING_GUIDES[variant], [variant]);
 
-  const [subTab, setSubTab] = useState<CoachSubTab>('sesli');
+  const [subTab, setSubTab] = useState<CoachSubTab>('kontrol');
   const [turns, setTurns] = useState<VoiceTurn[]>([]);
   const [textInput, setTextInput] = useState('');
   const [autoSpeakReply, setAutoSpeakReply] = useState(true);
@@ -100,6 +139,9 @@ export function DrMacVoiceCoach({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
+  const speechRecRef = useRef<SimpleSpeechRecognition | null>(null);
+  const speechTranscriptRef = useRef<string>('');
+  const apiQaUnavailableRef = useRef<boolean>(isStaticHostedOrigin());
   const chunksRef = useRef<Blob[]>([]);
   const cancelRecordingRef = useRef(false);
   const recordTimerRef = useRef<number | null>(null);
@@ -116,6 +158,18 @@ export function DrMacVoiceCoach({
     if (recordTimerRef.current !== null) {
       window.clearInterval(recordTimerRef.current);
       recordTimerRef.current = null;
+    }
+    if (speechRecRef.current) {
+      const rec = speechRecRef.current;
+      speechRecRef.current = null;
+      rec.onresult = null;
+      rec.onerror = null;
+      rec.onend = null;
+      try {
+        rec.abort();
+      } catch {
+        // ignore
+      }
     }
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getTracks().forEach((track) => {
@@ -146,11 +200,51 @@ export function DrMacVoiceCoach({
     };
   }, [cleanupMediaResources]);
 
+  const appendTurnAndSpeak = useCallback(
+    (data: {
+      transcript: string;
+      replyTarget: string;
+      replyTurkish: string;
+      tip: string;
+      followUpQuestion: string;
+    }) => {
+      const nextTurn: VoiceTurn = {
+        id: `vt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        transcript: data.transcript,
+        replyTarget: data.replyTarget,
+        replyTurkish: data.replyTurkish,
+        tip: data.tip,
+        followUpQuestion: data.followUpQuestion,
+        createdAt: Date.now(),
+      };
+
+      setTurns((prev) => [...prev, nextTurn]);
+
+      if (autoSpeakReply) {
+        onSpeakText(nextTurn.replyTarget, 'target');
+      }
+
+      window.setTimeout(() => {
+        turnsEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }, 120);
+    },
+    [autoSpeakReply, onSpeakText]
+  );
+
   const sendVoiceQuestion = useCallback(
     async (payload: { text?: string; audioBase64?: string; audioMimeType?: string }) => {
       setIsSending(true);
       setErrorMsg(null);
       try {
+        const langKey: 'en' | 'ar' = isArabic ? 'ar' : 'en';
+
+        // On GitHub Pages (static host without backend), answer immediately on-device
+        if (apiQaUnavailableRef.current && payload.text) {
+          const localReply = buildLocalVoiceQaReply(payload.text, langKey, store, guide);
+          appendTurnAndSpeak(localReply);
+          return;
+        }
+
         const history = turns.slice(-3).flatMap((t) => [
           { role: 'user', text: t.transcript },
           { role: 'assistant', text: t.replyTarget },
@@ -160,13 +254,25 @@ export function DrMacVoiceCoach({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            lang: isArabic ? 'ar' : 'en',
+            lang: langKey,
             text: payload.text,
             audioBase64: payload.audioBase64,
             audioMimeType: payload.audioMimeType,
             history,
           }),
         });
+
+        if (res.status === 404 || res.status === 405) {
+          apiQaUnavailableRef.current = true;
+          if (payload.text) {
+            const localReply = buildLocalVoiceQaReply(payload.text, langKey, store, guide);
+            appendTurnAndSpeak(localReply);
+            return;
+          }
+          throw new Error(
+            'Sunucu sesli yanıt servisi bu ortamda yok; tarayıcı mikrofonu veya yazı kutusu ile yerel olarak devam edebilirsiniz.'
+          );
+        }
 
         const data = (await res.json().catch(() => ({}))) as {
           error?: string;
@@ -181,26 +287,26 @@ export function DrMacVoiceCoach({
           throw new Error(data.error || 'Sesli yanıt alınamadı. Lütfen tekrar deneyin.');
         }
 
-        const nextTurn: VoiceTurn = {
-          id: `vt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        appendTurnAndSpeak({
           transcript: data.transcript || payload.text || 'Sesli soru',
           replyTarget: data.replyTarget,
           replyTurkish: data.replyTurkish || '',
           tip: data.tip || '',
           followUpQuestion: data.followUpQuestion || '',
-          createdAt: Date.now(),
-        };
-
-        setTurns((prev) => [...prev, nextTurn]);
-
-        if (autoSpeakReply) {
-          onSpeakText(nextTurn.replyTarget, 'target');
-        }
-
-        window.setTimeout(() => {
-          turnsEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }, 120);
+        });
       } catch (err) {
+        // Network error on static host with text question -> graceful local fallback
+        if (payload.text && err instanceof TypeError) {
+          apiQaUnavailableRef.current = true;
+          const localReply = buildLocalVoiceQaReply(
+            payload.text,
+            isArabic ? 'ar' : 'en',
+            store,
+            guide
+          );
+          appendTurnAndSpeak(localReply);
+          return;
+        }
         const msg =
           err instanceof Error ? err.message : 'Sesli soru gönderilemedi. Lütfen tekrar deneyin.';
         setErrorMsg(msg);
@@ -208,12 +314,26 @@ export function DrMacVoiceCoach({
         setIsSending(false);
       }
     },
-    [turns, isArabic, autoSpeakReply, onSpeakText]
+    [turns, isArabic, store, guide, appendTurnAndSpeak]
   );
 
   const stopRecording = useCallback(
     (shouldCancel = false) => {
       cancelRecordingRef.current = shouldCancel;
+      if (speechRecRef.current) {
+        const rec = speechRecRef.current;
+        try {
+          if (shouldCancel) {
+            rec.abort();
+            cleanupMediaResources();
+          } else {
+            rec.stop();
+          }
+        } catch {
+          cleanupMediaResources();
+        }
+        return;
+      }
       const recorder = mediaRecorderRef.current;
       if (recorder && recorder.state !== 'inactive') {
         try {
@@ -233,6 +353,65 @@ export function DrMacVoiceCoach({
     onUnlockAudio();
     onStopAudio();
     setErrorMsg(null);
+
+    // On GitHub Pages static host (no server), use native browser SpeechRecognition directly
+    const BrowserSpeech = getBrowserSpeechRecognition();
+    if (apiQaUnavailableRef.current && BrowserSpeech) {
+      try {
+        const rec = new BrowserSpeech();
+        speechRecRef.current = rec;
+        speechTranscriptRef.current = '';
+        cancelRecordingRef.current = false;
+        rec.lang = 'tr-TR';
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.maxAlternatives = 3;
+
+        rec.onresult = (ev) => {
+          let combined = '';
+          for (let i = 0; i < ev.results.length; i++) {
+            const first = ev.results[i]?.[0]?.transcript;
+            if (first) combined += `${first} `;
+          }
+          speechTranscriptRef.current = combined.trim();
+        };
+
+        rec.onerror = (ev) => {
+          cleanupMediaResources();
+          if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+            setErrorMsg('Mikrofon izni verilmedi. Aşağıdaki kutudan yazarak da sorabilirsiniz.');
+          } else if (ev.error !== 'aborted') {
+            setErrorMsg('Ses algılanamadı. Tekrar deneyin veya yazarak sorun.');
+          }
+        };
+
+        rec.onend = () => {
+          const wasCancelled = cancelRecordingRef.current;
+          const captured = speechTranscriptRef.current.trim();
+          cleanupMediaResources();
+          if (wasCancelled) return;
+          if (!captured) {
+            setErrorMsg('Ses algılanamadı. Mikrofona basıp sorunuzu netçe söyleyin.');
+            return;
+          }
+          void sendVoiceQuestion({ text: captured });
+        };
+
+        rec.start();
+        setIsRecording(true);
+        setRecordSeconds(0);
+        recordTimerRef.current = window.setInterval(() => {
+          setRecordSeconds((prev) => {
+            const next = prev + 1;
+            if (next >= 15) stopRecording(false);
+            return next;
+          });
+        }, 1000);
+        return;
+      } catch {
+        cleanupMediaResources();
+      }
+    }
 
     if (
       typeof navigator === 'undefined' ||
@@ -380,27 +559,47 @@ export function DrMacVoiceCoach({
 
         {/* Sub-Tab Switcher + Speed & Auto-Voice Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-          <div className="inline-flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setSubTab('sesli')}
-              className={`min-h-[38px] px-3.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-                subTab === 'sesli' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+              onClick={() => {
+                onStopAudio();
+                setSubTab('kontrol');
+              }}
+              className={`min-h-[38px] px-3 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                subTab === 'kontrol' ? 'kindle-btn-active' : 'kindle-btn-secondary'
               }`}
             >
-              <Mic className="w-3.5 h-3.5 shrink-0" />
-              <span>Sesli Sor &amp; Cevap Al</span>
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Günlük Ses Kontrolü</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setSubTab('ipuclari')}
-              className={`min-h-[38px] px-3.5 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+              onClick={() => {
+                onStopAudio();
+                setSubTab('ipuclari');
+              }}
+              className={`min-h-[38px] px-3 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
                 subTab === 'ipuclari' ? 'kindle-btn-active' : 'kindle-btn-secondary'
               }`}
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0" />
               <span>Konuşma İpuçları ({guide.tips.length})</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                onStopAudio();
+                setSubTab('sesli');
+              }}
+              className={`min-h-[38px] px-3 rounded-xl border text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+                subTab === 'sesli' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+              }`}
+            >
+              <Mic className="w-3.5 h-3.5 shrink-0" />
+              <span>Sesli Sor &amp; Cevap Al</span>
             </button>
           </div>
 
@@ -409,7 +608,7 @@ export function DrMacVoiceCoach({
               type="button"
               onClick={() => onChangeVoiceSpeed(voiceSpeed === 'slow' ? 'normal' : 'slow')}
               className="min-h-[34px] px-2.5 rounded-xl border kindle-btn-secondary text-xs font-semibold cursor-pointer"
-              title="Sesli yanıt hızını değiştir"
+              title="Sesli okuma hızını değiştir"
             >
               Hız: {voiceSpeed === 'slow' ? 'Yavaş' : 'Normal'}
             </button>
@@ -420,20 +619,37 @@ export function DrMacVoiceCoach({
               className={`min-h-[34px] px-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
                 autoSpeakReply ? 'kindle-btn-active' : 'kindle-btn-secondary'
               }`}
-              title="Cevap gelince otomatik sesli oku"
+              title="Otomatik sesli okumayı aç/kapat"
             >
               {autoSpeakReply ? (
                 <Volume2 className="w-3.5 h-3.5 shrink-0" />
               ) : (
                 <VolumeX className="w-3.5 h-3.5 shrink-0" />
               )}
-              <span>Sesli Cevap</span>
+              <span>Otomatik Ses</span>
             </button>
           </div>
         </div>
       </section>
 
-      {/* SUB-TAB 1: SESLİ SOR & SESLİ CEVAP AL */}
+      {/* SUB-TAB 1: GÜNLÜK DERSLER SES KONTROLÜ (EN↔TR / AR↔TR, SIRALI / KARIŞIK) */}
+      {subTab === 'kontrol' && (
+        <DrMacDailyVoiceDrill
+          variant={variant}
+          store={store}
+          lessons={lessons}
+          activeLessonId={activeLessonId}
+          activePack={activePack}
+          autoSpeakPrompt={autoSpeakReply}
+          onUnlockAudio={onUnlockAudio}
+          onStopAudio={onStopAudio}
+          onSpeakText={onSpeakText}
+          speakingLang={speakingLang}
+          loadingVoiceLang={loadingVoiceLang}
+        />
+      )}
+
+      {/* SUB-TAB 2: SESLİ SOR & SESLİ CEVAP AL */}
       {subTab === 'sesli' && (
         <div className="space-y-3.5">
           {/* Primary Voice Control Card */}

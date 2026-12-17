@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.44';
+export const APP_VERSION = '2.7.46';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler: Dil paketlerine konuşma ipuçları ve sesli soru-cevap eklendi.',
+  'Dersler: Konuşma soru-cevap kartı canlı süre/mikrofon göstergesi ve GitHub Pages uyumu ile güncellendi.',
 ];
 
 interface AboutSheetProps {

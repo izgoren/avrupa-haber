@@ -3239,16 +3239,20 @@ export function DrMacVocabStudio({
               />
             )}
 
-            {/* 2.6. KONUŞMA (SESLİ SOR & CEVAP AL + KONUŞMA İPUÇLARI) */}
+            {/* 2.6. KONUŞMA (GÜNLÜK SES KONTROLÜ + KONUŞMA İPUÇLARI + SESLİ SOR & CEVAP AL) */}
             {mode === 'konusma' && (
               <DrMacVoiceCoach
                 variant={variant}
+                store={store}
+                lessons={lessons}
+                activeLessonId={prefs.activeLessonId}
+                activePack={prefs.activePack}
                 voiceSpeed={prefs.voiceSpeed}
                 onChangeVoiceSpeed={(speed) => setPrefs((p) => ({ ...p, voiceSpeed: speed }))}
                 onUnlockAudio={unlockAudioSession}
                 onStopAudio={stopActiveAudio}
-                onSpeakText={(text, lang) => {
-                  void speakEnglish(text, prefs.voiceSpeed, undefined, {
+                onSpeakText={(text, lang, wordId) => {
+                  void speakEnglish(text, prefs.voiceSpeed, wordId, {
                     userInitiated: true,
                     lang,
                   });

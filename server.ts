@@ -2515,7 +2515,7 @@ async function startServer() {
   app.disable('x-powered-by');
   const defaultJsonParser = express.json({ limit: '256kb' });
   app.use((req, res, next) => {
-    if (req.path === '/api/drmac/voice-qa') {
+    if (req.path === '/api/drmac/voice-qa' || req.path === '/api/drmac/voice-check') {
       next();
       return;
     }
@@ -3005,6 +3005,212 @@ async function startServer() {
         }
         res.status(502).json({
           error: 'Sesli soru yanıtlanamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.',
+        });
+      }
+    }
+  );
+
+  app.post(
+    '/api/drmac/voice-check',
+    express.json({ limit: '6mb' }),
+    async (req: Request, res: Response) => {
+      try {
+        if (!qaAi) {
+          res.status(503).json({
+            error:
+              'Ses kontrol servisi şu anda yapılandırılmamış. Lütfen Settings > Secrets bölümünden API anahtarını kontrol edin.',
+          });
+          return;
+        }
+
+        const targetLang: 'en' | 'ar' = req.body?.lang === 'ar' ? 'ar' : 'en';
+        const direction: 'target-tr' | 'tr-target' =
+          req.body?.direction === 'tr-target' ? 'tr-target' : 'target-tr';
+
+        const promptWord =
+          typeof req.body?.promptWord === 'string'
+            ? req.body.promptWord.replace(/\s+/g, ' ').trim().slice(0, 160)
+            : '';
+        const expectedAnswer =
+          typeof req.body?.expectedAnswer === 'string'
+            ? req.body.expectedAnswer.replace(/\s+/g, ' ').trim().slice(0, 200)
+            : '';
+        const translit =
+          typeof req.body?.translit === 'string'
+            ? req.body.translit.replace(/\s+/g, ' ').trim().slice(0, 120)
+            : '';
+        const rawSpokenText =
+          typeof req.body?.spokenText === 'string'
+            ? req.body.spokenText.replace(/\s+/g, ' ').trim().slice(0, 200)
+            : '';
+        const rawAudioBase64 =
+          typeof req.body?.audioBase64 === 'string' ? req.body.audioBase64.trim() : '';
+        const rawAudioMime =
+          typeof req.body?.audioMimeType === 'string'
+            ? req.body.audioMimeType.split(';')[0].trim().toLowerCase()
+            : 'audio/webm';
+
+        if (!promptWord || !expectedAnswer) {
+          res.status(400).json({ error: 'Soru kelimesi ve beklenen cevap gerekli.' });
+          return;
+        }
+
+        if (!rawAudioBase64 && !rawSpokenText) {
+          res.status(400).json({ error: 'Ses kaydı veya cevap metni gerekli.' });
+          return;
+        }
+
+        if (rawAudioBase64) {
+          if (rawAudioBase64.length > 4_800_000) {
+            res.status(400).json({ error: 'Ses kaydı çok uzun. Kısa ve net cevap verin.' });
+            return;
+          }
+          if (!ALLOWED_VOICE_AUDIO_MIMES.has(rawAudioMime)) {
+            res.status(400).json({ error: 'Desteklenmeyen ses biçimi.' });
+            return;
+          }
+        }
+
+        const targetLangName = targetLang === 'ar' ? 'Arabic (Fusha)' : 'English';
+        const expectedLangName = direction === 'target-tr' ? 'Turkish' : targetLangName;
+        const promptLangName = direction === 'target-tr' ? targetLangName : 'Turkish';
+
+        const systemInstruction =
+          `You are a strict yet warm, encouraging ${targetLangName}–Turkish vocabulary voice-check evaluator for Turkish learners.\n` +
+          `Task: The app asked a word in ${promptLangName} ("${promptWord}"). The student had to answer in ${expectedLangName}. Expected answer: "${expectedAnswer}"${
+            translit ? ` (transliteration: "${translit}")` : ''
+          }.\n` +
+          `Grading rules:\n` +
+          `1. Accurately transcribe what the student actually spoke (or copy their typed answer) into "heard". If the audio is silent, noise-only, or unintelligible, set "heard" to "(Ses anlaşılamadı)" and verdict to "incorrect".\n` +
+          `2. Compare the student's answer to the expected answer:\n` +
+          `   - "correct" (score 85-100): Meaning matches (including natural Turkish synonyms or minor suffix variations when answering in Turkish, or recognizable natural pronunciation with a mild Turkish accent when answering in ${targetLangName}).\n` +
+          `   - "close" (score 60-84): Very close synonym, partially right, minor article/plural slip, or understandable ${targetLangName} pronunciation that needs a small accent tweak.\n` +
+          `   - "incorrect" (score 0-59): Wrong word, wrong meaning, silence, or repeated the prompt language instead of translating.\n` +
+          `3. Write "feedbackTurkish" in 1 short, clear, encouraging Turkish sentence explaining why it is correct/close/incorrect.\n` +
+          `4. Write "pronunciationNote" in 1 ultra-short Turkish tip (max 1 sentence): when answering in ${targetLangName}, focus on key pronunciation/stress/sound; when answering in Turkish, give a quick memory or usage hint.\n` +
+          `Return strictly valid JSON matching the schema.`;
+
+        const inputBlocks: Array<
+          | { type: 'text'; text: string }
+          | { type: 'audio'; mime_type: string; data: string }
+        > = [];
+
+        if (rawAudioBase64) {
+          const normalizedMime =
+            rawAudioMime === 'audio/mp3'
+              ? 'audio/mpeg'
+              : rawAudioMime === 'audio/x-m4a'
+              ? 'audio/mp4'
+              : rawAudioMime;
+          inputBlocks.push({
+            type: 'audio',
+            mime_type: normalizedMime,
+            data: rawAudioBase64,
+          });
+          inputBlocks.push({
+            type: 'text',
+            text: `Öğrencinin ses kaydını dinle. Sorulan (${promptLangName}): "${promptWord}". Beklenen (${expectedLangName}): "${expectedAnswer}". Cevabı ve telaffuzu değerlendir.`,
+          });
+        } else {
+          inputBlocks.push({
+            type: 'text',
+            text: `Öğrencinin cevabı: "${rawSpokenText}". Sorulan (${promptLangName}): "${promptWord}". Beklenen (${expectedLangName}): "${expectedAnswer}". Değerlendir.`,
+          });
+        }
+
+        const interaction = await qaAi.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: inputBlocks,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                heard: {
+                  type: 'string',
+                  description: 'Exact transcription of what the student said or typed.',
+                },
+                verdict: {
+                  type: 'string',
+                  enum: ['correct', 'close', 'incorrect'],
+                  description: 'Grading verdict.',
+                },
+                score: {
+                  type: 'integer',
+                  description: 'Score from 0 to 100.',
+                },
+                feedbackTurkish: {
+                  type: 'string',
+                  description: 'Short encouraging Turkish evaluation (1 sentence).',
+                },
+                pronunciationNote: {
+                  type: 'string',
+                  description: 'Short Turkish pronunciation or memory tip (1 sentence).',
+                },
+              },
+              required: ['heard', 'verdict', 'score', 'feedbackTurkish', 'pronunciationNote'],
+            },
+          },
+        });
+
+        const rawJson = interaction.output_text?.trim() || '';
+        if (!rawJson) {
+          res.status(502).json({ error: 'Ses kontrol sonucu alınamadı. Lütfen tekrar deneyin.' });
+          return;
+        }
+
+        const parsed = JSON.parse(rawJson) as {
+          heard?: string;
+          verdict?: string;
+          score?: number;
+          feedbackTurkish?: string;
+          pronunciationNote?: string;
+        };
+
+        const verdict: 'correct' | 'close' | 'incorrect' =
+          parsed.verdict === 'correct'
+            ? 'correct'
+            : parsed.verdict === 'close'
+            ? 'close'
+            : 'incorrect';
+        const rawScore = Number(parsed.score);
+        const clampedScore = Number.isFinite(rawScore)
+          ? Math.max(0, Math.min(100, Math.round(rawScore)))
+          : verdict === 'correct'
+          ? 95
+          : verdict === 'close'
+          ? 75
+          : 25;
+
+        res.json({
+          heard: (parsed.heard || rawSpokenText || '(Ses anlaşılamadı)').trim().slice(0, 220),
+          verdict,
+          score: clampedScore,
+          feedbackTurkish: (parsed.feedbackTurkish || '').trim().slice(0, 260),
+          pronunciationNote: (parsed.pronunciationNote || '').trim().slice(0, 220),
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.includes('429') || msg.toLowerCase().includes('quota') || msg.includes('RESOURCE_EXHAUSTED')) {
+          res.status(429).json({
+            error:
+              'Ses kontrol kotası geçici olarak doldu. Kısa bir süre sonra tekrar deneyebilirsiniz.',
+          });
+          return;
+        }
+        if (msg.includes('403') || msg.includes('API_KEY_INVALID') || msg.includes('PERMISSION_DENIED')) {
+          res.status(403).json({
+            error:
+              'API anahtarı doğrulanamadı. Lütfen Settings > Secrets panelinden Gemini API anahtarını kontrol edin.',
+          });
+          return;
+        }
+        res.status(502).json({
+          error: 'Ses kontrolü tamamlanamadı. Bağlantınızı kontrol edip tekrar deneyin.',
         });
       }
     }
