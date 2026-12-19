@@ -151,16 +151,44 @@ export function DrMacDailyVoiceDrill({
 
   const sourceOptions = useMemo<DailySourceOption[]>(() => {
     const opts: DailySourceOption[] = [];
-    for (const lesson of lessons) {
-      const words = getDrMacLessonWords(store, lesson);
-      if (words.length > 0) {
+    const lessonWordGroups = lessons
+      .map((lesson) => ({
+        lesson,
+        words: getDrMacLessonWords(store, lesson),
+      }))
+      .filter((g) => g.words.length > 0);
+
+    // Cumulative lessons (e.g. Kümülatif: 1–2. Ders) listed first when 2+ lessons exist
+    if (lessonWordGroups.length >= 2) {
+      for (let endIdx = lessonWordGroups.length - 1; endIdx >= 1; endIdx--) {
+        const seen = new Set<string>();
+        const combined: DrMacWordEntry[] = [];
+        for (let i = 0; i <= endIdx; i++) {
+          for (const w of lessonWordGroups[i].words) {
+            if (!seen.has(w.id)) {
+              seen.add(w.id);
+              combined.push(w);
+            }
+          }
+        }
+        const firstNo = lessonWordGroups[0].lesson.lessonNo || 1;
+        const lastNo = lessonWordGroups[endIdx].lesson.lessonNo || endIdx + 1;
         opts.push({
-          id: `lesson:${lesson.id}`,
-          label: `${lesson.title} · ${lesson.subtitle} (${words.length} kelime)`,
-          shortLabel: lesson.title,
-          words,
+          id: `cumulative:${lastNo}`,
+          label: `Kümülatif: ${firstNo}–${lastNo}. Ders (${combined.length} kelime)`,
+          shortLabel: `${firstNo}–${lastNo}. Ders (Kümülatif)`,
+          words: combined,
         });
       }
+    }
+
+    for (const { lesson, words } of lessonWordGroups) {
+      opts.push({
+        id: `lesson:${lesson.id}`,
+        label: `${lesson.title} · ${lesson.subtitle} (${words.length} kelime)`,
+        shortLabel: lesson.title,
+        words,
+      });
     }
     const totalPacks = Math.ceil(store.words.length / PACK_SIZE);
     for (let i = 0; i < totalPacks; i++) {
@@ -188,6 +216,10 @@ export function DrMacDailyVoiceDrill({
   }, [store, lessons]);
 
   const defaultSourceId = useMemo(() => {
+    const latestCumulative = sourceOptions.find((o) => o.id.startsWith('cumulative:'));
+    if (latestCumulative) {
+      return latestCumulative.id;
+    }
     if (activeLessonId) {
       const match = sourceOptions.find((o) => o.id === `lesson:${activeLessonId}`);
       if (match) return match.id;

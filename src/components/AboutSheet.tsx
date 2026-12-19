@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.47';
+export const APP_VERSION = '2.7.48';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler: Konuşma sekmesi Dr.Mac1 ve Dr.Mac2 için sade ders seçmeli soru-cevap ekranına dönüştürüldü.',
+  'Dr.Mac1: 2. Ders eklendi, Konuşma sekmesine kümülatif 1–2. Ders seçeneği eklendi.',
 ];
 
 interface AboutSheetProps {

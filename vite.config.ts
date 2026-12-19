@@ -95,7 +95,7 @@ export default defineConfig(() => {
               urlPattern: /\/audio\/drmac2?(?:-tr)?-(?:index\.json|(?:normal|slow)\.pack\.mp3)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'drmac-audio-pack-cache-v6',
+                cacheName: 'drmac-audio-pack-cache-v7',
                 expiration: {
                   maxEntries: 20,
                   maxAgeSeconds: 60 * 60 * 24 * 30,

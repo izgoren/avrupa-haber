@@ -2348,7 +2348,22 @@ export function DrMacVocabStudio({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {activeLesson ? (
+                    {lessons.map((lesson) => {
+                      const isCurrent = activeLesson?.id === lesson.id;
+                      return (
+                        <button
+                          key={lesson.id}
+                          type="button"
+                          onClick={() => selectLesson(lesson.id)}
+                          className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            isCurrent ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                          }`}
+                        >
+                          {lesson.title}
+                        </button>
+                      );
+                    })}
+                    {activeLesson && (
                       <button
                         type="button"
                         onClick={() => selectPack(1)}
@@ -2356,15 +2371,7 @@ export function DrMacVocabStudio({
                       >
                         1. Kur ({stats.total})
                       </button>
-                    ) : lessons.length > 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => selectLesson(lessons[0].id)}
-                        className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
-                      >
-                        {lessons[0].title} ({lessons[0].wordIds.length})
-                      </button>
-                    ) : null}
+                    )}
                     <button
                       type="button"
                       onClick={() => {
