@@ -1,5 +1,7 @@
 import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 
+export type SentenceWeekScope = 'hafta-1' | 'hafta-2' | 'kumulatif-1-2';
+
 export interface SentenceToken {
   text: string;
   translit?: string;
@@ -7,26 +9,39 @@ export interface SentenceToken {
 
 export interface Lesson1SentenceExercise {
   id: string;
+  week: 1 | 2;
   tr: string;
   target: string;
   translit?: string;
   tokens: SentenceToken[];
   grammarNote: string;
-  category: 'isim-cumlesi' | 'sifat-tamlamasi' | 'baglacli';
+  category:
+    | 'isim-cumlesi'
+    | 'belirtisizlik-eki'
+    | 'soru-cumlesi'
+    | 'baglacli'
+    | 'sifat-tamlamasi';
 }
 
 export interface EnglishNounItem {
   id: string;
+  week: 1 | 2;
   word: string;
   tr: string;
   trPredicateSubject: string;
+  trPredicateNoun: string; // e.g. "mühendistir", "elmadır"
+  trQuestionSuffix: string; // e.g. "mühendis midir", "elma mıdır"
+  isPerson?: boolean;
+  pronoun?: 'he' | 'she';
 }
 
 export interface EnglishAdjItem {
   id: string;
+  week: 1 | 2;
   word: string;
   tr: string;
   trPredicate: string;
+  trQuestionPredicate: string;
   trYouPredicate: string;
 }
 
@@ -48,40 +63,100 @@ export interface ArabicAdjItem {
   trPredicate: string;
 }
 
+/** Returns "an" for vowel-starting English words, otherwise "a" */
+export function pickEnglishIndefiniteArticle(word: string, capitalize = false): string {
+  const first = word.trim().toLowerCase().charAt(0);
+  const useAn = ['a', 'e', 'i', 'o', 'u'].includes(first);
+  if (capitalize) return useAn ? 'An' : 'A';
+  return useAn ? 'an' : 'a';
+}
+
 // =============================================================================
-// DR.MAC 1 (İNGİLİZCE) — 1. DERS KELİMELERİYLE CÜMLE VERİSİ
-// 1. Ders kelimeleri: flower, garden, child, brother, sister, house/home,
-// school, city, village, country, and, near, far, happy, angry, clean, dirty,
-// old, young, rich, poor, You are young.
+// DR.MAC 1 (İNGİLİZCE) — 1. KUR 1. HAFTA KELİMELERİ (22 KELİME)
+// 1. Video Konusu: İsim Cümlesi + Belirti Eki (the)
 // =============================================================================
 
-export const DR_MAC1_NOUNS: EnglishNounItem[] = [
-  { id: 'flower', word: 'flower', tr: 'çiçek', trPredicateSubject: 'Çiçek' },
-  { id: 'garden', word: 'garden', tr: 'bahçe', trPredicateSubject: 'Bahçe' },
-  { id: 'child', word: 'child', tr: 'çocuk', trPredicateSubject: 'Çocuk' },
-  { id: 'brother', word: 'brother', tr: 'kardeş', trPredicateSubject: 'Kardeş' },
-  { id: 'sister', word: 'sister', tr: 'kız kardeş', trPredicateSubject: 'Kız kardeş' },
-  { id: 'house', word: 'house', tr: 'ev', trPredicateSubject: 'Ev' },
-  { id: 'school', word: 'school', tr: 'okul', trPredicateSubject: 'Okul' },
-  { id: 'city', word: 'city', tr: 'şehir', trPredicateSubject: 'Şehir' },
-  { id: 'village', word: 'village', tr: 'köy', trPredicateSubject: 'Köy' },
-  { id: 'country', word: 'country', tr: 'ülke', trPredicateSubject: 'Ülke' },
+export const DR_MAC1_WEEK1_NOUNS: EnglishNounItem[] = [
+  { id: 'flower', week: 1, word: 'flower', tr: 'çiçek', trPredicateSubject: 'Çiçek', trPredicateNoun: 'çiçektir', trQuestionSuffix: 'çiçek midir' },
+  { id: 'garden', week: 1, word: 'garden', tr: 'bahçe', trPredicateSubject: 'Bahçe', trPredicateNoun: 'bahçedir', trQuestionSuffix: 'bahçe midir' },
+  { id: 'child', week: 1, word: 'child', tr: 'çocuk', trPredicateSubject: 'Çocuk', trPredicateNoun: 'çocuktur', trQuestionSuffix: 'çocuk mudur', isPerson: true, pronoun: 'he' },
+  { id: 'brother', week: 1, word: 'brother', tr: 'kardeş', trPredicateSubject: 'Kardeş', trPredicateNoun: 'kardeştir', trQuestionSuffix: 'kardeş midir', isPerson: true, pronoun: 'he' },
+  { id: 'sister', week: 1, word: 'sister', tr: 'kız kardeş', trPredicateSubject: 'Kız kardeş', trPredicateNoun: 'kız kardeştir', trQuestionSuffix: 'kız kardeş midir', isPerson: true, pronoun: 'she' },
+  { id: 'house', week: 1, word: 'house', tr: 'ev', trPredicateSubject: 'Ev', trPredicateNoun: 'evdir', trQuestionSuffix: 'ev midir' },
+  { id: 'school', week: 1, word: 'school', tr: 'okul', trPredicateSubject: 'Okul', trPredicateNoun: 'okuldur', trQuestionSuffix: 'okul mudur' },
+  { id: 'city', week: 1, word: 'city', tr: 'şehir', trPredicateSubject: 'Şehir', trPredicateNoun: 'şehirdir', trQuestionSuffix: 'şehir midir' },
+  { id: 'village', week: 1, word: 'village', tr: 'köy', trPredicateSubject: 'Köy', trPredicateNoun: 'köydür', trQuestionSuffix: 'köy müdür' },
+  { id: 'country', week: 1, word: 'country', tr: 'ülke', trPredicateSubject: 'Ülke', trPredicateNoun: 'ülkedir', trQuestionSuffix: 'ülke midir' },
 ];
 
-export const DR_MAC1_ADJS: EnglishAdjItem[] = [
-  { id: 'near', word: 'near', tr: 'yakın', trPredicate: 'yakındır', trYouPredicate: 'yakınsın' },
-  { id: 'far', word: 'far', tr: 'uzak', trPredicate: 'uzaktır', trYouPredicate: 'uzaksın' },
-  { id: 'happy', word: 'happy', tr: 'mutlu', trPredicate: 'mutludur', trYouPredicate: 'mutlusun' },
-  { id: 'angry', word: 'angry', tr: 'kızgın', trPredicate: 'kızgındır', trYouPredicate: 'kızgınsın' },
-  { id: 'clean', word: 'clean', tr: 'temiz', trPredicate: 'temizdir', trYouPredicate: 'temizsin' },
-  { id: 'dirty', word: 'dirty', tr: 'kirli', trPredicate: 'kirlidir', trYouPredicate: 'kirlisin' },
-  { id: 'old', word: 'old', tr: 'eski / yaşlı', trPredicate: 'eski / yaşlıdır', trYouPredicate: 'yaşlısın' },
-  { id: 'young', word: 'young', tr: 'genç', trPredicate: 'gençtir', trYouPredicate: 'gençsin' },
-  { id: 'rich', word: 'rich', tr: 'zengin', trPredicate: 'zengindir', trYouPredicate: 'zenginsin' },
-  { id: 'poor', word: 'poor', tr: 'fakir', trPredicate: 'fakirdir', trYouPredicate: 'fakirsin' },
+export const DR_MAC1_WEEK1_ADJS: EnglishAdjItem[] = [
+  { id: 'near', week: 1, word: 'near', tr: 'yakın', trPredicate: 'yakındır', trQuestionPredicate: 'yakın mıdır', trYouPredicate: 'yakınsın' },
+  { id: 'far', week: 1, word: 'far', tr: 'uzak', trPredicate: 'uzaktır', trQuestionPredicate: 'uzak mıdır', trYouPredicate: 'uzaksın' },
+  { id: 'happy', week: 1, word: 'happy', tr: 'mutlu', trPredicate: 'mutludur', trQuestionPredicate: 'mutlu mudur', trYouPredicate: 'mutlusun' },
+  { id: 'angry', week: 1, word: 'angry', tr: 'kızgın', trPredicate: 'kızgındır', trQuestionPredicate: 'kızgın mıdır', trYouPredicate: 'kızgınsın' },
+  { id: 'clean', week: 1, word: 'clean', tr: 'temiz', trPredicate: 'temizdir', trQuestionPredicate: 'temiz midir', trYouPredicate: 'temizsin' },
+  { id: 'dirty', week: 1, word: 'dirty', tr: 'kirli', trPredicate: 'kirlidir', trQuestionPredicate: 'kirli midir', trYouPredicate: 'kirlisin' },
+  { id: 'old', week: 1, word: 'old', tr: 'eski / yaşlı', trPredicate: 'eskidir', trQuestionPredicate: 'eski midir', trYouPredicate: 'yaşlısın' },
+  { id: 'young', week: 1, word: 'young', tr: 'genç', trPredicate: 'gençtir', trQuestionPredicate: 'genç midir', trYouPredicate: 'gençsin' },
+  { id: 'rich', week: 1, word: 'rich', tr: 'zengin', trPredicate: 'zengindir', trQuestionPredicate: 'zengin midir', trYouPredicate: 'zenginsin' },
+  { id: 'poor', week: 1, word: 'poor', tr: 'fakir', trPredicate: 'fakirdir', trQuestionPredicate: 'fakir midir', trYouPredicate: 'fakirsin' },
 ];
 
-export type EnglishBuilderPattern = 'single' | 'two-adj' | 'two-noun' | 'you-are';
+// =============================================================================
+// DR.MAC 1 (İNGİLİZCE) — 1. KUR 2. HAFTA KELİMELERİ (22 KELİME)
+// 2. Video Konusu: Belirtisizlik Eki (a / an) ve Soru Cümlesi
+// =============================================================================
+
+export const DR_MAC1_WEEK2_NOUNS: EnglishNounItem[] = [
+  { id: 'class', week: 2, word: 'class', tr: 'sınıf', trPredicateSubject: 'Sınıf', trPredicateNoun: 'sınıftır', trQuestionSuffix: 'sınıf mıdır' },
+  { id: 'teacher', week: 2, word: 'teacher', tr: 'öğretmen', trPredicateSubject: 'Öğretmen', trPredicateNoun: 'öğretmendir', trQuestionSuffix: 'öğretmen midir', isPerson: true, pronoun: 'she' },
+  { id: 'doctor', week: 2, word: 'doctor', tr: 'doktor', trPredicateSubject: 'Doktor', trPredicateNoun: 'doktordur', trQuestionSuffix: 'doktor mudur', isPerson: true, pronoun: 'he' },
+  { id: 'engineer', week: 2, word: 'engineer', tr: 'mühendis', trPredicateSubject: 'Mühendis', trPredicateNoun: 'mühendistir', trQuestionSuffix: 'mühendis midir', isPerson: true, pronoun: 'he' },
+  { id: 'housewife', week: 2, word: 'housewife', tr: 'ev hanımı', trPredicateSubject: 'Ev hanımı', trPredicateNoun: 'ev hanımıdır', trQuestionSuffix: 'ev hanımı mıdır', isPerson: true, pronoun: 'she' },
+  { id: 'nurse', week: 2, word: 'nurse', tr: 'hemşire', trPredicateSubject: 'Hemşire', trPredicateNoun: 'hemşiredir', trQuestionSuffix: 'hemşire midir', isPerson: true, pronoun: 'she' },
+  { id: 'hospital', week: 2, word: 'hospital', tr: 'hastane', trPredicateSubject: 'Hastane', trPredicateNoun: 'hastanedir', trQuestionSuffix: 'hastane midir' },
+  { id: 'apple', week: 2, word: 'apple', tr: 'elma', trPredicateSubject: 'Elma', trPredicateNoun: 'elmadır', trQuestionSuffix: 'elma mıdır' },
+  { id: 'orange', week: 2, word: 'orange', tr: 'portakal', trPredicateSubject: 'Portakal', trPredicateNoun: 'portakaldır', trQuestionSuffix: 'portakal mıdır' },
+  { id: 'egg', week: 2, word: 'egg', tr: 'yumurta', trPredicateSubject: 'Yumurta', trPredicateNoun: 'yumurtadır', trQuestionSuffix: 'yumurta mıdır' },
+];
+
+export const DR_MAC1_WEEK2_ADJS: EnglishAdjItem[] = [
+  { id: 'cold', week: 2, word: 'cold', tr: 'soğuk', trPredicate: 'soğuktur', trQuestionPredicate: 'soğuk mudur', trYouPredicate: 'soğuksun' },
+  { id: 'beautiful', week: 2, word: 'beautiful', tr: 'güzel', trPredicate: 'güzeldir', trQuestionPredicate: 'güzel midir', trYouPredicate: 'güzelsin' },
+  { id: 'handsome', week: 2, word: 'handsome', tr: 'yakışıklı', trPredicate: 'yakışıklıdır', trQuestionPredicate: 'yakışıklı mıdır', trYouPredicate: 'yakışıklısın' },
+  { id: 'lazy', week: 2, word: 'lazy', tr: 'tembel', trPredicate: 'tembeldir', trQuestionPredicate: 'tembel midir', trYouPredicate: 'tembelsin' },
+  { id: 'tall', week: 2, word: 'tall', tr: 'uzun (dikey)', trPredicate: 'uzundur', trQuestionPredicate: 'uzun mudur', trYouPredicate: 'uzunsun' },
+  { id: 'long', week: 2, word: 'long', tr: 'uzun (genel)', trPredicate: 'uzundur', trQuestionPredicate: 'uzun mudur', trYouPredicate: 'uzunsun' },
+  { id: 'short', week: 2, word: 'short', tr: 'kısa', trPredicate: 'kısadır', trQuestionPredicate: 'kısa mıdır', trYouPredicate: 'kısasın' },
+  { id: 'ill', week: 2, word: 'ill', tr: 'hasta', trPredicate: 'hastadır', trQuestionPredicate: 'hasta mıdır', trYouPredicate: 'hastasın' },
+  { id: 'bad', week: 2, word: 'bad', tr: 'kötü', trPredicate: 'kötüdür', trQuestionPredicate: 'kötü müdür', trYouPredicate: 'kötüsün' },
+  { id: 'good', week: 2, word: 'good', tr: 'iyi', trPredicate: 'iyidir', trQuestionPredicate: 'iyi midir', trYouPredicate: 'iyisin' },
+  { id: 'intelligent', week: 2, word: 'intelligent', tr: 'zeki', trPredicate: 'zekidir', trQuestionPredicate: 'zeki midir', trYouPredicate: 'zekisin' },
+];
+
+export const DR_MAC1_NOUNS: EnglishNounItem[] = [...DR_MAC1_WEEK1_NOUNS];
+export const DR_MAC1_ADJS: EnglishAdjItem[] = [...DR_MAC1_WEEK1_ADJS];
+
+export function getEnglishNounsForScope(scope: SentenceWeekScope): EnglishNounItem[] {
+  if (scope === 'hafta-1') return DR_MAC1_WEEK1_NOUNS;
+  if (scope === 'hafta-2') return DR_MAC1_WEEK2_NOUNS;
+  return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
+}
+
+export function getEnglishAdjsForScope(scope: SentenceWeekScope): EnglishAdjItem[] {
+  if (scope === 'hafta-1') return DR_MAC1_WEEK1_ADJS;
+  if (scope === 'hafta-2') return DR_MAC1_WEEK2_ADJS;
+  return [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS];
+}
+
+export type EnglishBuilderPattern =
+  | 'single'
+  | 'two-adj'
+  | 'two-noun'
+  | 'you-are'
+  | 'indefinite-sentence'
+  | 'question-article'
+  | 'question-adj';
 
 export function buildEnglishLesson1Sentence(params: {
   pattern: EnglishBuilderPattern;
@@ -89,78 +164,131 @@ export function buildEnglishLesson1Sentence(params: {
   noun2: EnglishNounItem;
   adj1: EnglishAdjItem;
   adj2: EnglishAdjItem;
+  availableNouns?: EnglishNounItem[];
+  availableAdjs?: EnglishAdjItem[];
 }): { target: string; tr: string; grammarNote: string } {
   const { pattern, noun1, noun2, adj1, adj2 } = params;
-  const effectiveAdj2 = adj2.id === adj1.id
-    ? DR_MAC1_ADJS.find((a) => a.id !== adj1.id) || adj2
-    : adj2;
-  const effectiveNoun2 = noun2.id === noun1.id
-    ? DR_MAC1_NOUNS.find((n) => n.id !== noun1.id) || noun2
-    : noun2;
+  const adjPool = params.availableAdjs?.length ? params.availableAdjs : DR_MAC1_ADJS;
+  const nounPool = params.availableNouns?.length ? params.availableNouns : DR_MAC1_NOUNS;
 
+  const effectiveAdj2 =
+    adj2.id === adj1.id ? adjPool.find((a) => a.id !== adj1.id) || adj2 : adj2;
+  const effectiveNoun2 =
+    noun2.id === noun1.id ? nounPool.find((n) => n.id !== noun1.id) || noun2 : noun2;
+
+  // 1. Kur 2. Video: Belirtisizlik Eki (a / an) ile İsim Cümlesi
+  if (pattern === 'indefinite-sentence') {
+    const art = pickEnglishIndefiniteArticle(noun1.word, false);
+    const pronCap = noun1.isPerson ? (noun1.pronoun === 'she' ? 'She' : 'He') : 'It';
+    return {
+      target: `${pronCap} is ${art} ${noun1.word}.`,
+      tr: `O bir ${noun1.trPredicateNoun}.`,
+      grammarNote: `1. Kur 2. Video (Belirtisizlik Eki): Tekil belirsiz isim önünde "${art}" kullanılır.`,
+    };
+  }
+
+  // 1. Kur 2. Video: Belirtisizlik Eki (a / an) + Soru Cümlesi
+  if (pattern === 'question-article') {
+    const art = pickEnglishIndefiniteArticle(noun1.word, false);
+    const pron = noun1.isPerson ? (noun1.pronoun === 'she' ? 'she' : 'he') : 'it';
+    return {
+      target: `Is ${pron} ${art} ${noun1.word}?`,
+      tr: `O bir ${noun1.trQuestionSuffix}?`,
+      grammarNote: `1. Kur 2. Video (Soru + a/an): Soru yapmak için "Is" başa alınır; "${noun1.word}" önünde "${art}" alır.`,
+    };
+  }
+
+  // 1. Kur 2. Video: Belirti Eki (the) + Soru Cümlesi
+  if (pattern === 'question-adj') {
+    return {
+      target: `Is the ${noun1.word} ${adj1.word}?`,
+      tr: `${noun1.trPredicateSubject} ${adj1.trQuestionPredicate}?`,
+      grammarNote: '1. Kur 2. Video (Soru Cümlesi): Yardımcı fiil "Is" öznenin (the + isim) önüne gelir.',
+    };
+  }
+
+  // 1. Kur 1. Video: You are ...
   if (pattern === 'you-are') {
+    const adj1Clean = adj1.tr.replace(/\s*\([^)]*\)/g, '');
     return {
       target: `You are ${adj1.word} and ${effectiveAdj2.word}.`,
-      tr: `Sen ${adj1.tr} ve ${effectiveAdj2.trYouPredicate}.`,
-      grammarNote: '1. Ders kalıbı: "You" öznesiyle her zaman "are" kullanılır.',
+      tr: `Sen ${adj1Clean} ve ${effectiveAdj2.trYouPredicate}.`,
+      grammarNote: '1. Kur 1. Video (İsim Cümlesi): "You" öznesiyle her zaman "are" kullanılır.',
     };
   }
+
+  // 1. Kur 1. Video: The + İsim + is + 2 Sıfat
   if (pattern === 'two-adj') {
+    const adj1Clean = adj1.tr.replace(/\s*\([^)]*\)/g, '');
     return {
       target: `The ${noun1.word} is ${adj1.word} and ${effectiveAdj2.word}.`,
-      tr: `${noun1.trPredicateSubject} ${adj1.tr} ve ${effectiveAdj2.trPredicate}.`,
-      grammarNote: 'Tekil isimle "is" kullanılır; iki sıfat "and" ile bağlanır.',
+      tr: `${noun1.trPredicateSubject} ${adj1Clean} ve ${effectiveAdj2.trPredicate}.`,
+      grammarNote: '1. Kur 1. Video (İsim Cümlesi + the): Tekil özne "is" alır; iki sıfat "and" ile bağlanır.',
     };
   }
+
+  // 1. Kur 1. Video: The + İsim1 + and + the + İsim2 + are + Sıfat
   if (pattern === 'two-noun') {
     return {
       target: `The ${noun1.word} and the ${effectiveNoun2.word} are ${adj1.word}.`,
       tr: `${noun1.trPredicateSubject} ve ${effectiveNoun2.tr} ${adj1.trPredicate}.`,
-      grammarNote: 'İki isim "and" ile birleşince özne çoğul olur ve "are" alır.',
+      grammarNote: '1. Kur 1. Video (Belirti Eki + Çoğul Özne): İki belirli isim "and" ile birleşince "are" alır.',
     };
   }
+
+  // 1. Kur 1. Video: The + İsim + is + Sıfat
   return {
     target: `The ${noun1.word} is ${adj1.word}.`,
     tr: `${noun1.trPredicateSubject} ${adj1.trPredicate}.`,
-    grammarNote: 'Temel İngilizce isim cümlesi: The + İsim + is + Sıfat.',
+    grammarNote: '1. Kur 1. Video (İsim Cümlesi + Belirti Eki): The + İsim + is + Sıfat.',
   };
 }
 
-export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
+// =============================================================================
+// 1. KUR · 1. HAFTA (1. VİDEO KONUSU): İSİM CÜMLESİ + BELİRTİ EKİ (the)
+// 1. Haftanın tüm 22 kelimesiyle, YALNIZCA 1. Video grameri (a/an ve sıfat tamlaması YOK)
+// =============================================================================
+
+export const DR_MAC1_WEEK1_EXERCISES: Lesson1SentenceExercise[] = [
   {
     id: 'en-l1-01',
+    week: 1,
     tr: 'Sen gençsin.',
     target: 'You are young.',
     tokens: [{ text: 'You' }, { text: 'are' }, { text: 'young' }],
-    grammarNote: '1. Dersin ilk cümlesi: "You" öznesi "are" alır.',
+    grammarNote: '1. Video (İsim Cümlesi): "You" öznesi her zaman "are" alır.',
     category: 'isim-cumlesi',
   },
   {
     id: 'en-l1-02',
+    week: 1,
     tr: 'Bahçe temizdir.',
     target: 'The garden is clean.',
     tokens: [{ text: 'The' }, { text: 'garden' }, { text: 'is' }, { text: 'clean' }],
-    grammarNote: 'Tekil isim + is + sıfat.',
+    grammarNote: '1. Video (İsim Cümlesi + the): Belirli tekil isim + is + sıfat.',
     category: 'isim-cumlesi',
   },
   {
     id: 'en-l1-03',
+    week: 1,
     tr: 'Okul yakındır.',
     target: 'The school is near.',
     tokens: [{ text: 'The' }, { text: 'school' }, { text: 'is' }, { text: 'near' }],
-    grammarNote: '"near" (yakın) zıttı "far" (uzak).',
+    grammarNote: 'Belirti eki "The" bilinen bir okulu gösterir: The school is near.',
     category: 'isim-cumlesi',
   },
   {
     id: 'en-l1-04',
+    week: 1,
     tr: 'Köy uzaktır.',
     target: 'The village is far.',
     tokens: [{ text: 'The' }, { text: 'village' }, { text: 'is' }, { text: 'far' }],
-    grammarNote: 'Tekil özne ("The village") + is + sıfat.',
+    grammarNote: 'Tekil belirli özne ("The village") + is + sıfat.',
     category: 'isim-cumlesi',
   },
   {
     id: 'en-l1-05',
+    week: 1,
     tr: 'Çocuk mutludur.',
     target: 'The child is happy.',
     tokens: [{ text: 'The' }, { text: 'child' }, { text: 'is' }, { text: 'happy' }],
@@ -169,14 +297,16 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'en-l1-06',
+    week: 1,
     tr: 'Sen mutlu ve gençsin.',
     target: 'You are happy and young.',
     tokens: [{ text: 'You' }, { text: 'are' }, { text: 'happy' }, { text: 'and' }, { text: 'young' }],
-    grammarNote: 'İki sıfat "and" (ve) ile bağlanır.',
+    grammarNote: 'İsim cümlesinde iki sıfat "and" (ve) ile bağlanır.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-07',
+    week: 1,
     tr: 'Ev temiz ve yakındır.',
     target: 'The house is clean and near.',
     tokens: [
@@ -187,11 +317,12 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'and' },
       { text: 'near' },
     ],
-    grammarNote: 'Tekil isim "is" alır; iki sıfat "and" ile bağlanır.',
+    grammarNote: 'Tekil belirli özne "is" alır; iki sıfat "and" ile bağlanır.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-08',
+    week: 1,
     tr: 'Şehir zengin ve temizdir.',
     target: 'The city is rich and clean.',
     tokens: [
@@ -207,6 +338,7 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'en-l1-09',
+    week: 1,
     tr: 'Kardeş genç ve mutludur.',
     target: 'The brother is young and happy.',
     tokens: [
@@ -217,11 +349,12 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'and' },
       { text: 'happy' },
     ],
-    grammarNote: '"brother" (erkek kardeş) + is + iki sıfat.',
+    grammarNote: '"The brother" (erkek kardeş) + is + iki sıfat.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-10',
+    week: 1,
     tr: 'Kız kardeş kızgındır.',
     target: 'The sister is angry.',
     tokens: [{ text: 'The' }, { text: 'sister' }, { text: 'is' }, { text: 'angry' }],
@@ -230,6 +363,7 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'en-l1-11',
+    week: 1,
     tr: 'Ülke eski ve zengindir.',
     target: 'The country is old and rich.',
     tokens: [
@@ -240,11 +374,12 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'and' },
       { text: 'rich' },
     ],
-    grammarNote: '"old" hem yaşlı hem eski anlamında kullanılır.',
+    grammarNote: '"old" hem eski hem yaşlı anlamında kullanılır.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-12',
+    week: 1,
     tr: 'Çiçek temiz ve yakındır.',
     target: 'The flower is clean and near.',
     tokens: [
@@ -255,11 +390,12 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'and' },
       { text: 'near' },
     ],
-    grammarNote: '1. Ders isimleri + is + and ile bağlı sıfatlar.',
+    grammarNote: '1. Video yapısı: The + İsim + is + Sıfat + and + Sıfat.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-13',
+    week: 1,
     tr: 'Bahçe ve ev temizdir.',
     target: 'The garden and the house are clean.',
     tokens: [
@@ -271,11 +407,12 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'are' },
       { text: 'clean' },
     ],
-    grammarNote: 'İki isim "and" ile birleştiği için çoğul olur ve "are" alır.',
+    grammarNote: 'İki belirli isim "and" ile birleştiği için çoğul olur ve "are" alır.',
     category: 'baglacli',
   },
   {
     id: 'en-l1-14',
+    week: 1,
     tr: 'Kardeş ve kız kardeş mutludur.',
     target: 'The brother and the sister are happy.',
     tokens: [
@@ -292,6 +429,7 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'en-l1-15',
+    week: 1,
     tr: 'Şehir ve köy uzaktır.',
     target: 'The city and the village are far.',
     tokens: [
@@ -303,48 +441,362 @@ export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'are' },
       { text: 'far' },
     ],
-    grammarNote: 'İki yer ismi birlikte özne olduğunda "are" kullanılır.',
+    grammarNote: 'İki belirli yer ismi birlikte özne olduğunda "are" kullanılır.',
     category: 'baglacli',
   },
   {
-    id: 'en-l1-16',
-    tr: 'Temiz bir bahçe.',
-    target: 'A clean garden.',
-    tokens: [{ text: 'A' }, { text: 'clean' }, { text: 'garden' }],
-    grammarNote: 'İngilizce sıfat tamlamasında sıfat isimden önce gelir.',
-    category: 'sifat-tamlamasi',
-  },
-  {
-    id: 'en-l1-17',
-    tr: 'Mutlu bir çocuk.',
-    target: 'A happy child.',
-    tokens: [{ text: 'A' }, { text: 'happy' }, { text: 'child' }],
-    grammarNote: 'Sıfat + İsim sıralaması: happy child.',
-    category: 'sifat-tamlamasi',
-  },
-  {
-    id: 'en-l1-18',
-    tr: 'Eski bir ev ve temiz bir bahçe.',
-    target: 'An old house and a clean garden.',
+    id: 'en-l1-19',
+    week: 1,
+    tr: 'Ev eski ve kirlidir.',
+    target: 'The house is old and dirty.',
     tokens: [
-      { text: 'An' },
-      { text: 'old' },
+      { text: 'The' },
       { text: 'house' },
+      { text: 'is' },
+      { text: 'old' },
       { text: 'and' },
-      { text: 'a' },
-      { text: 'clean' },
-      { text: 'garden' },
+      { text: 'dirty' },
     ],
-    grammarNote: 'Sesli harfle başlayan sıfatın ("old") önünde "an" kullanılır.',
-    category: 'sifat-tamlamasi',
+    grammarNote: '"dirty" (kirli) zıttı "clean" (temiz).',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-l1-20',
+    week: 1,
+    tr: 'Köy fakir ve uzaktır.',
+    target: 'The village is poor and far.',
+    tokens: [
+      { text: 'The' },
+      { text: 'village' },
+      { text: 'is' },
+      { text: 'poor' },
+      { text: 'and' },
+      { text: 'far' },
+    ],
+    grammarNote: '"poor" (fakir) zıttı "rich" (zengin).',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-w1-18',
+    week: 1,
+    tr: 'Okul eski ve kirlidir.',
+    target: 'The school is old and dirty.',
+    tokens: [
+      { text: 'The' },
+      { text: 'school' },
+      { text: 'is' },
+      { text: 'old' },
+      { text: 'and' },
+      { text: 'dirty' },
+    ],
+    grammarNote: '1. Video: The + tekil isim + is + iki sıfat.',
+    category: 'baglacli',
   },
 ];
 
 // =============================================================================
-// DR.MAC 2 (ARAPÇA) — 1. DERS KELİMELERİYLE CÜMLE VERİSİ
-// 1. Ders kelimeleri: أَبْيَض, أَحْمَر, رَجُل, بَعِيد, بَيْت, سَرِيع, طِفْل,
-// صَغِير, كَبِير, قَلِيل, بارِد, حارّ, خُبْز, ماء, رَخِيص, غالِي, بَحْر, سَمَك,
-// رَأْس, حَساء, أَلْحَرَكَة بَرَكَة
+// 1. KUR · 2. HAFTA (2. VİDEO KONUSU): BELİRTİSİZLİK EKİ (a / an) + SORU CÜMLESİ
+// 2. Haftanın tüm 22 kelimesiyle, YALNIZCA 2. Video grameri (sıfat tamlaması YOK)
+// =============================================================================
+
+export const DR_MAC1_WEEK2_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'en-l2-01',
+    week: 2,
+    tr: 'O mühendis midir?',
+    target: 'Is he an engineer?',
+    tokens: [{ text: 'Is' }, { text: 'he' }, { text: 'an' }, { text: 'engineer?' }],
+    grammarNote: '2. Video ana cümlesi: Sesliyle başlayan "engineer" önünde "an", soruda "Is" başta.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-02',
+    week: 2,
+    tr: 'O bir öğretmen midir?',
+    target: 'Is she a teacher?',
+    tokens: [{ text: 'Is' }, { text: 'she' }, { text: 'a' }, { text: 'teacher?' }],
+    grammarNote: '2. Video (a + Soru): Ünsüzle başlayan "teacher" önünde "a" kullanılır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-03',
+    week: 2,
+    tr: 'O bir doktor mudur?',
+    target: 'Is he a doctor?',
+    tokens: [{ text: 'Is' }, { text: 'he' }, { text: 'a' }, { text: 'doctor?' }],
+    grammarNote: 'Soru yapmak için yardımcı fiil "Is" cümle başına gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-04',
+    week: 2,
+    tr: 'O bir hemşire midir?',
+    target: 'Is she a nurse?',
+    tokens: [{ text: 'Is' }, { text: 'she' }, { text: 'a' }, { text: 'nurse?' }],
+    grammarNote: 'Kadınlar için "she" zamiri + "a nurse".',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-05',
+    week: 2,
+    tr: 'O bir ev hanımı mıdır?',
+    target: 'Is she a housewife?',
+    tokens: [{ text: 'Is' }, { text: 'she' }, { text: 'a' }, { text: 'housewife?' }],
+    grammarNote: '"housewife" (ev hanımı) önünde "a" belirtisizlik eki alır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-v2-06',
+    week: 2,
+    tr: 'O bir elmadır.',
+    target: 'It is an apple.',
+    tokens: [{ text: 'It' }, { text: 'is' }, { text: 'an' }, { text: 'apple' }],
+    grammarNote: '2. Video (Belirtisizlik Eki): Sesli harfle başlayan "apple" önünde "an" alır.',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-v2-07',
+    week: 2,
+    tr: 'O bir portakaldır.',
+    target: 'It is an orange.',
+    tokens: [{ text: 'It' }, { text: 'is' }, { text: 'an' }, { text: 'orange' }],
+    grammarNote: '2. Video (Belirtisizlik Eki): Sesliyle başlayan "orange" önünde "an" kullanılır.',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-v2-08',
+    week: 2,
+    tr: 'O bir yumurtadır.',
+    target: 'It is an egg.',
+    tokens: [{ text: 'It' }, { text: 'is' }, { text: 'an' }, { text: 'egg' }],
+    grammarNote: '2. Video (Belirtisizlik Eki): "egg" sesliyle başladığı için "an egg" olur.',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-v2-09',
+    week: 2,
+    tr: 'O bir hastanedir.',
+    target: 'It is a hospital.',
+    tokens: [{ text: 'It' }, { text: 'is' }, { text: 'a' }, { text: 'hospital' }],
+    grammarNote: '2. Video (Belirtisizlik Eki): Ünsüzle başlayan "hospital" önünde "a" alır.',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-v2-10',
+    week: 2,
+    tr: 'O bir sınıftır.',
+    target: 'It is a class.',
+    tokens: [{ text: 'It' }, { text: 'is' }, { text: 'a' }, { text: 'class' }],
+    grammarNote: '2. Video (Belirtisizlik Eki): "a class" = bir sınıf.',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-l2-06',
+    week: 2,
+    tr: 'Sınıf soğuk mudur?',
+    target: 'Is the class cold?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'class' }, { text: 'cold?' }],
+    grammarNote: '2. Video (Soru Cümlesi): Is + the + isim + sıfat?',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-07',
+    week: 2,
+    tr: 'Hastane uzun mudur?',
+    target: 'Is the hospital long?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'hospital' }, { text: 'long?' }],
+    grammarNote: '"long" genel uzunluk için kullanılır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-08',
+    week: 2,
+    tr: 'Doktor uzun boylu mudur?',
+    target: 'Is the doctor tall?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'doctor' }, { text: 'tall?' }],
+    grammarNote: '"tall" dikey uzunluk (boy) için kullanılır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-09',
+    week: 2,
+    tr: 'Öğretmen zeki ve iyi midir?',
+    target: 'Is the teacher intelligent and good?',
+    tokens: [
+      { text: 'Is' },
+      { text: 'the' },
+      { text: 'teacher' },
+      { text: 'intelligent' },
+      { text: 'and' },
+      { text: 'good?' },
+    ],
+    grammarNote: 'Soru cümlesinde iki sıfat "and" ile bağlanabilir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-10',
+    week: 2,
+    tr: 'Hemşire güzel midir?',
+    target: 'Is the nurse beautiful?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'nurse' }, { text: 'beautiful?' }],
+    grammarNote: '"beautiful" güzel anlamındadır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-11',
+    week: 2,
+    tr: 'Mühendis yakışıklı mıdır?',
+    target: 'Is the engineer handsome?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'engineer' }, { text: 'handsome?' }],
+    grammarNote: '"handsome" yakışıklı anlamındadır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-12',
+    week: 2,
+    tr: 'Elma iyi midir?',
+    target: 'Is the apple good?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'apple' }, { text: 'good?' }],
+    grammarNote: '"good" (iyi) zıttı "bad" (kötü).',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-13',
+    week: 2,
+    tr: 'Portakal kötü müdür?',
+    target: 'Is the orange bad?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'orange' }, { text: 'bad?' }],
+    grammarNote: 'Belirli nesne sorusu: Is the orange bad?',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l2-14',
+    week: 2,
+    tr: 'Yumurta soğuk mudur?',
+    target: 'Is the egg cold?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'egg' }, { text: 'cold?' }],
+    grammarNote: '2. Video soru cümlesi: Is the egg cold?',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-v2-20',
+    week: 2,
+    tr: 'Doktor kısa mıdır?',
+    target: 'Is the doctor short?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'doctor' }, { text: 'short?' }],
+    grammarNote: '"short" (kısa) hem "tall" hem "long" sıfatlarının zıttıdır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-v2-21',
+    week: 2,
+    tr: 'Ev hanımı hasta mıdır?',
+    target: 'Is the housewife ill?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'housewife' }, { text: 'ill?' }],
+    grammarNote: '2. Video soru cümlesi: "ill" (hasta).',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-v2-22',
+    week: 2,
+    tr: 'Mühendis tembel midir?',
+    target: 'Is the engineer lazy?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'engineer' }, { text: 'lazy?' }],
+    grammarNote: '2. Video soru cümlesi: "lazy" (tembel).',
+    category: 'soru-cumlesi',
+  },
+];
+
+// =============================================================================
+// 1. + 2. HAFTA KARMA ALIŞTIRMALAR (1. ve 2. Video Konularının Birleşimi)
+// =============================================================================
+
+export const DR_MAC1_COMBINED_EXTRA_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'en-mix-01',
+    week: 2,
+    tr: 'Kardeş bir doktordur.',
+    target: 'The brother is a doctor.',
+    tokens: [{ text: 'The' }, { text: 'brother' }, { text: 'is' }, { text: 'a' }, { text: 'doctor' }],
+    grammarNote: '1. + 2. Video birleşimi: Belirti eki ("The brother") + Belirtisizlik eki ("a doctor").',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-mix-02',
+    week: 2,
+    tr: 'Kız kardeş bir hemşiredir.',
+    target: 'The sister is a nurse.',
+    tokens: [{ text: 'The' }, { text: 'sister' }, { text: 'is' }, { text: 'a' }, { text: 'nurse' }],
+    grammarNote: '1. Hafta ismi ("sister") + 2. Hafta mesleği ("a nurse").',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-mix-03',
+    week: 2,
+    tr: 'Kardeş bir mühendis midir?',
+    target: 'Is the brother an engineer?',
+    tokens: [
+      { text: 'Is' },
+      { text: 'the' },
+      { text: 'brother' },
+      { text: 'an' },
+      { text: 'engineer?' },
+    ],
+    grammarNote: '1. + 2. Video: Soru ("Is") + "the brother" + "an engineer".',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-mix-04',
+    week: 2,
+    tr: 'Çiçek güzel midir?',
+    target: 'Is the flower beautiful?',
+    tokens: [{ text: 'Is' }, { text: 'the' }, { text: 'flower' }, { text: 'beautiful?' }],
+    grammarNote: '1. Hafta ismi ("flower") + 2. Hafta sıfatı ("beautiful") ile soru cümlesi.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-mix-05',
+    week: 2,
+    tr: 'Okul ve hastane yakındır.',
+    target: 'The school and the hospital are near.',
+    tokens: [
+      { text: 'The' },
+      { text: 'school' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'hospital' },
+      { text: 'are' },
+      { text: 'near' },
+    ],
+    grammarNote: '1. Hafta ("school, near") + 2. Hafta ("hospital") çoğul isim cümlesi.',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-mix-06',
+    week: 2,
+    tr: 'Çocuk hasta ve tembel midir?',
+    target: 'Is the child ill and lazy?',
+    tokens: [
+      { text: 'Is' },
+      { text: 'the' },
+      { text: 'child' },
+      { text: 'ill' },
+      { text: 'and' },
+      { text: 'lazy?' },
+    ],
+    grammarNote: '1. Hafta ("child, and") + 2. Hafta ("ill, lazy") ile soru cümlesi.',
+    category: 'soru-cumlesi',
+  },
+];
+
+export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
+  ...DR_MAC1_WEEK1_EXERCISES,
+  ...DR_MAC1_WEEK2_EXERCISES,
+  ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
+];
+
+// =============================================================================
+// DR.MAC 2 (ARAPÇA) — 1. DERS KELİMELERİYLE CÜMLE VERİSİ (21/21 TAM KAPSAMA)
 // =============================================================================
 
 export const DR_MAC2_NOUNS: ArabicNounItem[] = [
@@ -454,9 +906,8 @@ export function buildArabicLesson1Sentence(params: {
   adj2: ArabicAdjItem;
 }): { target: string; translit: string; tr: string; grammarNote: string } {
   const { pattern, noun, adj1, adj2 } = params;
-  const effectiveAdj2 = adj2.id === adj1.id
-    ? DR_MAC2_ADJS.find((a) => a.id !== adj1.id) || adj2
-    : adj2;
+  const effectiveAdj2 =
+    adj2.id === adj1.id ? DR_MAC2_ADJS.find((a) => a.id !== adj1.id) || adj2 : adj2;
 
   if (pattern === 'sifat-tamlamasi') {
     const capitalizedAdj = adj1.tr.charAt(0).toLocaleUpperCase('tr-TR') + adj1.tr.slice(1);
@@ -464,7 +915,8 @@ export function buildArabicLesson1Sentence(params: {
       target: `${noun.indefinite} ${adj1.word}`,
       translit: `${noun.indefiniteTranslit} ${adj1.translit}`,
       tr: `${capitalizedAdj} bir ${noun.tr}`,
-      grammarNote: 'Sıfat Tamlaması: Mevsuf (isim) önce, sıfat sonra gelir ve ikisi de nekre (belirsiz) olur.',
+      grammarNote:
+        'Sıfat Tamlaması: Mevsuf (isim) önce, sıfat sonra gelir ve ikisi de nekre (belirsiz) olur.',
     };
   }
   if (pattern === 'iki-sifat') {
@@ -472,20 +924,23 @@ export function buildArabicLesson1Sentence(params: {
       target: `${noun.definite} ${adj1.word} وَ${effectiveAdj2.word}`,
       translit: `${noun.definiteTranslit} ${adj1.translit} ve ${effectiveAdj2.translit}`,
       tr: `${noun.trDefinite} ${adj1.tr} ve ${effectiveAdj2.trPredicate}.`,
-      grammarNote: 'İsim Cümlesi: Müpteda marife (الـ), haberler nekre gelir ve "وَ" (ve) ile bağlanır.',
+      grammarNote:
+        'İsim Cümlesi: Müpteda marife (الـ), haberler nekre gelir ve "وَ" (ve) ile bağlanır.',
     };
   }
   return {
     target: `${noun.definite} ${adj1.word}`,
     translit: `${noun.definiteTranslit} ${adj1.translit}`,
     tr: `${noun.trDefinite} ${adj1.trPredicate}.`,
-    grammarNote: 'İsim Cümlesi: Müpteda marife (الـ) + Haber nekre → "...-dır / -dir" anlamı verir.',
+    grammarNote:
+      'İsim Cümlesi: Müpteda marife (الـ) + Haber nekre → "...-dır / -dir" anlamı verir.',
   };
 }
 
 export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   {
     id: 'ar-l1-01',
+    week: 1,
     tr: 'Ev büyüktür.',
     target: 'اَلْبَيْتُ كَبِيرٌ',
     translit: 'el-beytu kebîrun',
@@ -498,6 +953,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-02',
+    week: 1,
     tr: 'Su soğuktur.',
     target: 'اَلْمَاءُ بَارِدٌ',
     translit: "el-mâ'u bâridun",
@@ -510,6 +966,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-03',
+    week: 1,
     tr: 'Çorba sıcaktır.',
     target: 'اَلْحَسَاءُ حَارٌّ',
     translit: 'el-hasâu hârrun',
@@ -522,6 +979,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-04',
+    week: 1,
     tr: 'Ekmek ucuzdur.',
     target: 'اَلْخُبْزُ رَخِيصٌ',
     translit: 'el-hubzu rahîsun',
@@ -534,6 +992,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-05',
+    week: 1,
     tr: 'Balık pahalıdır.',
     target: 'اَلسَّمَكُ غَالٍ',
     translit: 'es-semeku gâlin',
@@ -546,6 +1005,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-06',
+    week: 1,
     tr: 'Çocuk küçüktür.',
     target: 'اَلطِّفْلُ صَغِيرٌ',
     translit: 'et-tıflu sagîrun',
@@ -558,6 +1018,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-07',
+    week: 1,
     tr: 'Adam hızlıdır.',
     target: 'اَلرَّجُلُ سَرِيعٌ',
     translit: "er-raculu serî'un",
@@ -570,6 +1031,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-08',
+    week: 1,
     tr: 'Deniz uzaktır.',
     target: 'اَلْبَحْرُ بَعِيدٌ',
     translit: 'el-bahru baîdun',
@@ -582,6 +1044,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-09',
+    week: 1,
     tr: 'Büyük bir ev.',
     target: 'بَيْتٌ كَبِيرٌ',
     translit: 'beytun kebîrun',
@@ -594,6 +1057,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-10',
+    week: 1,
     tr: 'Soğuk bir su.',
     target: 'مَاءٌ بَارِدٌ',
     translit: "mâ'un bâridun",
@@ -606,6 +1070,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-11',
+    week: 1,
     tr: 'Sıcak bir çorba.',
     target: 'حَسَاءٌ حَارٌّ',
     translit: 'hasâun hârrun',
@@ -618,6 +1083,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-12',
+    week: 1,
     tr: 'Kırmızı bir balık.',
     target: 'سَمَكٌ أَحْمَرُ',
     translit: 'semekun ahmeru',
@@ -630,6 +1096,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-13',
+    week: 1,
     tr: 'Ev beyaz ve büyüktür.',
     target: 'اَلْبَيْتُ أَبْيَضُ وَ كَبِيرٌ',
     translit: 'el-beytu ebyadu ve kebîrun',
@@ -644,6 +1111,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-14',
+    week: 1,
     tr: 'Çorba sıcak ve ucuzdur.',
     target: 'اَلْحَسَاءُ حَارٌّ وَ رَخِيصٌ',
     translit: 'el-hasâu hârrun ve rahîsun',
@@ -658,6 +1126,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-15',
+    week: 1,
     tr: 'Su soğuk ve azdır.',
     target: 'اَلْمَاءُ بَارِدٌ وَ قَلِيلٌ',
     translit: "el-mâ'u bâridun ve kalîlun",
@@ -672,6 +1141,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-16',
+    week: 1,
     tr: 'Deniz büyük ve uzaktır.',
     target: 'اَلْبَحْرُ كَبِيرٌ وَ بَعِيدٌ',
     translit: 'el-bahru kebîrun ve baîdun',
@@ -686,6 +1156,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-17',
+    week: 1,
     tr: 'Ekmek sıcak ve ucuzdur.',
     target: 'اَلْخُبْزُ حَارٌّ وَ رَخِيصٌ',
     translit: 'el-hubzu hârrun ve rahîsun',
@@ -700,6 +1171,7 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
   {
     id: 'ar-l1-18',
+    week: 1,
     tr: 'Hareket berekettir.',
     target: 'أَلْحَرَكَةُ بَرَكَةٌ',
     translit: 'el-hareketu bereke',
@@ -707,13 +1179,36 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
       { text: 'أَلْحَرَكَةُ', translit: 'el-hareketu' },
       { text: 'بَرَكَةٌ', translit: 'bereke' },
     ],
-    grammarNote: 'Dr.Mac2 1. Dersin kapanış deyimi.',
+    grammarNote: 'Dr.Mac2 1. Ders kapanış deyimi.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l1-19',
+    week: 1,
+    tr: 'Kafa büyüktür.',
+    target: 'اَلرَّأْسُ كَبِيرٌ',
+    translit: "er-re'su kebîrun",
+    tokens: [
+      { text: 'اَلرَّأْسُ', translit: "er-re'su" },
+      { text: 'كَبِيرٌ', translit: 'kebîrun' },
+    ],
+    grammarNote: '"اَلرَّأْسُ" (kafa) şemsi harfle okunur: er-re\'su.',
     category: 'isim-cumlesi',
   },
 ];
 
+export function getLessonExercises(
+  variant: DrMacDeckVariant,
+  scope: SentenceWeekScope = 'hafta-1'
+): Lesson1SentenceExercise[] {
+  if (variant === 'dr-mac-2') return DR_MAC2_EXERCISES;
+  if (scope === 'hafta-1') return DR_MAC1_WEEK1_EXERCISES;
+  if (scope === 'hafta-2') return DR_MAC1_WEEK2_EXERCISES;
+  return DR_MAC1_EXERCISES;
+}
+
 export function getLesson1Exercises(variant: DrMacDeckVariant): Lesson1SentenceExercise[] {
-  return variant === 'dr-mac-2' ? DR_MAC2_EXERCISES : DR_MAC1_EXERCISES;
+  return getLessonExercises(variant, 'hafta-1');
 }
 
 /** Deterministic token shuffle that never returns the exact original order when length >= 2 */
@@ -734,7 +1229,6 @@ export function shuffleSentenceTokens(
     out[j] = tmp;
   }
 
-  // Ensure scrambled order differs from target order
   const sameOrder = out.every((item, i) => item.idx === i);
   if (sameOrder && out.length >= 2) {
     const tmp = out[0];

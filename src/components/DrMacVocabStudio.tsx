@@ -45,8 +45,17 @@ import { DrMacWordVisual } from './DrMacWordVisual';
 import { DrMacSentenceStudio } from './DrMacSentenceStudio';
 import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
 import { DrMacVoiceCoach } from './DrMacVoiceCoach';
+import { DrMacWeeklyVideosTab } from './DrMacWeeklyVideosTab';
 
-type StudyMode = 'kart' | 'akis' | 'cumle' | 'konusma' | 'test' | 'sozluk' | 'kurallar';
+type StudyMode =
+  | 'kart'
+  | 'akis'
+  | 'cumle'
+  | 'konusma'
+  | 'haftalar'
+  | 'test'
+  | 'sozluk'
+  | 'kurallar';
 type MasteryStatus = 'new' | 'learning' | 'known';
 type DeckScope = 'tumu' | 'kalan' | 'tekrar' | 'ezberlenen';
 type Direction = 'en-tr' | 'tr-en';
@@ -510,7 +519,7 @@ export function DrMacVocabStudio({
 
   const [mode, setMode] = useState<StudyMode>('kart');
   useEffect(() => {
-    if (isArabic && mode === 'kurallar') {
+    if (isArabic && (mode === 'kurallar' || mode === 'haftalar')) {
       setMode('kart');
     }
   }, [isArabic, mode]);
@@ -2149,6 +2158,7 @@ export function DrMacVocabStudio({
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle Kur' },
               { id: 'konusma', label: 'Konuşma' },
+              ...(!isArabic ? [{ id: 'haftalar' as const, label: '50 Hafta' }] : []),
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
               ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
@@ -2163,11 +2173,16 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk' || item.id === 'kurallar' || item.id === 'konusma') {
+                  if (
+                    item.id === 'sozluk' ||
+                    item.id === 'kurallar' ||
+                    item.id === 'konusma' ||
+                    item.id === 'haftalar'
+                  ) {
                     setAudioStarted(false);
                   }
                 }}
-                className={`min-h-[38px] px-2 lg:px-3 rounded-xl text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`min-h-[38px] px-2 lg:px-2.5 rounded-xl text-xs lg:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active ? 'kindle-btn-active' : 'kindle-btn-secondary'
                 }`}
               >
@@ -2226,13 +2241,13 @@ export function DrMacVocabStudio({
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: isArabic ? 'Cümle Kur' : 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
+              ...(!isArabic ? [{ id: 'haftalar' as const, label: '50 Hafta' }] : []),
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
-              ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Topluluk Kuralları' }] : []),
+              ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Kurallar' }] : []),
             ] as { id: StudyMode; label: string }[]
           ).map((item) => {
             const active = mode === item.id;
-            const spanTwo = !isArabic && item.id === 'kurallar';
             return (
               <button
                 key={item.id}
@@ -2241,13 +2256,18 @@ export function DrMacVocabStudio({
                   stopActiveAudio();
                   setMode(item.id);
                   if (item.id !== 'akis') setAutoRunning(false);
-                  if (item.id === 'sozluk' || item.id === 'kurallar' || item.id === 'konusma') {
+                  if (
+                    item.id === 'sozluk' ||
+                    item.id === 'kurallar' ||
+                    item.id === 'konusma' ||
+                    item.id === 'haftalar'
+                  ) {
                     setAudioStarted(false);
                   }
                 }}
                 className={`min-h-[36px] px-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap truncate cursor-pointer ${
-                  spanTwo ? 'col-span-2' : ''
-                } ${active ? 'kindle-btn-active' : 'kindle-btn-secondary'}`}
+                  active ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
               >
                 {item.label}
               </button>
@@ -2262,7 +2282,8 @@ export function DrMacVocabStudio({
         mode !== 'sozluk' &&
         mode !== 'cumle' &&
         mode !== 'kurallar' &&
-        mode !== 'konusma' && (
+        mode !== 'konusma' &&
+        mode !== 'haftalar' && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
             <div
               className="h-full bg-slate-900 transition-[width] duration-300"
@@ -2271,10 +2292,14 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Konusma, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Konusma, 50 Hafta, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
-          mode === 'sozluk' || mode === 'cumle' || mode === 'kurallar' || mode === 'konusma'
+          mode === 'sozluk' ||
+          mode === 'cumle' ||
+          mode === 'kurallar' ||
+          mode === 'konusma' ||
+          mode === 'haftalar'
             ? 'overflow-y-auto'
             : 'overflow-hidden'
         }`}
@@ -2448,7 +2473,7 @@ export function DrMacVocabStudio({
                             }}
                             className="kindle-btn-primary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
                           >
-                            1. Ders Cümle Kur
+                            Cümle Kur
                           </button>
                           <button
                             type="button"
@@ -3221,7 +3246,7 @@ export function DrMacVocabStudio({
               </div>
             )}
 
-            {/* 2.5. CÜMLE KUR (1. DERS KELİMELERİYLE CÜMLE KURMA STÜDYOSU) */}
+            {/* 2.5. CÜMLE KUR (1. VE 2. HAFTA KELİMELERİYLE CÜMLE KURMA STÜDYOSU) */}
             {mode === 'cumle' && (
               <DrMacSentenceStudio
                 variant={variant}
@@ -3466,7 +3491,10 @@ export function DrMacVocabStudio({
               </div>
             )}
 
-            {/* 5. TOPLULUK KURALLARI (SADECE DR.MAC1) */}
+            {/* 5. 50 HAFTALIK VİDEO DERSLERİ (SADECE DR.MAC1) */}
+            {!isArabic && mode === 'haftalar' && <DrMacWeeklyVideosTab />}
+
+            {/* 6. TOPLULUK KURALLARI (SADECE DR.MAC1) */}
             {!isArabic && mode === 'kurallar' && <DrMacCommunityRulesTab />}
 
             {/* 4. SÖZLÜK (KINDLE LEXICON BOOK) */}

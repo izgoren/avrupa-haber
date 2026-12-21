@@ -14,16 +14,22 @@ import {
 } from './Icons';
 import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 import {
-  DR_MAC1_ADJS,
-  DR_MAC1_NOUNS,
+  DR_MAC1_WEEK1_ADJS,
+  DR_MAC1_WEEK1_NOUNS,
+  DR_MAC1_WEEK2_ADJS,
+  DR_MAC1_WEEK2_NOUNS,
   DR_MAC2_ADJS,
   DR_MAC2_NOUNS,
   buildArabicLesson1Sentence,
   buildEnglishLesson1Sentence,
-  getLesson1Exercises,
+  getEnglishAdjsForScope,
+  getEnglishNounsForScope,
+  getLessonExercises,
   shuffleSentenceTokens,
   type ArabicBuilderPattern,
   type EnglishBuilderPattern,
+  type Lesson1SentenceExercise,
+  type SentenceWeekScope,
 } from '../data/drMacLesson1Sentences';
 
 type SubMode = 'alistirma' | 'serbest';
@@ -38,10 +44,65 @@ interface DrMacSentenceStudioProps {
   loadingVoiceLang?: 'target' | 'tr' | null;
 }
 
-const CATEGORY_LABELS: Record<'isim-cumlesi' | 'sifat-tamlamasi' | 'baglacli', string> = {
+const CATEGORY_LABELS: Record<Lesson1SentenceExercise['category'], string> = {
   'isim-cumlesi': 'İsim Cümlesi',
-  'sifat-tamlamasi': 'Sıfat Tamlaması',
+  'belirtisizlik-eki': 'Belirtisizlik Eki (a / an)',
+  'soru-cumlesi': 'Soru Cümlesi',
   baglacli: 'Bağlaçlı Cümle',
+  'sifat-tamlamasi': 'Sıfat Tamlaması',
+};
+
+const WEEK_OPTIONS: {
+  id: SentenceWeekScope;
+  label: string;
+  heading: string;
+  videoTopic: string;
+}[] = [
+  {
+    id: 'hafta-1',
+    label: '1. Hafta',
+    heading: '1. Hafta (1. Kur · 1. Video)',
+    videoTopic: 'İsim Cümlesi + Belirti Eki (the)',
+  },
+  {
+    id: 'hafta-2',
+    label: '2. Hafta',
+    heading: '2. Hafta (1. Kur · 2. Video)',
+    videoTopic: 'Belirtisizlik Eki (a / an) ve Soru Cümlesi',
+  },
+  {
+    id: 'kumulatif-1-2',
+    label: '1–2. Hafta Birlikte',
+    heading: '1–2. Hafta (1. Kur · 1. ve 2. Video)',
+    videoTopic: 'İsim Cümlesi (the) + Belirtisizlik Eki (a / an) + Soru Cümlesi',
+  },
+];
+
+const PATTERNS_BY_SCOPE: Record<
+  SentenceWeekScope,
+  { id: EnglishBuilderPattern; label: string }[]
+> = {
+  'hafta-1': [
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'two-adj', label: '2 Sıfat (and)' },
+    { id: 'two-noun', label: '2 İsim (are)' },
+    { id: 'you-are', label: 'You are ...' },
+  ],
+  'hafta-2': [
+    { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
+    { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
+    { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
+    { id: 'single', label: 'İsim Cümlesi (the ... is)' },
+  ],
+  'kumulatif-1-2': [
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'two-adj', label: '2 Sıfat (and)' },
+    { id: 'two-noun', label: '2 İsim (are)' },
+    { id: 'you-are', label: 'You are ...' },
+    { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
+    { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
+    { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
+  ],
 };
 
 export function DrMacSentenceStudio({
@@ -55,9 +116,21 @@ export function DrMacSentenceStudio({
 }: DrMacSentenceStudioProps) {
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
-  const exercises = useMemo(() => getLesson1Exercises(variant), [variant]);
 
+  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('hafta-1');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
+
+  const exercises = useMemo(
+    () => getLessonExercises(variant, weekScope),
+    [variant, weekScope]
+  );
+  const enNouns = useMemo(() => getEnglishNounsForScope(weekScope), [weekScope]);
+  const enAdjs = useMemo(() => getEnglishAdjsForScope(weekScope), [weekScope]);
+  const activeWeekMeta = useMemo(
+    () => WEEK_OPTIONS.find((w) => w.id === weekScope) || WEEK_OPTIONS[0],
+    [weekScope]
+  );
+  const activeEnPatterns = PATTERNS_BY_SCOPE[weekScope];
 
   // Exercise mode state
   const [exIndex, setExIndex] = useState<number>(0);
@@ -68,16 +141,16 @@ export function DrMacSentenceStudio({
 
   // Free builder state (English)
   const [enPattern, setEnPattern] = useState<EnglishBuilderPattern>('single');
-  const [enNoun1Id, setEnNoun1Id] = useState<string>(DR_MAC1_NOUNS[1].id); // garden
-  const [enNoun2Id, setEnNoun2Id] = useState<string>(DR_MAC1_NOUNS[5].id); // house
-  const [enAdj1Id, setEnAdj1Id] = useState<string>(DR_MAC1_ADJS[4].id); // clean
-  const [enAdj2Id, setEnAdj2Id] = useState<string>(DR_MAC1_ADJS[0].id); // near
+  const [enNoun1Id, setEnNoun1Id] = useState<string>(DR_MAC1_WEEK1_NOUNS[1].id);
+  const [enNoun2Id, setEnNoun2Id] = useState<string>(DR_MAC1_WEEK1_NOUNS[5].id);
+  const [enAdj1Id, setEnAdj1Id] = useState<string>(DR_MAC1_WEEK1_ADJS[4].id);
+  const [enAdj2Id, setEnAdj2Id] = useState<string>(DR_MAC1_WEEK1_ADJS[0].id);
 
   // Free builder state (Arabic)
   const [arPattern, setArPattern] = useState<ArabicBuilderPattern>('isim-cumlesi');
-  const [arNounId, setArNounId] = useState<string>(DR_MAC2_NOUNS[0].id); // beyt
-  const [arAdj1Id, setArAdj1Id] = useState<string>(DR_MAC2_ADJS[0].id); // kebir
-  const [arAdj2Id, setArAdj2Id] = useState<string>(DR_MAC2_ADJS[2].id); // baid
+  const [arNounId, setArNounId] = useState<string>(DR_MAC2_NOUNS[0].id);
+  const [arAdj1Id, setArAdj1Id] = useState<string>(DR_MAC2_ADJS[0].id);
+  const [arAdj2Id, setArAdj2Id] = useState<string>(DR_MAC2_ADJS[2].id);
 
   // Reset exercise state if variant changes
   useEffect(() => {
@@ -87,6 +160,41 @@ export function DrMacSentenceStudio({
     setSolvedIds({});
   }, [variant]);
 
+  // Reset active exercise & align default words/pattern when switching weekScope
+  useEffect(() => {
+    setExIndex(0);
+    setPickedIndices([]);
+    setCheckState('idle');
+    if (isArabic) return;
+
+    if (weekScope === 'hafta-2') {
+      setEnPattern('question-article');
+      setEnNoun1Id(DR_MAC1_WEEK2_NOUNS[3].id); // engineer
+      setEnNoun2Id(DR_MAC1_WEEK2_NOUNS[1].id); // teacher
+      setEnAdj1Id(DR_MAC1_WEEK2_ADJS[0].id); // cold
+      setEnAdj2Id(DR_MAC1_WEEK2_ADJS[10].id); // intelligent
+    } else if (weekScope === 'hafta-1') {
+      setEnPattern('single');
+      setEnNoun1Id(DR_MAC1_WEEK1_NOUNS[1].id); // garden
+      setEnNoun2Id(DR_MAC1_WEEK1_NOUNS[5].id); // house
+      setEnAdj1Id(DR_MAC1_WEEK1_ADJS[4].id); // clean
+      setEnAdj2Id(DR_MAC1_WEEK1_ADJS[0].id); // near
+    } else {
+      setEnNoun1Id((prev) =>
+        enNouns.some((n) => n.id === prev) ? prev : DR_MAC1_WEEK1_NOUNS[3].id
+      );
+      setEnNoun2Id((prev) =>
+        enNouns.some((n) => n.id === prev) ? prev : DR_MAC1_WEEK2_NOUNS[6].id
+      );
+      setEnAdj1Id((prev) =>
+        enAdjs.some((a) => a.id === prev) ? prev : DR_MAC1_WEEK2_ADJS[1].id
+      );
+      setEnAdj2Id((prev) =>
+        enAdjs.some((a) => a.id === prev) ? prev : DR_MAC1_WEEK1_ADJS[2].id
+      );
+    }
+  }, [weekScope, isArabic, enNouns, enAdjs]);
+
   const currentEx = exercises[exIndex] || exercises[0];
   const scrambled = useMemo(
     () => shuffleSentenceTokens(currentEx.tokens, exIndex * 31 + shuffleNonce * 7),
@@ -94,11 +202,10 @@ export function DrMacSentenceStudio({
   );
 
   const solvedCount = useMemo(
-    () => Object.values(solvedIds).filter(Boolean).length,
-    [solvedIds]
+    () => exercises.filter((ex) => Boolean(solvedIds[ex.id])).length,
+    [exercises, solvedIds]
   );
 
-  // Built sentence in Free Builder
   const builtSentence = useMemo(() => {
     if (isArabic) {
       const noun = DR_MAC2_NOUNS.find((n) => n.id === arNounId) || DR_MAC2_NOUNS[0];
@@ -106,13 +213,34 @@ export function DrMacSentenceStudio({
       const adj2 = DR_MAC2_ADJS.find((a) => a.id === arAdj2Id) || DR_MAC2_ADJS[1];
       return buildArabicLesson1Sentence({ pattern: arPattern, noun, adj1, adj2 });
     }
-    const noun1 = DR_MAC1_NOUNS.find((n) => n.id === enNoun1Id) || DR_MAC1_NOUNS[0];
-    const noun2 = DR_MAC1_NOUNS.find((n) => n.id === enNoun2Id) || DR_MAC1_NOUNS[1];
-    const adj1 = DR_MAC1_ADJS.find((a) => a.id === enAdj1Id) || DR_MAC1_ADJS[0];
-    const adj2 = DR_MAC1_ADJS.find((a) => a.id === enAdj2Id) || DR_MAC1_ADJS[1];
-    const res = buildEnglishLesson1Sentence({ pattern: enPattern, noun1, noun2, adj1, adj2 });
+    const noun1 = enNouns.find((n) => n.id === enNoun1Id) || enNouns[0];
+    const noun2 = enNouns.find((n) => n.id === enNoun2Id) || enNouns[1] || enNouns[0];
+    const adj1 = enAdjs.find((a) => a.id === enAdj1Id) || enAdjs[0];
+    const adj2 = enAdjs.find((a) => a.id === enAdj2Id) || enAdjs[1] || enAdjs[0];
+    const res = buildEnglishLesson1Sentence({
+      pattern: enPattern,
+      noun1,
+      noun2,
+      adj1,
+      adj2,
+      availableNouns: enNouns,
+      availableAdjs: enAdjs,
+    });
     return { ...res, translit: undefined };
-  }, [isArabic, arPattern, arNounId, arAdj1Id, arAdj2Id, enPattern, enNoun1Id, enNoun2Id, enAdj1Id, enAdj2Id]);
+  }, [
+    isArabic,
+    arPattern,
+    arNounId,
+    arAdj1Id,
+    arAdj2Id,
+    enPattern,
+    enNoun1Id,
+    enNoun2Id,
+    enAdj1Id,
+    enAdj2Id,
+    enNouns,
+    enAdjs,
+  ]);
 
   const findMatchingSentenceKey = (text: string, lang: 'target' | 'tr'): string | undefined => {
     const norm = text.trim().toLowerCase();
@@ -160,7 +288,6 @@ export function DrMacSentenceStudio({
 
   const handleHint = () => {
     if (checkState === 'correct') return;
-    // Keep any already-correct prefix and place the next correct token
     let prefixLen = 0;
     while (prefixLen < pickedIndices.length && pickedIndices[prefixLen] === prefixLen) {
       prefixLen++;
@@ -187,12 +314,12 @@ export function DrMacSentenceStudio({
         onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
       }
     } else {
-      const n1 = DR_MAC1_NOUNS[Math.floor(Math.random() * DR_MAC1_NOUNS.length)];
-      const otherNouns = DR_MAC1_NOUNS.filter((n) => n.id !== n1.id);
-      const n2 = otherNouns[Math.floor(Math.random() * otherNouns.length)] || DR_MAC1_NOUNS[0];
-      const a1 = DR_MAC1_ADJS[Math.floor(Math.random() * DR_MAC1_ADJS.length)];
-      const otherAdjs = DR_MAC1_ADJS.filter((a) => a.id !== a1.id);
-      const a2 = otherAdjs[Math.floor(Math.random() * otherAdjs.length)] || DR_MAC1_ADJS[0];
+      const n1 = enNouns[Math.floor(Math.random() * enNouns.length)];
+      const otherNouns = enNouns.filter((n) => n.id !== n1.id);
+      const n2 = otherNouns[Math.floor(Math.random() * otherNouns.length)] || enNouns[0];
+      const a1 = enAdjs[Math.floor(Math.random() * enAdjs.length)];
+      const otherAdjs = enAdjs.filter((a) => a.id !== a1.id);
+      const a2 = otherAdjs[Math.floor(Math.random() * otherAdjs.length)] || enAdjs[0];
       setEnNoun1Id(n1.id);
       setEnNoun2Id(n2.id);
       setEnAdj1Id(a1.id);
@@ -204,6 +331,8 @@ export function DrMacSentenceStudio({
           noun2: n2,
           adj1: a1,
           adj2: a2,
+          availableNouns: enNouns,
+          availableAdjs: enAdjs,
         });
         onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
       }
@@ -227,8 +356,35 @@ export function DrMacSentenceStudio({
     }
   };
 
+  const hideAdjSelector =
+    enPattern === 'indefinite-sentence' || enPattern === 'question-article';
+
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 pb-safe">
+      {/* Week / Video Topic Selector (Dr.Mac1) */}
+      {!isArabic && (
+        <div className="kindle-page rounded-2xl border p-3 sm:p-3.5 space-y-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {WEEK_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setWeekScope(opt.id)}
+                className={`min-h-[38px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  weekScope === opt.id ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <p className="text-xs font-serif text-slate-600">
+            <span className="font-semibold text-slate-800">{activeWeekMeta.heading}:</span>{' '}
+            {activeWeekMeta.videoTopic}
+          </p>
+        </div>
+      )}
+
       {/* Top Bar: Sub-Mode Switcher + Audio Start Gate */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5">
@@ -275,7 +431,7 @@ export function DrMacSentenceStudio({
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
             <div className="flex items-center gap-2 font-serif text-slate-500 tabular-nums">
               <span className="font-semibold text-slate-800">
-                1. Ders Cümle Kur · {exIndex + 1}/{exercises.length}
+                {isArabic ? '1. Ders' : activeWeekMeta.label} Cümle Kur · {exIndex + 1}/{exercises.length}
               </span>
               <span aria-hidden="true">·</span>
               <span>{CATEGORY_LABELS[currentEx.category]}</span>
@@ -502,7 +658,7 @@ export function DrMacSentenceStudio({
           <div className="kindle-page rounded-2xl border p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-serif text-xs sm:text-sm font-semibold text-slate-500">
-                1. Ders Kelimeleriyle Canlı Cümle Kurucu
+                {isArabic ? '1. Ders' : activeWeekMeta.label} Kelimeleriyle Canlı Cümle Kurucu
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -558,7 +714,7 @@ export function DrMacSentenceStudio({
               </div>
             </div>
 
-            {/* Pattern Switcher */}
+            {/* Pattern Switcher (Strictly matching active video topic) */}
             <div className="flex flex-wrap items-center gap-1.5">
               {isArabic
                 ? (
@@ -579,14 +735,7 @@ export function DrMacSentenceStudio({
                       {pat.label}
                     </button>
                   ))
-                : (
-                    [
-                      { id: 'single', label: 'İsim + Sıfat (is)' },
-                      { id: 'two-adj', label: '2 Sıfat (and)' },
-                      { id: 'two-noun', label: '2 İsim (are)' },
-                      { id: 'you-are', label: 'You are ...' },
-                    ] as { id: EnglishBuilderPattern; label: string }[]
-                  ).map((pat) => (
+                : activeEnPatterns.map((pat) => (
                     <button
                       key={pat.id}
                       type="button"
@@ -619,7 +768,7 @@ export function DrMacSentenceStudio({
             </div>
           </div>
 
-          {/* Word Selectors from 1. Ders */}
+          {/* Word Selectors */}
           <div className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-4">
             {isArabic ? (
               <>
@@ -641,7 +790,7 @@ export function DrMacSentenceStudio({
                               adj1: DR_MAC2_ADJS.find((a) => a.id === arAdj1Id) || DR_MAC2_ADJS[0],
                               adj2: DR_MAC2_ADJS.find((a) => a.id === arAdj2Id) || DR_MAC2_ADJS[1],
                             });
-                            onSpeakText(next.target, 'target');
+                            onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                           }
                         }}
                         className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
@@ -675,7 +824,7 @@ export function DrMacSentenceStudio({
                               adj1: a,
                               adj2: DR_MAC2_ADJS.find((x) => x.id === arAdj2Id) || DR_MAC2_ADJS[1],
                             });
-                            onSpeakText(next.target, 'target');
+                            onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                           }
                         }}
                         className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
@@ -710,7 +859,7 @@ export function DrMacSentenceStudio({
                                 adj1: DR_MAC2_ADJS.find((x) => x.id === arAdj1Id) || DR_MAC2_ADJS[0],
                                 adj2: a,
                               });
-                              onSpeakText(next.target, 'target');
+                              onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                             }
                           }}
                           className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
@@ -732,10 +881,10 @@ export function DrMacSentenceStudio({
                 {enPattern !== 'you-are' && (
                   <div className="space-y-2">
                     <span className="text-xs font-semibold text-slate-500 block">
-                      1. Ders İsim Seç {enPattern === 'two-noun' ? '(1. İsim)' : ''}
+                      {activeWeekMeta.label} İsim Seç {enPattern === 'two-noun' ? '(1. İsim)' : ''}
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {DR_MAC1_NOUNS.map((n) => (
+                      {enNouns.map((n) => (
                         <button
                           key={n.id}
                           type="button"
@@ -745,11 +894,13 @@ export function DrMacSentenceStudio({
                               const next = buildEnglishLesson1Sentence({
                                 pattern: enPattern,
                                 noun1: n,
-                                noun2: DR_MAC1_NOUNS.find((x) => x.id === enNoun2Id) || DR_MAC1_NOUNS[1],
-                                adj1: DR_MAC1_ADJS.find((a) => a.id === enAdj1Id) || DR_MAC1_ADJS[0],
-                                adj2: DR_MAC1_ADJS.find((a) => a.id === enAdj2Id) || DR_MAC1_ADJS[1],
+                                noun2: enNouns.find((x) => x.id === enNoun2Id) || enNouns[1] || enNouns[0],
+                                adj1: enAdjs.find((a) => a.id === enAdj1Id) || enAdjs[0],
+                                adj2: enAdjs.find((a) => a.id === enAdj2Id) || enAdjs[1] || enAdjs[0],
+                                availableNouns: enNouns,
+                                availableAdjs: enAdjs,
                               });
-                              onSpeakText(next.target, 'target');
+                              onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                             }
                           }}
                           className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
@@ -770,67 +921,76 @@ export function DrMacSentenceStudio({
                       2. İsim Seç (&quot;and&quot; sonrası)
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {DR_MAC1_NOUNS.filter((n) => n.id !== enNoun1Id).map((n) => (
+                      {enNouns
+                        .filter((n) => n.id !== enNoun1Id)
+                        .map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              setEnNoun2Id(n.id);
+                              if (audioStarted) {
+                                const next = buildEnglishLesson1Sentence({
+                                  pattern: enPattern,
+                                  noun1: enNouns.find((x) => x.id === enNoun1Id) || enNouns[0],
+                                  noun2: n,
+                                  adj1: enAdjs.find((a) => a.id === enAdj1Id) || enAdjs[0],
+                                  adj2: enAdjs.find((a) => a.id === enAdj2Id) || enAdjs[1] || enAdjs[0],
+                                  availableNouns: enNouns,
+                                  availableAdjs: enAdjs,
+                                });
+                                onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+                              }
+                            }}
+                            className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                              enNoun2Id === n.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                            }`}
+                          >
+                            <span className="font-serif">{n.word}</span>
+                            <span className="opacity-75">({n.tr})</span>
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+
+                {!hideAdjSelector && (
+                  <div className="space-y-2">
+                    <span className="text-xs font-semibold text-slate-500 block">
+                      {activeWeekMeta.label} Sıfat Seç{' '}
+                      {enPattern === 'two-adj' || enPattern === 'you-are' ? '(1. Sıfat)' : ''}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {enAdjs.map((a) => (
                         <button
-                          key={n.id}
+                          key={a.id}
                           type="button"
                           onClick={() => {
-                            setEnNoun2Id(n.id);
+                            setEnAdj1Id(a.id);
                             if (audioStarted) {
                               const next = buildEnglishLesson1Sentence({
                                 pattern: enPattern,
-                                noun1: DR_MAC1_NOUNS.find((x) => x.id === enNoun1Id) || DR_MAC1_NOUNS[0],
-                                noun2: n,
-                                adj1: DR_MAC1_ADJS.find((a) => a.id === enAdj1Id) || DR_MAC1_ADJS[0],
-                                adj2: DR_MAC1_ADJS.find((a) => a.id === enAdj2Id) || DR_MAC1_ADJS[1],
+                                noun1: enNouns.find((x) => x.id === enNoun1Id) || enNouns[0],
+                                noun2: enNouns.find((x) => x.id === enNoun2Id) || enNouns[1] || enNouns[0],
+                                adj1: a,
+                                adj2: enAdjs.find((x) => x.id === enAdj2Id) || enAdjs[1] || enAdjs[0],
+                                availableNouns: enNouns,
+                                availableAdjs: enAdjs,
                               });
-                              onSpeakText(next.target, 'target');
+                              onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                             }
                           }}
                           className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                            enNoun2Id === n.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                            enAdj1Id === a.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
                           }`}
                         >
-                          <span className="font-serif">{n.word}</span>
-                          <span className="opacity-75">({n.tr})</span>
+                          <span className="font-serif">{a.word}</span>
+                          <span className="opacity-75">({a.tr})</span>
                         </button>
                       ))}
                     </div>
                   </div>
                 )}
-
-                <div className="space-y-2">
-                  <span className="text-xs font-semibold text-slate-500 block">
-                    1. Ders Sıfat Seç {enPattern === 'two-adj' || enPattern === 'you-are' ? '(1. Sıfat)' : ''}
-                  </span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {DR_MAC1_ADJS.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => {
-                          setEnAdj1Id(a.id);
-                          if (audioStarted) {
-                            const next = buildEnglishLesson1Sentence({
-                              pattern: enPattern,
-                              noun1: DR_MAC1_NOUNS.find((x) => x.id === enNoun1Id) || DR_MAC1_NOUNS[0],
-                              noun2: DR_MAC1_NOUNS.find((x) => x.id === enNoun2Id) || DR_MAC1_NOUNS[1],
-                              adj1: a,
-                              adj2: DR_MAC1_ADJS.find((x) => x.id === enAdj2Id) || DR_MAC1_ADJS[1],
-                            });
-                            onSpeakText(next.target, 'target');
-                          }
-                        }}
-                        className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                          enAdj1Id === a.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
-                        }`}
-                      >
-                        <span className="font-serif">{a.word}</span>
-                        <span className="opacity-75">({a.tr})</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
 
                 {(enPattern === 'two-adj' || enPattern === 'you-are') && (
                   <div className="space-y-2">
@@ -838,31 +998,35 @@ export function DrMacSentenceStudio({
                       2. Sıfat Seç (&quot;and&quot; sonrası)
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {DR_MAC1_ADJS.filter((a) => a.id !== enAdj1Id).map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => {
-                            setEnAdj2Id(a.id);
-                            if (audioStarted) {
-                              const next = buildEnglishLesson1Sentence({
-                                pattern: enPattern,
-                                noun1: DR_MAC1_NOUNS.find((x) => x.id === enNoun1Id) || DR_MAC1_NOUNS[0],
-                                noun2: DR_MAC1_NOUNS.find((x) => x.id === enNoun2Id) || DR_MAC1_NOUNS[1],
-                                adj1: DR_MAC1_ADJS.find((x) => x.id === enAdj1Id) || DR_MAC1_ADJS[0],
-                                adj2: a,
-                              });
-                              onSpeakText(next.target, 'target');
-                            }
-                          }}
-                          className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                            enAdj2Id === a.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
-                          }`}
-                        >
-                          <span className="font-serif">{a.word}</span>
-                          <span className="opacity-75">({a.tr})</span>
-                        </button>
-                      ))}
+                      {enAdjs
+                        .filter((a) => a.id !== enAdj1Id)
+                        .map((a) => (
+                          <button
+                            key={a.id}
+                            type="button"
+                            onClick={() => {
+                              setEnAdj2Id(a.id);
+                              if (audioStarted) {
+                                const next = buildEnglishLesson1Sentence({
+                                  pattern: enPattern,
+                                  noun1: enNouns.find((x) => x.id === enNoun1Id) || enNouns[0],
+                                  noun2: enNouns.find((x) => x.id === enNoun2Id) || enNouns[1] || enNouns[0],
+                                  adj1: enAdjs.find((x) => x.id === enAdj1Id) || enAdjs[0],
+                                  adj2: a,
+                                  availableNouns: enNouns,
+                                  availableAdjs: enAdjs,
+                                });
+                                onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+                              }
+                            }}
+                            className={`min-h-[42px] px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
+                              enAdj2Id === a.id ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                            }`}
+                          >
+                            <span className="font-serif">{a.word}</span>
+                            <span className="opacity-75">({a.tr})</span>
+                          </button>
+                        ))}
                     </div>
                   </div>
                 )}
