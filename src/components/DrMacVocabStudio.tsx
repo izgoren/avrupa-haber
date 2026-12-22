@@ -84,6 +84,7 @@ interface DrMacPreferences {
 }
 
 const PACK_SIZE = 25;
+const ALL_LESSONS_ID = '__all_lessons__';
 
 function getStorageKeys(variant: DrMacDeckVariant) {
   if (variant === 'dr-mac-2') {
@@ -95,22 +96,37 @@ function getStorageKeys(variant: DrMacDeckVariant) {
   }
   return {
     progress: 'pusula_drmac_progress_v1',
-    prefs: 'pusula_drmac_prefs_v5',
+    prefs: 'pusula_drmac_prefs_v6',
     customStore: null,
   };
 }
 
-const DEFAULT_PREFS: DrMacPreferences = {
-  direction: 'tr-en',
-  autoSpeak: true,
-  showVisuals: true,
-  voiceSpeed: 'slow',
-  autoSpeedSec: 5,
-  isShuffled: false,
-  shuffleSeed: 1,
-  activePack: 1,
-  activeLessonId: 'ders-1',
-};
+function getDefaultPrefs(variant: DrMacDeckVariant): DrMacPreferences {
+  if (variant === 'dr-mac-2') {
+    return {
+      direction: 'tr-en',
+      autoSpeak: true,
+      showVisuals: true,
+      voiceSpeed: 'slow',
+      autoSpeedSec: 5,
+      isShuffled: false,
+      shuffleSeed: 1,
+      activePack: 1,
+      activeLessonId: 'ders-1',
+    };
+  }
+  return {
+    direction: 'tr-en',
+    autoSpeak: true,
+    showVisuals: true,
+    voiceSpeed: 'slow',
+    autoSpeedSec: 5,
+    isShuffled: true,
+    shuffleSeed: 1,
+    activePack: 1,
+    activeLessonId: ALL_LESSONS_ID,
+  };
+}
 
 function loadProgress(storageKey: string): ProgressMap {
   if (typeof window === 'undefined') return {};
@@ -137,11 +153,12 @@ function loadProgress(storageKey: string): ProgressMap {
   }
 }
 
-function loadPrefs(storageKey: string): DrMacPreferences {
-  if (typeof window === 'undefined') return DEFAULT_PREFS;
+function loadPrefs(storageKey: string, variant: DrMacDeckVariant): DrMacPreferences {
+  const defaults = getDefaultPrefs(variant);
+  if (typeof window === 'undefined') return defaults;
   try {
     const raw = localStorage.getItem(storageKey);
-    if (!raw) return DEFAULT_PREFS;
+    if (!raw) return defaults;
     const parsed = JSON.parse(raw) as Partial<DrMacPreferences>;
     return {
       direction: parsed.direction === 'en-tr' ? 'en-tr' : 'tr-en',
@@ -152,7 +169,8 @@ function loadPrefs(storageKey: string): DrMacPreferences {
         parsed.autoSpeedSec === 3 || parsed.autoSpeedSec === 5 || parsed.autoSpeedSec === 8
           ? parsed.autoSpeedSec
           : 5,
-      isShuffled: typeof parsed.isShuffled === 'boolean' ? parsed.isShuffled : false,
+      isShuffled:
+        typeof parsed.isShuffled === 'boolean' ? parsed.isShuffled : defaults.isShuffled,
       shuffleSeed:
         typeof parsed.shuffleSeed === 'number' && parsed.shuffleSeed > 0
           ? parsed.shuffleSeed
@@ -166,10 +184,10 @@ function loadPrefs(storageKey: string): DrMacPreferences {
           ? null
           : typeof parsed.activeLessonId === 'string' && parsed.activeLessonId.trim()
           ? parsed.activeLessonId
-          : 'ders-1',
+          : defaults.activeLessonId,
     };
   } catch {
-    return DEFAULT_PREFS;
+    return defaults;
   }
 }
 
@@ -539,8 +557,10 @@ export function DrMacVocabStudio({
     loadProgress(getStorageKeys(variant).progress)
   );
   const [prefs, setPrefs] = useState<DrMacPreferences>(() =>
-    loadPrefs(getStorageKeys(variant).prefs)
+    loadPrefs(getStorageKeys(variant).prefs, variant)
   );
+  // In Dr.Mac1 Akış, default to cumulative added lessons (null = cumulative all added lessons)
+  const [akisLessonOverride, setAkisLessonOverride] = useState<string | null>(null);
   // Akış always mirrors the exact opposite direction of Dil Kartları for two-way mastery
   const akisDirection: Direction = prefs.direction === 'tr-en' ? 'en-tr' : 'tr-en';
 
@@ -1359,18 +1379,76 @@ export function DrMacVocabStudio({
     [progress]
   );
 
-  // Lessons (1. Ders, ...)
+  // Lessons (1. Ders, 2. Ders, ...)
   const lessons = useMemo<DrMacLesson[]>(() => store?.lessons || [], [store]);
+
+  // Virtual combined lesson covering all added lessons in Dr.Mac1 (e.g. 1–2. Ders)
+  const allAddedLessonsVirtual = useMemo<DrMacLesson | null>(() => {
+    if (isArabic || lessons.length <= 1) return null;
+    const seen = new Set<string>();
+    const wordIds: string[] = [];
+    const pairs: [string, string][] = [];
+    for (const lesson of lessons) {
+      for (const id of lesson.wordIds) {
+        if (!seen.has(id)) {
+          seen.add(id);
+          wordIds.push(id);
+        }
+      }
+      if (lesson.pairs) {
+        pairs.push(...lesson.pairs);
+      }
+    }
+    const firstNo = lessons[0].lessonNo;
+    const lastNo = lessons[lessons.length - 1].lessonNo;
+    return {
+      id: ALL_LESSONS_ID,
+      lessonNo: 0,
+      title: `${firstNo}–${lastNo}. Ders`,
+      subtitle: 'Eklenen Dersler',
+      note: 'Eklenen tüm derslerin kelimeleri birlikte çalışılır.',
+      wordIds,
+      pairs,
+    };
+  }, [isArabic, lessons]);
+
+  const wordLessonTitleMap = useMemo<Map<string, string>>(() => {
+    const map = new Map<string, string>();
+    for (const lesson of lessons) {
+      for (const wid of lesson.wordIds) {
+        if (!map.has(wid)) map.set(wid, lesson.title);
+      }
+    }
+    return map;
+  }, [lessons]);
 
   const activeLesson = useMemo<DrMacLesson | null>(() => {
     if (!prefs.activeLessonId || lessons.length === 0) return null;
+    if (prefs.activeLessonId === ALL_LESSONS_ID) {
+      return allAddedLessonsVirtual || lessons[0] || null;
+    }
     return lessons.find((l) => l.id === prefs.activeLessonId) || null;
-  }, [lessons, prefs.activeLessonId]);
+  }, [lessons, prefs.activeLessonId, allAddedLessonsVirtual]);
 
   const activeLessonWords = useMemo<DrMacWordEntry[]>(() => {
     if (!store || !activeLesson) return [];
     return getDrMacLessonWords(store, activeLesson);
   }, [store, activeLesson]);
+
+  // In Dr.Mac1 Akış, show added lessons cumulatively in order (1. Ders -> 2. Ders -> ...) by default
+  const effectiveAkisLesson = useMemo<DrMacLesson | null>(() => {
+    if (!activeLesson) return null;
+    if (isArabic || !allAddedLessonsVirtual) return activeLesson;
+    if (akisLessonOverride) {
+      return lessons.find((l) => l.id === akisLessonOverride) || allAddedLessonsVirtual;
+    }
+    return allAddedLessonsVirtual;
+  }, [activeLesson, isArabic, allAddedLessonsVirtual, akisLessonOverride, lessons]);
+
+  const effectiveAkisLessonWords = useMemo<DrMacWordEntry[]>(() => {
+    if (!store || !effectiveAkisLesson) return [];
+    return getDrMacLessonWords(store, effectiveAkisLesson);
+  }, [store, effectiveAkisLesson]);
 
   const lessonSummaries = useMemo(() => {
     if (!store) return [];
@@ -1463,8 +1541,13 @@ export function DrMacVocabStudio({
   // Active study deck
   const activeDeck = useMemo<DrMacWordEntry[]>(() => {
     if (!store) return [];
+    const isDrMac1CumulativeAkis =
+      mode === 'akis' && !isArabic && Boolean(effectiveAkisLesson);
+
     let base: DrMacWordEntry[];
-    if (activeLesson) {
+    if (isDrMac1CumulativeAkis) {
+      base = effectiveAkisLessonWords;
+    } else if (activeLesson) {
       base = activeLessonWords;
     } else if (prefs.activePack > 0) {
       const start = (prefs.activePack - 1) * PACK_SIZE;
@@ -1482,12 +1565,17 @@ export function DrMacVocabStudio({
       return true;
     });
 
-    if (prefs.isShuffled) {
+    // Akış displays cumulative added lessons in exact sequential order; Ezber respects shuffle (mixed by default in Dr.Mac1)
+    if (prefs.isShuffled && !isDrMac1CumulativeAkis) {
       list = seededShuffle(list, prefs.shuffleSeed);
     }
     return list;
   }, [
     store,
+    mode,
+    isArabic,
+    effectiveAkisLesson,
+    effectiveAkisLessonWords,
     activeLesson,
     activeLessonWords,
     prefs.activePack,
@@ -2333,7 +2421,9 @@ export function DrMacVocabStudio({
                   <div className="flex flex-wrap items-center gap-1.5 tabular-nums">
                     <span className="font-serif font-bold text-sm sm:text-base">
                       {activeLesson
-                        ? `${activeLesson.title} · ${activeLesson.subtitle}`
+                        ? activeLesson.id === ALL_LESSONS_ID
+                          ? `${activeLesson.title} · ${prefs.isShuffled ? 'Karışık' : 'Sıralı'}`
+                          : `${activeLesson.title} · ${activeLesson.subtitle}`
                         : activePackMeta
                         ? `1. Kur · Tur ${activePackMeta.packNo}`
                         : '1. Kur · Tümü'}
@@ -2373,6 +2463,34 @@ export function DrMacVocabStudio({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
+                    {allAddedLessonsVirtual && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPrefs((p) => ({
+                            ...p,
+                            activeLessonId: ALL_LESSONS_ID,
+                            isShuffled: true,
+                            shuffleSeed: p.shuffleSeed + 1,
+                          }));
+                          setLexiconScope('ders');
+                          setScope('tumu');
+                          setSelectedCategory('tumu');
+                          setCardIndex(0);
+                          setQuizIndex(0);
+                          setQuizPickedId(null);
+                          setIsRevealed(false);
+                          setAutoPhase('prompt');
+                        }}
+                        className={`min-h-[34px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          activeLesson?.id === ALL_LESSONS_ID
+                            ? 'kindle-btn-active'
+                            : 'kindle-btn-secondary'
+                        }`}
+                      >
+                        {allAddedLessonsVirtual.title} Karışık
+                      </button>
+                    )}
                     {lessons.map((lesson) => {
                       const isCurrent = activeLesson?.id === lesson.id;
                       return (
@@ -2562,7 +2680,11 @@ export function DrMacVocabStudio({
                             ? `Türkçe → ${targetLangLabel}`
                             : `${targetLangLabel} → Türkçe`}{' '}
                           · {DR_MAC_CATEGORY_LABELS[currentWord.category]} ·{' '}
-                          {activeLesson ? activeLesson.title : `s.${currentWord.page}`}
+                          {activeLesson
+                            ? activeLesson.id === ALL_LESSONS_ID
+                              ? wordLessonTitleMap.get(currentWord.id) || activeLesson.title
+                              : activeLesson.title
+                            : `s.${currentWord.page}`}
                           {currentStatus === 'known'
                             ? ' · Ezberlendi'
                             : currentStatus === 'learning'
@@ -2905,13 +3027,50 @@ export function DrMacVocabStudio({
                 <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm tabular-nums">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-serif font-bold text-sm sm:text-base">
-                      {activeLesson
-                        ? activeLesson.title
+                      {effectiveAkisLesson
+                        ? effectiveAkisLesson.id === ALL_LESSONS_ID
+                          ? `Kümülatif · ${effectiveAkisLesson.title}`
+                          : effectiveAkisLesson.title
                         : activePackMeta
                         ? `1. Kur · Tur ${activePackMeta.packNo}`
                         : '1. Kur · Tüm Kelimeler'}{' '}
                       · {activeDeck.length > 0 ? `${safeCardIndex + 1} / ${activeDeck.length}` : '0'}
                     </span>
+                    {!isArabic && allAddedLessonsVirtual && activeLesson && (
+                      <div className="inline-flex flex-wrap items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAkisLessonOverride(null);
+                            setCardIndex(0);
+                            setAutoPhase('prompt');
+                          }}
+                          className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            akisLessonOverride === null ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                          }`}
+                        >
+                          Kümülatif ({allAddedLessonsVirtual.wordIds.length})
+                        </button>
+                        {lessons.map((lesson) => (
+                          <button
+                            key={lesson.id}
+                            type="button"
+                            onClick={() => {
+                              setAkisLessonOverride(lesson.id);
+                              setCardIndex(0);
+                              setAutoPhase('prompt');
+                            }}
+                            className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                              akisLessonOverride === lesson.id
+                                ? 'kindle-btn-active'
+                                : 'kindle-btn-secondary'
+                            }`}
+                          >
+                            {lesson.title}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <button
                       type="button"
                       onClick={() => {
@@ -2994,6 +3153,9 @@ export function DrMacVocabStudio({
                     {/* Top Stage Meta + 2-Step Recall Progress */}
                     <div className="shrink-0 px-4 sm:px-8 pt-3.5 pb-2 flex items-center justify-between gap-2 text-xs sm:text-sm">
                       <span className="font-serif text-slate-500 truncate">
+                        {effectiveAkisLesson?.id === ALL_LESSONS_ID && wordLessonTitleMap.get(currentWord.id)
+                          ? `${wordLessonTitleMap.get(currentWord.id)} · `
+                          : ''}
                         {akisDirection === 'en-tr'
                           ? `${targetLangLabel} → Türkçe`
                           : `Türkçe → ${targetLangLabel}`}{' '}
@@ -3781,6 +3943,59 @@ export function DrMacVocabStudio({
                     Derslerim
                   </span>
                   <div className="space-y-2.5">
+                    {allAddedLessonsVirtual && (() => {
+                      const totalCount = allAddedLessonsVirtual.wordIds.length;
+                      const knownCount = allAddedLessonsVirtual.wordIds.filter(
+                        (id) => (progress[id]?.status || 'new') === 'known'
+                      ).length;
+                      const combinedPct = totalCount > 0 ? Math.round((knownCount / totalCount) * 100) : 0;
+                      const isCombinedActive = prefs.activeLessonId === ALL_LESSONS_ID;
+                      return (
+                        <button
+                          key={ALL_LESSONS_ID}
+                          type="button"
+                          onClick={() => {
+                            setPrefs((p) => ({
+                              ...p,
+                              activeLessonId: ALL_LESSONS_ID,
+                              isShuffled: true,
+                              shuffleSeed: p.shuffleSeed + 1,
+                            }));
+                            setAkisLessonOverride(null);
+                            setLexiconScope('ders');
+                            setScope('tumu');
+                            setSelectedCategory('tumu');
+                            setCardIndex(0);
+                            setQuizIndex(0);
+                            setQuizPickedId(null);
+                            setIsRevealed(false);
+                            setAutoPhase('prompt');
+                            setDrawerOpen(false);
+                          }}
+                          className={`w-full min-h-[68px] rounded-xl border px-4 py-3.5 text-left transition-colors cursor-pointer ${
+                            isCombinedActive ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-serif text-base font-bold">
+                              {allAddedLessonsVirtual.title} (Tümü)
+                            </span>
+                            <span className="text-sm font-semibold tabular-nums">
+                              {knownCount} / {totalCount}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs opacity-75">
+                            Ezberde karışık, Akışta kümülatif sıralı
+                          </p>
+                          <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                            <div
+                              className="h-full bg-slate-900 transition-[width] duration-300"
+                              style={{ width: `${combinedPct}%` }}
+                            />
+                          </div>
+                        </button>
+                      );
+                    })()}
                     {lessonSummaries.map(({ lesson, count, known, pct }) => {
                       const isActiveLesson = prefs.activeLessonId === lesson.id;
                       return (
