@@ -568,6 +568,8 @@ export function DrMacVocabStudio({
   );
   // In Dr.Mac1 Akış, default to cumulative added lessons (null = cumulative all added lessons)
   const [akisLessonOverride, setAkisLessonOverride] = useState<string | null>(null);
+  const [akisCumulativeShuffled, setAkisCumulativeShuffled] = useState<boolean>(true);
+  const [akisShuffleSeed, setAkisShuffleSeed] = useState<number>(() => (Date.now() % 90000) + 17);
   // Akış always mirrors the exact opposite direction of Dil Kartları for two-way mastery
   const akisDirection: Direction = prefs.direction === 'tr-en' ? 'en-tr' : 'tr-en';
 
@@ -598,7 +600,10 @@ export function DrMacVocabStudio({
   // Lexicon search & self-check state
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [lexiconLetter, setLexiconLetter] = useState<string>('Tümü');
-  const [lexiconScope, setLexiconScope] = useState<'ders' | 'tumu'>('ders');
+  const [lexiconScope, setLexiconScope] = useState<'ders' | 'kumulatif' | 'tumu'>('ders');
+  const [lexiconShuffleSeed, setLexiconShuffleSeed] = useState<number>(
+    () => (Date.now() % 90000) + 37
+  );
   const [hideMeanings, setHideMeanings] = useState<boolean>(false);
   const [revealedRowIds, setRevealedRowIds] = useState<Record<string, boolean>>({});
 
@@ -1452,7 +1457,12 @@ export function DrMacVocabStudio({
     return getDrMacLessonWords(store, activeLesson);
   }, [store, activeLesson]);
 
-  // In Dr.Mac1 Akış, show added lessons cumulatively in order (1. Ders -> 2. Ders -> ...) by default
+  const allAddedLessonsWords = useMemo<DrMacWordEntry[]>(() => {
+    if (!store || !allAddedLessonsVirtual) return [];
+    return getDrMacLessonWords(store, allAddedLessonsVirtual);
+  }, [store, allAddedLessonsVirtual]);
+
+  // In Dr.Mac1 Akış, show added lessons cumulatively and shuffled by default
   const effectiveAkisLesson = useMemo<DrMacLesson | null>(() => {
     if (!activeLesson) return null;
     if (isArabic || !allAddedLessonsVirtual) return activeLesson;
@@ -1582,8 +1592,13 @@ export function DrMacVocabStudio({
       return true;
     });
 
-    // Akış displays cumulative added lessons in exact sequential order; Ezber respects shuffle (mixed by default in Dr.Mac1)
-    if (prefs.isShuffled && !isDrMac1CumulativeAkis) {
+    // Cumulative Akış is shuffled by default; single-lesson Akış & Ezber respect prefs.isShuffled
+    const isCumulativeAkisActive = isDrMac1CumulativeAkis && akisLessonOverride === null;
+    if (isCumulativeAkisActive) {
+      if (akisCumulativeShuffled) {
+        list = seededShuffle(list, akisShuffleSeed);
+      }
+    } else if (prefs.isShuffled) {
       list = seededShuffle(list, prefs.shuffleSeed);
     }
     return list;
@@ -1593,6 +1608,9 @@ export function DrMacVocabStudio({
     isArabic,
     effectiveAkisLesson,
     effectiveAkisLessonWords,
+    akisLessonOverride,
+    akisCumulativeShuffled,
+    akisShuffleSeed,
     activeLesson,
     activeLessonWords,
     prefs.activePack,
@@ -1641,15 +1659,26 @@ export function DrMacVocabStudio({
     );
   }, [store, currentQuizWord, quizSeed, safeQuizIndex, activeLesson, activeLessonWords]);
 
-  // Lexicon vector search (active lesson in exact table order OR full 1. Kur)
+  const isCumulativeLexicon = Boolean(
+    (lexiconScope === 'kumulatif' && allAddedLessonsVirtual) ||
+      (lexiconScope === 'ders' && activeLesson?.id === ALL_LESSONS_ID)
+  );
+
+  // Lexicon vector search (cumulative added lessons shuffled, single lesson in order, or full 1. Kur)
   const lexiconItems = useMemo(() => {
     if (!store) return [];
     const trimmed = searchQuery.trim();
-    const showLessonOnly = Boolean(activeLesson && lexiconScope === 'ders');
+    const activeLexiconLesson =
+      lexiconScope === 'kumulatif' && allAddedLessonsVirtual
+        ? allAddedLessonsVirtual
+        : lexiconScope === 'ders'
+        ? activeLesson
+        : null;
+    const showLessonOnly = Boolean(activeLexiconLesson);
 
     if (trimmed) {
       const hits = searchDrMacVectors(store, trimmed, 60).map((h) => h.word);
-      const lessonSet = showLessonOnly && activeLesson ? new Set(activeLesson.wordIds) : null;
+      const lessonSet = activeLexiconLesson ? new Set(activeLexiconLesson.wordIds) : null;
       return hits.filter((w) => {
         if (lessonSet && !lessonSet.has(w.id)) return false;
         if (!showLessonOnly && lexiconLetter !== 'Tümü' && w.letter !== lexiconLetter) return false;
@@ -1657,8 +1686,13 @@ export function DrMacVocabStudio({
       });
     }
 
-    const base = showLessonOnly ? activeLessonWords : store.words;
-    return base.filter((w) => {
+    const base =
+      lexiconScope === 'kumulatif' && allAddedLessonsVirtual
+        ? allAddedLessonsWords
+        : showLessonOnly
+        ? activeLessonWords
+        : store.words;
+    const filtered = base.filter((w) => {
       if (!showLessonOnly && lexiconLetter !== 'Tümü' && w.letter !== lexiconLetter) return false;
       const st = progress[w.id]?.status || 'new';
       if (scope === 'kalan') return st !== 'known';
@@ -1666,7 +1700,25 @@ export function DrMacVocabStudio({
       if (scope === 'ezberlenen') return st === 'known';
       return true;
     });
-  }, [store, activeLesson, activeLessonWords, lexiconScope, searchQuery, lexiconLetter, scope, progress]);
+
+    if (isCumulativeLexicon) {
+      return seededShuffle(filtered, lexiconShuffleSeed);
+    }
+    return filtered;
+  }, [
+    store,
+    activeLesson,
+    activeLessonWords,
+    allAddedLessonsVirtual,
+    allAddedLessonsWords,
+    lexiconScope,
+    isCumulativeLexicon,
+    lexiconShuffleSeed,
+    searchQuery,
+    lexiconLetter,
+    scope,
+    progress,
+  ]);
 
   // Bilingual auto-speak in Ezber: strictly silent until user presses "Başla"
   const lastSpokenRef = useRef<string>('');
@@ -3005,6 +3057,8 @@ export function DrMacVocabStudio({
                           type="button"
                           onClick={() => {
                             setAkisLessonOverride(null);
+                            setAkisCumulativeShuffled(true);
+                            setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
                             setCardIndex(0);
                             setAutoPhase('prompt');
                           }}
@@ -3052,6 +3106,24 @@ export function DrMacVocabStudio({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    {!isArabic && allAddedLessonsVirtual && akisLessonOverride === null && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAkisCumulativeShuffled(true);
+                          setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
+                          setCardIndex(0);
+                          setAutoPhase('prompt');
+                        }}
+                        aria-label="Kümülatif akışı yeniden karıştır"
+                        title="Kümülatif akışı yeniden karıştır"
+                        className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                          akisCumulativeShuffled ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                        }`}
+                      >
+                        <Shuffle className="w-3.5 h-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() =>
@@ -3671,10 +3743,33 @@ export function DrMacVocabStudio({
 
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0">
                     {activeLesson && (
-                      <div className="inline-flex items-center gap-1">
+                      <div className="inline-flex items-center gap-1 flex-wrap">
+                        {!isArabic &&
+                          allAddedLessonsVirtual &&
+                          activeLesson.id !== ALL_LESSONS_ID && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setLexiconScope('kumulatif');
+                                setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97));
+                              }}
+                              className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                                lexiconScope === 'kumulatif'
+                                  ? 'kindle-btn-active'
+                                  : 'kindle-btn-secondary'
+                              }`}
+                            >
+                              Kümülatif ({allAddedLessonsWords.length})
+                            </button>
+                          )}
                         <button
                           type="button"
-                          onClick={() => setLexiconScope('ders')}
+                          onClick={() => {
+                            setLexiconScope('ders');
+                            if (activeLesson.id === ALL_LESSONS_ID) {
+                              setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97));
+                            }
+                          }}
                           className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                             lexiconScope === 'ders' ? 'kindle-btn-active' : 'kindle-btn-secondary'
                           }`}
@@ -3691,6 +3786,20 @@ export function DrMacVocabStudio({
                           1. Kur ({stats.total})
                         </button>
                       </div>
+                    )}
+
+                    {isCumulativeLexicon && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97))
+                        }
+                        aria-label="Kümülatif sözlüğü yeniden karıştır"
+                        title="Kümülatif sözlüğü yeniden karıştır"
+                        className="kindle-btn-active min-h-[40px] w-10 rounded-xl inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                      >
+                        <Shuffle className="w-4 h-4" />
+                      </button>
                     )}
 
                     <button
@@ -3714,7 +3823,10 @@ export function DrMacVocabStudio({
                 </div>
 
                 {/* Horizontal A-Z Ribbon */}
-                {!(activeLesson && lexiconScope === 'ders') && (
+                {!(
+                  (activeLesson && lexiconScope === 'ders') ||
+                  (allAddedLessonsVirtual && lexiconScope === 'kumulatif')
+                ) && (
                   <div className="flex items-center gap-1 overflow-x-auto no-scrollbar pb-2 border-b border-slate-200/80">
                     {['Tümü', ...store.letters].map((letter) => (
                       <button
@@ -3731,9 +3843,14 @@ export function DrMacVocabStudio({
                   </div>
                 )}
 
-                {activeLesson && lexiconScope === 'ders' && activeLesson.note && (
+                {((activeLesson && lexiconScope === 'ders' && activeLesson.note) ||
+                  isCumulativeLexicon) && (
                   <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 text-sm text-slate-500">
-                    <span className="font-serif">{activeLesson.note}</span>
+                    <span className="font-serif">
+                      {isCumulativeLexicon
+                        ? 'Kümülatif ders kelimeleri karışık sırada listelenir.'
+                        : activeLesson?.note}
+                    </span>
                     {hideMeanings && (
                       <span className="text-teal-700 font-semibold">
                         Anlamını görmek için kelimenin üzerine dokun
@@ -3811,7 +3928,9 @@ export function DrMacVocabStudio({
                               </div>
                               <span className={`text-xs text-slate-500 tabular-nums ${showNumber ? 'pl-7' : ''}`}>
                                 {DR_MAC_CATEGORY_LABELS[word.category]}
-                                {activeLesson && lexiconScope === 'ders'
+                                {isCumulativeLexicon
+                                  ? ` · ${wordLessonTitleMap.get(word.id) || allAddedLessonsVirtual?.title || activeLesson?.title || ''}`
+                                  : activeLesson && lexiconScope === 'ders'
                                   ? ` · ${activeLesson.title}`
                                   : ` · s.${word.page}`}
                                 {st === 'known' ? ' · Ezberlendi' : st === 'learning' ? ' · Tekrar' : ''}
@@ -4095,7 +4214,7 @@ export function DrMacVocabStudio({
                             </span>
                           </div>
                           <p className="mt-1 text-xs opacity-75">
-                            Ezberde karışık, Akışta kümülatif sıralı
+                            Ezber, Akış, Sözlük ve Konuşmada kümülatif karışık
                           </p>
                           <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                             <div

@@ -240,7 +240,9 @@ export function DrMacDailyVoiceDrill({
 
   const [selectedSourceId, setSelectedSourceId] = useState<string>(defaultSourceId);
   const [direction, setDirection] = useState<DrillDirection>('target-tr');
-  const [order, setOrder] = useState<DrillOrder>('sirali');
+  const [order, setOrder] = useState<DrillOrder>(() =>
+    defaultSourceId.startsWith('cumulative:') ? 'karisik' : 'sirali'
+  );
   const [answerSeconds, setAnswerSeconds] = useState<6 | 8>(6);
   const [shuffleSeed, setShuffleSeed] = useState<number>(() => Date.now() % 100000);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
@@ -700,7 +702,13 @@ export function DrMacDailyVoiceDrill({
       runIdRef.current += 1;
       stopAllTimersAndMic();
       onStopAudio();
-      if (nextSourceId !== undefined) setSelectedSourceId(nextSourceId);
+      if (nextSourceId !== undefined) {
+        setSelectedSourceId(nextSourceId);
+        if (nextOrder === undefined && nextSourceId.startsWith('cumulative:')) {
+          setOrder('karisik');
+          setShuffleSeed((s) => s + 137 + (Date.now() % 97));
+        }
+      }
       if (nextDir !== undefined) setDirection(nextDir);
       if (nextOrder !== undefined) {
         setOrder(nextOrder);

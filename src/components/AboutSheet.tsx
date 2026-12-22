@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.54';
+export const APP_VERSION = '2.7.55';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler: Sınav gün sayaçlarının mobilde üstten kesilerek görünmeme sorunu düzeltildi.',
+  'Dr.Mac: Sözlük, Akış, Cümle ve Konuşma sekmelerinde kümülatif dersler artık karışık sırada gelir.',
 ];
 
 interface AboutSheetProps {

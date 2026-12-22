@@ -105,6 +105,19 @@ const PATTERNS_BY_SCOPE: Record<
   ],
 };
 
+function seededShuffleList<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let s = (seed + 29) >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
 export function DrMacSentenceStudio({
   variant,
   audioStarted,
@@ -117,15 +130,28 @@ export function DrMacSentenceStudio({
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
 
-  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('hafta-1');
+  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-2');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
+  const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
 
-  const exercises = useMemo(
-    () => getLessonExercises(variant, weekScope),
-    [variant, weekScope]
-  );
-  const enNouns = useMemo(() => getEnglishNounsForScope(weekScope), [weekScope]);
-  const enAdjs = useMemo(() => getEnglishAdjsForScope(weekScope), [weekScope]);
+  const exercises = useMemo(() => {
+    const raw = getLessonExercises(variant, weekScope);
+    if (!isArabic && weekScope === 'kumulatif-1-2') {
+      return seededShuffleList(raw, cumulativeSeed);
+    }
+    return raw;
+  }, [variant, isArabic, weekScope, cumulativeSeed]);
+
+  const enNouns = useMemo(() => {
+    const raw = getEnglishNounsForScope(weekScope);
+    return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 11) : raw;
+  }, [weekScope, cumulativeSeed]);
+
+  const enAdjs = useMemo(() => {
+    const raw = getEnglishAdjsForScope(weekScope);
+    return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 23) : raw;
+  }, [weekScope, cumulativeSeed]);
+
   const activeWeekMeta = useMemo(
     () => WEEK_OPTIONS.find((w) => w.id === weekScope) || WEEK_OPTIONS[0],
     [weekScope]
@@ -364,19 +390,42 @@ export function DrMacSentenceStudio({
       {/* Compact Week / Video Topic Selector (Dr.Mac1) */}
       {!isArabic && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-          <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] self-start">
-            {WEEK_OPTIONS.map((opt) => (
+          <div className="flex items-center gap-1.5 self-start">
+            <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
+              {WEEK_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setWeekScope(opt.id);
+                    if (opt.id === 'kumulatif-1-2') {
+                      setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                    }
+                  }}
+                  className={`h-7 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    weekScope === opt.id ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            {weekScope === 'kumulatif-1-2' && (
               <button
-                key={opt.id}
                 type="button"
-                onClick={() => setWeekScope(opt.id)}
-                className={`h-7 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  weekScope === opt.id ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
-                }`}
+                onClick={() => {
+                  setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                  setExIndex(0);
+                  setPickedIndices([]);
+                  setCheckState('idle');
+                }}
+                aria-label="Kümülatif cümleleri yeniden karıştır"
+                title="Kümülatif cümleleri yeniden karıştır"
+                className="kindle-btn-active w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
               >
-                {opt.label}
+                <Shuffle className="w-3.5 h-3.5" />
               </button>
-            ))}
+            )}
           </div>
           <p className="text-[11px] sm:text-xs font-serif opacity-70 truncate">
             {activeWeekMeta.videoTopic}
