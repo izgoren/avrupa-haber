@@ -77,13 +77,21 @@ interface WordProgressRecord {
 type ProgressMap = Record<string, WordProgressRecord>;
 
 type VoiceSpeed = 'slow' | 'normal';
+type FlowSpeedSec = 1 | 3 | 5 | 8;
+
+const FLOW_SPEED_OPTIONS: FlowSpeedSec[] = [1, 3, 5, 8];
+
+function getNextFlowSpeed(current: FlowSpeedSec): FlowSpeedSec {
+  const idx = FLOW_SPEED_OPTIONS.indexOf(current);
+  return FLOW_SPEED_OPTIONS[(idx + 1) % FLOW_SPEED_OPTIONS.length];
+}
 
 interface DrMacPreferences {
   direction: Direction;
   autoSpeak: boolean;
   showVisuals: boolean;
   voiceSpeed: VoiceSpeed;
-  autoSpeedSec: 3 | 5 | 8;
+  autoSpeedSec: FlowSpeedSec;
   isShuffled: boolean;
   shuffleSeed: number;
   activePack: number; // 0 = all words, 1..N = 25-word 1. Kur pack
@@ -173,7 +181,10 @@ function loadPrefs(storageKey: string, variant: DrMacDeckVariant): DrMacPreferen
       showVisuals: typeof parsed.showVisuals === 'boolean' ? parsed.showVisuals : true,
       voiceSpeed: parsed.voiceSpeed === 'normal' ? 'normal' : 'slow',
       autoSpeedSec:
-        parsed.autoSpeedSec === 3 || parsed.autoSpeedSec === 5 || parsed.autoSpeedSec === 8
+        parsed.autoSpeedSec === 1 ||
+        parsed.autoSpeedSec === 3 ||
+        parsed.autoSpeedSec === 5 ||
+        parsed.autoSpeedSec === 8
           ? parsed.autoSpeedSec
           : 5,
       isShuffled:
@@ -586,6 +597,10 @@ export function DrMacVocabStudio({
   const [autoPhase, setAutoPhase] = useState<'prompt' | 'reveal'>('prompt');
   const [autoTickPct, setAutoTickPct] = useState<number>(0);
   const [autoRunSeq, setAutoRunSeq] = useState<number>(0);
+  const [kartAutoFlow, setKartAutoFlow] = useState<boolean>(false);
+  const [lexiconAutoFlow, setLexiconAutoFlow] = useState<boolean>(false);
+  const [lexiconFlowIndex, setLexiconFlowIndex] = useState<number>(0);
+  const lexiconRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
   // Explicit user-triggered audio start gate: never emit lesson audio until user clicks "Başla"
   const [audioStarted, setAudioStarted] = useState<boolean>(false);
@@ -1900,6 +1915,69 @@ export function DrMacVocabStudio({
     return () => window.clearInterval(intervalId);
   }, [mode, autoRunning, autoPhase, currentWord, prefs.autoSpeedSec, activeDeck.length]);
 
+  const cycleAutoSpeed = useCallback(() => {
+    setPrefs((p) => ({
+      ...p,
+      autoSpeedSec: getNextFlowSpeed(p.autoSpeedSec),
+    }));
+  }, []);
+
+  // Ezber auto-flow loop (1 sn / 3 sn / 5 sn / 8 sn)
+  useEffect(() => {
+    if (mode !== 'kart' || !kartAutoFlow || !currentWord) return;
+    const timerId = window.setTimeout(() => {
+      if (!isRevealed) {
+        setIsRevealed(true);
+      } else {
+        setIsRevealed(false);
+        setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0));
+      }
+    }, prefs.autoSpeedSec * 1000);
+    return () => window.clearTimeout(timerId);
+  }, [mode, kartAutoFlow, isRevealed, currentWord, prefs.autoSpeedSec, activeDeck.length]);
+
+  // Test auto-advance after picking an option using prefs.autoSpeedSec (1 sn / 3 sn / 5 sn / 8 sn)
+  useEffect(() => {
+    if (mode !== 'test' || quizPickedId === null) return;
+    const timerId = window.setTimeout(() => {
+      setQuizPickedId(null);
+      setQuizIndex((prev) => prev + 1);
+      setQuizSeed((s) => s + 11);
+    }, prefs.autoSpeedSec * 1000);
+    return () => window.clearTimeout(timerId);
+  }, [mode, quizPickedId, prefs.autoSpeedSec]);
+
+  // Sözlük auto-flow highlight + scroll + optional speech (1 sn / 3 sn / 5 sn / 8 sn)
+  useEffect(() => {
+    if (mode !== 'sozluk' || !lexiconAutoFlow || lexiconItems.length === 0) return;
+    const safeIdx = lexiconFlowIndex % lexiconItems.length;
+    const activeWord = lexiconItems[safeIdx];
+    if (activeWord) {
+      lexiconRowRefs.current[activeWord.id]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+      });
+      if (prefs.autoSpeak) {
+        void speakEnglish(activeWord.speakText, prefs.voiceSpeed, activeWord.id, {
+          lang: 'target',
+        });
+      }
+    }
+    const timerId = window.setTimeout(() => {
+      setLexiconFlowIndex((prev) => (prev + 1) % lexiconItems.length);
+    }, prefs.autoSpeedSec * 1000);
+    return () => window.clearTimeout(timerId);
+  }, [
+    mode,
+    lexiconAutoFlow,
+    lexiconFlowIndex,
+    lexiconItems,
+    prefs.autoSpeedSec,
+    prefs.autoSpeak,
+    prefs.voiceSpeed,
+    speakEnglish,
+  ]);
+
   // Quiz selection
   const handleSelectQuizOption = useCallback(
     (option: DrMacWordEntry) => {
@@ -2259,6 +2337,8 @@ export function DrMacVocabStudio({
     setMode(nextMode);
     setMoreMenuOpen(false);
     if (nextMode !== 'akis') setAutoRunning(false);
+    if (nextMode !== 'kart') setKartAutoFlow(false);
+    if (nextMode !== 'sozluk') setLexiconAutoFlow(false);
     if (
       nextMode === 'sozluk' ||
       nextMode === 'kurallar' ||
@@ -2552,8 +2632,42 @@ export function DrMacVocabStudio({
                     )}
                   </div>
 
-                  {/* Minimal 3-Action Icon Strip */}
+                  {/* Minimal Action Icon Strip */}
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (kartAutoFlow) {
+                          setKartAutoFlow(false);
+                        } else {
+                          unlockAudioSession();
+                          setKartAutoFlow(true);
+                        }
+                      }}
+                      aria-label={kartAutoFlow ? 'Otomatik geçişi durdur' : 'Otomatik geçişi başlat'}
+                      title={
+                        kartAutoFlow
+                          ? `Otomatik geçiş açık (${prefs.autoSpeedSec} sn)`
+                          : `Otomatik geçişi başlat (${prefs.autoSpeedSec} sn)`
+                      }
+                      className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                        kartAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                      }`}
+                    >
+                      {kartAutoFlow ? (
+                        <Pause className="w-3.5 h-3.5" />
+                      ) : (
+                        <Play className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cycleAutoSpeed}
+                      title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
+                      className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+                    >
+                      {prefs.autoSpeedSec} sn
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -3126,13 +3240,8 @@ export function DrMacVocabStudio({
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        setPrefs((p) => ({
-                          ...p,
-                          autoSpeedSec: p.autoSpeedSec === 3 ? 5 : p.autoSpeedSec === 5 ? 8 : 3,
-                        }))
-                      }
-                      title="Geçiş süresini değiştir (3 sn / 5 sn / 8 sn)"
+                      onClick={cycleAutoSpeed}
+                      title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
                       className="kindle-btn-secondary h-8 px-2.5 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
                     >
                       {prefs.autoSpeedSec} sn
@@ -3470,6 +3579,8 @@ export function DrMacVocabStudio({
               <DrMacSentenceStudio
                 variant={variant}
                 audioStarted={audioStarted}
+                autoSpeedSec={prefs.autoSpeedSec}
+                onCycleAutoSpeed={cycleAutoSpeed}
                 onStartAudio={() => {
                   unlockAudioSession();
                   setAudioStarted(true);
@@ -3585,6 +3696,14 @@ export function DrMacVocabStudio({
                             1x
                           </button>
                         </div>
+                        <button
+                          type="button"
+                          onClick={cycleAutoSpeed}
+                          title="Sonraki soruya geçiş hızı (1 sn / 3 sn / 5 sn / 8 sn)"
+                          className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+                        >
+                          {prefs.autoSpeedSec} sn
+                        </button>
                         <button
                           type="button"
                           onClick={() => {
@@ -3805,6 +3924,40 @@ export function DrMacVocabStudio({
                     <button
                       type="button"
                       onClick={() => {
+                        if (lexiconAutoFlow) {
+                          stopActiveAudio();
+                          setLexiconAutoFlow(false);
+                        } else if (lexiconItems.length > 0) {
+                          unlockAudioSession();
+                          setLexiconAutoFlow(true);
+                        }
+                      }}
+                      aria-label={lexiconAutoFlow ? 'Sözlük akışını durdur' : 'Sözlük akışını başlat'}
+                      title={
+                        lexiconAutoFlow
+                          ? `Sözlük akışı açık (${prefs.autoSpeedSec} sn)`
+                          : `Sözlük akışını başlat (${prefs.autoSpeedSec} sn)`
+                      }
+                      className={`min-h-[40px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        lexiconAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                      }`}
+                    >
+                      {lexiconAutoFlow ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                      <span>Akış</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={cycleAutoSpeed}
+                      title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
+                      className="kindle-btn-secondary min-h-[40px] px-2.5 rounded-xl text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      {prefs.autoSpeedSec} sn
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
                         setHideMeanings((prev) => !prev);
                         setRevealedRowIds({});
                       }}
@@ -3883,10 +4036,17 @@ export function DrMacVocabStudio({
                       const st = getWordStatus(word.id);
                       const isMasked = hideMeanings && !revealedRowIds[word.id];
                       const showNumber = Boolean(activeLesson && lexiconScope === 'ders' && !searchQuery.trim());
+                      const isFlowCurrent =
+                        lexiconAutoFlow && lexiconItems.length > 0 && idx === lexiconFlowIndex % lexiconItems.length;
                       return (
                         <div
                           key={word.id}
-                          className="py-4 md:border-b md:border-slate-200/70 flex items-center justify-between gap-3"
+                          ref={(el) => {
+                            lexiconRowRefs.current[word.id] = el;
+                          }}
+                          className={`py-4 md:border-b md:border-slate-200/70 flex items-center justify-between gap-3 transition-colors ${
+                            isFlowCurrent ? 'bg-teal-50/70 rounded-xl px-2 -mx-2' : ''
+                          }`}
                         >
                           <div
                             onClick={() => {
@@ -4456,6 +4616,26 @@ export function DrMacVocabStudio({
                       {opt.label}
                     </button>
                   ))}
+                </div>
+
+                <div className="space-y-1.5 pt-1">
+                  <span className="block text-xs font-bold opacity-75">
+                    Kelime Akış Hızı (Tüm Sekmeler)
+                  </span>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {FLOW_SPEED_OPTIONS.map((sec) => (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setPrefs((p) => ({ ...p, autoSpeedSec: sec }))}
+                        className={`min-h-[42px] px-2 rounded-xl text-sm font-semibold tabular-nums transition-colors cursor-pointer ${
+                          prefs.autoSpeedSec === sec ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                        }`}
+                      >
+                        {sec} sn
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 

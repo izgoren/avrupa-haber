@@ -37,6 +37,8 @@ type SubMode = 'alistirma' | 'serbest';
 interface DrMacSentenceStudioProps {
   variant: DrMacDeckVariant;
   audioStarted: boolean;
+  autoSpeedSec?: 1 | 3 | 5 | 8;
+  onCycleAutoSpeed?: () => void;
   onStartAudio: () => void;
   onStopAudio: () => void;
   onSpeakText: (text: string, lang: 'target' | 'tr', sentenceKey?: string) => void;
@@ -121,6 +123,8 @@ function seededShuffleList<T>(items: T[], seed: number): T[] {
 export function DrMacSentenceStudio({
   variant,
   audioStarted,
+  autoSpeedSec = 5,
+  onCycleAutoSpeed,
   onStartAudio,
   onStopAudio,
   onSpeakText,
@@ -133,6 +137,7 @@ export function DrMacSentenceStudio({
   const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-2');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
   const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
+  const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
 
   const exercises = useMemo(() => {
     const raw = getLessonExercises(variant, weekScope);
@@ -288,6 +293,95 @@ export function DrMacSentenceStudio({
       }
     }
   };
+
+  // Auto-advance after solving an exercise using autoSpeedSec (1 sn / 3 sn / 5 sn / 8 sn)
+  useEffect(() => {
+    if (subMode !== 'alistirma' || checkState !== 'correct' || exercises.length <= 1) return;
+    const timerId = window.setTimeout(() => {
+      const nextIdx = (exIndex + 1) % exercises.length;
+      setExIndex(nextIdx);
+      setPickedIndices([]);
+      setCheckState('idle');
+      if (audioStarted) {
+        const nextEx = exercises[nextIdx];
+        if (nextEx) {
+          onSpeakText(nextEx.tr, 'tr', `${nextEx.id}:tr`);
+        }
+      }
+    }, autoSpeedSec * 1000);
+    return () => window.clearTimeout(timerId);
+  }, [subMode, checkState, exIndex, exercises, autoSpeedSec, audioStarted, onSpeakText]);
+
+  // Continuous sentence flow mode when user toggles Akış (1 sn / 3 sn / 5 sn / 8 sn)
+  useEffect(() => {
+    if (!sentenceAutoFlow) return;
+    const timerId = window.setTimeout(() => {
+      if (subMode === 'alistirma') {
+        if (exercises.length === 0) return;
+        const nextIdx = (exIndex + 1) % exercises.length;
+        setExIndex(nextIdx);
+        setPickedIndices([]);
+        setCheckState('idle');
+        if (audioStarted) {
+          const nextEx = exercises[nextIdx];
+          if (nextEx) {
+            onSpeakText(nextEx.target, 'target', `${nextEx.id}:target`);
+          }
+        }
+      } else {
+        if (isArabic) {
+          const n = DR_MAC2_NOUNS[Math.floor(Math.random() * DR_MAC2_NOUNS.length)];
+          const a1 = DR_MAC2_ADJS[Math.floor(Math.random() * DR_MAC2_ADJS.length)];
+          const others = DR_MAC2_ADJS.filter((a) => a.id !== a1.id);
+          const a2 = others[Math.floor(Math.random() * others.length)] || DR_MAC2_ADJS[0];
+          setArNounId(n.id);
+          setArAdj1Id(a1.id);
+          setArAdj2Id(a2.id);
+          if (audioStarted) {
+            const next = buildArabicLesson1Sentence({ pattern: arPattern, noun: n, adj1: a1, adj2: a2 });
+            onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+          }
+        } else {
+          const n1 = enNouns[Math.floor(Math.random() * enNouns.length)];
+          const otherNouns = enNouns.filter((n) => n.id !== n1.id);
+          const n2 = otherNouns[Math.floor(Math.random() * otherNouns.length)] || enNouns[0];
+          const a1 = enAdjs[Math.floor(Math.random() * enAdjs.length)];
+          const otherAdjs = enAdjs.filter((a) => a.id !== a1.id);
+          const a2 = otherAdjs[Math.floor(Math.random() * otherAdjs.length)] || enAdjs[0];
+          setEnNoun1Id(n1.id);
+          setEnNoun2Id(n2.id);
+          setEnAdj1Id(a1.id);
+          setEnAdj2Id(a2.id);
+          if (audioStarted) {
+            const next = buildEnglishLesson1Sentence({
+              pattern: enPattern,
+              noun1: n1,
+              noun2: n2,
+              adj1: a1,
+              adj2: a2,
+              availableNouns: enNouns,
+              availableAdjs: enAdjs,
+            });
+            onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
+          }
+        }
+      }
+    }, autoSpeedSec * 1000);
+    return () => window.clearTimeout(timerId);
+  }, [
+    sentenceAutoFlow,
+    subMode,
+    exIndex,
+    exercises,
+    autoSpeedSec,
+    audioStarted,
+    isArabic,
+    arPattern,
+    enPattern,
+    enNouns,
+    enAdjs,
+    onSpeakText,
+  ]);
 
   const handleToggleToken = (originalIdx: number) => {
     if (checkState === 'correct') return;
@@ -457,17 +551,49 @@ export function DrMacSentenceStudio({
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={handleToggleStartAudio}
-          aria-pressed={audioStarted}
-          className={`h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-            audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
-          }`}
-        >
-          {audioStarted ? <Pause className="w-3 h-3 shrink-0" /> : <Play className="w-3 h-3 shrink-0" />}
-          <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() => setSentenceAutoFlow((v) => !v)}
+            aria-label={sentenceAutoFlow ? 'Cümle akışını durdur' : 'Cümle akışını başlat'}
+            title={
+              sentenceAutoFlow
+                ? `Cümle akışı açık (${autoSpeedSec} sn)`
+                : `Cümle akışını başlat (${autoSpeedSec} sn)`
+            }
+            className={`h-8 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              sentenceAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
+            }`}
+          >
+            {sentenceAutoFlow ? (
+              <Pause className="w-3 h-3 shrink-0" />
+            ) : (
+              <Play className="w-3 h-3 shrink-0" />
+            )}
+            <span>Akış</span>
+          </button>
+          {onCycleAutoSpeed && (
+            <button
+              type="button"
+              onClick={onCycleAutoSpeed}
+              title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
+              className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+            >
+              {autoSpeedSec} sn
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleStartAudio}
+            aria-pressed={audioStarted}
+            className={`h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
+            }`}
+          >
+            {audioStarted ? <Pause className="w-3 h-3 shrink-0" /> : <Play className="w-3 h-3 shrink-0" />}
+            <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
+          </button>
+        </div>
       </div>
 
       {/* MODE 1: EXERCISE SENTENCE BUILDER */}

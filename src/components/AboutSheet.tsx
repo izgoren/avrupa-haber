@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.55';
+export const APP_VERSION = '2.7.56';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac: Sözlük, Akış, Cümle ve Konuşma sekmelerinde kümülatif dersler artık karışık sırada gelir.',
+  'Dr.Mac: Tüm sekmelere (Ezber, Akış, Cümle, Konuşma, Test, Sözlük) 1 sn kelime akış hızı eklendi.',
 ];
 
 interface AboutSheetProps {

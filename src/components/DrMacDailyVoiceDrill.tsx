@@ -243,7 +243,7 @@ export function DrMacDailyVoiceDrill({
   const [order, setOrder] = useState<DrillOrder>(() =>
     defaultSourceId.startsWith('cumulative:') ? 'karisik' : 'sirali'
   );
-  const [answerSeconds, setAnswerSeconds] = useState<6 | 8>(6);
+  const [answerSeconds, setAnswerSeconds] = useState<1 | 3 | 6 | 8>(6);
   const [shuffleSeed, setShuffleSeed] = useState<number>(() => Date.now() % 100000);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [phase, setPhase] = useState<DrillPhase>('idle');
@@ -474,8 +474,15 @@ export function DrMacDailyVoiceDrill({
         onSpeakText(expectedSpeak, expectedLang, word.id);
       }
 
-      // Auto-advance hands-free to the next word (just like Dr. Mac Q&A loop)
-      const advanceDelayMs = finalResult.verdict === 'correct' ? 1650 : 2700;
+      // Auto-advance hands-free to the next word (faster transition when 1 sn mode is active)
+      const advanceDelayMs =
+        answerSeconds === 1
+          ? finalResult.verdict === 'correct'
+            ? 900
+            : 1300
+          : finalResult.verdict === 'correct'
+          ? 1650
+          : 2700;
       autoNextTimeoutRef.current = window.setTimeout(() => {
         if (runIdRef.current !== myRunId) return;
         const nextIdx = idx + 1;
@@ -487,7 +494,7 @@ export function DrMacDailyVoiceDrill({
         startWordRoundRef.current(nextIdx);
       }, advanceDelayMs);
     },
-    [direction, isArabic, autoSpeakPrompt, onSpeakText, deck.length, stopAllTimersAndMic]
+    [answerSeconds, direction, isArabic, autoSpeakPrompt, onSpeakText, deck.length, stopAllTimersAndMic]
   );
 
   const beginListeningPhase = useCallback(
@@ -826,9 +833,11 @@ export function DrMacDailyVoiceDrill({
 
           <button
             type="button"
-            onClick={() => setAnswerSeconds((s) => (s === 6 ? 8 : 6))}
+            onClick={() =>
+              setAnswerSeconds((s) => (s === 1 ? 3 : s === 3 ? 6 : s === 6 ? 8 : 1))
+            }
             className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums whitespace-nowrap cursor-pointer"
-            title="Cevaplama süresini değiştir (6 sn / 8 sn)"
+            title="Kelime akış / cevaplama süresini değiştir (1 sn / 3 sn / 6 sn / 8 sn)"
           >
             {answerSeconds}s
           </button>
