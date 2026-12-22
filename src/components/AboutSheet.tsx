@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.52';
+export const APP_VERSION = '2.7.54';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac: Butonlar sadeleştirilip küçültüldü ve ekran sabit uygulama görünümüne alındı.',
+  'Dersler: Sınav gün sayaçlarının mobilde üstten kesilerek görünmeme sorunu düzeltildi.',
 ];
 
 interface AboutSheetProps {

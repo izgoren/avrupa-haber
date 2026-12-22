@@ -761,7 +761,10 @@ function getExamCountdown(
     const y = Number(parts.find((p) => p.type === 'year')?.value);
     const m = Number(parts.find((p) => p.type === 'month')?.value);
     const d = Number(parts.find((p) => p.type === 'day')?.value);
-    todayUtcMs = Date.UTC(y, m - 1, d);
+    todayUtcMs =
+      Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)
+        ? Date.UTC(y, m - 1, d)
+        : Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   } catch {
     todayUtcMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
   }
@@ -915,15 +918,15 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
           </button>
         </header>
 
-        {/* Centered Kindle Book Cover Stage */}
-        <div className="flex-1 min-h-0 overflow-y-auto flex items-center justify-center p-3.5 sm:p-6">
-          <section className="w-full max-w-2xl kindle-page rounded-2xl border p-5 sm:p-7 space-y-4 sm:space-y-5">
+        {/* Safe Centered Kindle Book Cover Stage (never clips top on mobile) */}
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain flex flex-col items-center p-3 sm:p-6 pb-safe">
+          <section className="w-full max-w-2xl my-auto shrink-0 kindle-page rounded-2xl border p-4 sm:p-6 space-y-3.5 sm:space-y-4">
             {/* Exam Countdown Row: AÖF Final (16–17 Ocak 2027) & ÖSYM (18 Temmuz 2027) */}
-            <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3">
               {examCountdowns.map((exam) => (
                 <div
                   key={exam.id}
-                  className="rounded-xl border border-slate-300 bg-slate-50 px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0"
+                  className="kindle-surface rounded-xl border px-3 sm:px-3.5 py-2.5 flex items-center justify-between gap-2 min-w-0"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
@@ -960,24 +963,24 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
               ))}
             </div>
 
-            <div className="text-center space-y-1.5 pb-4 border-b border-slate-200">
-              <p className="text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
+            <div className="text-center space-y-1 pb-3 border-b border-slate-200">
+              <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.2em] text-slate-500">
                 KİTAP OKUMA &amp; ÇALIŞMA MODU
               </p>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
+              <h1 className="font-serif text-xl sm:text-3xl font-bold text-slate-900 tracking-tight">
                 Dersler
               </h1>
-              <p className="font-serif text-sm text-slate-600 max-w-md mx-auto">
+              <p className="font-serif text-xs sm:text-sm text-slate-600 max-w-md mx-auto">
                 Çalışmak istediğiniz kitaplığı seçin. ÖSYM ve Sayaç şifre ile, Dr.Mac1, Dr.Mac2, AÖF ve DSİ doğrudan açılır.
               </p>
             </div>
 
-            {/* Large Tactile Kindle Chapter Cards */}
-            <div className="space-y-2.5">
-              <p className="text-xs font-semibold uppercase tracking-widest text-slate-500">
+            {/* Tactile Kindle Chapter Cards */}
+            <div className="space-y-2">
+              <p className="text-[11px] sm:text-xs font-semibold uppercase tracking-widest text-slate-500">
                 Kitaplık Seçin
               </p>
-              <div className="grid grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
                 {COURSE_ACCESS_GROUPS.map((group, idx) => {
                   const isSelected = selectedGateGroup === group.id;
                   const requiresPasscode = Boolean(group.passcode);
@@ -988,7 +991,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                       key={group.id}
                       type="button"
                       onClick={() => handleSelectGateGroup(group.id)}
-                      className={`min-h-[64px] sm:min-h-[70px] rounded-xl border px-4 py-3 transition-colors flex items-center justify-between gap-2.5 text-left cursor-pointer ${
+                      className={`min-h-[56px] sm:min-h-[68px] rounded-xl border px-3.5 sm:px-4 py-2.5 sm:py-3 transition-colors flex items-center justify-between gap-2 text-left cursor-pointer ${
                         isFullWidthLast ? 'col-span-2' : ''
                       } ${
                         isSelected
@@ -997,11 +1000,11 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                       }`}
                     >
                       <div className="min-w-0">
-                        <span className="block font-serif text-lg sm:text-xl font-bold leading-tight">
+                        <span className="block font-serif text-base sm:text-xl font-bold leading-tight">
                           {group.title}
                         </span>
                         <span
-                          className={`block text-xs mt-0.5 ${
+                          className={`block text-[11px] sm:text-xs mt-0.5 ${
                             isSelected ? 'opacity-80' : 'text-slate-500'
                           }`}
                         >

@@ -11,11 +11,11 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Home,
   LayoutGrid,
   ListChecks,
   Mic,
   Moon,
-  Newspaper,
   Pause,
   Play,
   RotateCcw,
@@ -2271,23 +2271,24 @@ export function DrMacVocabStudio({
                 setAudioStarted(false);
                 onExitDers();
               }}
-              aria-label="Haberler ekranına dön"
-              title="Haberler ekranına dön"
-              className="kindle-btn-secondary hidden lg:inline-flex w-9 h-9 rounded-lg items-center justify-center transition-colors shrink-0 cursor-pointer"
+              aria-label="Anasayfaya dön"
+              title="Anasayfaya dön"
+              className="kindle-btn-secondary h-8 sm:h-9 px-2 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Newspaper className="w-4 h-4 shrink-0" />
+              <Home className="w-3.5 h-3.5 shrink-0" />
+              <span>Anasayfa</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
             title="Ders ve tur değiştir"
-            className="min-w-0 text-left px-1.5 py-1 rounded-lg hover:bg-black/5 transition-colors cursor-pointer flex items-baseline gap-1.5"
+            className="min-w-0 text-left px-1 py-1 rounded-lg hover:bg-black/5 transition-colors cursor-pointer flex items-baseline gap-1"
           >
-            <span className="font-serif text-sm sm:text-[15px] font-bold tracking-tight whitespace-nowrap">
+            <span className="font-serif text-xs sm:text-[15px] font-bold tracking-tight whitespace-nowrap">
               {brandTitle}
             </span>
-            <span className="text-[11px] sm:text-xs opacity-65 font-medium whitespace-nowrap truncate max-w-[115px] sm:max-w-[140px]">
+            <span className="hidden xs:inline sm:inline text-[11px] sm:text-xs opacity-65 font-medium whitespace-nowrap truncate max-w-[90px] sm:max-w-[130px]">
               {activeLesson
                 ? activeLesson.title
                 : activePackMeta
@@ -2382,13 +2383,12 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Test, scrollable for Cumle, Konusma, 50 Hafta, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Test, scrollable for Cumle, 50 Hafta, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
           mode === 'cumle' ||
           mode === 'kurallar' ||
-          mode === 'konusma' ||
           mode === 'haftalar'
             ? 'overflow-y-auto'
             : 'overflow-hidden'
@@ -4008,8 +4008,8 @@ export function DrMacVocabStudio({
                 }}
                 className="kindle-btn-secondary w-full h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Newspaper className="w-3.5 h-3.5 shrink-0" />
-                <span>Haberler Ekranına Dön</span>
+                <Home className="w-3.5 h-3.5 shrink-0" />
+                <span>Anasayfa</span>
               </button>
             )}
           </div>
@@ -4430,8 +4430,8 @@ export function DrMacVocabStudio({
                     }}
                     className="kindle-btn-secondary w-full min-h-[44px] px-4 rounded-xl text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer"
                   >
-                    <Newspaper className="w-4 h-4" />
-                    <span>Haberler Ekranına Dön</span>
+                    <Home className="w-4 h-4" />
+                    <span>Anasayfa</span>
                   </button>
                 )}
 

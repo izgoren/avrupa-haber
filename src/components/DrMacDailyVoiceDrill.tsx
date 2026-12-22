@@ -10,6 +10,7 @@ import {
   Send,
   Shuffle,
   Volume2,
+  VolumeX,
   XCircle,
 } from './Icons';
 import {
@@ -91,7 +92,10 @@ export interface DrMacDailyVoiceDrillProps {
   lessons: DrMacLesson[];
   activeLessonId: string | null;
   activePack: number;
+  voiceSpeed: 'slow' | 'normal';
+  onChangeVoiceSpeed: (speed: 'slow' | 'normal') => void;
   autoSpeakPrompt: boolean;
+  onToggleAutoSpeakPrompt: () => void;
   onUnlockAudio: () => void;
   onStopAudio: () => void;
   onSpeakText: (text: string, lang: 'target' | 'tr', wordId?: string) => void;
@@ -136,7 +140,10 @@ export function DrMacDailyVoiceDrill({
   lessons,
   activeLessonId,
   activePack,
+  voiceSpeed,
+  onChangeVoiceSpeed,
   autoSpeakPrompt,
+  onToggleAutoSpeakPrompt,
   onUnlockAudio,
   onStopAudio,
   onSpeakText,
@@ -759,526 +766,525 @@ export function DrMacDailyVoiceDrill({
   const isRunning = phase === 'asking' || phase === 'listening' || phase === 'result';
 
   return (
-    <div className="space-y-4">
-      {/* Compact Control Strip: Günlük Ders + Yön (EN↔TR) + Sıralı/Karışık + Süre */}
-      <section className="kindle-page rounded-2xl border p-3 sm:p-4 space-y-2.5">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-          {/* Daily Lesson / Tur Picker */}
-          <div className="md:col-span-5">
-            <label htmlFor="drmac-daily-voice-lesson" className="sr-only">
-              Günlük Ders Seçimi
-            </label>
-            <select
-              id="drmac-daily-voice-lesson"
-              value={selectedSourceId}
-              onChange={(e) => handleResetAndIdle(undefined, undefined, e.target.value)}
-              className="w-full min-h-[40px] px-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700"
-            >
-              {sourceOptions.map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Direction: EN -> TR vs TR -> EN */}
-          <div className="md:col-span-3 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                if (direction === 'target-tr') return;
-                handleResetAndIdle(undefined, 'target-tr');
-              }}
-              className={`flex-1 min-h-[40px] px-2 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                direction === 'target-tr' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-              }`}
-              title={`${targetName} sor, Türkçe sesle cevapla`}
-            >
-              {targetCode} → TR
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (direction === 'tr-target') return;
-                handleResetAndIdle(undefined, 'tr-target');
-              }}
-              className={`flex-1 min-h-[40px] px-2 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                direction === 'tr-target' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-              }`}
-              title={`Türkçe sor, ${targetName} sesle cevapla`}
-            >
-              TR → {targetCode}
-            </button>
-          </div>
-
-          {/* Order: Sıralı / Karışık + Süre */}
-          <div className="md:col-span-4 flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                if (order === 'sirali') return;
-                handleResetAndIdle('sirali');
-              }}
-              className={`flex-1 min-h-[40px] px-2 rounded-xl border text-xs font-bold transition-colors whitespace-nowrap cursor-pointer ${
-                order === 'sirali' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-              }`}
-            >
-              Sıralı
-            </button>
-            <button
-              type="button"
-              onClick={() => handleResetAndIdle('karisik')}
-              className={`flex-1 min-h-[40px] px-2 rounded-xl border text-xs font-bold inline-flex items-center justify-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-                order === 'karisik' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-              }`}
-              title="Karışık sıraya al veya yeniden karıştır"
-            >
-              <Shuffle className="w-3.5 h-3.5 shrink-0" />
-              <span>Karışık</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setAnswerSeconds((s) => (s === 6 ? 8 : 6))}
-              className="min-h-[40px] px-2.5 rounded-xl border kindle-btn-secondary text-xs font-mono font-bold whitespace-nowrap cursor-pointer shrink-0"
-              title="Cevaplama süresini değiştir"
-            >
-              {answerSeconds} sn
-            </button>
-          </div>
+    <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between gap-2">
+      {/* Ultra-Compact Single-Row Control Strip */}
+      <div className="shrink-0 flex items-center justify-between gap-1.5">
+        <div className="min-w-0 flex-1 max-w-[200px] sm:max-w-[260px]">
+          <label htmlFor="drmac-daily-voice-lesson" className="sr-only">
+            Günlük Ders Seçimi
+          </label>
+          <select
+            id="drmac-daily-voice-lesson"
+            value={selectedSourceId}
+            onChange={(e) => handleResetAndIdle(undefined, undefined, e.target.value)}
+            className="w-full h-8 px-2 rounded-lg border border-black/15 bg-white text-slate-900 font-serif text-[11px] sm:text-xs font-semibold truncate focus:outline-none focus:ring-2 focus:ring-teal-700"
+          >
+            {sourceOptions.map((opt) => (
+              <option key={opt.id} value={opt.id}>
+                {opt.shortLabel} ({opt.words.length})
+              </option>
+            ))}
+          </select>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs opacity-80">
-          <span className="font-serif font-medium">
-            {direction === 'target-tr'
-              ? `${targetName} sorulur → Türkçesini söyleyin`
-              : `Türkçe sorulur → ${targetName} karşılığını söyleyin`}
-          </span>
-          <div className="flex items-center gap-2 font-mono font-bold tabular-nums">
-            <span className="text-emerald-700">Doğru: {scoreCounts.correct}</span>
-            <span className="text-amber-700">Yakın: {scoreCounts.close}</span>
-            <span className="text-rose-700">Tekrar: {scoreCounts.incorrect}</span>
-          </div>
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            onClick={() =>
+              handleResetAndIdle(undefined, direction === 'target-tr' ? 'tr-target' : 'target-tr')
+            }
+            className="kindle-btn-secondary h-8 px-2 rounded-lg inline-flex items-center gap-0.5 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+            title={
+              direction === 'target-tr'
+                ? `${targetName} sor, Türkçe cevapla`
+                : `Türkçe sor, ${targetName} cevapla`
+            }
+          >
+            <ArrowLeftRight className="w-3 h-3 shrink-0" />
+            <span>{direction === 'target-tr' ? `${targetCode}→TR` : `TR→${targetCode}`}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleResetAndIdle(order === 'karisik' ? 'sirali' : 'karisik')}
+            aria-label={order === 'karisik' ? 'Karışık açık' : 'Karıştır'}
+            title={order === 'karisik' ? 'Karışık açık (sıralıya geç)' : 'Karışık sıraya geç'}
+            className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+              order === 'karisik' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+            }`}
+          >
+            <Shuffle className="w-3.5 h-3.5 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setAnswerSeconds((s) => (s === 6 ? 8 : 6))}
+            className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+            title="Cevaplama süresini değiştir (6 sn / 8 sn)"
+          >
+            {answerSeconds}s
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onChangeVoiceSpeed(voiceSpeed === 'slow' ? 'normal' : 'slow')}
+            className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-mono font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+            title="Sesli okuma hızını değiştir"
+          >
+            {voiceSpeed === 'slow' ? '0.3x' : '1x'}
+          </button>
+
+          <button
+            type="button"
+            onClick={onToggleAutoSpeakPrompt}
+            aria-label={autoSpeakPrompt ? 'Otomatik sesi kapat' : 'Otomatik sesi aç'}
+            title={autoSpeakPrompt ? 'Otomatik ses açık' : 'Otomatik ses kapalı'}
+            className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+              autoSpeakPrompt ? 'kindle-btn-active' : 'kindle-btn-secondary'
+            }`}
+          >
+            {autoSpeakPrompt ? (
+              <Volume2 className="w-3.5 h-3.5 shrink-0" />
+            ) : (
+              <VolumeX className="w-3.5 h-3.5 shrink-0" />
+            )}
+          </button>
         </div>
-      </section>
+      </div>
 
-      {/* MAIN DR.MAC VOICE Q&A CARD (Matches reference layout cleanly) */}
-      {!currentWord ? (
-        <section className="kindle-page rounded-3xl border p-8 text-center max-w-md mx-auto">
-          <p className="font-serif text-sm opacity-75">Bu derste kelime bulunamadı.</p>
-        </section>
-      ) : phase === 'summary' ? (
-        <section className="kindle-page rounded-3xl border shadow-sm p-6 sm:p-7 max-w-md mx-auto space-y-5 text-center">
-          <div className="space-y-1">
-            <p className="text-xs font-mono font-bold uppercase tracking-wider opacity-60">
-              {activeSource?.shortLabel} · {order === 'karisik' ? 'Karışık' : 'Sıralı'} ·{' '}
-              {direction === 'target-tr' ? `${targetCode} → TR` : `TR → ${targetCode}`}
-            </p>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold">Deneme Özeti</h2>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            <div className="rounded-2xl border border-emerald-300/80 bg-emerald-50 text-emerald-900 p-3">
-              <div className="font-mono text-2xl font-bold tabular-nums">{scoreCounts.correct}</div>
-              <div className="text-xs font-semibold">Doğru</div>
-            </div>
-            <div className="rounded-2xl border border-amber-300/80 bg-amber-50 text-amber-900 p-3">
-              <div className="font-mono text-2xl font-bold tabular-nums">{scoreCounts.close}</div>
-              <div className="text-xs font-semibold">Yakın</div>
-            </div>
-            <div className="rounded-2xl border border-rose-300/80 bg-rose-50 text-rose-900 p-3">
-              <div className="font-mono text-2xl font-bold tabular-nums">{scoreCounts.incorrect}</div>
-              <div className="text-xs font-semibold">Tekrar</div>
-            </div>
-          </div>
-
-          {missedList.length > 0 && (
-            <div className="text-left space-y-1.5 max-h-48 overflow-y-auto pr-1">
-              <p className="text-[11px] font-bold uppercase tracking-wider opacity-65">
-                Tekrar Edilecek Kelimeler ({missedList.length})
+      {/* MAIN FIXED-VIEWPORT VOICE Q&A STAGE */}
+      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+        {!currentWord ? (
+          <section className="kindle-page rounded-2xl border p-6 text-center max-w-md w-full">
+            <p className="font-serif text-sm opacity-75">Bu derste kelime bulunamadı.</p>
+          </section>
+        ) : phase === 'summary' ? (
+          <section className="kindle-page w-full max-w-md h-full max-h-[540px] rounded-2xl border shadow-sm p-4 sm:p-5 flex flex-col justify-between gap-3 text-center overflow-hidden">
+            <div className="shrink-0 space-y-0.5">
+              <p className="text-[11px] font-mono font-semibold uppercase tracking-wider opacity-60 truncate">
+                {activeSource?.shortLabel} · {order === 'karisik' ? 'Karışık' : 'Sıralı'} ·{' '}
+                {direction === 'target-tr' ? `${targetCode}→TR` : `TR→${targetCode}`}
               </p>
-              {missedList.map((item) => (
-                <div
-                  key={item.word.id}
-                  className="rounded-xl border border-current/12 px-3 py-2 flex items-center justify-between gap-2 text-xs"
-                >
-                  <div className="min-w-0">
-                    <span className="font-bold">{item.word.en}</span>
-                    <span className="mx-1.5 opacity-50">→</span>
-                    <span>{item.word.tr}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onUnlockAudio();
-                      onSpeakText(item.word.speakText || item.word.en, 'target', item.word.id);
-                    }}
-                    aria-label={`${item.word.en} dinle`}
-                    className="p-1.5 rounded-lg border kindle-btn-secondary shrink-0 cursor-pointer"
+              <h2 className="font-serif text-lg sm:text-xl font-bold">Deneme Özeti</h2>
+            </div>
+
+            <div className="shrink-0 grid grid-cols-3 gap-2">
+              <div className="rounded-xl border border-emerald-300/80 bg-emerald-50 text-emerald-900 py-2 px-2">
+                <div className="font-mono text-xl font-bold tabular-nums">{scoreCounts.correct}</div>
+                <div className="text-[11px] font-semibold">Doğru</div>
+              </div>
+              <div className="rounded-xl border border-amber-300/80 bg-amber-50 text-amber-900 py-2 px-2">
+                <div className="font-mono text-xl font-bold tabular-nums">{scoreCounts.close}</div>
+                <div className="text-[11px] font-semibold">Yakın</div>
+              </div>
+              <div className="rounded-xl border border-rose-300/80 bg-rose-50 text-rose-900 py-2 px-2">
+                <div className="font-mono text-xl font-bold tabular-nums">{scoreCounts.incorrect}</div>
+                <div className="text-[11px] font-semibold">Tekrar</div>
+              </div>
+            </div>
+
+            {missedList.length > 0 ? (
+              <div className="flex-1 min-h-0 overflow-y-auto text-left space-y-1 pr-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider opacity-60">
+                  Tekrar ({missedList.length})
+                </p>
+                {missedList.map((item) => (
+                  <div
+                    key={item.word.id}
+                    className="rounded-lg border border-current/12 px-2.5 py-1.5 flex items-center justify-between gap-2 text-xs"
                   >
-                    <Volume2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-
-          <div className="space-y-2 pt-1">
-            <button
-              type="button"
-              onClick={() => {
-                setAttempts({});
-                onUnlockAudio();
-                startWordRound(0);
-              }}
-              className="w-full min-h-[46px] rounded-xl bg-[#0f766e] hover:bg-[#0d645d] text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
-            >
-              <RotateCcw className="w-4 h-4 shrink-0" />
-              <span>Baştan Başla</span>
-            </button>
-
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  handleResetAndIdle(undefined, direction === 'target-tr' ? 'tr-target' : 'target-tr')
-                }
-                className="min-h-[42px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5 shrink-0" />
-                <span>Ters Yön</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => handleResetAndIdle('karisik')}
-                className="min-h-[42px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Shuffle className="w-3.5 h-3.5 shrink-0" />
-                <span>Karıştır</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section className="kindle-page rounded-3xl border shadow-md p-5 sm:p-7 max-w-md mx-auto space-y-5">
-          {/* Card Header: "Kelime" left, "1 / 27" right (Exact screenshot match) */}
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-sm sm:text-base font-medium opacity-70">Kelime</span>
-            <span className="text-sm sm:text-base font-bold font-mono tabular-nums">
-              {safeIndex + 1} / {deck.length}
-            </span>
-          </div>
-
-          {/* Prompt Word Banner (Shows the word being asked + 1-tap speaker replay) */}
-          <div className="text-center space-y-1 min-h-[44px] flex flex-col items-center justify-center">
-            <div className="inline-flex items-center gap-2">
-              <p
-                dir={direction === 'target-tr' && isArabic ? 'rtl' : 'ltr'}
-                className={`font-serif font-bold tracking-tight ${
-                  direction === 'target-tr' && isArabic
-                    ? 'text-2xl sm:text-3xl'
-                    : 'text-xl sm:text-2xl'
-                }`}
-              >
-                {promptWordDisplay}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  onUnlockAudio();
-                  const txt =
-                    direction === 'target-tr'
-                      ? currentWord.speakText || currentWord.en
-                      : currentWord.tr;
-                  onSpeakText(txt, direction === 'target-tr' ? 'target' : 'tr', currentWord.id);
-                }}
-                aria-label="Kelimeyi dinle"
-                title="Kelimeyi tekrar dinle"
-                className="w-8 h-8 rounded-full border kindle-btn-secondary inline-flex items-center justify-center shrink-0 cursor-pointer"
-              >
-                <Volume2 className="w-4 h-4" />
-              </button>
-            </div>
-            {direction === 'target-tr' && isArabic && currentWord.translit && (
-              <span className="text-xs font-mono opacity-65">{currentWord.translit}</span>
-            )}
-          </div>
-
-          {/* HERO CENTER CIRCLE (Exact Dr. Mac style: Big Red "Şimdi söyleyin!" while listening) */}
-          <div className="flex flex-col items-center justify-center py-1">
-            {phase === 'idle' && (
-              <button
-                type="button"
-                onClick={handleStartDrill}
-                className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#0f766e] hover:bg-[#0d645d] active:scale-[0.98] text-white shadow-lg flex flex-col items-center justify-center gap-2 px-5 text-center transition-all cursor-pointer"
-              >
-                <Play className="w-10 h-10 fill-current" />
-                <span className="text-2xl font-bold tracking-tight">Başla</span>
-                <span className="text-xs opacity-90 font-medium">
-                  Dinle ve sesle cevapla
-                </span>
-              </button>
-            )}
-
-            {phase === 'asking' && (
-              <div className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#0f766e] text-white shadow-[0_0_0_10px_rgba(15,118,110,0.14)] flex flex-col items-center justify-center gap-2 px-5 text-center transition-all">
-                <Volume2 className="w-9 h-9 animate-pulse" />
-                <span className="text-2xl font-bold tracking-tight">Dinleyin...</span>
-                <span className="text-xs opacity-85">Birazdan mikrofon açılacak</span>
+                    <div className="min-w-0 truncate">
+                      <span className="font-bold">{item.word.en}</span>
+                      <span className="mx-1 opacity-50">→</span>
+                      <span>{item.word.tr}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onUnlockAudio();
+                        onSpeakText(item.word.speakText || item.word.en, 'target', item.word.id);
+                      }}
+                      aria-label={`${item.word.en} dinle`}
+                      className="w-7 h-7 rounded-md border kindle-btn-secondary inline-flex items-center justify-center shrink-0 cursor-pointer"
+                    >
+                      <Volume2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex-1 flex items-center justify-center">
+                <p className="font-serif text-sm text-emerald-700 font-semibold">
+                  Tüm kelimeleri doğru bildiniz!
+                </p>
               </div>
             )}
 
-            {phase === 'listening' && (
+            <div className="shrink-0 space-y-1.5">
               <button
                 type="button"
                 onClick={() => {
-                  if (latestAlternativesRef.current.length > 0) {
-                    finalizeWordAttempt(
-                      currentWord,
-                      safeIndex,
-                      latestAlternativesRef.current,
-                      runIdRef.current,
-                      false
-                    );
-                  }
+                  setAttempts({});
+                  onUnlockAudio();
+                  startWordRound(0);
                 }}
-                className="w-52 h-52 sm:w-56 sm:h-56 rounded-full bg-[#c1272d] text-white shadow-[0_0_0_10px_rgba(193,39,45,0.14)] flex flex-col items-center justify-center gap-1.5 px-5 text-center transition-all cursor-pointer"
-                title="Cevabı erken göndermek için dokunun"
+                className="w-full h-10 rounded-xl bg-[#0f766e] hover:bg-[#0d645d] text-white font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
-                <span className="text-2xl sm:text-[26px] font-bold tracking-tight leading-tight">
-                  Şimdi söyleyin!
-                </span>
-                {interimHeard && (
-                  <span className="text-xs sm:text-sm font-medium bg-black/20 px-3 py-1 rounded-full max-w-[180px] truncate">
-                    “{interimHeard}”
-                  </span>
-                )}
+                <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+                <span>Baştan Başla</span>
               </button>
-            )}
 
-            {phase === 'result' && lastResult && (
-              <button
-                type="button"
-                onClick={() => {
-                  const nextIdx = safeIndex + 1;
-                  if (nextIdx >= deck.length) {
-                    stopAllTimersAndMic();
-                    setPhase('summary');
-                  } else {
-                    startWordRound(nextIdx);
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleResetAndIdle(undefined, direction === 'target-tr' ? 'tr-target' : 'target-tr')
                   }
-                }}
-                className={`w-52 h-52 sm:w-56 sm:h-56 rounded-full text-white shadow-lg flex flex-col items-center justify-center gap-1.5 px-5 text-center transition-all cursor-pointer ${
-                  lastResult.verdict === 'correct'
-                    ? 'bg-[#059669]'
-                    : lastResult.verdict === 'close'
-                    ? 'bg-[#d97706]'
-                    : 'bg-[#c1272d]'
-                }`}
-                title="Sonraki kelimeye geçmek için dokunun"
-              >
-                {lastResult.verdict === 'correct' ? (
-                  <CheckCircle2 className="w-9 h-9" />
-                ) : lastResult.verdict === 'close' ? (
-                  <CheckCircle2 className="w-9 h-9" />
-                ) : (
-                  <XCircle className="w-9 h-9" />
-                )}
-                <span className="text-2xl font-bold tracking-tight">
-                  {lastResult.verdict === 'correct'
-                    ? 'Doğru!'
-                    : lastResult.verdict === 'close'
-                    ? 'Çok Yakın!'
-                    : 'Tekrar!'}
-                </span>
-                <span className="text-xs font-mono font-bold bg-black/20 px-2.5 py-0.5 rounded-full">
-                  %{lastResult.score}
-                </span>
-                <span
-                  dir={direction === 'tr-target' && isArabic ? 'rtl' : 'ltr'}
-                  className="text-sm font-bold leading-snug line-clamp-2 pt-0.5"
+                  className="h-9 px-2.5 rounded-lg border kindle-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
                 >
-                  {expectedWordDisplay}
-                </span>
-              </button>
-            )}
-          </div>
+                  <ArrowLeftRight className="w-3 h-3 shrink-0" />
+                  <span>Ters Yön</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleResetAndIdle('karisik')}
+                  className="h-9 px-2.5 rounded-lg border kindle-btn-secondary text-xs font-semibold inline-flex items-center justify-center gap-1 cursor-pointer"
+                >
+                  <Shuffle className="w-3 h-3 shrink-0" />
+                  <span>Karıştır</span>
+                </button>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="kindle-page w-full max-w-md h-full max-h-[540px] rounded-2xl border shadow-sm p-3.5 sm:p-5 flex flex-col justify-between gap-2 overflow-hidden">
+            {/* Top Header Row: Compact Status/Score + Index */}
+            <div className="shrink-0 flex items-center justify-between gap-2 text-xs">
+              {scoreCounts.total > 0 ? (
+                <div className="flex items-center gap-2 font-mono text-[11px] font-bold tabular-nums">
+                  <span className="text-emerald-700">✓ {scoreCounts.correct}</span>
+                  <span className="text-amber-700">~ {scoreCounts.close}</span>
+                  <span className="text-rose-700">✕ {scoreCounts.incorrect}</span>
+                </div>
+              ) : (
+                <span className="text-xs font-medium opacity-65">Kelime</span>
+              )}
+              <span className="text-xs font-bold font-mono tabular-nums">
+                {safeIndex + 1} / {deck.length}
+              </span>
+            </div>
 
-          {/* Compact Result Details Strip (only during result phase) */}
-          {phase === 'result' && lastResult && (
-            <div className="rounded-xl border border-current/12 px-3.5 py-2.5 text-xs space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate">
-                  <strong className="font-bold">Duyulan:</strong> {lastResult.heard}
-                </span>
+            {/* Prompt Word + Replay Speaker */}
+            <div className="shrink-0 text-center flex flex-col items-center justify-center">
+              <div className="inline-flex items-center gap-1.5 max-w-full">
+                <p
+                  dir={direction === 'target-tr' && isArabic ? 'rtl' : 'ltr'}
+                  className={`font-serif font-bold tracking-tight truncate ${
+                    direction === 'target-tr' && isArabic
+                      ? 'text-xl sm:text-2xl'
+                      : 'text-lg sm:text-2xl'
+                  }`}
+                >
+                  {promptWordDisplay}
+                </p>
                 <button
                   type="button"
                   onClick={() => {
                     onUnlockAudio();
-                    const expSpeak =
+                    const txt =
                       direction === 'target-tr'
-                        ? currentWord.tr
-                        : currentWord.speakText || currentWord.en;
-                    onSpeakText(
-                      expSpeak,
-                      direction === 'target-tr' ? 'tr' : 'target',
-                      currentWord.id
-                    );
+                        ? currentWord.speakText || currentWord.en
+                        : currentWord.tr;
+                    onSpeakText(txt, direction === 'target-tr' ? 'target' : 'tr', currentWord.id);
                   }}
-                  className="px-2 py-1 rounded-lg border kindle-btn-secondary font-bold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  aria-label="Kelimeyi dinle"
+                  title="Kelimeyi tekrar dinle"
+                  className="w-7 h-7 rounded-full border kindle-btn-secondary inline-flex items-center justify-center shrink-0 cursor-pointer"
                 >
-                  <Volume2 className="w-3 h-3" />
-                  <span>Dinle</span>
+                  <Volume2 className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <p className="opacity-80">{lastResult.feedbackTurkish}</p>
+              {direction === 'target-tr' && isArabic && currentWord.translit && (
+                <span className="text-[11px] font-mono opacity-60">{currentWord.translit}</span>
+              )}
             </div>
-          )}
 
-          {/* TWO PROGRESS BARS: "Kalan süre" (red) & "Mikrofon" (live volume) — Exact screenshot match */}
-          <div className="space-y-3.5 pt-1">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs sm:text-sm opacity-75">
-                <span>Kalan süre</span>
-                {phase === 'listening' && (
-                  <span className="font-mono text-xs tabular-nums">
-                    {Math.max(0, Math.ceil((remainingPct / 100) * answerSeconds))} sn
+            {/* HERO CENTER CIRCLE (Responsive & Strictly Contained) */}
+            <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-1.5">
+              {phase === 'idle' && (
+                <button
+                  type="button"
+                  onClick={handleStartDrill}
+                  className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#0f766e] hover:bg-[#0d645d] active:scale-[0.98] text-white shadow-md flex flex-col items-center justify-center gap-1.5 px-4 text-center transition-all cursor-pointer"
+                >
+                  <Play className="w-8 h-8 fill-current" />
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight">Başla</span>
+                  <span className="text-[11px] opacity-90 font-medium">Dinle & söyle</span>
+                </button>
+              )}
+
+              {phase === 'asking' && (
+                <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#0f766e] text-white shadow-[0_0_0_8px_rgba(15,118,110,0.14)] flex flex-col items-center justify-center gap-1.5 px-4 text-center transition-all">
+                  <Volume2 className="w-8 h-8 animate-pulse" />
+                  <span className="text-xl sm:text-2xl font-bold tracking-tight">Dinleyin...</span>
+                  <span className="text-[11px] opacity-85">Mikrofon açılıyor</span>
+                </div>
+              )}
+
+              {phase === 'listening' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (latestAlternativesRef.current.length > 0) {
+                      finalizeWordAttempt(
+                        currentWord,
+                        safeIndex,
+                        latestAlternativesRef.current,
+                        runIdRef.current,
+                        false
+                      );
+                    }
+                  }}
+                  className="w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-[#c1272d] text-white shadow-[0_0_0_8px_rgba(193,39,45,0.14)] flex flex-col items-center justify-center gap-1 px-4 text-center transition-all cursor-pointer"
+                  title="Cevabı erken göndermek için dokunun"
+                >
+                  <span className="text-lg sm:text-2xl font-bold tracking-tight leading-tight">
+                    Şimdi söyleyin!
                   </span>
-                )}
-              </div>
-              <div className="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#c1272d] transition-[width] duration-75"
-                  style={{ width: `${phase === 'idle' ? 100 : remainingPct}%` }}
-                />
-              </div>
-            </div>
+                  {interimHeard && (
+                    <span className="text-[11px] font-medium bg-black/20 px-2.5 py-0.5 rounded-full max-w-[130px] truncate">
+                      “{interimHeard}”
+                    </span>
+                  )}
+                </button>
+              )}
 
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs sm:text-sm opacity-75">
-                <span className="inline-flex items-center gap-1.5">
-                  <Mic className="w-3.5 h-3.5 shrink-0" />
-                  <span>Mikrofon</span>
-                </span>
-                {phase === 'listening' && (
-                  <span className="font-mono text-[11px] opacity-70">
-                    {micLevelPct > 8 ? 'Ses alınıyor' : 'Dinliyor'}
+              {phase === 'result' && lastResult && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextIdx = safeIndex + 1;
+                    if (nextIdx >= deck.length) {
+                      stopAllTimersAndMic();
+                      setPhase('summary');
+                    } else {
+                      startWordRound(nextIdx);
+                    }
+                  }}
+                  className={`w-36 h-36 sm:w-44 sm:h-44 rounded-full text-white shadow-md flex flex-col items-center justify-center gap-1 px-4 text-center transition-all cursor-pointer ${
+                    lastResult.verdict === 'correct'
+                      ? 'bg-[#059669]'
+                      : lastResult.verdict === 'close'
+                      ? 'bg-[#d97706]'
+                      : 'bg-[#c1272d]'
+                  }`}
+                  title="Sonraki kelimeye geçmek için dokunun"
+                >
+                  {lastResult.verdict === 'incorrect' ? (
+                    <XCircle className="w-7 h-7" />
+                  ) : (
+                    <CheckCircle2 className="w-7 h-7" />
+                  )}
+                  <span className="text-lg sm:text-xl font-bold tracking-tight">
+                    {lastResult.verdict === 'correct'
+                      ? 'Doğru!'
+                      : lastResult.verdict === 'close'
+                      ? 'Çok Yakın!'
+                      : 'Tekrar!'}
                   </span>
+                  <span className="text-[11px] font-mono font-bold bg-black/20 px-2 py-0.5 rounded-full">
+                    %{lastResult.score}
+                  </span>
+                  <span
+                    dir={direction === 'tr-target' && isArabic ? 'rtl' : 'ltr'}
+                    className="text-xs sm:text-sm font-bold leading-snug line-clamp-2"
+                  >
+                    {expectedWordDisplay}
+                  </span>
+                </button>
+              )}
+
+              {phase === 'result' && lastResult && (
+                <div className="w-full flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border border-current/12 text-[11px]">
+                  <span className="truncate opacity-80">
+                    <strong>Duyulan:</strong> {lastResult.heard}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onUnlockAudio();
+                      const expSpeak =
+                        direction === 'target-tr'
+                          ? currentWord.tr
+                          : currentWord.speakText || currentWord.en;
+                      onSpeakText(
+                        expSpeak,
+                        direction === 'target-tr' ? 'tr' : 'target',
+                        currentWord.id
+                      );
+                    }}
+                    className="px-1.5 py-0.5 rounded border kindle-btn-secondary font-semibold inline-flex items-center gap-1 shrink-0 cursor-pointer"
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    <span>Dinle</span>
+                  </button>
+                </div>
+              )}
+
+              {errorMsg && (
+                <p className="w-full rounded-lg border border-rose-300 bg-rose-50 text-rose-900 px-2.5 py-1.5 text-[11px] font-serif leading-snug">
+                  {errorMsg}
+                </p>
+              )}
+            </div>
+
+            {/* Slim Dual Progress Bars: Kalan süre & Mikrofon */}
+            <div className="shrink-0 space-y-2">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] opacity-70">
+                  <span>Kalan süre</span>
+                  {phase === 'listening' && (
+                    <span className="font-mono tabular-nums">
+                      {Math.max(0, Math.ceil((remainingPct / 100) * answerSeconds))} sn
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#c1272d] transition-[width] duration-75"
+                    style={{ width: `${phase === 'idle' ? 100 : remainingPct}%` }}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-between text-[11px] opacity-70">
+                  <span className="inline-flex items-center gap-1">
+                    <Mic className="w-3 h-3 shrink-0" />
+                    <span>Mikrofon</span>
+                  </span>
+                  {phase === 'listening' && (
+                    <span className="font-mono text-[10px]">
+                      {micLevelPct > 8 ? 'Ses alınıyor' : 'Dinliyor'}
+                    </span>
+                  )}
+                </div>
+                <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#0f766e] transition-[width] duration-75"
+                    style={{ width: `${phase === 'listening' ? micLevelPct : 0}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Unified Single-Row Thumb Controls + Compact Optional Text Fallback */}
+            <div className="shrink-0 space-y-1.5">
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (safeIndex <= 0) return;
+                    if (isRunning) {
+                      startWordRound(safeIndex - 1);
+                    } else {
+                      setCurrentIndex(safeIndex - 1);
+                      setLastResult(null);
+                    }
+                  }}
+                  disabled={safeIndex <= 0}
+                  aria-label="Önceki kelime"
+                  className="kindle-btn-secondary w-10 h-10 rounded-xl flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+
+                {isRunning ? (
+                  <button
+                    type="button"
+                    onClick={handleFinishDrill}
+                    className="flex-1 h-10 rounded-xl border border-[#dc2626] bg-transparent hover:bg-red-50 text-[#dc2626] font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                  >
+                    Denemeyi bitir
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleStartDrill}
+                    className="flex-1 h-10 rounded-xl bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold text-xs sm:text-sm transition-colors cursor-pointer"
+                  >
+                    Denemeyi başlat
+                  </button>
                 )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (safeIndex + 1 >= deck.length) {
+                      if (isRunning) handleFinishDrill();
+                      return;
+                    }
+                    if (isRunning) {
+                      startWordRound(safeIndex + 1);
+                    } else {
+                      setCurrentIndex(safeIndex + 1);
+                      setLastResult(null);
+                    }
+                  }}
+                  disabled={safeIndex + 1 >= deck.length && !isRunning}
+                  aria-label="Sonraki kelime"
+                  className="kindle-btn-secondary w-10 h-10 rounded-xl flex items-center justify-center shrink-0 disabled:opacity-35 cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-              <div className="h-2.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#0f766e] transition-[width] duration-75"
-                  style={{ width: `${phase === 'listening' ? micLevelPct : 0}%` }}
-                />
-              </div>
+
+              {showTextFallback ? (
+                <form onSubmit={handleTypedSubmit} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={typedAnswer}
+                    onChange={(e) => setTypedAnswer(e.target.value)}
+                    placeholder={
+                      direction === 'target-tr'
+                        ? 'Türkçe cevabı yazın...'
+                        : `${targetName} cevabı yazın...`
+                    }
+                    maxLength={140}
+                    className="flex-1 h-9 px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700 select-text"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!typedAnswer.trim()}
+                    aria-label="Cevabı kontrol et"
+                    className="h-9 px-3 rounded-lg border kindle-btn-primary text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer shrink-0"
+                  >
+                    <Send className="w-3 h-3" />
+                    <span>Gönder</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowTextFallback(false)}
+                    className="text-[11px] opacity-60 hover:opacity-100 px-1 cursor-pointer shrink-0"
+                  >
+                    Gizle
+                  </button>
+                </form>
+              ) : (
+                <div className="text-center">
+                  <button
+                    type="button"
+                    onClick={() => setShowTextFallback(true)}
+                    className="text-[11px] font-medium opacity-55 hover:opacity-100 underline cursor-pointer"
+                  >
+                    Yazarak cevapla
+                  </button>
+                </div>
+              )}
             </div>
-          </div>
-
-          {errorMsg && (
-            <div className="rounded-xl border border-rose-300 bg-rose-50 text-rose-900 px-3 py-2 text-xs font-serif">
-              {errorMsg}
-            </div>
-          )}
-
-          {/* Bottom Full-Width Outlined Button ("Denemeyi bitir" when active) */}
-          <div className="space-y-2 pt-1">
-            {isRunning ? (
-              <button
-                type="button"
-                onClick={handleFinishDrill}
-                className="w-full min-h-[46px] rounded-xl border border-[#dc2626] bg-transparent hover:bg-red-50 text-[#dc2626] font-semibold text-sm sm:text-base transition-colors cursor-pointer"
-              >
-                Denemeyi bitir
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartDrill}
-                className="w-full min-h-[46px] rounded-xl bg-[#0f766e] hover:bg-[#0d645d] text-white font-semibold text-sm sm:text-base transition-colors cursor-pointer"
-              >
-                Denemeyi başlat
-              </button>
-            )}
-
-            {/* Subtle Manual Prev / Retry / Next Controls */}
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  if (safeIndex <= 0) return;
-                  if (isRunning) {
-                    startWordRound(safeIndex - 1);
-                  } else {
-                    setCurrentIndex(safeIndex - 1);
-                    setLastResult(null);
-                  }
-                }}
-                disabled={safeIndex <= 0}
-                className="min-h-[36px] px-2.5 rounded-lg border kindle-btn-secondary text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span>Önceki</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowTextFallback((v) => !v)}
-                className="text-[11px] font-semibold underline opacity-65 hover:opacity-100 cursor-pointer"
-              >
-                {showTextFallback ? 'Yazı kutusunu gizle' : 'Yazarak cevapla'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (safeIndex + 1 >= deck.length) {
-                    if (isRunning) handleFinishDrill();
-                    return;
-                  }
-                  if (isRunning) {
-                    startWordRound(safeIndex + 1);
-                  } else {
-                    setCurrentIndex(safeIndex + 1);
-                    setLastResult(null);
-                  }
-                }}
-                disabled={safeIndex + 1 >= deck.length && !isRunning}
-                className="min-h-[36px] px-2.5 rounded-lg border kindle-btn-secondary text-xs font-semibold inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer"
-              >
-                <span>Sonraki</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Optional Typed Fallback (shown automatically if browser lacks SpeechRecognition) */}
-          {showTextFallback && (
-            <form onSubmit={handleTypedSubmit} className="flex items-center gap-2 pt-2 border-t border-current/10">
-              <input
-                type="text"
-                value={typedAnswer}
-                onChange={(e) => setTypedAnswer(e.target.value)}
-                placeholder={
-                  direction === 'target-tr'
-                    ? 'Türkçe cevabı yazın...'
-                    : `${targetName} cevabı yazın...`
-                }
-                maxLength={140}
-                className="flex-1 min-h-[40px] px-3 rounded-xl border border-slate-300 bg-white text-slate-900 font-serif text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-700"
-              />
-              <button
-                type="submit"
-                disabled={!typedAnswer.trim()}
-                className="min-h-[40px] px-3.5 rounded-xl border kindle-btn-primary text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer shrink-0"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Kontrol</span>
-              </button>
-            </form>
-          )}
-        </section>
-      )}
+          </section>
+        )}
+      </div>
     </div>
   );
 }
