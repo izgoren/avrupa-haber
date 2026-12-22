@@ -360,39 +360,38 @@ export function DrMacSentenceStudio({
     enPattern === 'indefinite-sentence' || enPattern === 'question-article';
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 pb-safe">
-      {/* Week / Video Topic Selector (Dr.Mac1) */}
+    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 space-y-3 pb-safe">
+      {/* Compact Week / Video Topic Selector (Dr.Mac1) */}
       {!isArabic && (
-        <div className="kindle-page rounded-2xl border p-3 sm:p-3.5 space-y-2">
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+          <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] self-start">
             {WEEK_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => setWeekScope(opt.id)}
-                className={`min-h-[38px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  weekScope === opt.id ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                className={`h-7 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  weekScope === opt.id ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
                 }`}
               >
                 {opt.label}
               </button>
             ))}
           </div>
-          <p className="text-xs font-serif text-slate-600">
-            <span className="font-semibold text-slate-800">{activeWeekMeta.heading}:</span>{' '}
+          <p className="text-[11px] sm:text-xs font-serif opacity-70 truncate">
             {activeWeekMeta.videoTopic}
           </p>
         </div>
       )}
 
-      {/* Top Bar: Sub-Mode Switcher + Audio Start Gate */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex items-center gap-1.5">
+      {/* Compact Single-Row Sub-Mode + Audio Gate */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
           <button
             type="button"
             onClick={() => setSubMode('alistirma')}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              subMode === 'alistirma' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+            className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+              subMode === 'alistirma' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
             }`}
           >
             Alıştırma ({solvedCount}/{exercises.length})
@@ -400,67 +399,65 @@ export function DrMacSentenceStudio({
           <button
             type="button"
             onClick={() => setSubMode('serbest')}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-              subMode === 'serbest' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+            className={`h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+              subMode === 'serbest' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <Sparkles className="w-3 h-3 shrink-0" />
             <span>Serbest Kur</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={handleToggleStartAudio}
-            aria-pressed={audioStarted}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap cursor-pointer ${
-              audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
-            }`}
-          >
-            {audioStarted ? <Pause className="w-3.5 h-3.5 shrink-0" /> : <Play className="w-3.5 h-3.5 shrink-0" />}
-            <span>{audioStarted ? 'Sesi Durdur' : 'Başla (Sesli)'}</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={handleToggleStartAudio}
+          aria-pressed={audioStarted}
+          className={`h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+            audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
+          }`}
+        >
+          {audioStarted ? <Pause className="w-3 h-3 shrink-0" /> : <Play className="w-3 h-3 shrink-0" />}
+          <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
+        </button>
       </div>
 
       {/* MODE 1: EXERCISE SENTENCE BUILDER */}
       {subMode === 'alistirma' && (
-        <div className="kindle-page rounded-2xl border p-4 sm:p-6 space-y-5">
+        <div className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-4">
           {/* Header Meta */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-            <div className="flex items-center gap-2 font-serif text-slate-500 tabular-nums">
-              <span className="font-semibold text-slate-800">
-                {isArabic ? '1. Ders' : activeWeekMeta.label} Cümle Kur · {exIndex + 1}/{exercises.length}
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-1.5 font-serif opacity-75 tabular-nums truncate">
+              <span className="font-semibold">
+                {isArabic ? '1. Ders' : activeWeekMeta.label} · {exIndex + 1}/{exercises.length}
               </span>
               <span aria-hidden="true">·</span>
-              <span>{CATEGORY_LABELS[currentEx.category]}</span>
+              <span className="truncate">{CATEGORY_LABELS[currentEx.category]}</span>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="inline-flex items-center rounded-lg border border-black/15 overflow-hidden h-7 shrink-0">
               <button
                 type="button"
                 onClick={() => onSpeakText(currentEx.tr, 'tr', `${currentEx.id}:tr`)}
-                className={`min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                className={`h-full px-2 text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer ${
                   speakingLang === 'tr' || loadingVoiceLang === 'tr'
                     ? 'kindle-btn-primary'
-                    : 'kindle-btn-secondary'
+                    : 'hover:bg-black/5'
                 }`}
               >
-                <Volume2 className={`w-3.5 h-3.5 ${loadingVoiceLang === 'tr' ? 'animate-pulse' : ''}`} />
+                <Volume2 className={`w-3 h-3 ${loadingVoiceLang === 'tr' ? 'animate-pulse' : ''}`} />
                 <span>TR</span>
               </button>
               <button
                 type="button"
                 onClick={() => onSpeakText(currentEx.target, 'target', `${currentEx.id}:target`)}
-                className={`min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                className={`h-full px-2 border-l border-black/10 text-[11px] font-semibold inline-flex items-center gap-0.5 cursor-pointer ${
                   speakingLang === 'target' || loadingVoiceLang === 'target'
                     ? 'kindle-btn-primary'
-                    : 'kindle-btn-secondary'
+                    : 'hover:bg-black/5'
                 }`}
               >
                 <Volume2
-                  className={`w-3.5 h-3.5 ${loadingVoiceLang === 'target' ? 'animate-pulse' : ''}`}
+                  className={`w-3 h-3 ${loadingVoiceLang === 'target' ? 'animate-pulse' : ''}`}
                 />
                 <span>{targetCode}</span>
               </button>
