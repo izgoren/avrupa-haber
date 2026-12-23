@@ -1,6 +1,6 @@
-import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
+import type { DrMacDeckVariant, DrMacWordEntry } from '../utils/drMacVectorStore';
 
-export type SentenceWeekScope = 'hafta-1' | 'hafta-2' | 'kumulatif-1-2';
+export type SentenceWeekScope = 'hafta-1' | 'hafta-2' | 'kumulatif-1-2' | 'sozluk';
 
 export interface SentenceToken {
   text: string;
@@ -1236,4 +1236,285 @@ export function shuffleSentenceTokens(
     out[out.length - 1] = tmp;
   }
   return out;
+}
+
+// =============================================================================
+// FULL DICTIONARY ('sozluk') DYNAMIC SENTENCE & EXERCISE BUILDERS
+// =============================================================================
+
+function primaryTurkishGloss(raw: string): string {
+  const first = raw.split(/[\/,;]/)[0]?.replace(/\s*\([^)]*\)/g, '').trim() || raw.trim();
+  return first.toLocaleLowerCase('tr-TR');
+}
+
+function capitalizeTr(word: string): string {
+  if (!word) return '';
+  return word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1);
+}
+
+function lastTurkishVowel(word: string): string {
+  const vowels = word.toLocaleLowerCase('tr-TR').match(/[aeıioöuü]/g);
+  return vowels ? vowels[vowels.length - 1] : 'e';
+}
+
+function isVoicelessEnding(word: string): boolean {
+  const last = word.toLocaleLowerCase('tr-TR').slice(-1);
+  return 'fstkçşhp'.includes(last);
+}
+
+function makeTurkishPredicate(raw: string): string {
+  const base = primaryTurkishGloss(raw);
+  const v = lastTurkishVowel(base);
+  const hard = isVoicelessEnding(base);
+  const d = hard ? 't' : 'd';
+  if (v === 'a' || v === 'ı') return `${base}${d}ır`;
+  if (v === 'e' || v === 'i') return `${base}${d}ir`;
+  if (v === 'o' || v === 'u') return `${base}${d}ur`;
+  return `${base}${d}ür`;
+}
+
+function makeTurkishQuestion(raw: string): string {
+  const base = primaryTurkishGloss(raw);
+  const v = lastTurkishVowel(base);
+  if (v === 'a' || v === 'ı') return `${base} mıdır`;
+  if (v === 'e' || v === 'i') return `${base} midir`;
+  if (v === 'o' || v === 'u') return `${base} mudur`;
+  return `${base} müdür`;
+}
+
+function makeTurkishYou(raw: string): string {
+  const base = primaryTurkishGloss(raw);
+  const v = lastTurkishVowel(base);
+  if (v === 'a' || v === 'ı') return `${base}sın`;
+  if (v === 'e' || v === 'i') return `${base}sin`;
+  if (v === 'o' || v === 'u') return `${base}sun`;
+  return `${base}sün`;
+}
+
+const PERSON_NOUN_HINTS = new Set([
+  'adult', 'aunt', 'baby', 'boy', 'brother', 'child', 'cousin', 'customer',
+  'daughter', 'doctor', 'driver', 'engineer', 'father', 'friend', 'girl',
+  'grandfather', 'grandmother', 'guest', 'housewife', 'husband', 'kid', 'king',
+  'lawyer', 'man', 'manager', 'mother', 'neighbor', 'neighbour', 'nurse',
+  'officer', 'parent', 'partner', 'patient', 'person', 'pilot', 'police',
+  'president', 'professor', 'queen', 'relative', 'sister', 'son', 'student',
+  'teacher', 'uncle', 'waiter', 'wife', 'woman', 'worker', 'writer',
+]);
+
+const FEMALE_NOUN_HINTS = new Set([
+  'aunt', 'daughter', 'girl', 'grandmother', 'housewife', 'mother', 'nurse',
+  'queen', 'sister', 'wife', 'woman',
+]);
+
+function isCleanEnglishSingleWord(raw: string): boolean {
+  const w = raw.trim();
+  return /^[a-zA-Z]+(?:-[a-zA-Z]+)?$/.test(w) && w.length >= 2 && w.length <= 24;
+}
+
+export function buildDictionaryEnglishNouns(words: DrMacWordEntry[]): EnglishNounItem[] {
+  const curated = [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
+  const seen = new Set<string>(curated.map((n) => n.word.toLowerCase()));
+  const out: EnglishNounItem[] = [...curated];
+
+  for (const w of words) {
+    if (w.category !== 'isim') continue;
+    const en = w.en.trim().toLowerCase();
+    if (!isCleanEnglishSingleWord(en) || seen.has(en)) continue;
+    seen.add(en);
+    const tr = primaryTurkishGloss(w.tr);
+    const isPerson = PERSON_NOUN_HINTS.has(en);
+    out.push({
+      id: `dict-n-${w.id}`,
+      week: 2,
+      word: en,
+      tr,
+      trPredicateSubject: capitalizeTr(tr),
+      trPredicateNoun: makeTurkishPredicate(tr),
+      trQuestionSuffix: makeTurkishQuestion(tr),
+      isPerson,
+      pronoun: isPerson ? (FEMALE_NOUN_HINTS.has(en) ? 'she' : 'he') : undefined,
+    });
+  }
+  return out;
+}
+
+export function buildDictionaryEnglishAdjs(words: DrMacWordEntry[]): EnglishAdjItem[] {
+  const curated = [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS];
+  const seen = new Set<string>(curated.map((a) => a.word.toLowerCase()));
+  const out: EnglishAdjItem[] = [...curated];
+
+  for (const w of words) {
+    if (w.category !== 'sifat') continue;
+    const en = w.en.trim().toLowerCase();
+    if (!isCleanEnglishSingleWord(en) || seen.has(en)) continue;
+    seen.add(en);
+    const tr = primaryTurkishGloss(w.tr);
+    out.push({
+      id: `dict-a-${w.id}`,
+      week: 2,
+      word: en,
+      tr,
+      trPredicate: makeTurkishPredicate(tr),
+      trQuestionPredicate: makeTurkishQuestion(tr),
+      trYouPredicate: makeTurkishYou(tr),
+    });
+  }
+  return out;
+}
+
+export function buildDictionaryArabicNouns(words: DrMacWordEntry[]): ArabicNounItem[] {
+  const seen = new Set<string>(DR_MAC2_NOUNS.map((n) => n.indefinite.trim()));
+  const out: ArabicNounItem[] = [...DR_MAC2_NOUNS];
+  for (const w of words) {
+    if (w.category !== 'isim') continue;
+    const raw = w.en.trim();
+    if (!raw || seen.has(raw)) continue;
+    seen.add(raw);
+    const tr = primaryTurkishGloss(w.tr);
+    const isDefinite = raw.startsWith('ال') || raw.startsWith('اَل');
+    const definite = isDefinite ? raw : `اَلْ${raw}`;
+    const baseTranslit = (w.translit || raw).trim();
+    out.push({
+      id: `dict-ar-n-${w.id}`,
+      indefinite: raw,
+      indefiniteTranslit: baseTranslit,
+      definite,
+      definiteTranslit: baseTranslit.toLowerCase().startsWith('el-')
+        ? baseTranslit
+        : `el-${baseTranslit}`,
+      tr,
+      trDefinite: capitalizeTr(tr),
+    });
+  }
+  return out;
+}
+
+export function buildDictionaryArabicAdjs(words: DrMacWordEntry[]): ArabicAdjItem[] {
+  const seen = new Set<string>(DR_MAC2_ADJS.map((a) => a.word.trim()));
+  const out: ArabicAdjItem[] = [...DR_MAC2_ADJS];
+  for (const w of words) {
+    if (w.category !== 'sifat') continue;
+    const raw = w.en.trim();
+    if (!raw || seen.has(raw)) continue;
+    seen.add(raw);
+    const tr = primaryTurkishGloss(w.tr);
+    out.push({
+      id: `dict-ar-a-${w.id}`,
+      word: raw,
+      translit: (w.translit || raw).trim(),
+      tr,
+      trPredicate: makeTurkishPredicate(tr),
+    });
+  }
+  return out;
+}
+
+function seededShuffleArray<T>(items: T[], seed: number): T[] {
+  const arr = [...items];
+  let s = (seed + 53) >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    const j = s % (i + 1);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+function tokenizeSentenceText(sentence: string): SentenceToken[] {
+  const clean = sentence.replace(/[.!?]+$/g, '').trim();
+  return clean
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((text) => ({ text }));
+}
+
+export function buildDictionaryExercises(
+  variant: DrMacDeckVariant,
+  words: DrMacWordEntry[],
+  seed: number
+): Lesson1SentenceExercise[] {
+  if (variant === 'dr-mac-2') {
+    const nouns = seededShuffleArray(buildDictionaryArabicNouns(words), seed);
+    const adjs = seededShuffleArray(buildDictionaryArabicAdjs(words), seed + 17);
+    if (nouns.length === 0 || adjs.length === 0) return DR_MAC2_EXERCISES;
+    const patterns: ArabicBuilderPattern[] = [
+      'isim-cumlesi',
+      'sifat-tamlamasi',
+      'iki-sifat',
+    ];
+    return nouns.map((noun, i) => {
+      const adj1 = adjs[i % adjs.length];
+      const adj2 = adjs[(i + 1) % adjs.length];
+      const pattern = patterns[i % patterns.length];
+      const built = buildArabicLesson1Sentence({ pattern, noun, adj1, adj2 });
+      const targetWords = built.target.replace(/[.!?]+$/g, '').trim().split(/\s+/).filter(Boolean);
+      const translitWords = (built.translit || '').trim().split(/\s+/).filter(Boolean);
+      const tokens: SentenceToken[] = targetWords.map((text, idx) => ({
+        text,
+        translit: translitWords[idx],
+      }));
+      return {
+        id: `dict-ar-ex-${noun.id}-${adj1.id}-${i}`,
+        week: 1,
+        tr: built.tr,
+        target: built.target,
+        translit: built.translit,
+        tokens,
+        grammarNote: built.grammarNote,
+        category:
+          pattern === 'sifat-tamlamasi'
+            ? 'sifat-tamlamasi'
+            : pattern === 'iki-sifat'
+            ? 'baglacli'
+            : 'isim-cumlesi',
+      };
+    });
+  }
+
+  const nouns = seededShuffleArray(buildDictionaryEnglishNouns(words), seed);
+  const adjs = seededShuffleArray(buildDictionaryEnglishAdjs(words), seed + 19);
+  if (nouns.length === 0 || adjs.length === 0) return DR_MAC1_EXERCISES;
+
+  const patterns: EnglishBuilderPattern[] = [
+    'single',
+    'question-adj',
+    'indefinite-sentence',
+    'question-article',
+    'two-adj',
+  ];
+
+  return nouns.map((noun1, i) => {
+    const noun2 = nouns[(i + 1) % nouns.length];
+    const adj1 = adjs[i % adjs.length];
+    const adj2 = adjs[(i + 3) % adjs.length];
+    const pattern = patterns[i % patterns.length];
+    const built = buildEnglishLesson1Sentence({
+      pattern,
+      noun1,
+      noun2,
+      adj1,
+      adj2,
+      availableNouns: nouns,
+      availableAdjs: adjs,
+    });
+    const category: Lesson1SentenceExercise['category'] =
+      pattern === 'indefinite-sentence'
+        ? 'belirtisizlik-eki'
+        : pattern === 'question-article' || pattern === 'question-adj'
+        ? 'soru-cumlesi'
+        : pattern === 'two-adj'
+        ? 'baglacli'
+        : 'isim-cumlesi';
+    return {
+      id: `dict-en-ex-${noun1.id}-${adj1.id}-${i}`,
+      week: 2,
+      tr: built.tr,
+      target: built.target,
+      tokens: tokenizeSentenceText(built.target),
+      grammarNote: built.grammarNote,
+      category,
+    };
+  });
 }

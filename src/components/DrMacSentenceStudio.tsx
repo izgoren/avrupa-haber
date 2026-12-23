@@ -12,7 +12,7 @@ import {
   Volume2,
   XCircle,
 } from './Icons';
-import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
+import type { DrMacDeckVariant, DrMacWordEntry } from '../utils/drMacVectorStore';
 import {
   DR_MAC1_WEEK1_ADJS,
   DR_MAC1_WEEK1_NOUNS,
@@ -21,6 +21,11 @@ import {
   DR_MAC2_ADJS,
   DR_MAC2_NOUNS,
   buildArabicLesson1Sentence,
+  buildDictionaryArabicAdjs,
+  buildDictionaryArabicNouns,
+  buildDictionaryEnglishAdjs,
+  buildDictionaryEnglishNouns,
+  buildDictionaryExercises,
   buildEnglishLesson1Sentence,
   getEnglishAdjsForScope,
   getEnglishNounsForScope,
@@ -36,6 +41,7 @@ type SubMode = 'alistirma' | 'serbest';
 
 interface DrMacSentenceStudioProps {
   variant: DrMacDeckVariant;
+  storeWords?: DrMacWordEntry[];
   audioStarted: boolean;
   autoSpeedSec?: 1 | 3 | 5 | 8;
   onCycleAutoSpeed?: () => void;
@@ -74,9 +80,15 @@ const WEEK_OPTIONS: {
   },
   {
     id: 'kumulatif-1-2',
-    label: '1–2. Hafta Birlikte',
+    label: '1–2. Hafta',
     heading: '1–2. Hafta (1. Kur · 1. ve 2. Video)',
     videoTopic: 'İsim Cümlesi (the) + Belirtisizlik Eki (a / an) + Soru Cümlesi',
+  },
+  {
+    id: 'sozluk',
+    label: 'Sözlük',
+    heading: 'Tüm Sözlük',
+    videoTopic: 'Tüm 1. Kur sözlüğündeki isim ve sıfatlarla karışık cümleler',
   },
 ];
 
@@ -105,6 +117,15 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
     { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
   ],
+  sozluk: [
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'two-adj', label: '2 Sıfat (and)' },
+    { id: 'two-noun', label: '2 İsim (are)' },
+    { id: 'you-are', label: 'You are ...' },
+    { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
+    { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
+    { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
+  ],
 };
 
 function seededShuffleList<T>(items: T[], seed: number): T[] {
@@ -122,6 +143,7 @@ function seededShuffleList<T>(items: T[], seed: number): T[] {
 
 export function DrMacSentenceStudio({
   variant,
+  storeWords = [],
   audioStarted,
   autoSpeedSec = 5,
   onCycleAutoSpeed,
@@ -140,22 +162,45 @@ export function DrMacSentenceStudio({
   const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
 
   const exercises = useMemo(() => {
+    if (weekScope === 'sozluk' && storeWords.length > 0) {
+      return buildDictionaryExercises(variant, storeWords, cumulativeSeed);
+    }
     const raw = getLessonExercises(variant, weekScope);
     if (!isArabic && weekScope === 'kumulatif-1-2') {
       return seededShuffleList(raw, cumulativeSeed);
     }
     return raw;
-  }, [variant, isArabic, weekScope, cumulativeSeed]);
+  }, [variant, isArabic, weekScope, storeWords, cumulativeSeed]);
 
   const enNouns = useMemo(() => {
+    if (weekScope === 'sozluk' && storeWords.length > 0) {
+      return seededShuffleList(buildDictionaryEnglishNouns(storeWords), cumulativeSeed + 11);
+    }
     const raw = getEnglishNounsForScope(weekScope);
     return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 11) : raw;
-  }, [weekScope, cumulativeSeed]);
+  }, [weekScope, storeWords, cumulativeSeed]);
 
   const enAdjs = useMemo(() => {
+    if (weekScope === 'sozluk' && storeWords.length > 0) {
+      return seededShuffleList(buildDictionaryEnglishAdjs(storeWords), cumulativeSeed + 23);
+    }
     const raw = getEnglishAdjsForScope(weekScope);
     return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 23) : raw;
-  }, [weekScope, cumulativeSeed]);
+  }, [weekScope, storeWords, cumulativeSeed]);
+
+  const arNouns = useMemo(() => {
+    if (weekScope === 'sozluk' && storeWords.length > 0) {
+      return seededShuffleList(buildDictionaryArabicNouns(storeWords), cumulativeSeed + 11);
+    }
+    return DR_MAC2_NOUNS;
+  }, [weekScope, storeWords, cumulativeSeed]);
+
+  const arAdjs = useMemo(() => {
+    if (weekScope === 'sozluk' && storeWords.length > 0) {
+      return seededShuffleList(buildDictionaryArabicAdjs(storeWords), cumulativeSeed + 23);
+    }
+    return DR_MAC2_ADJS;
+  }, [weekScope, storeWords, cumulativeSeed]);
 
   const activeWeekMeta = useMemo(
     () => WEEK_OPTIONS.find((w) => w.id === weekScope) || WEEK_OPTIONS[0],
@@ -239,9 +284,9 @@ export function DrMacSentenceStudio({
 
   const builtSentence = useMemo(() => {
     if (isArabic) {
-      const noun = DR_MAC2_NOUNS.find((n) => n.id === arNounId) || DR_MAC2_NOUNS[0];
-      const adj1 = DR_MAC2_ADJS.find((a) => a.id === arAdj1Id) || DR_MAC2_ADJS[0];
-      const adj2 = DR_MAC2_ADJS.find((a) => a.id === arAdj2Id) || DR_MAC2_ADJS[1];
+      const noun = arNouns.find((n) => n.id === arNounId) || arNouns[0];
+      const adj1 = arAdjs.find((a) => a.id === arAdj1Id) || arAdjs[0];
+      const adj2 = arAdjs.find((a) => a.id === arAdj2Id) || arAdjs[1] || arAdjs[0];
       return buildArabicLesson1Sentence({ pattern: arPattern, noun, adj1, adj2 });
     }
     const noun1 = enNouns.find((n) => n.id === enNoun1Id) || enNouns[0];
@@ -264,6 +309,8 @@ export function DrMacSentenceStudio({
     arNounId,
     arAdj1Id,
     arAdj2Id,
+    arNouns,
+    arAdjs,
     enPattern,
     enNoun1Id,
     enNoun2Id,
@@ -330,10 +377,10 @@ export function DrMacSentenceStudio({
         }
       } else {
         if (isArabic) {
-          const n = DR_MAC2_NOUNS[Math.floor(Math.random() * DR_MAC2_NOUNS.length)];
-          const a1 = DR_MAC2_ADJS[Math.floor(Math.random() * DR_MAC2_ADJS.length)];
-          const others = DR_MAC2_ADJS.filter((a) => a.id !== a1.id);
-          const a2 = others[Math.floor(Math.random() * others.length)] || DR_MAC2_ADJS[0];
+          const n = arNouns[Math.floor(Math.random() * arNouns.length)];
+          const a1 = arAdjs[Math.floor(Math.random() * arAdjs.length)];
+          const others = arAdjs.filter((a) => a.id !== a1.id);
+          const a2 = others[Math.floor(Math.random() * others.length)] || arAdjs[0];
           setArNounId(n.id);
           setArAdj1Id(a1.id);
           setArAdj2Id(a2.id);
@@ -377,6 +424,8 @@ export function DrMacSentenceStudio({
     audioStarted,
     isArabic,
     arPattern,
+    arNouns,
+    arAdjs,
     enPattern,
     enNouns,
     enAdjs,
@@ -422,10 +471,10 @@ export function DrMacSentenceStudio({
 
   const handleRandomFreeSentence = () => {
     if (isArabic) {
-      const n = DR_MAC2_NOUNS[Math.floor(Math.random() * DR_MAC2_NOUNS.length)];
-      const a1 = DR_MAC2_ADJS[Math.floor(Math.random() * DR_MAC2_ADJS.length)];
-      const others = DR_MAC2_ADJS.filter((a) => a.id !== a1.id);
-      const a2 = others[Math.floor(Math.random() * others.length)] || DR_MAC2_ADJS[0];
+      const n = arNouns[Math.floor(Math.random() * arNouns.length)];
+      const a1 = arAdjs[Math.floor(Math.random() * arAdjs.length)];
+      const others = arAdjs.filter((a) => a.id !== a1.id);
+      const a2 = others[Math.floor(Math.random() * others.length)] || arAdjs[0];
       setArNounId(n.id);
       setArAdj1Id(a1.id);
       setArAdj2Id(a2.id);
@@ -481,51 +530,64 @@ export function DrMacSentenceStudio({
 
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 space-y-3 pb-safe">
-      {/* Compact Week / Video Topic Selector (Dr.Mac1) */}
-      {!isArabic && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-          <div className="flex items-center gap-1.5 self-start">
-            <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
-              {WEEK_OPTIONS.map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setWeekScope(opt.id);
-                    if (opt.id === 'kumulatif-1-2') {
-                      setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
-                    }
-                  }}
-                  className={`h-7 px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                    weekScope === opt.id ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            {weekScope === 'kumulatif-1-2' && (
+      {/* Compact Week / Sözlük Selector */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+        <div className="flex items-center gap-1.5 self-start flex-wrap">
+          <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
+            {(isArabic
+              ? [
+                  { id: 'hafta-1' as SentenceWeekScope, label: '1. Ders' },
+                  { id: 'sozluk' as SentenceWeekScope, label: 'Sözlük' },
+                ]
+              : WEEK_OPTIONS
+            ).map((opt) => (
               <button
+                key={opt.id}
                 type="button"
                 onClick={() => {
-                  setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
-                  setExIndex(0);
-                  setPickedIndices([]);
-                  setCheckState('idle');
+                  setWeekScope(opt.id);
+                  if (opt.id === 'kumulatif-1-2' || opt.id === 'sozluk') {
+                    setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                  }
                 }}
-                aria-label="Kümülatif cümleleri yeniden karıştır"
-                title="Kümülatif cümleleri yeniden karıştır"
-                className="kindle-btn-active w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                title={
+                  opt.id === 'sozluk'
+                    ? `Tüm sözlüğü seç (${storeWords.length} kelime)`
+                    : opt.label
+                }
+                className={`h-7 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  (isArabic && opt.id === 'hafta-1' ? weekScope !== 'sozluk' : weekScope === opt.id)
+                    ? 'kindle-btn-active'
+                    : 'opacity-70 hover:opacity-100'
+                }`}
               >
-                <Shuffle className="w-3.5 h-3.5" />
+                {opt.label}
               </button>
-            )}
+            ))}
           </div>
+          {(weekScope === 'kumulatif-1-2' || weekScope === 'sozluk') && (
+            <button
+              type="button"
+              onClick={() => {
+                setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                setExIndex(0);
+                setPickedIndices([]);
+                setCheckState('idle');
+              }}
+              aria-label="Cümleleri yeniden karıştır"
+              title="Cümleleri yeniden karıştır"
+              className="kindle-btn-active w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+        {!isArabic && (
           <p className="text-[11px] sm:text-xs font-serif opacity-70 truncate">
             {activeWeekMeta.videoTopic}
           </p>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Compact Single-Row Sub-Mode + Audio Gate */}
       <div className="flex items-center justify-between gap-2">
@@ -946,10 +1008,10 @@ export function DrMacSentenceStudio({
               <>
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-slate-500 block">
-                    1. Ders İsim Seç (Mevsuf / Müpteda)
+                    {weekScope === 'sozluk' ? 'Tüm Sözlük' : '1. Ders'} İsim Seç (Mevsuf / Müpteda)
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {DR_MAC2_NOUNS.map((n) => (
+                    {arNouns.map((n) => (
                       <button
                         key={n.id}
                         type="button"
@@ -959,8 +1021,8 @@ export function DrMacSentenceStudio({
                             const next = buildArabicLesson1Sentence({
                               pattern: arPattern,
                               noun: n,
-                              adj1: DR_MAC2_ADJS.find((a) => a.id === arAdj1Id) || DR_MAC2_ADJS[0],
-                              adj2: DR_MAC2_ADJS.find((a) => a.id === arAdj2Id) || DR_MAC2_ADJS[1],
+                              adj1: arAdjs.find((a) => a.id === arAdj1Id) || arAdjs[0],
+                              adj2: arAdjs.find((a) => a.id === arAdj2Id) || arAdjs[1] || arAdjs[0],
                             });
                             onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                           }
@@ -980,10 +1042,10 @@ export function DrMacSentenceStudio({
 
                 <div className="space-y-2">
                   <span className="text-xs font-semibold text-slate-500 block">
-                    1. Ders Sıfat Seç {arPattern === 'iki-sifat' ? '(1. Sıfat)' : ''}
+                    {weekScope === 'sozluk' ? 'Tüm Sözlük' : '1. Ders'} Sıfat Seç {arPattern === 'iki-sifat' ? '(1. Sıfat)' : ''}
                   </span>
                   <div className="flex flex-wrap gap-1.5">
-                    {DR_MAC2_ADJS.map((a) => (
+                    {arAdjs.map((a) => (
                       <button
                         key={a.id}
                         type="button"
@@ -992,9 +1054,9 @@ export function DrMacSentenceStudio({
                           if (audioStarted) {
                             const next = buildArabicLesson1Sentence({
                               pattern: arPattern,
-                              noun: DR_MAC2_NOUNS.find((n) => n.id === arNounId) || DR_MAC2_NOUNS[0],
+                              noun: arNouns.find((n) => n.id === arNounId) || arNouns[0],
                               adj1: a,
-                              adj2: DR_MAC2_ADJS.find((x) => x.id === arAdj2Id) || DR_MAC2_ADJS[1],
+                              adj2: arAdjs.find((x) => x.id === arAdj2Id) || arAdjs[1] || arAdjs[0],
                             });
                             onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
                           }
@@ -1018,7 +1080,7 @@ export function DrMacSentenceStudio({
                       2. Sıfat Seç (وَ bağlacı sonrası)
                     </span>
                     <div className="flex flex-wrap gap-1.5">
-                      {DR_MAC2_ADJS.filter((a) => a.id !== arAdj1Id).map((a) => (
+                      {arAdjs.filter((a) => a.id !== arAdj1Id).map((a) => (
                         <button
                           key={a.id}
                           type="button"
@@ -1027,8 +1089,8 @@ export function DrMacSentenceStudio({
                             if (audioStarted) {
                               const next = buildArabicLesson1Sentence({
                                 pattern: arPattern,
-                                noun: DR_MAC2_NOUNS.find((n) => n.id === arNounId) || DR_MAC2_NOUNS[0],
-                                adj1: DR_MAC2_ADJS.find((x) => x.id === arAdj1Id) || DR_MAC2_ADJS[0],
+                                noun: arNouns.find((n) => n.id === arNounId) || arNouns[0],
+                                adj1: arAdjs.find((x) => x.id === arAdj1Id) || arAdjs[0],
                                 adj2: a,
                               });
                               onSpeakText(next.target, 'target', findMatchingSentenceKey(next.target, 'target'));
