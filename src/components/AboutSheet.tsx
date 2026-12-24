@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.66';
+export const APP_VERSION = '2.7.67';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac: Kelime ezberi ve akış üst butonları çakışmayacak şekilde minimalize edildi.',
+  '50 Hafta: 1. Kur varsayılan yapıldı ve videoların altında açık konu özeti ile örnek cümleler eklendi.',
 ];
 
 interface AboutSheetProps {

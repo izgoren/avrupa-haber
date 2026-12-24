@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
+  BookOpen,
   Check,
   CheckCircle2,
   ChevronLeft,
@@ -17,8 +18,9 @@ import {
   DR_MAC_50_WEEK_PLAYLIST_URL,
   type DrMacWeeklyVideoLesson,
 } from '../data/drMac50WeekLessons';
+import { DR_MAC_50_WEEK_NOTES } from '../data/drMac50WeekNotes';
 
-type WeekFilter = 'tumu' | 'kur-1' | 'kur-2' | 'kalan' | 'tamamlanan';
+type WeekFilter = 'kur-1' | 'kur-2' | 'tumu' | 'kalan' | 'tamamlanan';
 
 const STORAGE_WATCHED_KEY = 'pusula_drmac1_50week_watched_v1';
 const STORAGE_LAST_WEEK_KEY = 'pusula_drmac1_50week_last_id_v1';
@@ -39,11 +41,9 @@ function loadLastSelectedId(): string {
   if (typeof window === 'undefined') return DR_MAC_50_WEEK_LESSONS[0].id;
   try {
     const raw = localStorage.getItem(STORAGE_LAST_WEEK_KEY);
-    if (
-      raw &&
-      (raw === DR_MAC_50_WEEK_INTRO.id || DR_MAC_50_WEEK_LESSONS.some((l) => l.id === raw))
-    ) {
-      return raw;
+    if (raw) {
+      const kur1Match = DR_MAC_50_WEEK_LESSONS.find((l) => l.id === raw && l.kur === 1);
+      if (kur1Match) return kur1Match.id;
     }
   } catch {
     // ignore storage errors
@@ -67,7 +67,7 @@ export function DrMacWeeklyVideosTab() {
   const [watched, setWatched] = useState<Record<string, boolean>>(() => loadWatchedIds());
   const [selectedId, setSelectedId] = useState<string>(() => loadLastSelectedId());
   const [playerActive, setPlayerActive] = useState<boolean>(false);
-  const [filter, setFilter] = useState<WeekFilter>('tumu');
+  const [filter, setFilter] = useState<WeekFilter>('kur-1');
   const [query, setQuery] = useState<string>('');
 
   useEffect(() => {
@@ -119,10 +119,15 @@ export function DrMacWeeklyVideosTab() {
       if (filter === 'kalan' && watched[lesson.id]) return false;
       if (filter === 'tamamlanan' && !watched[lesson.id]) return false;
       if (!q) return true;
-      const hay = normalizeTr(`${lesson.week}. hafta ${lesson.topic} ${lesson.rawTitle}`);
+      const note = DR_MAC_50_WEEK_NOTES[lesson.id];
+      const hay = normalizeTr(
+        `${lesson.week}. hafta ${lesson.topic} ${lesson.rawTitle} ${note?.summary ?? ''} ${note?.rule ?? ''}`
+      );
       return hay.includes(q);
     });
   }, [filter, query, watched]);
+
+  const activeNote = DR_MAC_50_WEEK_NOTES[activeLesson.id];
 
   const toggleWatched = (id: string) => {
     setWatched((prev) => {
@@ -327,6 +332,54 @@ export function DrMacWeeklyVideosTab() {
                 <ExternalLink className="w-3.5 h-3.5 shrink-0" />
               </a>
             </div>
+
+            {activeNote && (
+              <div className="pt-3.5 border-t border-current/10 space-y-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider opacity-70">
+                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <span>Konu Özeti ve Örnek Bilgi</span>
+                </div>
+
+                <p className="font-serif text-sm leading-relaxed opacity-90">
+                  {activeNote.summary}
+                </p>
+
+                <div className="rounded-xl border border-current/15 bg-current/[0.04] px-3.5 py-2.5 space-y-1">
+                  <div className="text-[10px] font-mono font-bold uppercase tracking-wider opacity-65">
+                    Temel Kalıp / İpucu
+                  </div>
+                  <div className="font-mono text-xs sm:text-[13px] font-bold leading-snug">
+                    {activeNote.rule}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-65">
+                    Örnek Cümleler
+                  </div>
+                  <ul className="space-y-2">
+                    {activeNote.examples.map((ex, idx) => (
+                      <li
+                        key={`${activeLesson.id}-ex-${idx}`}
+                        className="rounded-xl border border-current/10 bg-current/[0.02] px-3 py-2 flex items-start gap-2.5"
+                      >
+                        <span className="w-5 h-5 mt-0.5 rounded-md border border-current/15 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 opacity-75">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="font-serif text-sm font-bold leading-snug">
+                            {ex.en}
+                          </div>
+                          <div className="font-serif text-xs sm:text-sm opacity-75 leading-snug">
+                            {ex.tr}
+                          </div>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -358,9 +411,9 @@ export function DrMacWeeklyVideosTab() {
           <div className="flex flex-wrap items-center gap-1">
             {(
               [
-                { id: 'tumu', label: 'Tümü (50)' },
                 { id: 'kur-1', label: '1. Kur (1–25)' },
                 { id: 'kur-2', label: '2. Kur (26–50)' },
+                { id: 'tumu', label: 'Tümü (50)' },
                 { id: 'kalan', label: `Kalan (${50 - stats.totalDone})` },
                 { id: 'tamamlanan', label: `Biten (${stats.totalDone})` },
               ] as { id: WeekFilter; label: string }[]
