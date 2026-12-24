@@ -2560,11 +2560,11 @@ export function DrMacVocabStudio({
             {/* 1. EZBER (FIXED-SCREEN APP FOLIO — NO SCROLL) */}
             {mode === 'kart' && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
-                {/* Single-Row Ultra-Clean Context & Micro-Controls */}
-                <div className="shrink-0 flex items-center justify-between gap-2 text-xs">
-                  <div className="flex items-center gap-1.5 min-w-0 tabular-nums">
+                {/* Minimal Non-Overlapping Context & Micro-Controls */}
+                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs">
+                  <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0 tabular-nums">
                     {allAddedLessonsVirtual ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] shrink-0">
+                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
                         <button
                           type="button"
                           onClick={() => {
@@ -2584,13 +2584,15 @@ export function DrMacVocabStudio({
                             setIsRevealed(false);
                             setAutoPhase('prompt');
                           }}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          title={allAddedLessonsVirtual.title}
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             activeLesson?.id === ALL_LESSONS_ID
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
                           }`}
                         >
-                          {allAddedLessonsVirtual.title}
+                          <span className="sm:hidden">Karışık</span>
+                          <span className="hidden sm:inline">{allAddedLessonsVirtual.title}</span>
                         </button>
                         {lessons.map((lesson, idx) => (
                           <button
@@ -2601,7 +2603,7 @@ export function DrMacVocabStudio({
                               selectLesson(lesson.id);
                             }}
                             title={lesson.title}
-                            className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                               activeLesson?.id === lesson.id
                                 ? 'kindle-btn-active'
                                 : 'opacity-70 hover:opacity-100'
@@ -2617,7 +2619,7 @@ export function DrMacVocabStudio({
                             selectPack(0);
                           }}
                           title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             !activeLesson && prefs.activePack === 0
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
@@ -2627,14 +2629,14 @@ export function DrMacVocabStudio({
                         </button>
                       </div>
                     ) : lessons.length > 0 ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] shrink-0">
+                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
                         <button
                           type="button"
                           onClick={() => {
                             setAkisLessonOverride(null);
                             selectLesson(lessons[0].id);
                           }}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             activeLesson ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
                           }`}
                         >
@@ -2647,7 +2649,7 @@ export function DrMacVocabStudio({
                             selectPack(0);
                           }}
                           title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             !activeLesson && prefs.activePack === 0
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
@@ -2666,7 +2668,7 @@ export function DrMacVocabStudio({
                       </button>
                     )}
 
-                    <span className="font-mono text-[11px] font-semibold opacity-70 shrink-0">
+                    <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
                       {activeDeck.length > 0 ? `${safeCardIndex + 1}/${activeDeck.length}` : '0'}
                     </span>
 
@@ -2688,7 +2690,7 @@ export function DrMacVocabStudio({
                   </div>
 
                   {/* Minimal Action Icon Strip */}
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center justify-end gap-1 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
@@ -2705,7 +2707,7 @@ export function DrMacVocabStudio({
                           ? `Otomatik geçiş açık (${prefs.autoSpeedSec} sn)`
                           : `Otomatik geçişi başlat (${prefs.autoSpeedSec} sn)`
                       }
-                      className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                         kartAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
@@ -2719,7 +2721,7 @@ export function DrMacVocabStudio({
                       type="button"
                       onClick={cycleAutoSpeed}
                       title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
-                      className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+                      className="kindle-btn-secondary h-7 px-1.5 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
                     >
                       {prefs.autoSpeedSec} sn
                     </button>
@@ -2733,9 +2735,9 @@ export function DrMacVocabStudio({
                         setIsRevealed(false);
                       }}
                       title="Yön değiştir"
-                      className="kindle-btn-secondary h-8 px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      className="kindle-btn-secondary h-7 px-1.5 sm:px-2 rounded-lg inline-flex items-center gap-0.5 sm:gap-1 text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowLeftRight className="w-3 h-3" />
+                      <ArrowLeftRight className="w-3 h-3 shrink-0" />
                       <span>
                         {prefs.direction === 'en-tr'
                           ? `${sourceLangCode}→TR`
@@ -2753,7 +2755,7 @@ export function DrMacVocabStudio({
                       }
                       aria-label={prefs.isShuffled ? 'Karışık açık' : 'Karıştır'}
                       title={prefs.isShuffled ? 'Karışık açık (sıralıya geç)' : 'Karıştır'}
-                      className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                         prefs.isShuffled ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
@@ -2769,7 +2771,7 @@ export function DrMacVocabStudio({
                       }
                       aria-label={prefs.showVisuals ? 'Görseli gizle' : 'Görseli göster'}
                       title={prefs.showVisuals ? 'Görseli gizle' : 'Görseli göster'}
-                      className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                      className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                         prefs.showVisuals ? 'kindle-btn-active' : 'kindle-btn-secondary'
                       }`}
                     >
@@ -3217,11 +3219,11 @@ export function DrMacVocabStudio({
             {/* 2. AKIŞ (FIXED-SCREEN APP FLOW — MINIMIZED PLAYER CONTROLS) */}
             {mode === 'akis' && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
-                {/* Single-Row Top Bar: Lesson Segment + Cycle Speed + Flip Direction */}
-                <div className="shrink-0 flex items-center justify-between gap-2 text-xs tabular-nums">
-                  <div className="flex items-center gap-1.5 min-w-0">
+                {/* Minimal Non-Overlapping Top Bar: Lesson Segment + Cycle Speed + Flip Direction */}
+                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs tabular-nums">
+                  <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
                     {!isArabic && allAddedLessonsVirtual ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] shrink-0">
+                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
                         <button
                           type="button"
                           onClick={() => {
@@ -3235,13 +3237,14 @@ export function DrMacVocabStudio({
                             setCardIndex(0);
                             setAutoPhase('prompt');
                           }}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             !isAkisAllDictionary && akisLessonOverride === null
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
                           }`}
                         >
-                          Kümülatif
+                          <span className="sm:hidden">Küm.</span>
+                          <span className="hidden sm:inline">Kümülatif</span>
                         </button>
                         {lessons.map((lesson, idx) => (
                           <button
@@ -3253,7 +3256,7 @@ export function DrMacVocabStudio({
                               setAutoPhase('prompt');
                             }}
                             title={lesson.title}
-                            className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                            className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                               akisLessonOverride === lesson.id
                                 ? 'kindle-btn-active'
                                 : 'opacity-70 hover:opacity-100'
@@ -3271,7 +3274,7 @@ export function DrMacVocabStudio({
                             selectPack(0);
                           }}
                           title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             isAkisAllDictionary
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
@@ -3281,14 +3284,14 @@ export function DrMacVocabStudio({
                         </button>
                       </div>
                     ) : lessons.length > 0 ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] shrink-0">
+                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
                         <button
                           type="button"
                           onClick={() => {
                             setAkisLessonOverride(null);
                             selectLesson(lessons[0].id);
                           }}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             !isAkisAllDictionary
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
@@ -3305,7 +3308,7 @@ export function DrMacVocabStudio({
                             selectPack(0);
                           }}
                           title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-7 px-2 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                             isAkisAllDictionary
                               ? 'kindle-btn-active'
                               : 'opacity-70 hover:opacity-100'
@@ -3320,12 +3323,12 @@ export function DrMacVocabStudio({
                       </span>
                     )}
 
-                    <span className="font-mono text-[11px] font-semibold opacity-70 shrink-0">
+                    <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
                       {activeDeck.length > 0 ? `${safeCardIndex + 1}/${activeDeck.length}` : '0'}
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="flex items-center justify-end gap-1 shrink-0">
                     {((!isArabic && allAddedLessonsVirtual && akisLessonOverride === null) ||
                       isAkisAllDictionary) && (
                       <button
@@ -3338,7 +3341,7 @@ export function DrMacVocabStudio({
                         }}
                         aria-label="Akışı yeniden karıştır"
                         title="Akışı yeniden karıştır"
-                        className={`w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
+                        className={`w-7 h-7 rounded-lg inline-flex items-center justify-center transition-colors cursor-pointer ${
                           akisCumulativeShuffled ? 'kindle-btn-active' : 'kindle-btn-secondary'
                         }`}
                       >
@@ -3349,7 +3352,7 @@ export function DrMacVocabStudio({
                       type="button"
                       onClick={cycleAutoSpeed}
                       title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
-                      className="kindle-btn-secondary h-8 px-2.5 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+                      className="kindle-btn-secondary h-7 px-1.5 sm:px-2 rounded-lg text-[10.5px] sm:text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
                     >
                       {prefs.autoSpeedSec} sn
                     </button>
@@ -3363,9 +3366,9 @@ export function DrMacVocabStudio({
                         setAutoPhase('prompt');
                       }}
                       title="Akış yönünü değiştir"
-                      className="kindle-btn-secondary h-8 px-2 rounded-lg inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap cursor-pointer"
+                      className="kindle-btn-secondary h-7 px-1.5 sm:px-2 rounded-lg inline-flex items-center gap-0.5 sm:gap-1 text-[10.5px] sm:text-[11px] font-semibold whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowLeftRight className="w-3 h-3" />
+                      <ArrowLeftRight className="w-3 h-3 shrink-0" />
                       <span>{akisDirectionShort.replace(/\s+/g, '')}</span>
                     </button>
                   </div>

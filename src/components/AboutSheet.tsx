@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.65';
+export const APP_VERSION = '2.7.66';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Haberler: Haber özet uzunlukları 2 katına çıkarıldı.',
+  'Dr.Mac: Kelime ezberi ve akış üst butonları çakışmayacak şekilde minimalize edildi.',
 ];
 
 interface AboutSheetProps {
