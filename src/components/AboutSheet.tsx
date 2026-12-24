@@ -2,12 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.57';
+export const APP_VERSION = '2.7.58';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac: Ezber, Akış ve Cümle sekmelerine minimal tüm sözlük (Sözlük) seçimi eklendi.',
-  'Dersler: Ders sekmesi girişine şifre koruması eklendi.',
+  'Haberler: Günün Özeti ekranı tek ekran düzenine alındı ve haber özeti doğrudan açık gösteriliyor.',
 ];
 
 interface AboutSheetProps {
