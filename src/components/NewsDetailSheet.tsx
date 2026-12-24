@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { BookOpen, X } from './Icons';
 import type { NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
-import { fetchApiJson } from '../utils/api';
+import { fetchExpandedNewsDetail } from '../utils/api';
 import { resolveNewsImage } from '../utils/newsImages';
 
 interface NewsDetailSheetProps {
@@ -31,13 +31,11 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
     setArticleImageUrl(undefined);
     setFailedImgKey(null);
     if (!item || !isSafeHttpUrl(item.link)) return;
-    if (item.summary.length >= 480 && item.imageUrl) return;
+    if (item.summary.length >= 960 && item.imageUrl) return;
 
     let cancelled = false;
     setExpanding(true);
-    fetchApiJson<{ expandedSummary?: string | null; article?: { imageUrl?: string } | null }>(
-      `/api/news/detail?url=${encodeURIComponent(item.link)}`
-    )
+    fetchExpandedNewsDetail(item.link)
       .then((data) => {
         if (cancelled) return;
         if (data?.expandedSummary && data.expandedSummary.length > item.summary.length) {

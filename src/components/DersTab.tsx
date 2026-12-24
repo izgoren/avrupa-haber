@@ -213,10 +213,10 @@ interface DersSessionState {
 
 export type KindleTheme = 'paper' | 'sepia' | 'night';
 
-const STORAGE_KINDLE_THEME_KEY = 'pusula_kindle_theme_v1';
+const STORAGE_KINDLE_THEME_KEY = 'pusula_kindle_theme_v2';
 
 export const KINDLE_THEME_LABELS: Record<KindleTheme, string> = {
-  paper: 'Kağıt',
+  paper: 'Beyaz',
   sepia: 'Sepya',
   night: 'Gece',
 };
@@ -248,7 +248,7 @@ interface DersTabProps {
 const STORAGE_DERS_KEY = 'pusula_ders_progress_v1';
 const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
-const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v3';
+const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v4';
 const STORAGE_DERS_TAB_UNLOCKED_KEY = 'pusula_ders_tab_unlocked_v1';
 
 type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'dr-mac-2' | 'sayac';
@@ -263,6 +263,7 @@ interface CourseAccessGroupConfig {
 }
 
 const SHARED_PASSCODE = '12';
+const OSYM_SAYAC_PASSCODE = '24';
 
 const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
   {
@@ -291,6 +292,7 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     title: 'ÖSYM',
     badge: 'ÖSYM',
     departmentIds: ['dgs'],
+    passcode: OSYM_SAYAC_PASSCODE,
     defaultCourseId: 'dgs-sayisal',
   },
   {
@@ -305,6 +307,7 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     title: 'Sayaç',
     badge: 'Sayaç',
     departmentIds: [],
+    passcode: OSYM_SAYAC_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
 ];
@@ -879,6 +882,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
     setPinInput('');
     setPinError(null);
     window.requestAnimationFrame(() => {
+      pinInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       pinInputRef.current?.focus();
     });
   };

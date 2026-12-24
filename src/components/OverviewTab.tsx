@@ -22,11 +22,10 @@ import type {
 import {
   computePrayerCountdown,
   formatRelativeTimeTr,
-  formatTimeShort,
   isSafeHttpUrl,
 } from '../utils/formatters';
 import type { CommodityTopicSelection } from '../utils/commodities';
-import { fetchApiJson } from '../utils/api';
+import { fetchExpandedNewsDetail } from '../utils/api';
 import { PWAInstallButton } from './PWAInstallButton';
 import { getContextualNewsFallback, resolveNewsImage } from '../utils/newsImages';
 
@@ -54,8 +53,6 @@ interface OverviewTabProps {
   onSelectCommodity: (commodity: CommodityTopicSelection) => void;
 }
 
-type OverviewFeedCategory = 'tumu' | 'avrupa' | 'emlak' | 'ulkeler' | 'bursa';
-
 interface ExpandedCacheEntry {
   summary?: string;
   imageUrl?: string;
@@ -66,20 +63,15 @@ const expandedSummaryCache = new Map<string, ExpandedCacheEntry>();
 export function OverviewTab({
   allNews,
   europeNews,
-  emlakNews,
-  countryNews,
   newsLoading,
   bursaData,
-  bursaLoading,
   prayer,
   now,
-  lastUpdatedAt,
   onSelectNews,
   onOpenReader,
 }: OverviewTabProps) {
-  const [category, setCategory] = useState<OverviewFeedCategory>('tumu');
-  const [activeIndex, setActiveIndex] = useState<number>(0);
-  const [autoPlay, setAutoPlay] = useState<boolean>(true);
+  const [activeItemId, setActiveItemId] = useState<string | null>(null);
+  const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const [failedImgKey, setFailedImgKey] = useState<string | null>(null);
   const [expandedText, setExpandedText] = useState<string | null>(null);
   const [expandedImgUrl, setExpandedImgUrl] = useState<string | undefined>(undefined);
@@ -89,55 +81,46 @@ export function OverviewTab({
   const touchStartYRef = useRef<number | null>(null);
   const summaryScrollRef = useRef<HTMLDivElement | null>(null);
 
-  const bursaStreamItems: BursaEventItem[] = useMemo(() => {
-    if (bursaData?.stream && bursaData.stream.length > 0) return bursaData.stream;
-    return [
-      ...(bursaData?.news ?? []),
-      ...(bursaData?.events ?? []),
-      ...(bursaData?.theaters ?? []),
-    ];
-  }, [bursaData]);
-
-  const feedMap = useMemo<Record<OverviewFeedCategory, (NewsItem | BursaEventItem)[]>>(
-    () => ({
-      tumu: allNews.length > 0 ? allNews : europeNews,
-      avrupa: europeNews,
-      emlak: emlakNews,
-      ulkeler: countryNews,
-      bursa: bursaStreamItems,
-    }),
-    [allNews, europeNews, emlakNews, countryNews, bursaStreamItems]
+  const items = useMemo<(NewsItem | BursaEventItem)[]>(
+    () => (allNews.length > 0 ? allNews : europeNews),
+    [allNews, europeNews]
   );
+  const isLoading = newsLoading && items.length === 0;
 
-  const items = feedMap[category];
-  const isLoading = category === 'bursa' ? bursaLoading && items.length === 0 : newsLoading && items.length === 0;
-
-  useEffect(() => {
-    setActiveIndex(0);
-  }, [category]);
-
-  useEffect(() => {
-    if (items.length === 0) return;
-    if (activeIndex >= items.length) {
-      setActiveIndex(0);
+  // Okunan haberi ID üzerinden türet: arka plan yenilemelerinde haber değişmez, useEffect döngüsü oluşmaz
+  const activeIndex = useMemo(() => {
+    if (items.length === 0) return 0;
+    if (activeItemId) {
+      const found = items.findIndex((item) => item.id === activeItemId);
+      if (found !== -1) return found;
     }
-  }, [items.length, activeIndex]);
+    return 0;
+  }, [items, activeItemId]);
+
+  const currentItem = (items[activeIndex] ?? null) as BursaEventItem | null;
+  const currentItemId = currentItem?.id ?? null;
+  const currentItemLink = currentItem?.link ?? '';
+  const currentItemSummary = currentItem?.summary ?? '';
+  const currentItemImageUrl = currentItem?.imageUrl;
 
   useEffect(() => {
     if (!autoPlay || items.length <= 1) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((prev) => (prev + 1) % items.length);
+      setActiveItemId((prevId) => {
+        const curIdx = prevId ? items.findIndex((item) => item.id === prevId) : 0;
+        const safeIdx = curIdx >= 0 ? curIdx : 0;
+        const nextItem = items[(safeIdx + 1) % items.length];
+        return nextItem ? nextItem.id : null;
+      });
     }, 12_000);
     return () => window.clearInterval(timer);
-  }, [autoPlay, items.length, activeIndex, category]);
-
-  const currentItem = (items[activeIndex] ?? null) as BursaEventItem | null;
+  }, [autoPlay, items]);
 
   useEffect(() => {
     if (summaryScrollRef.current) {
       summaryScrollRef.current.scrollTop = 0;
     }
-  }, [currentItem?.id]);
+  }, [currentItemId]);
 
   // Aktif haberin özetini açık ekranda en kapsamlı haliyle göstermek için detay varsa otomatik genişlet
   useEffect(() => {
@@ -145,11 +128,11 @@ export function OverviewTab({
     setExpandedImgUrl(undefined);
     setExpanding(false);
 
-    if (!currentItem || !isSafeHttpUrl(currentItem.link)) return;
+    if (!currentItemId || !isSafeHttpUrl(currentItemLink)) return;
 
-    const cached = expandedSummaryCache.get(currentItem.id);
+    const cached = expandedSummaryCache.get(currentItemId);
     if (cached) {
-      if (cached.summary && cached.summary.length > currentItem.summary.length) {
+      if (cached.summary && cached.summary.length > currentItemSummary.length) {
         setExpandedText(cached.summary);
       }
       if (cached.imageUrl) {
@@ -158,29 +141,26 @@ export function OverviewTab({
       return;
     }
 
-    if (currentItem.summary.length >= 480 && currentItem.imageUrl) return;
+    if (currentItemSummary.length >= 960 && currentItemImageUrl) return;
 
     let cancelled = false;
     setExpanding(true);
-    fetchApiJson<{ expandedSummary?: string | null; article?: { imageUrl?: string } | null }>(
-      `/api/news/detail?url=${encodeURIComponent(currentItem.link)}`,
-      6500
-    )
+    fetchExpandedNewsDetail(currentItemLink)
       .then((data) => {
         if (cancelled) return;
         const entry: ExpandedCacheEntry = {
           summary:
-            data?.expandedSummary && data.expandedSummary.length > currentItem.summary.length
+            data?.expandedSummary && data.expandedSummary.length > currentItemSummary.length
               ? data.expandedSummary
               : undefined,
           imageUrl: data?.article?.imageUrl || undefined,
         };
-        expandedSummaryCache.set(currentItem.id, entry);
+        expandedSummaryCache.set(currentItemId, entry);
         if (entry.summary) setExpandedText(entry.summary);
         if (entry.imageUrl) setExpandedImgUrl(entry.imageUrl);
       })
       .catch(() => {
-        // Statik modda mevcut RSS özeti doğrudan açık gösterilmeye devam eder
+        // Mevcut RSS özeti doğrudan açık gösterilmeye devam eder
       })
       .finally(() => {
         if (!cancelled) setExpanding(false);
@@ -189,16 +169,22 @@ export function OverviewTab({
     return () => {
       cancelled = true;
     };
-  }, [currentItem]);
+  }, [currentItemId, currentItemLink, currentItemSummary, currentItemImageUrl]);
 
   const handlePrev = () => {
     if (items.length <= 1) return;
-    setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
+    const prevIdx = (activeIndex - 1 + items.length) % items.length;
+    setActiveItemId(items[prevIdx]?.id ?? null);
   };
 
   const handleNext = () => {
     if (items.length <= 1) return;
-    setActiveIndex((prev) => (prev + 1) % items.length);
+    const nextIdx = (activeIndex + 1) % items.length;
+    setActiveItemId(items[nextIdx]?.id ?? null);
+  };
+
+  const pauseAutoFlowWhileReading = () => {
+    if (autoPlay) setAutoPlay(false);
   };
 
   const handleTouchStart = (e: TouchEvent<HTMLElement>) => {
@@ -262,14 +248,6 @@ export function OverviewTab({
     [displaySummary]
   );
 
-  const categoryTabs: { id: OverviewFeedCategory; label: string; count: number }[] = [
-    { id: 'tumu', label: 'Tümü', count: feedMap.tumu.length },
-    { id: 'avrupa', label: 'Avrupa', count: feedMap.avrupa.length },
-    { id: 'emlak', label: 'Emlak', count: feedMap.emlak.length },
-    { id: 'ulkeler', label: 'Ülkeler', count: feedMap.ulkeler.length },
-    { id: 'bursa', label: 'Bursa', count: feedMap.bursa.length },
-  ];
-
   const handleOpenCurrentSource = () => {
     if (!currentItem) return;
     if (onOpenReader && isSafeHttpUrl(currentItem.link)) {
@@ -281,82 +259,41 @@ export function OverviewTab({
 
   return (
     <div className="h-full min-h-0 flex flex-col gap-2 overflow-hidden">
-      {/* Compact Single-Row Title + Category Switcher */}
-      <div className="shrink-0 flex flex-col gap-1.5">
-        <div className="flex items-center justify-between gap-2 min-w-0">
-          <div className="flex items-baseline gap-2 min-w-0">
-            <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
-              Günün Özeti
-            </h1>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {dateLabel}
-              {bursaData?.info.weather ? ` · Bursa ${bursaData.info.weather.temperature}°C` : ''}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {items.length > 0 && (
-              <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px] font-semibold text-slate-700 dark:text-slate-200">
-                {activeIndex + 1}/{items.length}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setAutoPlay((prev) => !prev)}
-              aria-label={autoPlay ? 'Otomatik akışı duraklat' : 'Otomatik akışı başlat'}
-              title={autoPlay ? 'Otomatik akışı duraklat (12 sn)' : 'Otomatik akışı başlat'}
-              className={`h-7 px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
-                autoPlay
-                  ? 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
-                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              {autoPlay ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
-              <span className="hidden sm:inline">{autoPlay ? 'Akış' : 'Durdu'}</span>
-            </button>
-            <div className="hidden md:block">
-              <PWAInstallButton />
-            </div>
-          </div>
+      {/* Compact Single-Row Title */}
+      <div className="shrink-0 flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-baseline gap-2 min-w-0">
+          <h1 className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap">
+            Günün Özeti
+          </h1>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+            {dateLabel}
+            {bursaData?.info.weather ? ` · Bursa ${bursaData.info.weather.temperature}°C` : ''}
+          </span>
         </div>
 
-        {/* Category Tabs */}
-        <div
-          role="tablist"
-          aria-label="Haber kategorileri"
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar"
-        >
-          {categoryTabs.map((tab) => {
-            const active = category === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCategory(tab.id)}
-                className={`h-7 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors inline-flex items-center gap-1 ${
-                  active
-                    ? 'bg-teal-700 text-white dark:bg-teal-600 shadow-2xs'
-                    : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
-                }`}
-              >
-                <span>{tab.label}</span>
-                {tab.count > 0 && (
-                  <span
-                    className={`font-mono text-[10px] ${
-                      active ? 'text-teal-100' : 'text-slate-400 dark:text-slate-500'
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <span className="ml-auto hidden sm:inline font-mono tabular-nums text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap pl-2">
-            {formatTimeShort(lastUpdatedAt)}
-          </span>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {items.length > 0 && (
+            <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px] font-semibold text-slate-700 dark:text-slate-200">
+              {activeIndex + 1}/{items.length}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => setAutoPlay((prev) => !prev)}
+            aria-label={autoPlay ? 'Otomatik akışı duraklat' : 'Otomatik akışı başlat'}
+            title={autoPlay ? 'Otomatik akışı durdur' : 'Otomatik akışı başlat (12 sn)'}
+            className={`h-7 px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
+              autoPlay
+                ? 'border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300'
+                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300'
+            }`}
+          >
+            {autoPlay ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+            <span className="hidden sm:inline">{autoPlay ? 'Durdur' : 'Akış'}</span>
+          </button>
+          <div className="hidden md:block">
+            <PWAInstallButton />
+          </div>
         </div>
       </div>
 
@@ -435,6 +372,9 @@ export function OverviewTab({
               {/* Open Expanded Summary Reading Area */}
               <div
                 ref={summaryScrollRef}
+                onPointerDown={pauseAutoFlowWhileReading}
+                onWheel={pauseAutoFlowWhileReading}
+                onTouchMove={pauseAutoFlowWhileReading}
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-3.5 space-y-2.5"
               >
                 <h2 className="font-display text-[17px] sm:text-xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
@@ -536,7 +476,7 @@ export function OverviewTab({
                 <button
                   key={item.id}
                   type="button"
-                  onClick={() => setActiveIndex(idx)}
+                  onClick={() => setActiveItemId(item.id)}
                   className={`w-full text-left px-3.5 py-2.5 transition-colors block ${
                     isSelected
                       ? 'bg-teal-50/90 dark:bg-teal-950/50 border-l-2 border-teal-600 dark:border-teal-400'

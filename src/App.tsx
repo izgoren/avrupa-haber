@@ -60,7 +60,7 @@ import type {
   PrayerTimesResponse,
 } from './types';
 
-const STORAGE_THEME_KEY = 'pusula_theme';
+const STORAGE_THEME_KEY = 'pusula_theme_v2';
 type ThemeMode = 'light' | 'kraft' | 'dark';
 
 interface GeoCoords {
@@ -502,10 +502,10 @@ export default function App() {
     <div
       className={
         isDersMode
-          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-[#f3eee4] text-[#1e1a15] overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
+          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-white text-slate-900 overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
           : isOzetSingleScreen
-          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
-          : 'min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:bg-white print:text-slate-900'
+          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
+          : 'min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
       }
     >
       {!isDersMode && (
@@ -613,17 +613,17 @@ export default function App() {
               onClick={cycleTheme}
               title={
                 themeMode === 'light'
-                  ? 'Açık Tema · Kraft temaya geç'
+                  ? 'Beyaz Tema · Kraft temaya geç'
                   : themeMode === 'kraft'
                   ? 'Kraft Tema · Koyu temaya geç'
-                  : 'Koyu Tema · Açık temaya geç'
+                  : 'Koyu Tema · Beyaz temaya geç'
               }
               aria-label={
                 themeMode === 'light'
-                  ? 'Tema: Açık. Kraft temaya geç'
+                  ? 'Tema: Beyaz. Kraft temaya geç'
                   : themeMode === 'kraft'
                   ? 'Tema: Kraft. Koyu temaya geç'
-                  : 'Tema: Koyu. Açık temaya geç'
+                  : 'Tema: Koyu. Beyaz temaya geç'
               }
               className={`inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl border transition-colors shrink-0 ${
                 themeMode === 'kraft'

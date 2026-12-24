@@ -526,8 +526,15 @@ function parseRssXmlDirect(xmlText: string, config: DirectRssFeedConfig): NewsIt
       const rawContent = encodedEl?.textContent || node.querySelector('content')?.textContent || '';
       const combinedHtml = `${rawContent} ${rawDesc}`;
 
-      const bodyText = stripHtmlTags(rawDesc || rawContent);
-      const summary = bodyText.slice(0, 750) || title;
+      const descText = stripHtmlTags(rawDesc);
+      const contentText = stripHtmlTags(rawContent);
+      const bodyText =
+        contentText.length > descText.length + 30
+          ? descText.length > 35 && !contentText.toLowerCase().startsWith(descText.slice(0, 35).toLowerCase())
+            ? `${descText}\n\n${contentText}`
+            : contentText
+          : descText || contentText;
+      const summary = bodyText.slice(0, 1500) || title;
       const imageUrl = extractImageFromXmlNode(node, combinedHtml);
 
       const dateStr =
@@ -608,8 +615,15 @@ async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsIte
       const link = (raw.link || raw.guid || '').trim();
       if (!title || !/^https?:\/\//i.test(link)) continue;
 
-      const bodyText = stripHtmlTags(raw.content || raw.description || '');
-      const summary = bodyText.slice(0, 750) || title;
+      const descText = stripHtmlTags(raw.description || '');
+      const contentText = stripHtmlTags(raw.content || '');
+      const bodyText =
+        contentText.length > descText.length + 30
+          ? descText.length > 35 && !contentText.toLowerCase().startsWith(descText.slice(0, 35).toLowerCase())
+            ? `${descText}\n\n${contentText}`
+            : contentText
+          : descText || contentText;
+      const summary = bodyText.slice(0, 1500) || title;
       const imageUrl =
         sanitizeClientImageUrl(raw.enclosure?.link) ||
         sanitizeClientImageUrl(raw.enclosure?.thumbnail) ||
@@ -718,7 +732,7 @@ const DIRECT_EMLAK_KEYWORDS = [
 ];
 
 export async function fetchOverviewDirect(force = false): Promise<OverviewApiPayload> {
-  const cacheKey = 'pusula_fb_overview_v3';
+  const cacheKey = 'pusula_fb_overview_v4';
   if (force) {
     memoryCache.delete(cacheKey);
   } else {
@@ -892,7 +906,7 @@ async function fetchBursaWeatherDirect(): Promise<BursaWeather | null> {
 }
 
 export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
-  const cacheKey = 'pusula_fb_bursa_v3';
+  const cacheKey = 'pusula_fb_bursa_v4';
   if (force) {
     memoryCache.delete(cacheKey);
   } else {
@@ -1044,3 +1058,94 @@ export async function fetchTopicNews(
 
   return deduplicateClientNews(localMatches).slice(0, 12);
 }
+
+export interface ExpandedNewsDetailPayload {
+  expandedSummary?: string | null;
+  article?: { imageUrl?: string } | null;
+}
+
+export async function fetchExpandedNewsDetail(
+  url: string
+): Promise<ExpandedNewsDetailPayload | null> {
+  try {
+    const serverData = await fetchApiJson<ExpandedNewsDetailPayload>(
+      `/api/news/detail?url=${encodeURIComponent(url)}`,
+      6500
+    );
+    if (serverData && (serverData.expandedSummary || serverData.article?.imageUrl)) {
+      return serverData;
+    }
+  } catch {
+    // Statik PWA modunda doğrudan HTML özet çıkarma yedeğine geç
+  }
+
+  if (typeof DOMParser === 'undefined' || !/^https?:\/\//i.test(url)) return null;
+
+  const proxies = [
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(url)}`,
+  ];
+
+  for (const endpoint of proxies) {
+    try {
+      const resp = await fetchWithTimeout(endpoint, { cache: 'default' }, 5000);
+      if (!resp.ok) continue;
+      const html = await resp.text();
+      if (!html || html.length < 200) continue;
+
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      const ogImg =
+        doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ||
+        doc.querySelector('meta[name="twitter:image"]')?.getAttribute('content') ||
+        undefined;
+      const imageUrl = sanitizeClientImageUrl(ogImg);
+
+      const ogDesc = stripHtmlTags(
+        doc.querySelector('meta[property="og:description"]')?.getAttribute('content') ||
+          doc.querySelector('meta[name="description"]')?.getAttribute('content') ||
+          ''
+      );
+
+      const root =
+        doc.querySelector('article') ||
+        doc.querySelector('main') ||
+        doc.body;
+
+      const paragraphs: string[] = [];
+      const seen = new Set<string>();
+      const nodes = Array.from(root?.querySelectorAll('p') ?? []);
+      for (const p of nodes) {
+        const text = stripHtmlTags(p.textContent || '');
+        if (text.length < 40) continue;
+        if (
+          /çerez|cookie|abone ol|kvkk|gizlilik politikası|tüm hakları saklıdır|reklam|bizi takip edin|google news/i.test(
+            text
+          ) &&
+          text.length < 180
+        ) {
+          continue;
+        }
+        const sig = text.slice(0, 50).toLowerCase();
+        if (!seen.has(sig)) {
+          seen.add(sig);
+          paragraphs.push(text);
+        }
+        if (paragraphs.length >= 8) break;
+      }
+
+      if (paragraphs.length === 0 && ogDesc.length > 40) {
+        paragraphs.push(ogDesc);
+      }
+
+      const expandedSummary = paragraphs.slice(0, 8).join('\n\n').trim() || null;
+      if (expandedSummary || imageUrl) {
+        return { expandedSummary, article: imageUrl ? { imageUrl } : null };
+      }
+    } catch {
+      // try next proxy
+    }
+  }
+
+  return null;
+}
+

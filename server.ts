@@ -981,7 +981,7 @@ function buildExpandedSummary(
     return `${regionLabel} gündemine ilişkin öne çıkan gelişme ${source} kaynaklı akışta aktarıldı. Başlık kapsamındaki ayrıntıları incelemek için haberi açabilirsiniz.`;
   }
 
-  const MAX_LEN = 720;
+  const MAX_LEN = 1440;
   if (combined.length <= MAX_LEN) {
     return combined;
   }
@@ -989,11 +989,11 @@ function buildExpandedSummary(
   // Trim cleanly at a sentence boundary if possible
   const slice = combined.slice(0, MAX_LEN);
   const lastSentenceEnd = Math.max(slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '));
-  if (lastSentenceEnd > 320) {
+  if (lastSentenceEnd > 640) {
     return slice.slice(0, lastSentenceEnd + 1).trim();
   }
   const lastSpace = slice.lastIndexOf(' ');
-  return `${lastSpace > 450 ? slice.slice(0, lastSpace) : slice}...`;
+  return `${lastSpace > 900 ? slice.slice(0, lastSpace) : slice}...`;
 }
 
 function inferFallbackSource(url: string): string {
@@ -1465,7 +1465,7 @@ async function fetchArticleExpandedText(rawUrl: string): Promise<ArticleDetailRe
       paragraphs.push(ogDesc);
     }
 
-    const previewParagraphs = paragraphs.slice(0, 4);
+    const previewParagraphs = paragraphs.slice(0, 8);
     const expandedSummary = previewParagraphs.join('\n\n').trim() || null;
     const domain = safeUrl.hostname.replace(/^www\./, '');
 

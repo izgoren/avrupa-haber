@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.58';
+export const APP_VERSION = '2.7.65';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Haberler: Günün Özeti ekranı tek ekran düzenine alındı ve haber özeti doğrudan açık gösteriliyor.',
+  'Haberler: Haber özet uzunlukları 2 katına çıkarıldı.',
 ];
 
 interface AboutSheetProps {
