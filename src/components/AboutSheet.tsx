@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.73';
+export const APP_VERSION = '2.7.74';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'ABD Ekonomi ve Yerel Haberler (Brooklyn, New Jersey, Virginia, Kaliforniya) doğrudan Günün Özeti ekranına yerleştirildi.',
+  'ABD Ekonomi ve Yerel Haberler (Türkçe + İngilizce), Günün Özeti akış ekranına entegre edildi.',
 ];
 
 interface AboutSheetProps {

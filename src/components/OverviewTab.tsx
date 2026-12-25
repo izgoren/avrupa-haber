@@ -9,6 +9,8 @@ import {
   Newspaper,
   Pause,
   Play,
+  Volume2,
+  VolumeX,
 } from './Icons';
 import type {
   AppTab,
@@ -63,6 +65,13 @@ interface ExpandedCacheEntry {
   imageUrl?: string;
 }
 
+type FlowNewsItem = NewsItem | BursaEventItem | UsRegionalNewsItem;
+type FlowScope = 'all' | 'gundem' | 'abd';
+
+function isUsRegionalNewsItem(item: FlowNewsItem | null | undefined): item is UsRegionalNewsItem {
+  return Boolean(item && 'titleEn' in item && 'titleTr' in item && 'usRegionLabel' in item);
+}
+
 const expandedSummaryCache = new Map<string, ExpandedCacheEntry>();
 
 export function OverviewTab({
@@ -78,22 +87,43 @@ export function OverviewTab({
   onSelectNews,
   onOpenReader,
 }: OverviewTabProps) {
+  const [flowScope, setFlowScope] = useState<FlowScope>('all');
   const [activeItemId, setActiveItemId] = useState<string | null>(null);
   const [autoPlay, setAutoPlay] = useState<boolean>(false);
   const [failedImgKey, setFailedImgKey] = useState<string | null>(null);
   const [expandedText, setExpandedText] = useState<string | null>(null);
   const [expandedImgUrl, setExpandedImgUrl] = useState<string | undefined>(undefined);
   const [expanding, setExpanding] = useState<boolean>(false);
+  const [speakingFlowId, setSpeakingFlowId] = useState<string | null>(null);
 
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const summaryScrollRef = useRef<HTMLDivElement | null>(null);
+  const flowStageRef = useRef<HTMLElement | null>(null);
 
-  const items = useMemo<(NewsItem | BursaEventItem)[]>(
+  const gundemItems = useMemo<(NewsItem | BursaEventItem)[]>(
     () => (allNews.length > 0 ? allNews : europeNews),
     [allNews, europeNews]
   );
-  const isLoading = newsLoading && items.length === 0;
+
+  // ABD Ekonomi & Yerel Haberler doğrudan akış ekranına entegre edilir
+  const items = useMemo<FlowNewsItem[]>(() => {
+    if (flowScope === 'abd') return usNews;
+    if (flowScope === 'gundem') return gundemItems;
+    if (usNews.length === 0) return gundemItems;
+    if (gundemItems.length === 0) return usNews;
+
+    const merged: FlowNewsItem[] = [];
+    const maxLen = Math.max(gundemItems.length, usNews.length);
+    for (let i = 0; i < maxLen; i++) {
+      if (i < gundemItems.length) merged.push(gundemItems[i]);
+      if (i < usNews.length) merged.push(usNews[i]);
+    }
+    return merged;
+  }, [flowScope, gundemItems, usNews]);
+
+  const isLoading =
+    (flowScope === 'abd' ? usNewsLoading : newsLoading && usNewsLoading) && items.length === 0;
 
   // Okunan haberi ID üzerinden türet: arka plan yenilemelerinde haber değişmez, useEffect döngüsü oluşmaz
   const activeIndex = useMemo(() => {
@@ -105,11 +135,37 @@ export function OverviewTab({
     return 0;
   }, [items, activeItemId]);
 
-  const currentItem = (items[activeIndex] ?? null) as BursaEventItem | null;
+  const currentItem = (items[activeIndex] ?? null) as FlowNewsItem | null;
+  const currentUsItem = isUsRegionalNewsItem(currentItem) ? currentItem : null;
+  const currentBursaItem = !currentUsItem ? (currentItem as BursaEventItem | null) : null;
   const currentItemId = currentItem?.id ?? null;
   const currentItemLink = currentItem?.link ?? '';
   const currentItemSummary = currentItem?.summary ?? '';
   const currentItemImageUrl = currentItem?.imageUrl;
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && speakingFlowId) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+      setSpeakingFlowId(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentItemId]);
 
   useEffect(() => {
     if (!autoPlay || items.length <= 1) return;
@@ -140,7 +196,7 @@ export function OverviewTab({
 
     const cached = expandedSummaryCache.get(currentItemId);
     if (cached) {
-      if (cached.summary && cached.summary.length > currentItemSummary.length) {
+      if (!currentUsItem && cached.summary && cached.summary.length > currentItemSummary.length) {
         setExpandedText(cached.summary);
       }
       if (cached.imageUrl) {
@@ -149,16 +205,20 @@ export function OverviewTab({
       return;
     }
 
-    if (currentItemSummary.length >= 960 && currentItemImageUrl) return;
+    // ABD çift dilli haberlerde Türkçe çeviri özeti korunur; yalnızca görsel eksikse OG görsel alınır
+    if (currentUsItem && currentItemImageUrl) return;
+    if (!currentUsItem && currentItemSummary.length >= 960 && currentItemImageUrl) return;
 
     let cancelled = false;
-    setExpanding(true);
+    if (!currentUsItem) setExpanding(true);
     fetchExpandedNewsDetail(currentItemLink)
       .then((data) => {
         if (cancelled) return;
         const entry: ExpandedCacheEntry = {
           summary:
-            data?.expandedSummary && data.expandedSummary.length > currentItemSummary.length
+            !currentUsItem &&
+            data?.expandedSummary &&
+            data.expandedSummary.length > currentItemSummary.length
               ? data.expandedSummary
               : undefined,
           imageUrl: data?.article?.imageUrl || undefined,
@@ -177,7 +237,40 @@ export function OverviewTab({
     return () => {
       cancelled = true;
     };
-  }, [currentItemId, currentItemLink, currentItemSummary, currentItemImageUrl]);
+  }, [currentItemId, currentItemLink, currentItemSummary, currentItemImageUrl, currentUsItem]);
+
+  const handleSpeakCurrentUsEnglish = () => {
+    if (!currentUsItem || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      if (speakingFlowId === currentUsItem.id) {
+        window.speechSynthesis.cancel();
+        setSpeakingFlowId(null);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(
+        `${currentUsItem.titleEn}. ${currentUsItem.summaryEn}`
+      );
+      utterance.lang = 'en-US';
+      utterance.rate = 0.94;
+      utterance.onend = () => setSpeakingFlowId((cur) => (cur === currentUsItem.id ? null : cur));
+      utterance.onerror = () => setSpeakingFlowId((cur) => (cur === currentUsItem.id ? null : cur));
+      setSpeakingFlowId(currentUsItem.id);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setSpeakingFlowId(null);
+    }
+  };
+
+  const handleSelectUsItemForFlow = (item: UsRegionalNewsItem) => {
+    if (flowScope === 'gundem') {
+      setFlowScope('all');
+    }
+    setActiveItemId(item.id);
+    if (flowStageRef.current && window.innerWidth < 1024) {
+      flowStageRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
 
   const handlePrev = () => {
     if (items.length <= 1) return;
@@ -280,15 +373,32 @@ export function OverviewTab({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
-          <a
-            href="#abd-bolge-haberleri"
-            className="lg:hidden h-7 px-2 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+          {/* Compact Akış Source Switcher: Tümü (Gündem + ABD) / ABD */}
+          <div
+            role="group"
+            aria-label="Akış kaynağı"
+            className="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 p-0.5 text-[11px] font-semibold"
           >
-            <span>ABD</span>
-            {usNews.length > 0 && (
-              <span className="font-mono text-[10px] opacity-80">{usNews.length}</span>
-            )}
-          </a>
+            {(
+              [
+                { id: 'all', label: 'Tümü' },
+                { id: 'abd', label: 'ABD' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setFlowScope(opt.id)}
+                className={`px-2 py-0.5 rounded-md transition-colors whitespace-nowrap ${
+                  flowScope === opt.id
+                    ? 'bg-white dark:bg-slate-900 text-teal-700 dark:text-teal-300 shadow-2xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {items.length > 0 && (
             <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px] font-semibold text-slate-700 dark:text-slate-200">
               {activeIndex + 1}/{items.length}
@@ -314,14 +424,15 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* Main Günün Özeti Screen: Gündem Reader + ABD Ekonomi & Yerel Haberler Together */}
+      {/* Main Günün Özeti Screen: Gündem + ABD Akış Reader & ABD List Together */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100dvh-165px)] lg:min-h-[520px] lg:max-h-[680px]">
         {/* Active News Card with Open Summary */}
         <section
-          aria-label="Günün Haber Özeti"
+          ref={flowStageRef}
+          aria-label="Günün Haber Özeti Akış Ekranı"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="lg:col-span-6 h-[345px] sm:h-[400px] lg:h-full min-h-0 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
+          className="lg:col-span-6 h-[375px] sm:h-[420px] lg:h-full min-h-0 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
         >
           {isLoading ? (
             <div className="flex-1 min-h-0 flex flex-col animate-pulse">
@@ -375,8 +486,14 @@ export function OverviewTab({
                 {/* Meta Overlay */}
                 <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between gap-2 text-[11px] text-white/95">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="px-2 py-0.5 rounded-md bg-teal-600/90 text-white font-semibold shrink-0">
-                      {currentItem.categoryTag || currentItem.regionLabel}
+                    <span
+                      className={`px-2 py-0.5 rounded-md text-white font-semibold shrink-0 ${
+                        currentUsItem ? 'bg-indigo-600/95' : 'bg-teal-600/90'
+                      }`}
+                    >
+                      {currentUsItem
+                        ? `ABD · ${currentUsItem.usRegionLabel} · ${currentUsItem.topicLabel}`
+                        : currentBursaItem?.categoryTag || currentItem.regionLabel}
                     </span>
                     <span className="font-medium truncate">{currentItem.source}</span>
                   </div>
@@ -394,42 +511,97 @@ export function OverviewTab({
                 onTouchMove={pauseAutoFlowWhileReading}
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 sm:px-5 py-3.5 space-y-2.5"
               >
-                <h2 className="font-display text-[17px] sm:text-xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
-                  {currentItem.title}
-                </h2>
+                {currentUsItem ? (
+                  <>
+                    {/* Turkish Headline & Summary */}
+                    <div className="space-y-1.5">
+                      <div className="flex items-start gap-2">
+                        <span className="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 shrink-0">
+                          TR
+                        </span>
+                        <h2 className="font-display text-[16.5px] sm:text-lg font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
+                          {currentUsItem.titleTr}
+                        </h2>
+                      </div>
+                      <p className="text-[14px] sm:text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200 pl-7">
+                        {currentUsItem.summaryTr}
+                      </p>
+                    </div>
 
-                {(currentItem.dateText || currentItem.venue) && (
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-teal-800 dark:text-teal-300">
-                    {currentItem.dateText && (
-                      <span className="inline-flex items-center gap-1 font-medium">
-                        <Calendar className="w-3.5 h-3.5 shrink-0" />
-                        <span>{currentItem.dateText}</span>
-                      </span>
+                    {/* English Headline & Summary */}
+                    <div className="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70 p-3 space-y-1.5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          <span className="mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 shrink-0">
+                            EN
+                          </span>
+                          <h3 className="text-[13.5px] sm:text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                            {currentUsItem.titleEn}
+                          </h3>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={handleSpeakCurrentUsEnglish}
+                          aria-label={speakingFlowId === currentUsItem.id ? 'Okumayı durdur' : 'İngilizce dinle'}
+                          className={`h-7 px-2 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 shrink-0 transition-colors ${
+                            speakingFlowId === currentUsItem.id
+                              ? 'border-teal-400 dark:border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
+                              : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                          }`}
+                        >
+                          {speakingFlowId === currentUsItem.id ? (
+                            <VolumeX className="w-3.5 h-3.5" />
+                          ) : (
+                            <Volume2 className="w-3.5 h-3.5" />
+                          )}
+                          <span>{speakingFlowId === currentUsItem.id ? 'Durdur' : 'Dinle'}</span>
+                        </button>
+                      </div>
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300 pl-7">
+                        {currentUsItem.summaryEn}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="font-display text-[17px] sm:text-xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
+                      {currentItem.title}
+                    </h2>
+
+                    {(currentBursaItem?.dateText || currentBursaItem?.venue) && (
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-teal-800 dark:text-teal-300">
+                        {currentBursaItem.dateText && (
+                          <span className="inline-flex items-center gap-1 font-medium">
+                            <Calendar className="w-3.5 h-3.5 shrink-0" />
+                            <span>{currentBursaItem.dateText}</span>
+                          </span>
+                        )}
+                        {currentBursaItem.venue && (
+                          <span className="inline-flex items-center gap-1 font-medium">
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>{currentBursaItem.venue}</span>
+                          </span>
+                        )}
+                      </div>
                     )}
-                    {currentItem.venue && (
-                      <span className="inline-flex items-center gap-1 font-medium">
-                        <MapPin className="w-3.5 h-3.5 shrink-0" />
-                        <span>{currentItem.venue}</span>
-                      </span>
-                    )}
-                  </div>
+
+                    <div className="space-y-2.5 pt-0.5">
+                      {summaryParagraphs.map((paragraph, idx) => (
+                        <p
+                          key={idx}
+                          className="text-[14.5px] sm:text-[15px] leading-relaxed text-slate-700 dark:text-slate-200"
+                        >
+                          {paragraph}
+                        </p>
+                      ))}
+                      {expanding && (
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                          Haber özeti genişletiliyor...
+                        </p>
+                      )}
+                    </div>
+                  </>
                 )}
-
-                <div className="space-y-2.5 pt-0.5">
-                  {summaryParagraphs.map((paragraph, idx) => (
-                    <p
-                      key={idx}
-                      className="text-[14.5px] sm:text-[15px] leading-relaxed text-slate-700 dark:text-slate-200"
-                    >
-                      {paragraph}
-                    </p>
-                  ))}
-                  {expanding && (
-                    <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                      Haber özeti genişletiliyor...
-                    </p>
-                  )}
-                </div>
               </div>
 
               {/* Compact Bottom Action Bar */}
@@ -478,7 +650,9 @@ export function OverviewTab({
           <UsRegionalNewsSection
             items={usNews}
             loading={usNewsLoading}
+            activeItemId={currentUsItem?.id ?? null}
             onRefresh={onRefreshUsNews}
+            onSelectForFlow={handleSelectUsItemForFlow}
             onSelectNews={onSelectNews}
             onOpenReader={onOpenReader}
           />

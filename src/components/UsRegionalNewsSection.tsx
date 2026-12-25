@@ -22,7 +22,9 @@ type LanguageViewMode = 'both' | 'tr' | 'en';
 interface UsRegionalNewsSectionProps {
   items: UsRegionalNewsItem[];
   loading: boolean;
+  activeItemId?: string | null;
   onRefresh: () => void;
+  onSelectForFlow?: (item: UsRegionalNewsItem) => void;
   onSelectNews: (item: NewsItem) => void;
   onOpenReader?: (item: NewsItem) => void;
 }
@@ -44,7 +46,9 @@ const TOPIC_OPTIONS: { id: TopicFilter; label: string }[] = [
 export function UsRegionalNewsSection({
   items,
   loading,
+  activeItemId,
   onRefresh,
+  onSelectForFlow,
   onSelectNews,
   onOpenReader,
 }: UsRegionalNewsSectionProps) {
@@ -282,10 +286,18 @@ export function UsRegionalNewsSection({
             {filteredItems.map((item) => {
               const isSpeaking = speakingId === item.id;
               const isEconomy = item.topic === 'ekonomi';
+              const isActiveInFlow = activeItemId === item.id;
               return (
                 <article
                   key={item.id}
-                  className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700 transition-colors p-3.5 flex flex-col justify-between gap-2.5"
+                  onClick={() => onSelectForFlow?.(item)}
+                  className={`rounded-xl border transition-colors p-3.5 flex flex-col justify-between gap-2.5 ${
+                    onSelectForFlow ? 'cursor-pointer' : ''
+                  } ${
+                    isActiveInFlow
+                      ? 'border-teal-500 dark:border-teal-400 bg-teal-50/45 dark:bg-teal-950/35 ring-1 ring-teal-500/20'
+                      : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
                 >
                   <div className="space-y-2.5">
                     {/* Top Meta */}
@@ -369,7 +381,10 @@ export function UsRegionalNewsSection({
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2">
                     <button
                       type="button"
-                      onClick={() => handleSpeakEnglish(item)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSpeakEnglish(item);
+                      }}
                       className={`h-7 px-2.5 rounded-lg border text-[11px] font-semibold inline-flex items-center gap-1 transition-colors ${
                         isSpeaking
                           ? 'border-teal-400 dark:border-teal-600 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200'
@@ -386,7 +401,10 @@ export function UsRegionalNewsSection({
 
                     <button
                       type="button"
-                      onClick={() => handleOpenArticle(item)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleOpenArticle(item);
+                      }}
                       className="h-7 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-teal-50 dark:hover:bg-teal-950/60 hover:text-teal-800 dark:hover:text-teal-300 text-slate-700 dark:text-slate-200 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
                     >
                       <BookOpen className="w-3.5 h-3.5 shrink-0" />
