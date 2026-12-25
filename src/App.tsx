@@ -516,7 +516,7 @@ export default function App() {
   ];
 
   const isDersMode = activeTab === 'ders';
-  const isOzetTab = activeTab === 'ozet';
+  const isOzetSingleScreen = activeTab === 'ozet';
 
   useEffect(() => {
     document.title = isDersMode
@@ -533,6 +533,8 @@ export default function App() {
       className={
         isDersMode
           ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-white text-slate-900 overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
+          : isOzetSingleScreen
+          ? 'h-[100dvh] w-full max-w-full overflow-hidden flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 overscroll-none print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
           : 'min-h-screen w-full max-w-full overflow-x-clip flex flex-col bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 print:block print:min-h-0 print:h-auto print:overflow-visible print:bg-white print:text-slate-900'
       }
     >
@@ -783,8 +785,8 @@ export default function App() {
         className={
           isDersMode
             ? 'flex-1 min-h-0 w-full h-full p-0 m-0 overflow-hidden print:block print:flex-none print:h-auto print:overflow-visible print:p-0 print:m-0 print:max-w-none print:w-full'
-            : isOzetTab
-            ? 'flex-1 w-full max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 pt-2 pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:py-4 min-w-0 overflow-x-clip print:block print:flex-none print:h-auto print:overflow-visible print:p-0 print:m-0 print:max-w-none print:w-full'
+            : isOzetSingleScreen
+            ? 'flex-1 min-h-0 w-full max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 pt-2 pb-[calc(4.5rem+env(safe-area-inset-bottom))] md:py-3 min-w-0 overflow-hidden flex flex-col print:block print:flex-none print:h-auto print:overflow-visible print:p-0 print:m-0 print:max-w-none print:w-full'
             : 'flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 pt-5 pb-8 md:py-8 min-w-0 overflow-x-clip print:block print:flex-none print:p-0 print:m-0 print:max-w-none print:w-full'
         }
       >
@@ -905,8 +907,8 @@ export default function App() {
         </Suspense>
       </main>
 
-      {/* Footer: Hakkımızda & İzgören Harita Copyright (Hidden in Dersler & Özet Mode) */}
-      {!isDersMode && !isOzetTab && (
+      {/* Footer: Hakkımızda & İzgören Harita Copyright (Hidden in Dersler & Single-Screen Özet Mode) */}
+      {!isDersMode && !isOzetSingleScreen && (
       <footer className="print:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 pb-24 md:pb-6">
         <div className="max-w-6xl mx-auto px-4 md:px-6 py-6 space-y-4">
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
