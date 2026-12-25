@@ -53,6 +53,7 @@ import { DrMacSentenceStudio } from './DrMacSentenceStudio';
 import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
 import { DrMacVoiceCoach } from './DrMacVoiceCoach';
 import { DrMacWeeklyVideosTab } from './DrMacWeeklyVideosTab';
+import { DrMacWeeklyQuizTab } from './DrMacWeeklyQuizTab';
 
 type StudyMode =
   | 'kart'
@@ -607,6 +608,7 @@ export function DrMacVocabStudio({
   const [audioStarted, setAudioStarted] = useState<boolean>(false);
 
   // Quiz state
+  const [testSubMode, setTestSubMode] = useState<'haftalik' | 'kelime'>('haftalik');
   const [quizIndex, setQuizIndex] = useState<number>(0);
   const [quizSeed, setQuizSeed] = useState<number>(23);
   const [quizPickedId, setQuizPickedId] = useState<string | null>(null);
@@ -2097,7 +2099,7 @@ export function DrMacVocabStudio({
           setAutoPhase('prompt');
           goPrevCard();
         }
-      } else if (mode === 'test' && currentQuizWord) {
+      } else if (mode === 'test' && (isArabic || testSubMode === 'kelime') && currentQuizWord) {
         if (quizPickedId === null && ['1', '2', '3', '4'].includes(e.key)) {
           const choice = quizChoices[Number(e.key) - 1];
           if (choice) {
@@ -2115,6 +2117,8 @@ export function DrMacVocabStudio({
   }, [
     drawerOpen,
     mode,
+    isArabic,
+    testSubMode,
     currentWord,
     isRevealed,
     autoPhase,
@@ -2516,7 +2520,8 @@ export function DrMacVocabStudio({
         mode !== 'cumle' &&
         mode !== 'kurallar' &&
         mode !== 'konusma' &&
-        mode !== 'haftalar' && (
+        mode !== 'haftalar' &&
+        !(mode === 'test' && !isArabic && testSubMode === 'haftalik') && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
             <div
               className="h-full bg-slate-900 transition-[width] duration-300"
@@ -2525,13 +2530,14 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Test, scrollable for Cumle, 50 Hafta, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, 50 Hafta, Haftalık Test, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
           mode === 'cumle' ||
           mode === 'kurallar' ||
-          mode === 'haftalar'
+          mode === 'haftalar' ||
+          (mode === 'test' && !isArabic && testSubMode === 'haftalik')
             ? 'overflow-y-auto'
             : 'overflow-hidden'
         }`}
@@ -2817,6 +2823,7 @@ export function DrMacVocabStudio({
                               setSelectedCategory('tumu');
                               setQuizIndex(0);
                               setQuizPickedId(null);
+                              setTestSubMode('kelime');
                               setMode('test');
                             }}
                             className="kindle-btn-secondary min-h-[46px] px-5 rounded-xl text-sm font-semibold transition-colors cursor-pointer"
@@ -3735,12 +3742,45 @@ export function DrMacVocabStudio({
               />
             )}
 
-            {/* 3. TEST (FIXED-SCREEN 4-CHOICE KINDLE EXAM — NO SCROLL) */}
+            {/* 3. TEST (DR.MAC1: HAFTALIK KONU TESTİ + KELİME TESTİ) */}
             {mode === 'test' && (
-              <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4">
-                {!currentQuizWord ? (
-                  <div className="kindle-page rounded-2xl border p-6 text-center space-y-4 w-full max-w-lg">
-                    <p className="font-serif text-xl font-bold">Test için kelime bulunamadı.</p>
+              <>
+                {!isArabic && (
+                  <div className="shrink-0 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 flex items-center justify-center">
+                    <div className="inline-flex items-center rounded-xl border border-black/15 p-0.5 bg-white">
+                      <button
+                        type="button"
+                        onClick={() => setTestSubMode('haftalik')}
+                        className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          testSubMode === 'haftalik'
+                            ? 'kindle-btn-active'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Haftalık Konu Testi
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setTestSubMode('kelime')}
+                        className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          testSubMode === 'kelime'
+                            ? 'kindle-btn-active'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        Kelime Testi
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {!isArabic && testSubMode === 'haftalik' ? (
+                  <DrMacWeeklyQuizTab />
+                ) : (
+                  <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4">
+                    {!currentQuizWord ? (
+                      <div className="kindle-page rounded-2xl border p-6 text-center space-y-4 w-full max-w-lg">
+                        <p className="font-serif text-xl font-bold">Test için kelime bulunamadı.</p>
                     <button
                       type="button"
                       onClick={() => {
@@ -3938,6 +3978,8 @@ export function DrMacVocabStudio({
                   </div>
                 )}
               </div>
+                )}
+              </>
             )}
 
             {/* 5. 50 HAFTALIK VİDEO DERSLERİ (SADECE DR.MAC1) */}

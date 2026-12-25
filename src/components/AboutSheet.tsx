@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.67';
+export const APP_VERSION = '2.7.68';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  '50 Hafta: 1. Kur varsayılan yapıldı ve videoların altında açık konu özeti ile örnek cümleler eklendi.',
+  'Dr.Mac1 Test: 50 haftanın konularına uyumlu soru türeten Haftalık Konu Testi eklendi.',
 ];
 
 interface AboutSheetProps {
