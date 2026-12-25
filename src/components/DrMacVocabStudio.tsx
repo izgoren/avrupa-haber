@@ -14,8 +14,10 @@ import {
   Home,
   LayoutGrid,
   ListChecks,
+  MessageCircle,
   Mic,
   Moon,
+  Music,
   Pause,
   Play,
   RotateCcw,
@@ -54,13 +56,17 @@ import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
 import { DrMacVoiceCoach } from './DrMacVoiceCoach';
 import { DrMacWeeklyVideosTab } from './DrMacWeeklyVideosTab';
 import { DrMacWeeklyQuizTab } from './DrMacWeeklyQuizTab';
+import { DrMacSongsTab } from './DrMacSongsTab';
+import { DrMacDialoguesTab } from './DrMacDialoguesTab';
 
 type StudyMode =
   | 'kart'
   | 'akis'
   | 'cumle'
   | 'konusma'
+  | 'diyalog'
   | 'haftalar'
+  | 'sarkilar'
   | 'test'
   | 'sozluk'
   | 'kurallar';
@@ -102,6 +108,12 @@ interface DrMacPreferences {
 const PACK_SIZE = 25;
 const ALL_LESSONS_ID = '__all_lessons__';
 const ALL_DICTIONARY_ID = '__all_dictionary__';
+const CUMULATIVE_PREFIX = 'cumulative:';
+const ACTIVE_PACK_PREFIX = 'pack:';
+
+function isCumulativeLessonId(id: string | null | undefined): boolean {
+  return id === ALL_LESSONS_ID || Boolean(id && id.startsWith(CUMULATIVE_PREFIX));
+}
 
 function getStorageKeys(variant: DrMacDeckVariant) {
   if (variant === 'dr-mac-2') {
@@ -1419,38 +1431,57 @@ export function DrMacVocabStudio({
     [progress]
   );
 
-  // Lessons (1. Ders, 2. Ders, ...)
+  // Lessons (1. Ders, 2. Ders, 3. Ders, ...)
   const lessons = useMemo<DrMacLesson[]>(() => store?.lessons || [], [store]);
 
-  // Virtual combined lesson covering all added lessons in Dr.Mac1 (e.g. 1–2. Ders)
-  const allAddedLessonsVirtual = useMemo<DrMacLesson | null>(() => {
-    if (isArabic || lessons.length <= 1) return null;
-    const seen = new Set<string>();
-    const wordIds: string[] = [];
-    const pairs: [string, string][] = [];
-    for (const lesson of lessons) {
-      for (const id of lesson.wordIds) {
-        if (!seen.has(id)) {
-          seen.add(id);
-          wordIds.push(id);
+  // Progressive virtual cumulative lessons for Dr.Mac1 (e.g. 1–3. Ders, 1–2. Ders), newest first
+  const cumulativeLessonsVirtual = useMemo<DrMacLesson[]>(() => {
+    if (isArabic || lessons.length <= 1) return [];
+    const list: DrMacLesson[] = [];
+    for (let count = lessons.length; count >= 2; count--) {
+      const slice = lessons.slice(0, count);
+      const seen = new Set<string>();
+      const wordIds: string[] = [];
+      const pairs: [string, string][] = [];
+      for (const lesson of slice) {
+        for (const id of lesson.wordIds) {
+          if (!seen.has(id)) {
+            seen.add(id);
+            wordIds.push(id);
+          }
+        }
+        if (lesson.pairs) {
+          pairs.push(...lesson.pairs);
         }
       }
-      if (lesson.pairs) {
-        pairs.push(...lesson.pairs);
-      }
+      const firstNo = slice[0].lessonNo;
+      const lastNo = slice[slice.length - 1].lessonNo;
+      const isLatest = count === lessons.length;
+      list.push({
+        id: isLatest ? ALL_LESSONS_ID : `${CUMULATIVE_PREFIX}${count}`,
+        lessonNo: 0,
+        title: `${firstNo}–${lastNo}. Ders`,
+        subtitle: isLatest ? 'Kümülatif (Tümü)' : 'Kümülatif',
+        note: `${firstNo}. dersten ${lastNo}. derse kadar kelimeler birlikte çalışılır.`,
+        wordIds,
+        pairs,
+      });
     }
-    const firstNo = lessons[0].lessonNo;
-    const lastNo = lessons[lessons.length - 1].lessonNo;
-    return {
-      id: ALL_LESSONS_ID,
-      lessonNo: 0,
-      title: `${firstNo}–${lastNo}. Ders`,
-      subtitle: 'Eklenen Dersler',
-      note: 'Eklenen tüm derslerin kelimeleri birlikte çalışılır.',
-      wordIds,
-      pairs,
-    };
+    return list;
   }, [isArabic, lessons]);
+
+  // Latest cumulative lesson covering all added lessons in Dr.Mac1 (e.g. 1–3. Ders)
+  const allAddedLessonsVirtual = cumulativeLessonsVirtual[0] || null;
+
+  const findLessonById = useCallback(
+    (id: string | null | undefined): DrMacLesson | null => {
+      if (!id) return null;
+      const cumHit = cumulativeLessonsVirtual.find((c) => c.id === id);
+      if (cumHit) return cumHit;
+      return lessons.find((l) => l.id === id) || null;
+    },
+    [cumulativeLessonsVirtual, lessons]
+  );
 
   const wordLessonTitleMap = useMemo<Map<string, string>>(() => {
     const map = new Map<string, string>();
@@ -1464,11 +1495,13 @@ export function DrMacVocabStudio({
 
   const activeLesson = useMemo<DrMacLesson | null>(() => {
     if (!prefs.activeLessonId || lessons.length === 0) return null;
+    const hit = findLessonById(prefs.activeLessonId);
+    if (hit) return hit;
     if (prefs.activeLessonId === ALL_LESSONS_ID) {
       return allAddedLessonsVirtual || lessons[0] || null;
     }
-    return lessons.find((l) => l.id === prefs.activeLessonId) || null;
-  }, [lessons, prefs.activeLessonId, allAddedLessonsVirtual]);
+    return null;
+  }, [lessons, prefs.activeLessonId, findLessonById, allAddedLessonsVirtual]);
 
   const activeLessonWords = useMemo<DrMacWordEntry[]>(() => {
     if (!store || !activeLesson) return [];
@@ -1481,18 +1514,26 @@ export function DrMacVocabStudio({
   }, [store, allAddedLessonsVirtual]);
 
   const isAkisAllDictionary =
-    akisLessonOverride === ALL_DICTIONARY_ID || (!activeLesson && prefs.activePack === 0);
+    akisLessonOverride === ALL_DICTIONARY_ID ||
+    (akisLessonOverride === null && !activeLesson && prefs.activePack === 0);
 
-  // In Dr.Mac1 Akış, show added lessons cumulatively and shuffled by default (unless Sözlük or single lesson is selected)
+  // In Dr.Mac1 Akış, support any selected cumulative (1–3. Ders, 1–2. Ders), single lesson, or full dictionary
   const effectiveAkisLesson = useMemo<DrMacLesson | null>(() => {
     if (isAkisAllDictionary) return null;
     if (akisLessonOverride) {
-      return lessons.find((l) => l.id === akisLessonOverride) || allAddedLessonsVirtual || activeLesson;
+      return findLessonById(akisLessonOverride) || allAddedLessonsVirtual || activeLesson;
     }
     if (!activeLesson) return null;
     if (isArabic || !allAddedLessonsVirtual) return activeLesson;
-    return allAddedLessonsVirtual;
-  }, [isAkisAllDictionary, activeLesson, isArabic, allAddedLessonsVirtual, akisLessonOverride, lessons]);
+    return activeLesson;
+  }, [
+    isAkisAllDictionary,
+    activeLesson,
+    isArabic,
+    allAddedLessonsVirtual,
+    akisLessonOverride,
+    findLessonById,
+  ]);
 
   const effectiveAkisLessonWords = useMemo<DrMacWordEntry[]>(() => {
     if (!store || !effectiveAkisLesson) return [];
@@ -1618,7 +1659,7 @@ export function DrMacVocabStudio({
 
     // Cumulative / full-dictionary Akış is shuffled by default; single-lesson Akış & Ezber respect prefs.isShuffled
     const isCumulativeAkisActive =
-      (isDrMac1CumulativeAkis && akisLessonOverride === null) ||
+      (isDrMac1CumulativeAkis && isCumulativeLessonId(effectiveAkisLesson?.id)) ||
       (mode === 'akis' && isAkisAllDictionary);
     if (isCumulativeAkisActive) {
       if (akisCumulativeShuffled) {
@@ -1688,7 +1729,7 @@ export function DrMacVocabStudio({
 
   const isCumulativeLexicon = Boolean(
     (lexiconScope === 'kumulatif' && allAddedLessonsVirtual) ||
-      (lexiconScope === 'ders' && activeLesson?.id === ALL_LESSONS_ID)
+      (lexiconScope === 'ders' && isCumulativeLessonId(activeLesson?.id))
   );
 
   // Lexicon vector search (cumulative added lessons shuffled, single lesson in order, or full 1. Kur)
@@ -2185,7 +2226,19 @@ export function DrMacVocabStudio({
   );
 
   const selectLesson = (lessonId: string | null) => {
-    setPrefs((p) => ({ ...p, activeLessonId: lessonId }));
+    const isCum = isCumulativeLessonId(lessonId);
+    setPrefs((p) => ({
+      ...p,
+      activeLessonId: lessonId,
+      isShuffled: isCum ? true : p.isShuffled,
+      shuffleSeed: isCum ? p.shuffleSeed + 1 : p.shuffleSeed,
+    }));
+    setAkisLessonOverride(lessonId);
+    if (isCum) {
+      setAkisCumulativeShuffled(true);
+      setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
+      setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97));
+    }
     if (lessonId) setLexiconScope('ders');
     setScope('tumu');
     setSelectedCategory('tumu');
@@ -2198,12 +2251,102 @@ export function DrMacVocabStudio({
 
   const selectPack = (packNo: number) => {
     setPrefs((p) => ({ ...p, activeLessonId: null, activePack: packNo }));
+    setAkisLessonOverride(packNo === 0 ? ALL_DICTIONARY_ID : null);
+    if (packNo === 0) {
+      setAkisCumulativeShuffled(true);
+      setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
+    }
     setLexiconScope('tumu');
     setCardIndex(0);
     setQuizIndex(0);
     setQuizPickedId(null);
     setIsRevealed(false);
     setAutoPhase('prompt');
+  };
+
+  const handleSelectLessonDropdown = (nextValue: string) => {
+    if (nextValue === ALL_DICTIONARY_ID) {
+      selectPack(0);
+      return;
+    }
+    if (nextValue.startsWith(ACTIVE_PACK_PREFIX)) {
+      const packNo = Number(nextValue.slice(ACTIVE_PACK_PREFIX.length));
+      if (Number.isFinite(packNo) && packNo > 0) {
+        selectPack(packNo);
+        return;
+      }
+    }
+    selectLesson(nextValue);
+  };
+
+  const currentLessonDropdownValue = (() => {
+    if (mode === 'sozluk') {
+      if (lexiconScope === 'tumu') return ALL_DICTIONARY_ID;
+      if (lexiconScope === 'kumulatif' && allAddedLessonsVirtual) return ALL_LESSONS_ID;
+      if (activeLesson) return activeLesson.id;
+      return ALL_DICTIONARY_ID;
+    }
+    if (mode === 'akis') {
+      if (isAkisAllDictionary) return ALL_DICTIONARY_ID;
+      if (effectiveAkisLesson) return effectiveAkisLesson.id;
+      if (activePackMeta) return `${ACTIVE_PACK_PREFIX}${activePackMeta.packNo}`;
+      return ALL_DICTIONARY_ID;
+    }
+    if (activeLesson) return activeLesson.id;
+    if (activePackMeta) return `${ACTIVE_PACK_PREFIX}${activePackMeta.packNo}`;
+    return ALL_DICTIONARY_ID;
+  })();
+
+  const renderLessonDropdown = (compact = false) => {
+    if (lessons.length === 0) {
+      return (
+        <button
+          type="button"
+          onClick={() => setDrawerOpen(true)}
+          className="font-serif font-bold text-xs sm:text-sm truncate cursor-pointer hover:underline"
+        >
+          {activePackMeta ? `Tur ${activePackMeta.packNo}` : 'Sözlük'}
+        </button>
+      );
+    }
+
+    return (
+      <select
+        aria-label="Ders veya kümülatif kapsam seç"
+        value={currentLessonDropdownValue}
+        onChange={(e) => handleSelectLessonDropdown(e.target.value)}
+        className={`kindle-btn-secondary rounded-lg border font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-400/50 truncate ${
+          compact
+            ? 'h-8 px-2 text-[11px] sm:text-xs max-w-[190px] sm:max-w-[235px]'
+            : 'min-h-[40px] px-2.5 text-xs sm:text-sm max-w-[240px] sm:max-w-[280px]'
+        }`}
+      >
+        {cumulativeLessonsVirtual.length > 0 && (
+          <optgroup label="Kümülatif Dersler">
+            {cumulativeLessonsVirtual.map((cum) => (
+              <option key={cum.id} value={cum.id}>
+                Kümülatif: {cum.title} ({cum.wordIds.length})
+              </option>
+            ))}
+          </optgroup>
+        )}
+        <optgroup label="Tekil Dersler">
+          {lessons.map((lesson) => (
+            <option key={lesson.id} value={lesson.id}>
+              {lesson.title} ({lesson.wordIds.length})
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Genel">
+          <option value={ALL_DICTIONARY_ID}>Tüm Sözlük ({stats.total})</option>
+          {activePackMeta && (
+            <option value={`${ACTIVE_PACK_PREFIX}${activePackMeta.packNo}`}>
+              Tur {activePackMeta.packNo} ({activePackMeta.rangeLabel})
+            </option>
+          )}
+        </optgroup>
+      </select>
+    );
   };
 
   const handleResetProgress = () => {
@@ -2357,7 +2500,9 @@ export function DrMacVocabStudio({
       nextMode === 'sozluk' ||
       nextMode === 'kurallar' ||
       nextMode === 'konusma' ||
-      nextMode === 'haftalar'
+      nextMode === 'diyalog' ||
+      nextMode === 'haftalar' ||
+      nextMode === 'sarkilar'
     ) {
       setAudioStarted(false);
     }
@@ -2365,7 +2510,7 @@ export function DrMacVocabStudio({
 
   const moreModes: StudyMode[] = isArabic
     ? ['test', 'sozluk']
-    : ['test', 'sozluk', 'haftalar', 'kurallar'];
+    : ['test', 'sozluk', 'haftalar', 'diyalog', 'sarkilar', 'kurallar'];
   const isMoreModeActive = moreModes.includes(mode);
   const moreTabLabel =
     mode === 'test'
@@ -2374,6 +2519,10 @@ export function DrMacVocabStudio({
       ? 'Sözlük'
       : mode === 'haftalar'
       ? '50 Hafta'
+      : mode === 'diyalog'
+      ? 'Diyalog'
+      : mode === 'sarkilar'
+      ? 'Şarkılar'
       : mode === 'kurallar'
       ? 'Kurallar'
       : 'Diğer';
@@ -2455,7 +2604,9 @@ export function DrMacVocabStudio({
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
+              ...(!isArabic ? [{ id: 'diyalog' as const, label: 'Diyalog' }] : []),
               ...(!isArabic ? [{ id: 'haftalar' as const, label: '50 Hafta' }] : []),
+              ...(!isArabic ? [{ id: 'sarkilar' as const, label: 'Şarkılar' }] : []),
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
               ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Kurallar' }] : []),
@@ -2520,7 +2671,9 @@ export function DrMacVocabStudio({
         mode !== 'cumle' &&
         mode !== 'kurallar' &&
         mode !== 'konusma' &&
+        mode !== 'diyalog' &&
         mode !== 'haftalar' &&
+        mode !== 'sarkilar' &&
         !(mode === 'test' && !isArabic && testSubMode === 'haftalik') && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
             <div
@@ -2530,13 +2683,15 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, 50 Hafta, Haftalık Test, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, 50 Hafta, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
           mode === 'cumle' ||
           mode === 'kurallar' ||
+          mode === 'diyalog' ||
           mode === 'haftalar' ||
+          mode === 'sarkilar' ||
           (mode === 'test' && !isArabic && testSubMode === 'haftalik')
             ? 'overflow-y-auto'
             : 'overflow-hidden'
@@ -2569,110 +2724,7 @@ export function DrMacVocabStudio({
                 {/* Minimal Non-Overlapping Context & Micro-Controls */}
                 <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs">
                   <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0 tabular-nums">
-                    {allAddedLessonsVirtual ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPrefs((p) => ({
-                              ...p,
-                              activeLessonId: ALL_LESSONS_ID,
-                              isShuffled: true,
-                              shuffleSeed: p.shuffleSeed + 1,
-                            }));
-                            setAkisLessonOverride(null);
-                            setLexiconScope('ders');
-                            setScope('tumu');
-                            setSelectedCategory('tumu');
-                            setCardIndex(0);
-                            setQuizIndex(0);
-                            setQuizPickedId(null);
-                            setIsRevealed(false);
-                            setAutoPhase('prompt');
-                          }}
-                          title={allAddedLessonsVirtual.title}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            activeLesson?.id === ALL_LESSONS_ID
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          <span className="sm:hidden">Karışık</span>
-                          <span className="hidden sm:inline">{allAddedLessonsVirtual.title}</span>
-                        </button>
-                        {lessons.map((lesson, idx) => (
-                          <button
-                            key={lesson.id}
-                            type="button"
-                            onClick={() => {
-                              setAkisLessonOverride(null);
-                              selectLesson(lesson.id);
-                            }}
-                            title={lesson.title}
-                            className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                              activeLesson?.id === lesson.id
-                                ? 'kindle-btn-active'
-                                : 'opacity-70 hover:opacity-100'
-                            }`}
-                          >
-                            {idx + 1}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(ALL_DICTIONARY_ID);
-                            selectPack(0);
-                          }}
-                          title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            !activeLesson && prefs.activePack === 0
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          Sözlük
-                        </button>
-                      </div>
-                    ) : lessons.length > 0 ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(null);
-                            selectLesson(lessons[0].id);
-                          }}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            activeLesson ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          {activeLesson ? activeLesson.title : lessons[0].title}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(ALL_DICTIONARY_ID);
-                            selectPack(0);
-                          }}
-                          title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            !activeLesson && prefs.activePack === 0
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          Sözlük
-                        </button>
-                      </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setDrawerOpen(true)}
-                        className="font-serif font-bold text-xs sm:text-sm truncate cursor-pointer hover:underline"
-                      >
-                        {activePackMeta ? `Tur ${activePackMeta.packNo}` : 'Sözlük'}
-                      </button>
-                    )}
+                    {renderLessonDropdown(true)}
 
                     <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
                       {activeDeck.length > 0 ? `${safeCardIndex + 1}/${activeDeck.length}` : '0'}
@@ -3229,106 +3281,7 @@ export function DrMacVocabStudio({
                 {/* Minimal Non-Overlapping Top Bar: Lesson Segment + Cycle Speed + Flip Direction */}
                 <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs tabular-nums">
                   <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
-                    {!isArabic && allAddedLessonsVirtual ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPrefs((p) => ({
-                              ...p,
-                              activeLessonId: ALL_LESSONS_ID,
-                            }));
-                            setAkisLessonOverride(null);
-                            setAkisCumulativeShuffled(true);
-                            setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
-                            setCardIndex(0);
-                            setAutoPhase('prompt');
-                          }}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            !isAkisAllDictionary && akisLessonOverride === null
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          <span className="sm:hidden">Küm.</span>
-                          <span className="hidden sm:inline">Kümülatif</span>
-                        </button>
-                        {lessons.map((lesson, idx) => (
-                          <button
-                            key={lesson.id}
-                            type="button"
-                            onClick={() => {
-                              setAkisLessonOverride(lesson.id);
-                              setCardIndex(0);
-                              setAutoPhase('prompt');
-                            }}
-                            title={lesson.title}
-                            className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                              akisLessonOverride === lesson.id
-                                ? 'kindle-btn-active'
-                                : 'opacity-70 hover:opacity-100'
-                            }`}
-                          >
-                            {idx + 1}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(ALL_DICTIONARY_ID);
-                            setAkisCumulativeShuffled(true);
-                            setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
-                            selectPack(0);
-                          }}
-                          title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            isAkisAllDictionary
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          Sözlük
-                        </button>
-                      </div>
-                    ) : lessons.length > 0 ? (
-                      <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03] min-w-0 max-w-full overflow-x-auto no-scrollbar">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(null);
-                            selectLesson(lessons[0].id);
-                          }}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            !isAkisAllDictionary
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          {effectiveAkisLesson ? effectiveAkisLesson.title : lessons[0].title}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAkisLessonOverride(ALL_DICTIONARY_ID);
-                            setAkisCumulativeShuffled(true);
-                            setAkisShuffleSeed((s) => s + 137 + (Date.now() % 97));
-                            selectPack(0);
-                          }}
-                          title={`Tüm sözlüğü seç (${stats.total} kelime)`}
-                          className={`h-6.5 sm:h-7 px-1.5 sm:px-2 rounded-md text-[10.5px] sm:text-[11px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                            isAkisAllDictionary
-                              ? 'kindle-btn-active'
-                              : 'opacity-70 hover:opacity-100'
-                          }`}
-                        >
-                          Sözlük
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="font-serif font-bold text-xs sm:text-sm truncate">
-                        {activePackMeta ? `Tur ${activePackMeta.packNo}` : 'Sözlük'}
-                      </span>
-                    )}
+                    {renderLessonDropdown(true)}
 
                     <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
                       {activeDeck.length > 0 ? `${safeCardIndex + 1}/${activeDeck.length}` : '0'}
@@ -3795,15 +3748,13 @@ export function DrMacVocabStudio({
                   </div>
                 ) : (
                   <div className="kindle-page w-full h-full max-h-[540px] rounded-2xl border p-4 sm:p-6 flex flex-col justify-between gap-3 overflow-hidden">
-                    <div className="shrink-0 flex items-center justify-between gap-2 text-xs tabular-nums">
-                      <span className="font-serif font-bold text-xs sm:text-sm truncate">
-                        {activeLesson
-                          ? activeLesson.title
-                          : activePackMeta
-                          ? `Tur ${activePackMeta.packNo}`
-                          : '1. Kur'}{' '}
-                        · {quizCorrect}/{quizTotal}
-                      </span>
+                    <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {renderLessonDropdown(true)}
+                        <span className="font-mono text-[11px] font-bold opacity-75 shrink-0">
+                          {quizCorrect}/{quizTotal}
+                        </span>
+                      </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <div className="inline-flex items-center rounded-lg border border-black/15 overflow-hidden h-8">
                           <button
@@ -3985,6 +3936,12 @@ export function DrMacVocabStudio({
             {/* 5. 50 HAFTALIK VİDEO DERSLERİ (SADECE DR.MAC1) */}
             {!isArabic && mode === 'haftalar' && <DrMacWeeklyVideosTab />}
 
+            {/* 5A. DİYALOG SEKMESİ (SADECE DR.MAC1) */}
+            {!isArabic && mode === 'diyalog' && <DrMacDialoguesTab />}
+
+            {/* 5B. ŞARKILAR SEKMESİ (SADECE DR.MAC1) */}
+            {!isArabic && mode === 'sarkilar' && <DrMacSongsTab />}
+
             {/* 6. TOPLULUK KURALLARI (SADECE DR.MAC1) */}
             {!isArabic && mode === 'kurallar' && <DrMacCommunityRulesTab />}
 
@@ -4014,51 +3971,7 @@ export function DrMacVocabStudio({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 shrink-0">
-                    {activeLesson && (
-                      <div className="inline-flex items-center gap-1 flex-wrap">
-                        {!isArabic &&
-                          allAddedLessonsVirtual &&
-                          activeLesson.id !== ALL_LESSONS_ID && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setLexiconScope('kumulatif');
-                                setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97));
-                              }}
-                              className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                                lexiconScope === 'kumulatif'
-                                  ? 'kindle-btn-active'
-                                  : 'kindle-btn-secondary'
-                              }`}
-                            >
-                              Kümülatif ({allAddedLessonsWords.length})
-                            </button>
-                          )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLexiconScope('ders');
-                            if (activeLesson.id === ALL_LESSONS_ID) {
-                              setLexiconShuffleSeed((s) => s + 137 + (Date.now() % 97));
-                            }
-                          }}
-                          className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            lexiconScope === 'ders' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                          }`}
-                        >
-                          {activeLesson.title} ({activeLessonWords.length})
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setLexiconScope('tumu')}
-                          className={`min-h-[40px] px-3 rounded-xl text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                            lexiconScope === 'tumu' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                          }`}
-                        >
-                          1. Kur ({stats.total})
-                        </button>
-                      </div>
-                    )}
+                    {renderLessonDropdown(false)}
 
                     {isCumulativeLexicon && (
                       <button
@@ -4407,6 +4320,26 @@ export function DrMacVocabStudio({
                 <>
                   <button
                     type="button"
+                    onClick={() => switchMode('diyalog')}
+                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                      mode === 'diyalog' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    <MessageCircle className="w-4 h-4 shrink-0" />
+                    <span>Diyalog</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => switchMode('sarkilar')}
+                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                      mode === 'sarkilar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    <Music className="w-4 h-4 shrink-0" />
+                    <span>Şarkılar</span>
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => switchMode('haftalar')}
                     className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
                       mode === 'haftalar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
@@ -4428,22 +4361,6 @@ export function DrMacVocabStudio({
                 </>
               )}
             </div>
-            {onExitDers && (
-              <button
-                type="button"
-                onClick={() => {
-                  setMoreMenuOpen(false);
-                  stopActiveAudio();
-                  setAutoRunning(false);
-                  setAudioStarted(false);
-                  onExitDers();
-                }}
-                className="kindle-btn-secondary w-full h-10 px-3 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Home className="w-3.5 h-3.5 shrink-0" />
-                <span>Anasayfa</span>
-              </button>
-            )}
           </div>
         </div>
       )}
@@ -4485,33 +4402,19 @@ export function DrMacVocabStudio({
                     Derslerim
                   </span>
                   <div className="space-y-2.5">
-                    {allAddedLessonsVirtual && (() => {
-                      const totalCount = allAddedLessonsVirtual.wordIds.length;
-                      const knownCount = allAddedLessonsVirtual.wordIds.filter(
+                    {cumulativeLessonsVirtual.map((cum) => {
+                      const totalCount = cum.wordIds.length;
+                      const knownCount = cum.wordIds.filter(
                         (id) => (progress[id]?.status || 'new') === 'known'
                       ).length;
                       const combinedPct = totalCount > 0 ? Math.round((knownCount / totalCount) * 100) : 0;
-                      const isCombinedActive = prefs.activeLessonId === ALL_LESSONS_ID;
+                      const isCombinedActive = prefs.activeLessonId === cum.id;
                       return (
                         <button
-                          key={ALL_LESSONS_ID}
+                          key={cum.id}
                           type="button"
                           onClick={() => {
-                            setPrefs((p) => ({
-                              ...p,
-                              activeLessonId: ALL_LESSONS_ID,
-                              isShuffled: true,
-                              shuffleSeed: p.shuffleSeed + 1,
-                            }));
-                            setAkisLessonOverride(null);
-                            setLexiconScope('ders');
-                            setScope('tumu');
-                            setSelectedCategory('tumu');
-                            setCardIndex(0);
-                            setQuizIndex(0);
-                            setQuizPickedId(null);
-                            setIsRevealed(false);
-                            setAutoPhase('prompt');
+                            selectLesson(cum.id);
                             setDrawerOpen(false);
                           }}
                           className={`w-full min-h-[68px] rounded-xl border px-4 py-3.5 text-left transition-colors cursor-pointer ${
@@ -4520,14 +4423,14 @@ export function DrMacVocabStudio({
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-serif text-base font-bold">
-                              {allAddedLessonsVirtual.title} (Tümü)
+                              Kümülatif: {cum.title}
                             </span>
                             <span className="text-sm font-semibold tabular-nums">
                               {knownCount} / {totalCount}
                             </span>
                           </div>
                           <p className="mt-1 text-xs opacity-75">
-                            Ezber, Akış, Sözlük ve Konuşmada kümülatif karışık
+                            {cum.note}
                           </p>
                           <div className="mt-2 h-1.5 rounded-full bg-slate-200 overflow-hidden">
                             <div
@@ -4537,7 +4440,7 @@ export function DrMacVocabStudio({
                           </div>
                         </button>
                       );
-                    })()}
+                    })}
                     {lessonSummaries.map(({ lesson, count, known, pct }) => {
                       const isActiveLesson = prefs.activeLessonId === lesson.id;
                       return (

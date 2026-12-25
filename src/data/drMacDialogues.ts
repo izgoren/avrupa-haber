@@ -1,0 +1,204 @@
+export interface DrMacDialogueLine {
+  speaker: 'A' | 'B';
+  en: string;
+  tr: string;
+}
+
+export interface DrMacDialogue {
+  id: string;
+  week: number; // 0 = cumulative
+  group: 'haftalik' | 'kumulatif' | 'ozel';
+  badge: string;
+  title: string;
+  subtitle: string;
+  note?: string;
+  lines: DrMacDialogueLine[];
+  isCustom?: boolean;
+}
+
+export const DR_MAC_BUILTIN_DIALOGUES: DrMacDialogue[] = [
+  {
+    id: 'dialogue-week-03',
+    week: 3,
+    group: 'haftalik',
+    badge: '3. Hafta · PDF Diyalogu',
+    title: 'Tanışma ve Yaş Sorma (Telefon Görüşmesi)',
+    subtitle: '3. Hafta ezberlenecek telefon görüşmesi diyalogu',
+    note: 'Kırmızı işaretli ad alanlarına kendi adınızı ve arkadaşınızın adını yazarak telefon görüşmesinde diyalogun tamamını kullanın.',
+    lines: [
+      { speaker: 'A', en: 'How are you?', tr: 'Nasılsın?' },
+      { speaker: 'B', en: 'Fine thank you. And you?', tr: 'İyiyim, teşekkürler. Ya sen?' },
+      { speaker: 'A', en: 'Fine, thanks.', tr: 'Teşekkürler.' },
+      { speaker: 'A', en: "What's your name?", tr: 'Adın ne?' },
+      {
+        speaker: 'A',
+        en: "My name is {A}. And what's your name?",
+        tr: 'Adım {A}. Peki senin adın ne?',
+      },
+      { speaker: 'B', en: 'My name is {B}.', tr: 'Adım {B}.' },
+      { speaker: 'A', en: 'How old are you?', tr: 'Kaç yaşındasın?' },
+      {
+        speaker: 'B',
+        en: "I'm twenty years old. And you?",
+        tr: 'Ben yirmi yaşındayım. Peki sen?',
+      },
+      { speaker: 'A', en: "I'm twenty one.", tr: 'Ben yirmi birim.' },
+    ],
+  },
+  {
+    id: 'dialogue-week-01',
+    week: 1,
+    group: 'haftalik',
+    badge: '1. Hafta · İsim Cümlesi',
+    title: 'Selamlaşma, Ev ve Şehir Sohbeti',
+    subtitle: 'am / is / are, "the" ve 1. hafta kelimeleriyle kısa konuşma',
+    note: '1. Hafta konularındaki olumlu isim cümleleri ve zıt sıfatlarla (near/far, happy/angry, clean/dirty, old/young) günlük pratik.',
+    lines: [
+      { speaker: 'A', en: 'Hello {B}! How are you?', tr: 'Merhaba {B}! Nasılsın?' },
+      { speaker: 'B', en: 'Hello {A}! I am happy, thank you. And you?', tr: 'Merhaba {A}! Mutluyum, teşekkürler. Ya sen?' },
+      { speaker: 'A', en: 'I am happy too. The garden is very clean today.', tr: 'Ben de mutluyum. Bahçe bugün çok temiz.' },
+      { speaker: 'B', en: 'Yes, the flower is very nice. The school is near.', tr: 'Evet, çiçek çok güzel. Okul yakın.' },
+      { speaker: 'A', en: 'The city is big, and the village is far.', tr: 'Şehir büyük ve köy uzak.' },
+      { speaker: 'B', en: 'My brother is young and my sister is happy.', tr: 'Kardeşim genç ve kız kardeşim mutlu.' },
+      { speaker: 'A', en: 'You are young and happy. See you!', tr: 'Sen genç ve mutlusun. Görüşürüz!' },
+      { speaker: 'B', en: 'Goodbye {A}!', tr: 'Hoşça kal {A}!' },
+    ],
+  },
+  {
+    id: 'dialogue-week-02',
+    week: 2,
+    group: 'haftalik',
+    badge: '2. Hafta · a/an ve Soru',
+    title: 'Meslek Sorma ve Tanışma',
+    subtitle: 'a / an ve Is / Are soru cümleleriyle 2. hafta diyaloğu',
+    note: '2. Haftadaki "a / an" ayrımı (a teacher / an engineer / an apple) ve isim soru cümleleri ("Is he an engineer?") üzerine kurulu diyalog.',
+    lines: [
+      { speaker: 'A', en: 'Hello! What is your name?', tr: 'Merhaba! Adın ne?' },
+      { speaker: 'B', en: 'My name is {B}. What is your name?', tr: 'Adım {B}. Senin adın ne?' },
+      { speaker: 'A', en: 'My name is {A}. Are you a teacher?', tr: 'Adım {A}. Sen öğretmen misin?' },
+      { speaker: 'B', en: 'Yes, I am a teacher. Are you an engineer?', tr: 'Evet, ben bir öğretmenim. Sen mühendis misin?' },
+      { speaker: 'A', en: 'No, I am a doctor at the hospital.', tr: 'Hayır, hastanede doktorum.' },
+      { speaker: 'B', en: 'Is your brother an engineer?', tr: 'Kardeşin mühendis mi?' },
+      { speaker: 'A', en: 'Yes, he is an engineer. He is tall and intelligent.', tr: 'Evet, o bir mühendis. O uzun boylu ve zeki.' },
+      { speaker: 'B', en: 'Is your sister a nurse?', tr: 'Kız kardeşin hemşire mi?' },
+      { speaker: 'A', en: 'No, she is a housewife. She is very good.', tr: 'Hayır, o bir ev hanımı. O çok iyi.' },
+    ],
+  },
+  {
+    id: 'dialogue-week-03-extra',
+    week: 3,
+    group: 'haftalik',
+    badge: '3. Hafta · Olumsuz & Soru',
+    title: 'Olumsuz Cümle ve Olumsuz Soru Pratiği',
+    subtitle: "isn't / aren't, Aren't you ready? ve 3. hafta kelimeleri",
+    note: '301–305 kurallarındaki olumsuz isim cümlesi, olumsuz soru (Are you not...? / Aren’t you...?) ve Yes/No başlangıç kalıpları.',
+    lines: [
+      { speaker: 'A', en: "Hi {B}! Aren't you ready?", tr: 'Selam {B}! Hazır değil misin?' },
+      { speaker: 'B', en: "Yes, I am ready. I'm not late.", tr: 'Evet, hazırım. Geç değilim.' },
+      { speaker: 'A', en: 'Are you tired today?', tr: 'Bugün yorgun musun?' },
+      { speaker: 'B', en: "No, I'm not tired and I'm not sad.", tr: 'Hayır, yorgun değilim ve üzgün değilim.' },
+      { speaker: 'A', en: 'Is he a dentist?', tr: 'O dişçi mi?' },
+      { speaker: 'B', en: "No, he isn't a dentist. He is a fireman.", tr: 'Hayır, o dişçi değil. O bir itfaiyeci.' },
+      { speaker: 'A', en: "Isn't he serious and creative?", tr: 'O ciddi ve yaratıcı değil mi?' },
+      { speaker: 'B', en: "Yes, he is very creative and generous. He isn't shy.", tr: 'Evet, o çok yaratıcı ve cömert. O utangaç değil.' },
+      { speaker: 'A', en: 'Is the bus at home? No, the bus is near the school.', tr: 'Otobüs evde mi? Hayır, otobüs okulun yanında.' },
+    ],
+  },
+  {
+    id: 'dialogue-cumulative-1-3',
+    week: 0,
+    group: 'kumulatif',
+    badge: 'Kümülatif · 1–3. Hafta',
+    title: 'Tam Telefon Görüşmesi (1–3. Hafta Tekrar)',
+    subtitle: 'Selamlaşma, ad, yaş, meslek ve olumsuz soruları tek konuşmada birleştirir',
+    note: 'Her gün 18:00–18:10 arası eşinizle yapacağınız sesli arama diyaloğu için 1., 2. ve 3. haftanın tüm kalıplarını içeren kümülatif konuşma.',
+    lines: [
+      { speaker: 'A', en: 'Hello {B}! How are you?', tr: 'Merhaba {B}! Nasılsın?' },
+      { speaker: 'B', en: 'Fine thank you. And you?', tr: 'İyiyim, teşekkürler. Ya sen?' },
+      { speaker: 'A', en: "Fine, thanks. What's your name?", tr: 'Teşekkürler. Adın ne?' },
+      { speaker: 'B', en: "My name is {B}. And what's your name?", tr: 'Adım {B}. Peki senin adın ne?' },
+      { speaker: 'A', en: 'My name is {A}. How old are you?', tr: 'Adım {A}. Kaç yaşındasın?' },
+      { speaker: 'B', en: "I'm twenty years old. And you?", tr: 'Ben yirmi yaşındayım. Peki sen?' },
+      { speaker: 'A', en: "I'm twenty one. Are you a teacher?", tr: 'Ben yirmi birim. Sen öğretmen misin?' },
+      { speaker: 'B', en: "No, I'm not a teacher. I am a worker. Aren't you an engineer?", tr: 'Hayır, öğretmen değilim. İşçiyim. Sen mühendis değil misin?' },
+      { speaker: 'A', en: 'Yes, I am an engineer. Are you tired today?', tr: 'Evet, ben bir mühendisim. Bugün yorgun musun?' },
+      { speaker: 'B', en: "No, I'm not tired. I am happy and ready!", tr: 'Hayır, yorgun değilim. Mutluyum ve hazırım!' },
+      { speaker: 'A', en: 'Great! The lesson is very interesting. Goodbye {B}!', tr: 'Harika! Ders çok ilginç. Hoşça kal {B}!' },
+      { speaker: 'B', en: 'Goodbye {A}! See you tomorrow.', tr: 'Hoşça kal {A}! Yarın görüşürüz.' },
+    ],
+  },
+];
+
+const CUSTOM_DIALOGUES_KEY = 'pusula_drmac1_custom_dialogues_v1';
+const DONE_DIALOGUES_KEY = 'pusula_drmac1_dialogues_done_v1';
+const DIALOGUE_NAMES_KEY = 'pusula_drmac1_dialogue_names_v1';
+
+export function formatDialogueText(template: string, nameA: string, nameB: string): string {
+  const a = nameA.trim() || 'Fatma';
+  const b = nameB.trim() || 'Seher';
+  return template.replace(/\{A\}/g, a).replace(/\{B\}/g, b);
+}
+
+export function loadCustomDialogues(): DrMacDialogue[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(CUSTOM_DIALOGUES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as DrMacDialogue[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCustomDialogues(dialogues: DrMacDialogue[]): void {
+  try {
+    localStorage.setItem(CUSTOM_DIALOGUES_KEY, JSON.stringify(dialogues));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadDoneDialogues(): Record<string, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(DONE_DIALOGUES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveDoneDialogues(done: Record<string, boolean>): void {
+  try {
+    localStorage.setItem(DONE_DIALOGUES_KEY, JSON.stringify(done));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadDialogueNames(): { nameA: string; nameB: string } {
+  const fallback = { nameA: 'Fatma', nameB: 'Seher' };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(DIALOGUE_NAMES_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as { nameA?: string; nameB?: string };
+    return {
+      nameA: typeof parsed?.nameA === 'string' && parsed.nameA.trim() ? parsed.nameA : fallback.nameA,
+      nameB: typeof parsed?.nameB === 'string' && parsed.nameB.trim() ? parsed.nameB : fallback.nameB,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveDialogueNames(nameA: string, nameB: string): void {
+  try {
+    localStorage.setItem(DIALOGUE_NAMES_KEY, JSON.stringify({ nameA, nameB }));
+  } catch {
+    // ignore storage errors
+  }
+}

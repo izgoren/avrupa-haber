@@ -437,6 +437,15 @@ function generateWeek3(rng: () => number): RawQuestion[] {
   const j1 = pick(JOBS, rng);
   const t1 = pick(THINGS, rng);
   const t2 = pick(THINGS.filter((t) => t.en !== t1.en), rng);
+  const w3Adj = pick([
+    { en: 'lazy', tr: 'tembel' },
+    { en: 'serious', tr: 'ciddî' },
+    { en: 'tired', tr: 'yorgun' },
+    { en: 'sad', tr: 'üzgün' },
+    { en: 'generous', tr: 'cömert' },
+    { en: 'shy', tr: 'utangaç' },
+    { en: 'creative', tr: 'yaratıcı' },
+  ], rng);
 
   return [
     {
@@ -449,7 +458,54 @@ function generateWeek3(rng: () => number): RawQuestion[] {
         `The ${t1.en} doesn’t ${t1.adj}.`,
         `The ${t1.en} aren’t ${t1.adj}.`,
       ],
-      explanation: 'İsim cümlesini olumsuz yapmak için "is" yardımcı fiilinden hemen sonra "not" getirilir.',
+      explanation: 'Olumsuz isim cümlesinde yardımcı fiilden (am, is, are) hemen sonra "not" eki gelir.',
+    },
+    {
+      kind: 'choice',
+      prompt: 'Doğru olumsuz soru formunu seçiniz ("Sen genç değil misin?").',
+      correct: 'Aren’t you young?',
+      distractors: [
+        'Are not you young?',
+        'Not are you young?',
+        'You aren’t young?',
+      ],
+      explanation: 'Olumsuz soruda "are + not" bitişik yazılırsa ("Aren’t") özneden önce, ayrı yazılırsa "Are you not young?" şeklinde özneden sonra gelir.',
+    },
+    {
+      kind: 'compare',
+      prompt: 'Aşağıdaki (a) ve (b) olumsuz soru cümleleri hakkında doğru olan seçenek hangisidir?',
+      compareA: 'a) "Is he not young?"',
+      compareB: 'b) "Isn’t he young?"',
+      correct: 'İkisi de doğrudur; ayrı yazılınca "not" özneden sonra, bitişik yazılınca "isn’t" özneden önce gelir.',
+      distractors: [
+        '(a) cümlesi yanlıştır, yalnızca (b) doğrudur.',
+        '(b) cümlesi yanlıştır, "isn’t" özneden sonra gelmelidir.',
+        '(a) olumlu, (b) olumsuz sorudur.',
+      ],
+      explanation: 'PDF 304 kuralı: Ayrı yazıldığında "Is he not...?", bitişik yazıldığında "Isn’t he...?" kullanılır.',
+    },
+    {
+      kind: 'transform',
+      prompt: 'Aşağıdaki cümleyi olumsuz soru haline getiriniz.',
+      quote: '"He is a child." (O çocuk değil mi?)',
+      correct: 'Isn’t he a child?',
+      distractors: [
+        'Is not he a child?',
+        'He isn’t a child?',
+        'Aren’t he a child?',
+      ],
+      explanation: 'Tekil "he" öznesiyle olumsuz soru "Isn’t he a child?" veya "Is he not a child?" şeklinde kurulur.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Hazır değil misin?" ifadesinin doğru İngilizcesi hangisidir?',
+      correct: 'Aren’t you ready?',
+      distractors: [
+        'Are not you ready?',
+        'Isn’t you ready?',
+        'Don’t you ready?',
+      ],
+      explanation: '"You" öznesiyle olumsuz soru bitişik olarak "Aren’t you ready?" biçiminde kurulur.',
     },
     {
       kind: 'choice',
@@ -465,13 +521,13 @@ function generateWeek3(rng: () => number): RawQuestion[] {
     {
       kind: 'error',
       prompt: 'Hangi cümle yanlıştır?',
-      correct: 'I amn’t tired today.',
+      correct: 'Is not she a dentist?',
       distractors: [
-        'I am not tired today.',
-        'They aren’t at home.',
-        `The ${t1.en} isn’t ${t1.adj}.`,
+        'Is she not a dentist?',
+        'Isn’t she a dentist?',
+        'She is not a dentist.',
       ],
-      explanation: '"I am not" ifadesi "amn’t" şeklinde kısaltılmaz; "I’m not" olarak kullanılır.',
+      explanation: '"is" ve "not" ayrı yazıldığında "not" özneden sonra gelmelidir: "Is she not a dentist?"',
     },
     {
       kind: 'blank',
@@ -482,48 +538,70 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       explanation: `Çoğul özne ("The ${t2.plural}") olumsuz isim cümlesinde "aren’t" alır.`,
     },
     {
+      kind: 'choice',
+      prompt: '"Evet, ben bir öğretmenim." cümlesinde "yes" sözcüğünün doğru kullanımı hangisidir?',
+      correct: 'Yes, I am a teacher.',
+      distractors: [
+        'I am yes a teacher.',
+        'I am a teacher yes.',
+        'Yes am I a teacher.',
+      ],
+      explanation: 'PDF 305 kuralı: "yes" ve "no" kelimeleri cümlelerin başında kullanılır.',
+    },
+    {
+      kind: 'blank',
+      prompt: 'Boşluğa anlamca uygun 3. Hafta kelimesini seçiniz.',
+      quote: '"A ___ fights fires and saves people." (itfaiyeci)',
+      correct: 'fireman',
+      distractors: ['dentist', 'worker', 'brush'],
+      explanation: '"fireman" itfaiyeci, "dentist" dişçi, "worker" işçi demektir.',
+    },
+    {
+      kind: 'compare',
+      prompt: 'Aşağıdaki (a) ve (b) kelimelerinin farkını en iyi açıklayan seçenek hangisidir?',
+      compareA: 'a) "house"',
+      compareB: 'b) "home"',
+      correct: '(a) fiziksel bina olan evi, (b) sıcak yuva anlamındaki evi ifade eder.',
+      distractors: [
+        '(a) yuva, (b) sadece apartman binası demektir.',
+        'İki kelime her durumda birebir aynı anlamı taşır.',
+        '(b) yalnızca çoğul olarak kullanılır.',
+      ],
+      explanation: '3. Hafta sözlüğü: "home" bina değil yuva anlamında ev demektir.',
+    },
+    {
       kind: 'transform',
       prompt: 'Aşağıdaki cümleyi olumsuz yapınız.',
-      quote: '"We are late for the class."',
-      correct: 'We aren’t late for the class.',
+      quote: `"We are ${w3Adj.en}."`,
+      correct: `We are not ${w3Adj.en}.`,
       distractors: [
-        'We don’t late for the class.',
-        'We isn’t late for the class.',
-        'We not are late for the class.',
+        `We don’t ${w3Adj.en}.`,
+        `We isn’t ${w3Adj.en}.`,
+        `We not are ${w3Adj.en}.`,
       ],
       explanation: '"We are" yapısı olumsuzda "We are not / We aren’t" olur.',
     },
     {
       kind: 'error',
       prompt: 'Hangi cümle yanlıştır?',
-      correct: 'She doesn’t a student.',
+      correct: 'I amn’t tired today.',
       distractors: [
-        'She isn’t a student.',
-        'He is not ready.',
-        'We are not cold.',
+        'I am not tired today.',
+        'I’m not tired today.',
+        'Aren’t you tired today?',
       ],
-      explanation: 'İsim cümlelerinde olumsuzluk "doesn’t" ile değil "isn’t" ile yapılır.',
+      explanation: '"I am not" ifadesi "amn’t" şeklinde kısaltılmaz; "I’m not" olarak kullanılır.',
     },
     {
-      kind: 'blank',
-      prompt: 'Boşluğa gelecek uygun seçeneği işaretleyiniz.',
-      quote: '"I ___ angry; I am just tired."',
-      correct: 'am not',
-      distractors: ['isn’t', 'aren’t', 'don’t'],
-      explanation: '"I" öznesiyle olumsuz isim cümlesi "am not" ile kurulur.',
-    },
-    {
-      kind: 'compare',
-      prompt: 'Aşağıdaki (a) ve (b) cümlelerinin farkını en iyi açıklayan seçenek hangisidir?',
-      compareA: 'a) "The weather is not cold."',
-      compareB: 'b) "The weather isn’t cold."',
-      correct: 'İki cümle aynı anlamdadır; (b) konuşma dilinde yaygın kısaltılmış biçimdir.',
+      kind: 'choice',
+      prompt: '"thin ↔ thick" zıt anlamlı çiftinin Türkçe karşılığı hangisidir?',
+      correct: 'ince ↔ kalın',
       distractors: [
-        '(a) geçmiş zaman, (b) şimdiki zamandır.',
-        '(b) cümlesi dilbilgisi açısından yanlıştır.',
-        '(a) soru cümlesidir, (b) olumsuz cümledir.',
+        'üzgün ↔ yorgun',
+        'cömert ↔ utangaç',
+        'barış ↔ fırça',
       ],
-      explanation: '"is not" ve "isn’t" aynı anlamı taşır; kısaltma günlük konuşmada sık tercih edilir.',
+      explanation: '3. Hafta zıt sıfat çifti: thin (ince) ↔ thick (kalın).',
     },
   ];
 }

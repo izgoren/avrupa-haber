@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.68';
+export const APP_VERSION = '2.7.73';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac1 Test: 50 haftanın konularına uyumlu soru türeten Haftalık Konu Testi eklendi.',
+  'ABD Ekonomi ve Yerel Haberler (Brooklyn, New Jersey, Virginia, Kaliforniya) doğrudan Günün Özeti ekranına yerleştirildi.',
 ];
 
 interface AboutSheetProps {

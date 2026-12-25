@@ -56,6 +56,8 @@ const CATEGORY_LABELS: Record<Lesson1SentenceExercise['category'], string> = {
   'isim-cumlesi': 'İsim Cümlesi',
   'belirtisizlik-eki': 'Belirtisizlik Eki (a / an)',
   'soru-cumlesi': 'Soru Cümlesi',
+  'olumsuz-cumle': 'Olumsuz Cümle',
+  'olumsuz-soru': 'Olumsuz Soru',
   baglacli: 'Bağlaçlı Cümle',
   'sifat-tamlamasi': 'Sıfat Tamlaması',
 };
@@ -65,30 +67,49 @@ const WEEK_OPTIONS: {
   label: string;
   heading: string;
   videoTopic: string;
+  group: 'kumulatif' | 'tekil' | 'genel';
 }[] = [
   {
-    id: 'hafta-1',
-    label: '1. Hafta',
-    heading: '1. Hafta (1. Kur · 1. Video)',
-    videoTopic: 'İsim Cümlesi + Belirti Eki (the)',
-  },
-  {
-    id: 'hafta-2',
-    label: '2. Hafta',
-    heading: '2. Hafta (1. Kur · 2. Video)',
-    videoTopic: 'Belirtisizlik Eki (a / an) ve Soru Cümlesi',
+    id: 'kumulatif-1-3',
+    label: 'Kümülatif: 1–3. Hafta',
+    heading: '1–3. Hafta (Kümülatif · 1., 2. ve 3. Video)',
+    videoTopic: 'İsim Cümlesi (the) + Belirtisizlik (a / an) + Soru + Olumsuz Cümle',
+    group: 'kumulatif',
   },
   {
     id: 'kumulatif-1-2',
-    label: '1–2. Hafta',
-    heading: '1–2. Hafta (1. Kur · 1. ve 2. Video)',
+    label: 'Kümülatif: 1–2. Hafta',
+    heading: '1–2. Hafta (Kümülatif · 1. ve 2. Video)',
     videoTopic: 'İsim Cümlesi (the) + Belirtisizlik Eki (a / an) + Soru Cümlesi',
+    group: 'kumulatif',
+  },
+  {
+    id: 'hafta-3',
+    label: '3. Hafta — Olumsuz Cümle',
+    heading: '3. Hafta (1. Kur · 3. Video)',
+    videoTopic: 'Olumsuz İsim Cümlesi (not / isn’t / aren’t) ve Olumsuz Soru',
+    group: 'tekil',
+  },
+  {
+    id: 'hafta-2',
+    label: '2. Hafta — a / an ve Soru',
+    heading: '2. Hafta (1. Kur · 2. Video)',
+    videoTopic: 'Belirtisizlik Eki (a / an) ve Soru Cümlesi',
+    group: 'tekil',
+  },
+  {
+    id: 'hafta-1',
+    label: '1. Hafta — İsim Cümlesi (the)',
+    heading: '1. Hafta (1. Kur · 1. Video)',
+    videoTopic: 'İsim Cümlesi + Belirti Eki (the)',
+    group: 'tekil',
   },
   {
     id: 'sozluk',
-    label: 'Sözlük',
+    label: 'Tüm Sözlük (Karışık)',
     heading: 'Tüm Sözlük',
     videoTopic: 'Tüm 1. Kur sözlüğündeki isim ve sıfatlarla karışık cümleler',
+    group: 'genel',
   },
 ];
 
@@ -108,6 +129,12 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
     { id: 'single', label: 'İsim Cümlesi (the ... is)' },
   ],
+  'hafta-3': [
+    { id: 'negative-sentence', label: 'Olumsuz (the ... is not)' },
+    { id: 'negative-article', label: 'Olumsuz + a/an (isn’t a/an)' },
+    { id: 'negative-question', label: 'Olumsuz Soru (Isn’t the ...?)' },
+    { id: 'single', label: 'İsim Cümlesi (the ... is)' },
+  ],
   'kumulatif-1-2': [
     { id: 'single', label: 'İsim + Sıfat (the ... is)' },
     { id: 'two-adj', label: '2 Sıfat (and)' },
@@ -117,6 +144,16 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
     { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
   ],
+  'kumulatif-1-3': [
+    { id: 'negative-sentence', label: 'Olumsuz (is not)' },
+    { id: 'negative-article', label: 'Olumsuz + a/an' },
+    { id: 'negative-question', label: 'Olumsuz Soru (Isn’t...?)' },
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'two-adj', label: '2 Sıfat (and)' },
+    { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
+    { id: 'question-article', label: 'Soru + a/an' },
+    { id: 'question-adj', label: 'Soru + the' },
+  ],
   sozluk: [
     { id: 'single', label: 'İsim + Sıfat (the ... is)' },
     { id: 'two-adj', label: '2 Sıfat (and)' },
@@ -125,6 +162,8 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
     { id: 'question-article', label: 'Soru + a/an (Is ... a/an?)' },
     { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
+    { id: 'negative-sentence', label: 'Olumsuz (is not)' },
+    { id: 'negative-question', label: 'Olumsuz Soru (Isn’t...?)' },
   ],
 };
 
@@ -156,17 +195,20 @@ export function DrMacSentenceStudio({
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
 
-  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-2');
+  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-3');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
   const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
   const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
+
+  const isCumulativeOrDict =
+    weekScope === 'kumulatif-1-3' || weekScope === 'kumulatif-1-2' || weekScope === 'sozluk';
 
   const exercises = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
       return buildDictionaryExercises(variant, storeWords, cumulativeSeed);
     }
     const raw = getLessonExercises(variant, weekScope);
-    if (!isArabic && weekScope === 'kumulatif-1-2') {
+    if (!isArabic && (weekScope === 'kumulatif-1-3' || weekScope === 'kumulatif-1-2')) {
       return seededShuffleList(raw, cumulativeSeed);
     }
     return raw;
@@ -177,16 +219,16 @@ export function DrMacSentenceStudio({
       return seededShuffleList(buildDictionaryEnglishNouns(storeWords), cumulativeSeed + 11);
     }
     const raw = getEnglishNounsForScope(weekScope);
-    return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 11) : raw;
-  }, [weekScope, storeWords, cumulativeSeed]);
+    return isCumulativeOrDict ? seededShuffleList(raw, cumulativeSeed + 11) : raw;
+  }, [weekScope, storeWords, cumulativeSeed, isCumulativeOrDict]);
 
   const enAdjs = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
       return seededShuffleList(buildDictionaryEnglishAdjs(storeWords), cumulativeSeed + 23);
     }
     const raw = getEnglishAdjsForScope(weekScope);
-    return weekScope === 'kumulatif-1-2' ? seededShuffleList(raw, cumulativeSeed + 23) : raw;
-  }, [weekScope, storeWords, cumulativeSeed]);
+    return isCumulativeOrDict ? seededShuffleList(raw, cumulativeSeed + 23) : raw;
+  }, [weekScope, storeWords, cumulativeSeed, isCumulativeOrDict]);
 
   const arNouns = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
@@ -526,46 +568,79 @@ export function DrMacSentenceStudio({
   };
 
   const hideAdjSelector =
-    enPattern === 'indefinite-sentence' || enPattern === 'question-article';
+    enPattern === 'indefinite-sentence' ||
+    enPattern === 'question-article' ||
+    enPattern === 'negative-article';
 
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 space-y-3 pb-safe">
-      {/* Compact Week / Sözlük Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
-        <div className="flex items-center gap-1.5 self-start flex-wrap">
-          <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
-            {(isArabic
-              ? [
+      {/* Handy Dropdown Week / Cumulative / Sözlük Selector */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          {isArabic ? (
+            <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
+              {(
+                [
                   { id: 'hafta-1' as SentenceWeekScope, label: '1. Ders' },
                   { id: 'sozluk' as SentenceWeekScope, label: 'Sözlük' },
-                ]
-              : WEEK_OPTIONS
-            ).map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  setWeekScope(opt.id);
-                  if (opt.id === 'kumulatif-1-2' || opt.id === 'sozluk') {
-                    setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
-                  }
-                }}
-                title={
-                  opt.id === 'sozluk'
-                    ? `Tüm sözlüğü seç (${storeWords.length} kelime)`
-                    : opt.label
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setWeekScope(opt.id);
+                    if (opt.id === 'sozluk') {
+                      setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                    }
+                  }}
+                  className={`h-7 px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    (opt.id === 'hafta-1' ? weekScope !== 'sozluk' : weekScope === opt.id)
+                      ? 'kindle-btn-active'
+                      : 'opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <select
+              aria-label="Hafta veya kümülatif ders seçiniz"
+              value={weekScope}
+              onChange={(e) => {
+                const next = e.target.value as SentenceWeekScope;
+                setWeekScope(next);
+                if (next === 'kumulatif-1-3' || next === 'kumulatif-1-2' || next === 'sozluk') {
+                  setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
                 }
-                className={`h-7 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                  (isArabic && opt.id === 'hafta-1' ? weekScope !== 'sozluk' : weekScope === opt.id)
-                    ? 'kindle-btn-active'
-                    : 'opacity-70 hover:opacity-100'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-          {(weekScope === 'kumulatif-1-2' || weekScope === 'sozluk') && (
+              }}
+              className="h-8 max-w-full min-w-[210px] sm:min-w-[250px] px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
+            >
+              <optgroup label="Kümülatif Dersler">
+                {WEEK_OPTIONS.filter((w) => w.group === 'kumulatif').map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Tekil Haftalar">
+                {WEEK_OPTIONS.filter((w) => w.group === 'tekil').map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Genel">
+                {WEEK_OPTIONS.filter((w) => w.group === 'genel').map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label} ({storeWords.length} kelime)
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+          )}
+          {isCumulativeOrDict && (
             <button
               type="button"
               onClick={() => {

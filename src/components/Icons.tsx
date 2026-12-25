@@ -132,6 +132,8 @@ export const Mic = makeIcon([ ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0
 export const MicOff = makeIcon([ ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "moff-1" }], ["path", { d: "M18.89 13.23A7.12 7.12 0 0 0 19 12v-2", key: "moff-2" }], ["path", { d: "M5 10v2a7 7 0 0 0 12 5", key: "moff-3" }], ["path", { d: "M15 9.34V5a3 3 0 0 0-5.68-1.33", key: "moff-4" }], ["path", { d: "M9 9v3a3 3 0 0 0 5.12 2.12", key: "moff-5" }], ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "moff-6" }] ]);
 export const Send = makeIcon([ ["path", { d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z", key: "snd-1" }], ["path", { d: "m21.854 2.147-10.94 10.939", key: "snd-2" }] ]);
 export const MessageCircle = makeIcon([ ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "mc-1" }] ]);
+export const Music = makeIcon([ ["path", { d: "M9 18V5l12-2v13", key: "mus-1" }], ["circle", { cx: "6", cy: "18", r: "3", key: "mus-2" }], ["circle", { cx: "18", cy: "16", r: "3", key: "mus-3" }] ]);
+
 
 
 

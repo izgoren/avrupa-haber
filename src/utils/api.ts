@@ -6,6 +6,9 @@ import type {
   MarketRates,
   NewsItem,
   PrayerTimesResponse,
+  UsNewsTopic,
+  UsRegionalNewsItem,
+  UsRegionId,
 } from '../types';
 
 const RAW_API_BASE = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
@@ -1148,4 +1151,288 @@ export async function fetchExpandedNewsDetail(
 
   return null;
 }
+
+interface ClientUsFeedSpec {
+  id: UsRegionId;
+  labelTr: string;
+  labelEn: string;
+  topic: UsNewsTopic;
+  topicLabelTr: string;
+  topicLabelEn: string;
+  query: string;
+}
+
+const CLIENT_US_FEED_SPECS: ClientUsFeedSpec[] = [
+  {
+    id: 'brooklyn',
+    labelTr: 'Brooklyn',
+    labelEn: 'Brooklyn, NY',
+    topic: 'ekonomi',
+    topicLabelTr: 'Ekonomi',
+    topicLabelEn: 'Economy',
+    query: '"Brooklyn" (economy OR business OR housing OR rent OR jobs)',
+  },
+  {
+    id: 'brooklyn',
+    labelTr: 'Brooklyn',
+    labelEn: 'Brooklyn, NY',
+    topic: 'yerel',
+    topicLabelTr: 'Yerel Olaylar',
+    topicLabelEn: 'Local Events',
+    query: '"Brooklyn" (local news OR community OR subway OR transit OR event)',
+  },
+  {
+    id: 'new-jersey',
+    labelTr: 'New Jersey',
+    labelEn: 'New Jersey',
+    topic: 'ekonomi',
+    topicLabelTr: 'Ekonomi',
+    topicLabelEn: 'Economy',
+    query: '"New Jersey" (economy OR business OR housing OR taxes OR jobs)',
+  },
+  {
+    id: 'new-jersey',
+    labelTr: 'New Jersey',
+    labelEn: 'New Jersey',
+    topic: 'yerel',
+    topicLabelTr: 'Yerel Olaylar',
+    topicLabelEn: 'Local Events',
+    query: '"New Jersey" (local news OR community OR transit OR city OR event)',
+  },
+  {
+    id: 'virginia',
+    labelTr: 'Virginia',
+    labelEn: 'Virginia',
+    topic: 'ekonomi',
+    topicLabelTr: 'Ekonomi',
+    topicLabelEn: 'Economy',
+    query: '"Virginia" (economy OR business OR jobs OR housing OR tech)',
+  },
+  {
+    id: 'virginia',
+    labelTr: 'Virginia',
+    labelEn: 'Virginia',
+    topic: 'yerel',
+    topicLabelTr: 'Yerel Olaylar',
+    topicLabelEn: 'Local Events',
+    query: '"Virginia" (local news OR community OR transit OR city OR event)',
+  },
+  {
+    id: 'california',
+    labelTr: 'Kaliforniya',
+    labelEn: 'California',
+    topic: 'ekonomi',
+    topicLabelTr: 'Ekonomi',
+    topicLabelEn: 'Economy',
+    query: '"California" (economy OR business OR jobs OR housing OR tech)',
+  },
+  {
+    id: 'california',
+    labelTr: 'Kaliforniya',
+    labelEn: 'California',
+    topic: 'yerel',
+    topicLabelTr: 'Yerel Olaylar',
+    topicLabelEn: 'Local Events',
+    query: '"California" (local news OR community OR city OR transit OR event)',
+  },
+];
+
+const clientEnTrCache = new Map<string, string>();
+
+async function translateClientEnToTr(text: string): Promise<string> {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const hit = clientEnTrCache.get(clean);
+  if (hit) return hit;
+
+  const trimmed = clean.slice(0, 440);
+
+  try {
+    const resp = await fetchWithTimeout(
+      `https://api.mymemory.translated.net/get?q=${encodeURIComponent(trimmed)}&langpair=en|tr`,
+      { cache: 'default' },
+      5500
+    );
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        responseStatus?: number | string;
+        responseData?: { translatedText?: string };
+      };
+      const candidate = stripHtmlTags(json?.responseData?.translatedText || '').trim();
+      if (
+        candidate &&
+        Number(json?.responseStatus ?? 200) === 200 &&
+        !/MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(candidate)
+      ) {
+        clientEnTrCache.set(clean, candidate);
+        return candidate;
+      }
+    }
+  } catch {
+    // fall through
+  }
+
+  try {
+    const resp = await fetchWithTimeout(
+      `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=tr&dt=t&q=${encodeURIComponent(trimmed)}`,
+      { cache: 'default' },
+      5000
+    );
+    if (resp.ok) {
+      const json = (await resp.json()) as unknown;
+      if (Array.isArray(json) && Array.isArray(json[0])) {
+        const joined = (json[0] as unknown[])
+          .map((seg) => (Array.isArray(seg) && typeof seg[0] === 'string' ? seg[0] : ''))
+          .join('')
+          .trim();
+        if (joined) {
+          clientEnTrCache.set(clean, joined);
+          return joined;
+        }
+      }
+    }
+  } catch {
+    // fallback to original English
+  }
+
+  return clean;
+}
+
+export async function fetchUsRegionalNewsDirect(force = false): Promise<UsRegionalNewsItem[]> {
+  const cacheKey = 'pusula_fb_us_regions_v1';
+  if (force) {
+    memoryCache.delete(cacheKey);
+  } else {
+    const fresh = readCached<UsRegionalNewsItem[]>(cacheKey, 15 * 60 * 1000);
+    if (fresh && fresh.length > 0) return fresh;
+  }
+
+  const settled = await Promise.allSettled(
+    CLIENT_US_FEED_SPECS.map(async (spec) => {
+      const url = `https://www.bing.com/news/search?q=${encodeURIComponent(spec.query)}&format=rss&setlang=en-US&mkt=en-US`;
+      let rows = await fetchRssDirect({
+        url,
+        source: 'US News',
+        region: spec.id,
+        regionLabel: `${spec.labelTr} · ${spec.topicLabelTr}`,
+      });
+      if (rows.length < 2) {
+        const googleRows = await fetchRssDirect({
+          url: `https://news.google.com/rss/search?q=${encodeURIComponent(`${spec.query} when:7d`)}&hl=en-US&gl=US&ceid=US:en`,
+          source: 'Google News',
+          region: spec.id,
+          regionLabel: `${spec.labelTr} · ${spec.topicLabelTr}`,
+        });
+        rows = [...rows, ...googleRows];
+      }
+      return { spec, rows: rows.slice(0, 3) };
+    })
+  );
+
+  const buckets = settled
+    .filter(
+      (r): r is PromiseFulfilledResult<{ spec: ClientUsFeedSpec; rows: NewsItem[] }> =>
+        r.status === 'fulfilled'
+    )
+    .map((r) => r.value);
+
+  const selected: { spec: ClientUsFeedSpec; item: NewsItem }[] = [];
+  const seen = new Set<string>();
+  for (let round = 0; round < 3; round++) {
+    for (const bucket of buckets) {
+      const item = bucket.rows[round];
+      if (!item) continue;
+      const key = item.title.toLowerCase().replace(/[^a-z0-9\s]/g, '').slice(0, 50);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      selected.push({ spec: bucket.spec, item });
+    }
+  }
+
+  const result: UsRegionalNewsItem[] = [];
+  const BATCH_SIZE = 4;
+  for (let i = 0; i < selected.length; i += BATCH_SIZE) {
+    const chunk = selected.slice(i, i + BATCH_SIZE);
+    const translatedChunk = await Promise.all(
+      chunk.map(async ({ spec, item }) => {
+        let titleEn = item.title;
+        let source = item.source;
+        if (titleEn.includes(' - ')) {
+          const idx = titleEn.lastIndexOf(' - ');
+          const candSrc = titleEn.slice(idx + 3).trim();
+          const candTitle = titleEn.slice(0, idx).trim();
+          if (candTitle.length > 14 && candSrc.length > 1 && candSrc.length < 48) {
+            titleEn = candTitle;
+            if (source === 'Google News' || source === 'US News') source = candSrc;
+          }
+        }
+        let summaryEn = (item.summary || '').trim();
+        if (
+          summaryEn.length < 28 ||
+          summaryEn.toLowerCase() === titleEn.toLowerCase() ||
+          /gündemine ilişkin|özetini görmek/i.test(summaryEn)
+        ) {
+          summaryEn =
+            spec.topic === 'ekonomi'
+              ? `Latest economy and business update in ${spec.labelEn}, reported by ${source}.`
+              : `Recent local news and community update from ${spec.labelEn}, reported by ${source}.`;
+        } else if (summaryEn.length > 320) {
+          summaryEn = `${summaryEn.slice(0, 316).trim()}...`;
+        }
+
+        const sep = ' ||| ';
+        let titleTr = titleEn;
+        let summaryTr = summaryEn;
+        if (titleEn.length + summaryEn.length + sep.length <= 420) {
+          const combined = await translateClientEnToTr(`${titleEn}${sep}${summaryEn}`);
+          const parts = combined.split(/\s*\|\|\|\s*/);
+          if (parts.length === 2 && parts[0].trim().length >= 8 && parts[1].trim().length >= 12) {
+            titleTr = parts[0].trim();
+            summaryTr = parts[1].trim();
+          } else {
+            [titleTr, summaryTr] = await Promise.all([
+              translateClientEnToTr(titleEn),
+              translateClientEnToTr(summaryEn),
+            ]);
+          }
+        } else {
+          [titleTr, summaryTr] = await Promise.all([
+            translateClientEnToTr(titleEn),
+            translateClientEnToTr(summaryEn),
+          ]);
+        }
+
+        return {
+          ...item,
+          id: `us-${spec.id}-${spec.topic}-${item.id}`,
+          source,
+          region: spec.id,
+          regionLabel: `${spec.labelTr} · ${spec.topicLabelTr}`,
+          title: titleTr,
+          summary: summaryTr,
+          usRegion: spec.id,
+          usRegionLabel: spec.labelTr,
+          usRegionEnLabel: spec.labelEn,
+          topic: spec.topic,
+          topicLabel: spec.topicLabelTr,
+          topicEnLabel: spec.topicLabelEn,
+          titleEn,
+          summaryEn,
+          titleTr,
+          summaryTr,
+        };
+      })
+    );
+    result.push(...translatedChunk);
+  }
+
+  if (result.length > 0) {
+    writeCached(cacheKey, result);
+    return result;
+  }
+
+  const stale = readCached<UsRegionalNewsItem[]>(cacheKey, 0, true);
+  return stale ?? [];
+}
+
 

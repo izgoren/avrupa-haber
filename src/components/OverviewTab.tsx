@@ -18,6 +18,7 @@ import type {
   MarketRates,
   NewsItem,
   PrayerTimesResponse,
+  UsRegionalNewsItem,
 } from '../types';
 import {
   computePrayerCountdown,
@@ -28,6 +29,7 @@ import type { CommodityTopicSelection } from '../utils/commodities';
 import { fetchExpandedNewsDetail } from '../utils/api';
 import { PWAInstallButton } from './PWAInstallButton';
 import { getContextualNewsFallback, resolveNewsImage } from '../utils/newsImages';
+import { UsRegionalNewsSection } from './UsRegionalNewsSection';
 
 interface OverviewTabProps {
   allNews: NewsItem[];
@@ -36,6 +38,9 @@ interface OverviewTabProps {
   countryNews: NewsItem[];
   agencies: string[];
   newsLoading: boolean;
+  usNews: UsRegionalNewsItem[];
+  usNewsLoading: boolean;
+  onRefreshUsNews: () => void;
   bursaData: BursaPulseData | null;
   bursaLoading: boolean;
   markets: MarketRates | null;
@@ -64,6 +69,9 @@ export function OverviewTab({
   allNews,
   europeNews,
   newsLoading,
+  usNews,
+  usNewsLoading,
+  onRefreshUsNews,
   bursaData,
   prayer,
   now,
@@ -258,7 +266,7 @@ export function OverviewTab({
   };
 
   return (
-    <div className="h-full min-h-0 flex flex-col gap-2 overflow-hidden">
+    <div className="flex flex-col gap-3 sm:gap-4">
       {/* Compact Single-Row Title */}
       <div className="shrink-0 flex items-center justify-between gap-2 min-w-0">
         <div className="flex items-baseline gap-2 min-w-0">
@@ -272,6 +280,15 @@ export function OverviewTab({
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <a
+            href="#abd-bolge-haberleri"
+            className="lg:hidden h-7 px-2 rounded-lg border border-teal-200 dark:border-teal-800 bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-300 text-[11px] font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+          >
+            <span>ABD</span>
+            {usNews.length > 0 && (
+              <span className="font-mono text-[10px] opacity-80">{usNews.length}</span>
+            )}
+          </a>
           {items.length > 0 && (
             <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono tabular-nums text-[11px] font-semibold text-slate-700 dark:text-slate-200">
               {activeIndex + 1}/{items.length}
@@ -297,18 +314,18 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* Main Single-Screen News Stage */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3 overflow-hidden">
+      {/* Main Günün Özeti Screen: Gündem Reader + ABD Ekonomi & Yerel Haberler Together */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:h-[calc(100dvh-165px)] lg:min-h-[520px] lg:max-h-[680px]">
         {/* Active News Card with Open Summary */}
         <section
           aria-label="Günün Haber Özeti"
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
-          className="lg:col-span-8 h-full min-h-0 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
+          className="lg:col-span-6 h-[345px] sm:h-[400px] lg:h-full min-h-0 flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
         >
           {isLoading ? (
             <div className="flex-1 min-h-0 flex flex-col animate-pulse">
-              <div className="h-36 sm:h-44 bg-slate-200 dark:bg-slate-800 shrink-0" />
+              <div className="h-28 sm:h-36 bg-slate-200 dark:bg-slate-800 shrink-0" />
               <div className="p-4 space-y-3 flex-1">
                 <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded" />
                 <div className="h-6 w-5/6 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -320,7 +337,7 @@ export function OverviewTab({
           ) : currentItem ? (
             <>
               {/* Hero Image Strip */}
-              <div className="relative h-32 sm:h-44 md:h-48 shrink-0 bg-slate-900 overflow-hidden select-none">
+              <div className="relative h-24 sm:h-36 lg:h-44 shrink-0 bg-slate-900 overflow-hidden select-none">
                 <img
                   key={`${currentItem.id}-${resolvedImage}`}
                   src={resolvedImage}
@@ -456,55 +473,16 @@ export function OverviewTab({
           )}
         </section>
 
-        {/* Desktop Side Headline List (Fits Inside the Same Single Viewport) */}
-        <aside
-          aria-label="Haber Başlıkları"
-          className="hidden lg:flex lg:col-span-4 h-full min-h-0 flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs"
-        >
-          <div className="shrink-0 px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-              Başlık Akışı
-            </span>
-            <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-              {items.length} haber
-            </span>
-          </div>
-          <div className="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80">
-            {items.map((item, idx) => {
-              const isSelected = idx === activeIndex;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveItemId(item.id)}
-                  className={`w-full text-left px-3.5 py-2.5 transition-colors block ${
-                    isSelected
-                      ? 'bg-teal-50/90 dark:bg-teal-950/50 border-l-2 border-teal-600 dark:border-teal-400'
-                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
-                  }`}
-                >
-                  <p className="text-[10.5px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
-                    <span className="font-semibold text-teal-700 dark:text-teal-400 truncate">
-                      {item.source}
-                    </span>
-                    <span className="shrink-0 font-mono">
-                      {formatRelativeTimeTr(item.publishedAt)}
-                    </span>
-                  </p>
-                  <p
-                    className={`text-xs leading-snug mt-0.5 line-clamp-2 ${
-                      isSelected
-                        ? 'font-bold text-slate-900 dark:text-slate-50'
-                        : 'font-medium text-slate-700 dark:text-slate-200'
-                    }`}
-                  >
-                    {item.title}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
+        {/* ABD Ekonomi & Yerel Haberler Right Inside Günün Özeti Screen */}
+        <div className="lg:col-span-6 lg:h-full lg:min-h-0">
+          <UsRegionalNewsSection
+            items={usNews}
+            loading={usNewsLoading}
+            onRefresh={onRefreshUsNews}
+            onSelectNews={onSelectNews}
+            onOpenReader={onOpenReader}
+          />
+        </div>
       </div>
     </div>
   );

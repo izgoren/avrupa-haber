@@ -2,7 +2,7 @@
   "id": "dr-mac",
   "title": "Dr.Mac İngilizce Kelime Vektör Bankası",
   "sourceRange": "Sayfa 251–266",
-  "wordCount": 504,
+  "wordCount": 506,
   "letters": [
     "A",
     "B",
@@ -30,8 +30,8 @@
     "Y"
   ],
   "categoryCounts": {
-    "ifade": 18,
-    "isim": 158,
+    "ifade": 19,
+    "isim": 159,
     "zamir-edat": 54,
     "zarf": 32,
     "fiil": 155,
@@ -3182,7 +3182,18 @@
     "en:are_young": 6.5294,
     "tr:sen": 6.5294,
     "tr:gencsin": 6.5294,
-    "tg3:genc": 6.5294
+    "tg3:genc": 6.5294,
+    "en:aren": 5.5,
+    "en:t": 5.5,
+    "tr:degil": 5.5,
+    "tg3:deg": 5.5,
+    "tr:misin": 5.5,
+    "tg3:mis": 5.5,
+    "tr:yuva": 5.5,
+    "tg3:yuv": 5.5,
+    "tr:anlaminda": 5.5,
+    "tr:bina": 5.5,
+    "tg3:bin": 5.5
   },
   "words": [
     {
@@ -4702,7 +4713,10 @@
         "g3:ox$": 0.0636,
         "g3:^bo": 0.0569,
         "tg3:kut": 0.0264
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-055",
@@ -4866,7 +4880,10 @@
         "g3:^br": 0.051,
         "g3:sh$": 0.051,
         "tg3:fir": 0.0246
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-061",
@@ -4937,7 +4954,10 @@
         "g3:us$": 0.0619,
         "g3:^bu": 0.0559,
         "tg3:oto": 0.0288
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-064",
@@ -5865,7 +5885,10 @@
         "g3:rea": 0.0469,
         "g3:ve$": 0.0433,
         "tg3:yar": 0.0227
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-096",
@@ -6079,7 +6102,10 @@
         "g3:st$": 0.0505,
         "g3:ent": 0.0454,
         "tg3:dis": 0.0223
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-104",
@@ -7402,7 +7428,10 @@
         "g3:an$": 0.0492,
         "g3:^fi": 0.0471,
         "tg3:itf": 0.026
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-152",
@@ -7456,7 +7485,10 @@
         "g3:sh$": 0.0505,
         "g3:^fi": 0.047,
         "tg3:bal": 0.0259
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-154",
@@ -7542,7 +7574,10 @@
         "g3:^fl": 0.0559,
         "g3:ly$": 0.0462,
         "tg3:sin": 0.0244
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-157",
@@ -8050,7 +8085,10 @@
         "g3:rou": 0.0502,
         "g3:ous": 0.0486,
         "tg3:com": 0.0243
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-174",
@@ -9468,7 +9506,10 @@
         "g3:ing": 0.0432,
         "g3:ng$": 0.0426,
         "tg3:ilg": 0.0256
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-223",
@@ -11122,7 +11163,10 @@
         "tg3:hicb": 0.0698,
         "tg3:hay": 0.0191,
         "tg3:hic": 0.0183
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-285",
@@ -11837,7 +11881,10 @@
         "g3:eac": 0.0593,
         "g3:ce$": 0.0574,
         "tg3:bar": 0.0287
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-312",
@@ -13026,7 +13073,10 @@
         "g3:^sa": 0.0532,
         "g3:ad$": 0.0504,
         "tg3:uzg": 0.0266
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-355",
@@ -13429,7 +13479,10 @@
         "g3:ous": 0.0486,
         "g3:^se": 0.0424,
         "tg3:cid": 0.0243
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-370",
@@ -13593,7 +13646,10 @@
         "g3:hy$": 0.0599,
         "g3:^sh": 0.0532,
         "tg3:uta": 0.0266
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-376",
@@ -14871,7 +14927,10 @@
         "g3:thi": 0.0491,
         "g3:^th": 0.0417,
         "tg3:kal": 0.0233
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-421",
@@ -14925,7 +14984,10 @@
         "g3:thi": 0.0495,
         "g3:^th": 0.042,
         "tg3:inc": 0.0273
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-423",
@@ -15242,7 +15304,10 @@
         "g3:ire": 0.0474,
         "g3:ed$": 0.0474,
         "tg3:yor": 0.0237
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-434",
@@ -16918,7 +16983,10 @@
         "g3:wor": 0.0458,
         "g3:er$": 0.031,
         "tg3:isc": 0.0229
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-495",
@@ -17047,7 +17115,10 @@
         "g3:es$": 0.0649,
         "g3:^ye": 0.0619,
         "tg3:eve": 0.0288
-      }
+      },
+      "lessons": [
+        3
+      ]
     },
     {
       "id": "dm-500",
@@ -17213,6 +17284,68 @@
       "lessons": [
         2
       ]
+    },
+    {
+      "id": "dm-505",
+      "en": "Aren’t you ready?",
+      "speakText": "Aren't you ready?",
+      "tr": "Hazır değil misin?",
+      "page": 3,
+      "letter": "A",
+      "category": "ifade",
+      "clusters": [
+        "olumsuz",
+        "soru"
+      ],
+      "lessons": [
+        3
+      ],
+      "vec": {
+        "cat:ifade": 0.1309,
+        "en:aren": 0.3145,
+        "g3:are": 0.1674,
+        "en:t": 0.3145,
+        "en:you": 0.3732,
+        "g3:you": 0.1827,
+        "en:ready": 0.3732,
+        "g3:rea": 0.1439,
+        "tr:hazir": 0.3732,
+        "tg3:haz": 0.1827,
+        "tr:degil": 0.3145,
+        "tg3:deg": 0.1641,
+        "tr:misin": 0.3145,
+        "tg3:mis": 0.1641
+      }
+    },
+    {
+      "id": "dm-506",
+      "en": "home",
+      "speakText": "home",
+      "tr": "ev (yuva anlamında ev, bina değil)",
+      "page": 3,
+      "letter": "H",
+      "category": "isim",
+      "clusters": [
+        "ev",
+        "yuva"
+      ],
+      "lessons": [
+        3
+      ],
+      "vec": {
+        "cat:isim": 0.0729,
+        "en:home": 0.4241,
+        "g3:hom": 0.2076,
+        "tr:ev": 0.3472,
+        "tr:yuva": 0.3573,
+        "tg3:yuv": 0.1865,
+        "tr:anlaminda": 0.3573,
+        "tg3:anl": 0.1902,
+        "tr:bina": 0.3573,
+        "tg3:bin": 0.1865,
+        "tr:degil": 0.3573,
+        "tg3:deg": 0.1865
+      }
     }
   ],
   "lessons": [
@@ -17311,6 +17444,47 @@
         [
           "dm-035",
           "dm-178"
+        ]
+      ]
+    },
+    {
+      "id": "ders-3",
+      "lessonNo": 3,
+      "title": "3. Ders",
+      "subtitle": "Olumsuz Cümle, Meslekler ve Sıfatlar",
+      "note": "Aşağıdaki kelimeleri ezberleyiniz ve arkadaşınıza veriniz.",
+      "wordIds": [
+        "dm-494",
+        "dm-151",
+        "dm-103",
+        "dm-499",
+        "dm-369",
+        "dm-222",
+        "dm-433",
+        "dm-354",
+        "dm-284",
+        "dm-422",
+        "dm-420",
+        "dm-060",
+        "dm-311",
+        "dm-054",
+        "dm-505",
+        "dm-173",
+        "dm-375",
+        "dm-095",
+        "dm-156",
+        "dm-153",
+        "dm-063",
+        "dm-506"
+      ],
+      "pairs": [
+        [
+          "dm-499",
+          "dm-284"
+        ],
+        [
+          "dm-422",
+          "dm-420"
         ]
       ]
     }

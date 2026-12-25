@@ -42,12 +42,12 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
   },
   'week-03': {
     summary:
-      'İsim cümlelerini olumsuz yapmak için yardımcı fiilden (am / is / are) hemen sonra "not" eklenir. Konuşma dilinde "is not" yerine "isn’t", "are not" yerine "aren’t" kullanılır.',
-    rule: 'Özne + am / is / are + not + İsim / Sıfat',
+      'İsim cümlelerini olumsuz yapmak için yardımcı fiilden (am / is / are) hemen sonra "not" eklenir (I’m not, isn’t, aren’t). Olumsuz sorularda ayrı yazılırsa "not" özneden sonra ("Are you not young?"), bitişik yazılırsa "isn’t / aren’t" özneden önce ("Aren’t you young?") gelir. "Yes" ve "No" cümle başında kullanılır ("Yes, I am a teacher.").',
+    rule: 'Olumsuz: Özne + am/is/are + not  •  Olumsuz Soru: Is he not...? = Isn’t he...?  •  Are you not...? = Aren’t you...?',
     examples: [
-      { en: 'The weather is not cold.', tr: 'Hava soğuk değildir.' },
-      { en: 'He isn’t at home.', tr: 'O evde değil.' },
-      { en: 'They aren’t late.', tr: 'Onlar geç kalmadı.' },
+      { en: 'I am not lazy. / He isn’t tired.', tr: 'Ben tembel değilim. / O yorgun değil.' },
+      { en: 'Are you not young? / Aren’t you young?', tr: 'Sen genç değil misin?' },
+      { en: 'Is he not a child? / Isn’t he a child? — Yes, he is.', tr: 'O çocuk değil mi? — Evet, öyledir.' },
     ],
   },
   'week-04': {

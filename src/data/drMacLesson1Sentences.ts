@@ -1,6 +1,12 @@
 import type { DrMacDeckVariant, DrMacWordEntry } from '../utils/drMacVectorStore';
 
-export type SentenceWeekScope = 'hafta-1' | 'hafta-2' | 'kumulatif-1-2' | 'sozluk';
+export type SentenceWeekScope =
+  | 'hafta-1'
+  | 'hafta-2'
+  | 'hafta-3'
+  | 'kumulatif-1-2'
+  | 'kumulatif-1-3'
+  | 'sozluk';
 
 export interface SentenceToken {
   text: string;
@@ -9,7 +15,7 @@ export interface SentenceToken {
 
 export interface Lesson1SentenceExercise {
   id: string;
-  week: 1 | 2;
+  week: 1 | 2 | 3;
   tr: string;
   target: string;
   translit?: string;
@@ -19,13 +25,15 @@ export interface Lesson1SentenceExercise {
     | 'isim-cumlesi'
     | 'belirtisizlik-eki'
     | 'soru-cumlesi'
+    | 'olumsuz-cumle'
+    | 'olumsuz-soru'
     | 'baglacli'
     | 'sifat-tamlamasi';
 }
 
 export interface EnglishNounItem {
   id: string;
-  week: 1 | 2;
+  week: 1 | 2 | 3;
   word: string;
   tr: string;
   trPredicateSubject: string;
@@ -37,7 +45,7 @@ export interface EnglishNounItem {
 
 export interface EnglishAdjItem {
   id: string;
-  week: 1 | 2;
+  week: 1 | 2 | 3;
   word: string;
   tr: string;
   trPredicate: string;
@@ -134,19 +142,53 @@ export const DR_MAC1_WEEK2_ADJS: EnglishAdjItem[] = [
   { id: 'intelligent', week: 2, word: 'intelligent', tr: 'zeki', trPredicate: 'zekidir', trQuestionPredicate: 'zeki midir', trYouPredicate: 'zekisin' },
 ];
 
+// =============================================================================
+// DR.MAC 1 (İNGİLİZCE) — 1. KUR 3. HAFTA KELİMELERİ (22 KELİME)
+// 3. Video Konusu: Olumsuz Cümle & Olumsuz Soru (PDF 301–305)
+// =============================================================================
+
+export const DR_MAC1_WEEK3_NOUNS: EnglishNounItem[] = [
+  { id: 'worker', week: 3, word: 'worker', tr: 'işçi', trPredicateSubject: 'İşçi', trPredicateNoun: 'işçidir', trQuestionSuffix: 'işçi midir', isPerson: true, pronoun: 'he' },
+  { id: 'fireman', week: 3, word: 'fireman', tr: 'itfaiyeci', trPredicateSubject: 'İtfaiyeci', trPredicateNoun: 'itfaiyecidir', trQuestionSuffix: 'itfaiyeci midir', isPerson: true, pronoun: 'he' },
+  { id: 'dentist', week: 3, word: 'dentist', tr: 'dişçi', trPredicateSubject: 'Dişçi', trPredicateNoun: 'dişçidir', trQuestionSuffix: 'dişçi midir', isPerson: true, pronoun: 'she' },
+  { id: 'brush', week: 3, word: 'brush', tr: 'fırça', trPredicateSubject: 'Fırça', trPredicateNoun: 'fırçadır', trQuestionSuffix: 'fırça mıdır' },
+  { id: 'peace', week: 3, word: 'peace', tr: 'barış', trPredicateSubject: 'Barış', trPredicateNoun: 'barıştır', trQuestionSuffix: 'barış mıdır' },
+  { id: 'box', week: 3, word: 'box', tr: 'kutu', trPredicateSubject: 'Kutu', trPredicateNoun: 'kutudur', trQuestionSuffix: 'kutu mudur' },
+  { id: 'fly', week: 3, word: 'fly', tr: 'sinek', trPredicateSubject: 'Sinek', trPredicateNoun: 'sinektir', trQuestionSuffix: 'sinek midir' },
+  { id: 'fish', week: 3, word: 'fish', tr: 'balık', trPredicateSubject: 'Balık', trPredicateNoun: 'balıktır', trQuestionSuffix: 'balık mıdır' },
+  { id: 'bus', week: 3, word: 'bus', tr: 'otobüs', trPredicateSubject: 'Otobüs', trPredicateNoun: 'otobüstür', trQuestionSuffix: 'otobüs müdür' },
+  { id: 'home', week: 3, word: 'home', tr: 'ev (yuva)', trPredicateSubject: 'Ev', trPredicateNoun: 'evdir', trQuestionSuffix: 'ev midir' },
+];
+
+export const DR_MAC1_WEEK3_ADJS: EnglishAdjItem[] = [
+  { id: 'serious', week: 3, word: 'serious', tr: 'ciddî', trPredicate: 'ciddîdir', trQuestionPredicate: 'ciddî midir', trYouPredicate: 'ciddîsin' },
+  { id: 'interesting', week: 3, word: 'interesting', tr: 'ilginç', trPredicate: 'ilginçtir', trQuestionPredicate: 'ilginç midir', trYouPredicate: 'ilginçsin' },
+  { id: 'tired', week: 3, word: 'tired', tr: 'yorgun', trPredicate: 'yorgundur', trQuestionPredicate: 'yorgun mudur', trYouPredicate: 'yorgunsun' },
+  { id: 'sad', week: 3, word: 'sad', tr: 'üzgün', trPredicate: 'üzgündür', trQuestionPredicate: 'üzgün müdür', trYouPredicate: 'üzgünsün' },
+  { id: 'thin', week: 3, word: 'thin', tr: 'ince', trPredicate: 'incedir', trQuestionPredicate: 'ince midir', trYouPredicate: 'incesin' },
+  { id: 'thick', week: 3, word: 'thick', tr: 'kalın', trPredicate: 'kalındır', trQuestionPredicate: 'kalın mıdır', trYouPredicate: 'kalınsın' },
+  { id: 'generous', week: 3, word: 'generous', tr: 'cömert', trPredicate: 'cömerttir', trQuestionPredicate: 'cömert midir', trYouPredicate: 'cömertsin' },
+  { id: 'shy', week: 3, word: 'shy', tr: 'utangaç', trPredicate: 'utangaçtır', trQuestionPredicate: 'utangaç mıdır', trYouPredicate: 'utangaçsın' },
+  { id: 'creative', week: 3, word: 'creative', tr: 'yaratıcı', trPredicate: 'yaratıcıdır', trQuestionPredicate: 'yaratıcı mıdır', trYouPredicate: 'yaratıcısın' },
+];
+
 export const DR_MAC1_NOUNS: EnglishNounItem[] = [...DR_MAC1_WEEK1_NOUNS];
 export const DR_MAC1_ADJS: EnglishAdjItem[] = [...DR_MAC1_WEEK1_ADJS];
 
 export function getEnglishNounsForScope(scope: SentenceWeekScope): EnglishNounItem[] {
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_NOUNS;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_NOUNS;
-  return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
+  if (scope === 'hafta-3') return DR_MAC1_WEEK3_NOUNS;
+  if (scope === 'kumulatif-1-2') return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
+  return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS, ...DR_MAC1_WEEK3_NOUNS];
 }
 
 export function getEnglishAdjsForScope(scope: SentenceWeekScope): EnglishAdjItem[] {
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_ADJS;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_ADJS;
-  return [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS];
+  if (scope === 'hafta-3') return DR_MAC1_WEEK3_ADJS;
+  if (scope === 'kumulatif-1-2') return [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS];
+  return [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS, ...DR_MAC1_WEEK3_ADJS];
 }
 
 export type EnglishBuilderPattern =
@@ -156,7 +198,10 @@ export type EnglishBuilderPattern =
   | 'you-are'
   | 'indefinite-sentence'
   | 'question-article'
-  | 'question-adj';
+  | 'question-adj'
+  | 'negative-sentence'
+  | 'negative-article'
+  | 'negative-question';
 
 export function buildEnglishLesson1Sentence(params: {
   pattern: EnglishBuilderPattern;
@@ -175,6 +220,38 @@ export function buildEnglishLesson1Sentence(params: {
     adj2.id === adj1.id ? adjPool.find((a) => a.id !== adj1.id) || adj2 : adj2;
   const effectiveNoun2 =
     noun2.id === noun1.id ? nounPool.find((n) => n.id !== noun1.id) || noun2 : noun2;
+
+  // 1. Kur 3. Video: Olumsuz İsim Cümlesi (The + İsim + is not / isn't + Sıfat)
+  if (pattern === 'negative-sentence') {
+    const adjClean = adj1.tr.replace(/\s*\([^)]*\)/g, '');
+    return {
+      target: `The ${noun1.word} is not ${adj1.word}.`,
+      tr: `${noun1.trPredicateSubject} ${adjClean} değildir.`,
+      grammarNote: '1. Kur 3. Video (Olumsuz Cümle — 302): Yardımcı fiilden ("is") hemen sonra "not" eklenir ("isn’t" kısaltması da olur).',
+    };
+  }
+
+  // 1. Kur 3. Video: Olumsuz Meslek/Varlık Cümlesi (He/She/It isn't a/an ...)
+  if (pattern === 'negative-article') {
+    const art = pickEnglishIndefiniteArticle(noun1.word, false);
+    const pronCap = noun1.isPerson ? (noun1.pronoun === 'she' ? 'She' : 'He') : 'It';
+    const nounClean = noun1.tr.replace(/\s*\([^)]*\)/g, '');
+    return {
+      target: `${pronCap} isn’t ${art} ${noun1.word}.`,
+      tr: `O bir ${nounClean} değildir.`,
+      grammarNote: `1. Kur 3. Video (Olumsuz Cümle — 301): "is not" kısaltılarak "isn’t" yazılır; "${noun1.word}" önünde "${art}" alır.`,
+    };
+  }
+
+  // 1. Kur 3. Video: Olumsuz Soru (Isn't the ...? / Is the ... not ...?)
+  if (pattern === 'negative-question') {
+    const adjClean = adj1.tr.replace(/\s*\([^)]*\)/g, '');
+    return {
+      target: `Isn’t the ${noun1.word} ${adj1.word}?`,
+      tr: `${noun1.trPredicateSubject} ${adjClean} değil mi?`,
+      grammarNote: '1. Kur 3. Video (Olumsuz Soru — 304): Bitişik "isn’t" özneden önce gelir; ayrı yazıldığında "Is the ... not ...?" olur.',
+    };
+  }
 
   // 1. Kur 2. Video: Belirtisizlik Eki (a / an) ile İsim Cümlesi
   if (pattern === 'indefinite-sentence') {
@@ -789,10 +866,198 @@ export const DR_MAC1_COMBINED_EXTRA_EXERCISES: Lesson1SentenceExercise[] = [
   },
 ];
 
+// =============================================================================
+// 1. KUR · 3. HAFTA (3. VİDEO KONUSU): OLUMSUZ CÜMLE & OLUMSUZ SORU (PDF 301–305)
+// =============================================================================
+
+export const DR_MAC1_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'en-l3-01',
+    week: 3,
+    tr: 'Ben tembel değilim.',
+    target: 'I am not lazy.',
+    tokens: [{ text: 'I' }, { text: 'am' }, { text: 'not' }, { text: 'lazy' }],
+    grammarNote: '301–302: Olumsuz isim cümlesinde yardımcı fiilden ("am") hemen sonra "not" gelir.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-02',
+    week: 3,
+    tr: 'Sen genç değilsin.',
+    target: 'You are not young.',
+    tokens: [{ text: 'You' }, { text: 'are' }, { text: 'not' }, { text: 'young' }],
+    grammarNote: '303: "You are" yardımcı fiilinden sonra "not" eklenir ("You aren’t young." da doğrudur).',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-03',
+    week: 3,
+    tr: 'O yorgun değildir.',
+    target: 'He is not tired.',
+    tokens: [{ text: 'He' }, { text: 'is' }, { text: 'not' }, { text: 'tired' }],
+    grammarNote: '3. Hafta ("tired" = yorgun): "is not" yerine "isn’t" kısaltması da kullanılır.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-04',
+    week: 3,
+    tr: 'Biz üzgün değiliz.',
+    target: 'We are not sad.',
+    tokens: [{ text: 'We' }, { text: 'are' }, { text: 'not' }, { text: 'sad' }],
+    grammarNote: '3. Hafta ("sad" = üzgün): "We are not / We aren’t".',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-05',
+    week: 3,
+    tr: 'Onlar tembel değiller.',
+    target: 'They are not lazy.',
+    tokens: [{ text: 'They' }, { text: 'are' }, { text: 'not' }, { text: 'lazy' }],
+    grammarNote: '301: "They are not / They aren’t lazy."',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-06',
+    week: 3,
+    tr: 'Sen genç değil misin? (Ayrı yazılış)',
+    target: 'Are you not young?',
+    tokens: [{ text: 'Are' }, { text: 'you' }, { text: 'not' }, { text: 'young?' }],
+    grammarNote: '304: Soru cümlesinde ayrı yazılırsa "not" özneden sonra gelir ("Are you not ...?").',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-07',
+    week: 3,
+    tr: 'Sen genç değil misin? (Bitişik yazılış)',
+    target: 'Aren’t you young?',
+    tokens: [{ text: 'Aren’t' }, { text: 'you' }, { text: 'young?' }],
+    grammarNote: '304: "are + not" bitişik yazılırsa ("Aren’t") özneden önce gelir.',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-08',
+    week: 3,
+    tr: 'O genç değil mi? (Ayrı yazılış)',
+    target: 'Is he not young?',
+    tokens: [{ text: 'Is' }, { text: 'he' }, { text: 'not' }, { text: 'young?' }],
+    grammarNote: '304: Ayrı yazılışta "not" özneden sonra yer alır: "Is he not ...?"',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-09',
+    week: 3,
+    tr: 'O genç değil mi? (Bitişik yazılış)',
+    target: 'Isn’t he young?',
+    tokens: [{ text: 'Isn’t' }, { text: 'he' }, { text: 'young?' }],
+    grammarNote: '304: Bitişik yazılışta "Isn’t" özneden önce gelir.',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-10',
+    week: 3,
+    tr: 'O çocuk değil mi?',
+    target: 'Isn’t he a child?',
+    tokens: [{ text: 'Isn’t' }, { text: 'he' }, { text: 'a' }, { text: 'child?' }],
+    grammarNote: '304 alıştırması: "O çocuk değil mi?" → "Isn’t he a child?" / "Is he not a child?"',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-11',
+    week: 3,
+    tr: 'Sen çocuk değil misin?',
+    target: 'Aren’t you a child?',
+    tokens: [{ text: 'Aren’t' }, { text: 'you' }, { text: 'a' }, { text: 'child?' }],
+    grammarNote: '304 alıştırması: "Sen çocuk değil misin?" → "Aren’t you a child?" / "Are you not a child?"',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-12',
+    week: 3,
+    tr: 'Hazır değil misin?',
+    target: 'Aren’t you ready?',
+    tokens: [{ text: 'Aren’t' }, { text: 'you' }, { text: 'ready?' }],
+    grammarNote: '3. Hafta kalıp ifadesi: "Aren’t you ready?" (Hazır değil misin?)',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-13',
+    week: 3,
+    tr: 'Evet, ben bir öğretmenim.',
+    target: 'Yes, I am a teacher.',
+    tokens: [{ text: 'Yes,' }, { text: 'I' }, { text: 'am' }, { text: 'a' }, { text: 'teacher' }],
+    grammarNote: '305: "yes" ile "no" kelimeleri cümlelerin başında kullanılır.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l3-14',
+    week: 3,
+    tr: 'Hayır, o bir dişçi değildir.',
+    target: 'No, she is not a dentist.',
+    tokens: [{ text: 'No,' }, { text: 'she' }, { text: 'is' }, { text: 'not' }, { text: 'a' }, { text: 'dentist' }],
+    grammarNote: '3. Hafta ("no, dentist"): "No" cümle başında yer alır.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-15',
+    week: 3,
+    tr: 'İşçi ciddî ve yaratıcıdır.',
+    target: 'The worker is serious and creative.',
+    tokens: [{ text: 'The' }, { text: 'worker' }, { text: 'is' }, { text: 'serious' }, { text: 'and' }, { text: 'creative' }],
+    grammarNote: '3. Hafta kelimeleri: worker (işçi), serious (ciddî), creative (yaratıcı).',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-l3-16',
+    week: 3,
+    tr: 'İtfaiyeci utangaç değildir; o cömerttir.',
+    target: 'The fireman is not shy; he is generous.',
+    tokens: [{ text: 'The' }, { text: 'fireman' }, { text: 'is' }, { text: 'not' }, { text: 'shy;' }, { text: 'he' }, { text: 'is' }, { text: 'generous' }],
+    grammarNote: '3. Hafta kelimeleri: fireman (itfaiyeci), shy (utangaç), generous (cömert).',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-17',
+    week: 3,
+    tr: 'Fırça kalın değildir; o incedir.',
+    target: 'The brush is not thick; it is thin.',
+    tokens: [{ text: 'The' }, { text: 'brush' }, { text: 'is' }, { text: 'not' }, { text: 'thick;' }, { text: 'it' }, { text: 'is' }, { text: 'thin' }],
+    grammarNote: '3. Hafta zıt sıfatlar: thick (kalın) ↔ thin (ince); brush (fırça).',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-18',
+    week: 3,
+    tr: 'Kutu ve otobüs ilginç değil mi?',
+    target: 'Aren’t the box and the bus interesting?',
+    tokens: [{ text: 'Aren’t' }, { text: 'the' }, { text: 'box' }, { text: 'and' }, { text: 'the' }, { text: 'bus' }, { text: 'interesting?' }],
+    grammarNote: '3. Hafta ("box, bus, interesting"): Çoğul öznede olumsuz soru "Aren’t" ile başlar.',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-19',
+    week: 3,
+    tr: 'Sinek bir balık değildir.',
+    target: 'The fly is not a fish.',
+    tokens: [{ text: 'The' }, { text: 'fly' }, { text: 'is' }, { text: 'not' }, { text: 'a' }, { text: 'fish' }],
+    grammarNote: '3. Hafta kelimeleri: fly (sinek), fish (balık).',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-20',
+    week: 3,
+    tr: 'Yuva (ev) ve barış güzeldir.',
+    target: 'Home and peace are beautiful.',
+    tokens: [{ text: 'Home' }, { text: 'and' }, { text: 'peace' }, { text: 'are' }, { text: 'beautiful' }],
+    grammarNote: '3. Hafta ("home" = yuva anlamında ev, "peace" = barış) + 2. Hafta ("beautiful").',
+    category: 'baglacli',
+  },
+];
+
 export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   ...DR_MAC1_WEEK1_EXERCISES,
   ...DR_MAC1_WEEK2_EXERCISES,
   ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
+  ...DR_MAC1_WEEK3_EXERCISES,
 ];
 
 // =============================================================================
@@ -1204,6 +1469,14 @@ export function getLessonExercises(
   if (variant === 'dr-mac-2') return DR_MAC2_EXERCISES;
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_EXERCISES;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_EXERCISES;
+  if (scope === 'hafta-3') return DR_MAC1_WEEK3_EXERCISES;
+  if (scope === 'kumulatif-1-2') {
+    return [
+      ...DR_MAC1_WEEK1_EXERCISES,
+      ...DR_MAC1_WEEK2_EXERCISES,
+      ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
+    ];
+  }
   return DR_MAC1_EXERCISES;
 }
 
@@ -1312,7 +1585,7 @@ function isCleanEnglishSingleWord(raw: string): boolean {
 }
 
 export function buildDictionaryEnglishNouns(words: DrMacWordEntry[]): EnglishNounItem[] {
-  const curated = [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
+  const curated = [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS, ...DR_MAC1_WEEK3_NOUNS];
   const seen = new Set<string>(curated.map((n) => n.word.toLowerCase()));
   const out: EnglishNounItem[] = [...curated];
 
@@ -1325,7 +1598,7 @@ export function buildDictionaryEnglishNouns(words: DrMacWordEntry[]): EnglishNou
     const isPerson = PERSON_NOUN_HINTS.has(en);
     out.push({
       id: `dict-n-${w.id}`,
-      week: 2,
+      week: 3,
       word: en,
       tr,
       trPredicateSubject: capitalizeTr(tr),
@@ -1339,7 +1612,7 @@ export function buildDictionaryEnglishNouns(words: DrMacWordEntry[]): EnglishNou
 }
 
 export function buildDictionaryEnglishAdjs(words: DrMacWordEntry[]): EnglishAdjItem[] {
-  const curated = [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS];
+  const curated = [...DR_MAC1_WEEK1_ADJS, ...DR_MAC1_WEEK2_ADJS, ...DR_MAC1_WEEK3_ADJS];
   const seen = new Set<string>(curated.map((a) => a.word.toLowerCase()));
   const out: EnglishAdjItem[] = [...curated];
 

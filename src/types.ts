@@ -215,6 +215,23 @@ export interface NewsItem {
   imageUrl?: string;
 }
 
+export type UsRegionId = 'brooklyn' | 'new-jersey' | 'virginia' | 'california';
+
+export type UsNewsTopic = 'ekonomi' | 'yerel';
+
+export interface UsRegionalNewsItem extends NewsItem {
+  usRegion: UsRegionId;
+  usRegionLabel: string;
+  usRegionEnLabel: string;
+  topic: UsNewsTopic;
+  topicLabel: string;
+  topicEnLabel: string;
+  titleEn: string;
+  summaryEn: string;
+  titleTr: string;
+  summaryTr: string;
+}
+
 export interface ArticleReaderContent {
   title: string;
   lead: string;
