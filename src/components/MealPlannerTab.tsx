@@ -35,7 +35,7 @@ export function MealPlannerTab() {
   const [menuShareStatus, setMenuShareStatus] = useState<string | null>(null);
   const [dishShareStatusId, setDishShareStatusId] = useState<string | null>(null);
 
-  // Her gün (İstanbul saatiyle gün döndüğünde) otomatik yenile
+  // Her gün (İstanbul saatiyle gün döndüğünde) yalnızca ön plandayken kontrol et
   useEffect(() => {
     const syncDay = () => {
       const nextKey = getIstanbulDateKey();
@@ -50,13 +50,29 @@ export function MealPlannerTab() {
       });
     };
 
-    const timer = window.setInterval(syncDay, 30_000);
+    let timer: number | null = null;
+    const startTimer = () => {
+      if (timer !== null) window.clearInterval(timer);
+      if (document.visibilityState !== 'visible') {
+        timer = null;
+        return;
+      }
+      timer = window.setInterval(syncDay, 5 * 60 * 1000);
+    };
+
+    startTimer();
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') syncDay();
+      if (document.visibilityState === 'visible') {
+        syncDay();
+        startTimer();
+      } else if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [mode]);

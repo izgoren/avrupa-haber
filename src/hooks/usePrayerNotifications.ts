@@ -234,14 +234,25 @@ export function usePrayerNotifications({ prayer, now }: UsePrayerNotificationsOp
     }
   }, [settings]);
 
-  // Keep permission synced if changed from browser settings
+  // Keep permission synced and suspend AudioContext in background to save battery
   useEffect(() => {
-    const syncPerm = () => setPermission(getPermissionState());
+    const syncPerm = () => {
+      if (document.visibilityState !== 'visible') {
+        if (audioCtxRef.current && audioCtxRef.current.state === 'running') {
+          void audioCtxRef.current.suspend().catch(() => {});
+        }
+        return;
+      }
+      setPermission(getPermissionState());
+    };
     document.addEventListener('visibilitychange', syncPerm);
     window.addEventListener('focus', syncPerm);
     return () => {
       document.removeEventListener('visibilitychange', syncPerm);
       window.removeEventListener('focus', syncPerm);
+      if (audioCtxRef.current && audioCtxRef.current.state !== 'closed') {
+        void audioCtxRef.current.close().catch(() => {});
+      }
     };
   }, []);
 

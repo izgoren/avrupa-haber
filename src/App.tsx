@@ -44,7 +44,6 @@ import { useRadioPlayer } from './hooks/useRadioPlayer';
 import {
   fetchApiJson,
   fetchBistDirect,
-  fetchBursaDirect,
   fetchMarketsDirect,
   fetchOverviewDirect,
   fetchPrayerTimesDirect,
@@ -54,7 +53,6 @@ import {
 import { computePrayerCountdown } from './utils/formatters';
 import type {
   AppTab,
-  BursaPulseData,
   DishRecipe,
   MarketRates,
   NewsItem,
@@ -94,10 +92,6 @@ export default function App() {
   const [overviewLoading, setOverviewLoading] = useState<boolean>(true);
   const [usNews, setUsNews] = useState<UsRegionalNewsItem[]>([]);
   const [usNewsLoading, setUsNewsLoading] = useState<boolean>(true);
-
-  // Bursa live hub state
-  const [bursaData, setBursaData] = useState<BursaPulseData | null>(null);
-  const [bursaLoading, setBursaLoading] = useState<boolean>(true);
 
   // Markets state
   const [markets, setMarkets] = useState<MarketRates | null>(null);
@@ -159,10 +153,43 @@ export default function App() {
     cycleRadio();
   }, [cycleRadio, tvOpen]);
 
+  // Battery-optimized clock: 0 ticks in background, 1s only on Vakitler tab, 30s on other tabs
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(timer);
-  }, []);
+    let timer: number | null = null;
+    const tickMs = activeTab === 'vakitler' ? 1000 : 30_000;
+
+    const startClock = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      if (document.visibilityState !== 'visible') return;
+      timer = window.setInterval(() => {
+        setNow(new Date());
+      }, tickMs);
+    };
+
+    const syncVisibilityClassAndClock = () => {
+      const hidden = document.visibilityState !== 'visible';
+      document.documentElement.classList.toggle('app-hidden', hidden);
+      if (hidden) {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      } else {
+        setNow(new Date());
+        startClock();
+      }
+    };
+
+    syncVisibilityClassAndClock();
+    document.addEventListener('visibilitychange', syncVisibilityClassAndClock);
+    return () => {
+      if (timer !== null) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', syncVisibilityClassAndClock);
+    };
+  }, [activeTab]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -311,26 +338,6 @@ export default function App() {
     }
   }, []);
 
-  const fetchBursa = useCallback(async (force = false) => {
-    setBursaLoading(true);
-    try {
-      let data: BursaPulseData;
-      try {
-        data = await fetchApiJson<BursaPulseData>(
-          force ? '/api/bursa?refresh=1' : '/api/bursa',
-          12000
-        );
-      } catch {
-        data = await fetchBursaDirect(force);
-      }
-      setBursaData(data);
-    } catch {
-      // keep existing items if available
-    } finally {
-      setBursaLoading(false);
-    }
-  }, []);
-
   const fetchMarkets = useCallback(async (force = false) => {
     setMarketsLoading(true);
     setMarketsError(null);
@@ -409,8 +416,8 @@ export default function App() {
   }, []);
 
   const refreshNewsFeeds = useCallback(async () => {
-    await Promise.allSettled([fetchOverview(true), fetchUsRegions(true), fetchBursa(true)]);
-  }, [fetchOverview, fetchUsRegions, fetchBursa]);
+    await Promise.allSettled([fetchOverview(true), fetchUsRegions(true)]);
+  }, [fetchOverview, fetchUsRegions]);
 
   const {
     lastUpdatedAt,
@@ -429,9 +436,8 @@ export default function App() {
   useEffect(() => {
     fetchOverview(false).then(markUpdated);
     fetchUsRegions(false);
-    fetchBursa(false);
     fetchMarkets(false);
-  }, [fetchOverview, fetchUsRegions, fetchBursa, fetchMarkets, markUpdated]);
+  }, [fetchOverview, fetchUsRegions, fetchMarkets, markUpdated]);
 
   useEffect(() => {
     fetchPrayer(geoCoords);
@@ -441,33 +447,53 @@ export default function App() {
     if (activeTab === 'ders') {
       setDersMounted(true);
     }
-    if (activeTab === 'piyasalar' || activeTab === 'ozet') {
+    if (activeTab === 'piyasalar') {
       void refreshBistSilent();
     }
   }, [activeTab, refreshBistSilent]);
 
-  // Automatic silent BIST refresh every 15 seconds while visible + on foreground/online resume
+  // Foreground-only BIST refresh strictly on Piyasalar tab every 2 minutes (0 background data/battery)
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void refreshBistSilent();
-      }
-    }, 15_000);
+    if (activeTab !== 'piyasalar') return;
+    let timer: number | null = null;
 
-    const handleResume = () => {
-      if (document.visibilityState === 'visible') {
-        void refreshBistSilent();
+    const isSaveData = () => {
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      return Boolean(conn?.saveData);
+    };
+
+    const startBistTimer = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+      if (document.visibilityState !== 'visible' || isSaveData()) return;
+      timer = window.setInterval(() => {
+        if (document.visibilityState === 'visible' && navigator.onLine && !isSaveData()) {
+          void refreshBistSilent();
+        }
+      }, 120_000);
+    };
+
+    startBistTimer();
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      } else {
+        startBistTimer();
       }
     };
 
-    document.addEventListener('visibilitychange', handleResume);
-    window.addEventListener('online', handleResume);
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
-      window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', handleResume);
-      window.removeEventListener('online', handleResume);
+      if (timer !== null) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [refreshBistSilent]);
+  }, [activeTab, refreshBistSilent]);
 
   const handleNavigate = (tab: AppTab) => {
     if (activeTab === 'ders' && tab !== 'ders') {
@@ -830,8 +856,8 @@ export default function App() {
             onRefreshUsNews={() => {
               void fetchUsRegions(true);
             }}
-            bursaData={bursaData}
-            bursaLoading={bursaLoading}
+            bursaData={null}
+            bursaLoading={false}
             markets={markets}
             marketsLoading={marketsLoading}
             prayer={prayer}

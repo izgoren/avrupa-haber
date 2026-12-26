@@ -17,7 +17,11 @@ const DEFAULT_TV_VOLUME = 0.15;
 
 export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const hlsRef = useRef<{ destroy: () => void } | null>(null);
+  const hlsRef = useRef<{
+    destroy: () => void;
+    stopLoad?: () => void;
+    startLoad?: () => void;
+  } | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -160,9 +164,10 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
             // TRT Haber uses standard 6s HLS segments (not LL-HLS); lowLatencyMode causes false stalls
             lowLatencyMode: false,
             liveSyncDurationCount: 3,
-            liveMaxLatencyDurationCount: 7,
-            maxBufferLength: 30,
-            backBufferLength: 30,
+            liveMaxLatencyDurationCount: 6,
+            maxBufferLength: 15,
+            maxMaxBufferLength: 20,
+            backBufferLength: 10,
             capLevelToPlayerSize: true,
             startLevel: -1,
             manifestLoadingTimeOut: 12000,
@@ -236,6 +241,51 @@ export const LiveTvPlayer = memo(function LiveTvPlayer({ onClose }: LiveTvPlayer
       }
     };
   }, [attemptPlay, reloadNonce, streamIdx]);
+
+  // Arkaplanda video indirme ve pil tüketimini tamamen durdur
+  useEffect(() => {
+    let pausedByBackground = false;
+    const handleVisibility = () => {
+      const video = videoRef.current;
+      const hls = hlsRef.current;
+      if (document.visibilityState !== 'visible') {
+        if (video && !video.paused) {
+          pausedByBackground = true;
+          video.pause();
+        }
+        try {
+          hls?.stopLoad?.();
+        } catch {
+          // ignore
+        }
+      } else {
+        try {
+          hls?.startLoad?.();
+        } catch {
+          // ignore
+        }
+        if (pausedByBackground && video) {
+          pausedByBackground = false;
+          void video.play().catch(() => {});
+        }
+      }
+    };
+    const handlePageHide = () => {
+      const video = videoRef.current;
+      if (video) video.pause();
+      try {
+        hlsRef.current?.stopLoad?.();
+      } catch {
+        // ignore
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('pagehide', handlePageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('pagehide', handlePageHide);
+    };
+  }, []);
 
   // Escape closes expanded mode first, or closes player
   useEffect(() => {

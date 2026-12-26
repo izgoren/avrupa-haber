@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.75';
+export const APP_VERSION = '2.7.76';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'ABD Ekonomi ve Yerel Haberler yalnızca Günün Özeti akış ekranında gösterilecek şekilde sadeleştirildi; ek panel ve sekmeler kaldırıldı.',
+  'Pil ve veri optimizasyonu yapıldı; arkaplanda tüm otomatik veri çekme, zamanlayıcı, animasyon ve canlı yayın tüketimi kapatıldı.',
 ];
 
 interface AboutSheetProps {

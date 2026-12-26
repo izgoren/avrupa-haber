@@ -202,8 +202,23 @@ export function useRadioPlayer() {
     }
   }, [playStation, stopAudio]);
 
+  // Arkaplanda veri ve pil tüketimini kapatmak için sekme gizlendiğinde canlı radyo akışını durdur
   useEffect(() => {
+    const stopOnBackground = () => {
+      if (document.visibilityState !== 'visible' && stationRef.current !== 'off') {
+        stopAudio(true);
+      }
+    };
+    const stopOnPageHide = () => {
+      if (stationRef.current !== 'off') {
+        stopAudio(true);
+      }
+    };
+    document.addEventListener('visibilitychange', stopOnBackground);
+    window.addEventListener('pagehide', stopOnPageHide);
     return () => {
+      document.removeEventListener('visibilitychange', stopOnBackground);
+      window.removeEventListener('pagehide', stopOnPageHide);
       stationRef.current = 'off';
       if (noticeTimerRef.current !== null) {
         window.clearTimeout(noticeTimerRef.current);
@@ -215,7 +230,7 @@ export function useRadioPlayer() {
         audio.load();
       }
     };
-  }, []);
+  }, [stopAudio]);
 
   const activeMeta = station === 'off' ? null : RADIO_STATIONS[station];
 

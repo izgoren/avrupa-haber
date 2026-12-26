@@ -198,29 +198,75 @@ export function useAppAutoUpdate({
     }
   }, [appUpdateReady, applyAppUpdate, checkingAppUpdate, clearStaleNewsRuntimeCaches, markUpdated]);
 
-  // Always-on automatic background updates
+  // Foreground-only, battery & data-friendly updates (zero background polling)
   useEffect(() => {
-    // Markets refresh automatically every 60 seconds
-    const marketsTimer = window.setInterval(async () => {
-      await Promise.resolve(marketsRef.current());
-      markUpdated();
-    }, 60 * 1000);
+    const isSaveDataEnabled = (): boolean => {
+      const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+      return Boolean(conn?.saveData);
+    };
 
-    // News feeds refresh automatically every 90 seconds
-    const newsTimer = window.setInterval(async () => {
-      await Promise.resolve(newsRef.current());
-      markUpdated();
-    }, 90 * 1000);
+    const canAutoRefreshForeground = (): boolean => {
+      if (typeof document === 'undefined' || document.visibilityState !== 'visible') return false;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return false;
+      if (isSaveDataEnabled()) return false;
+      return true;
+    };
 
-    // Prayer times check automatically every 30 minutes
-    const prayerTimer = window.setInterval(async () => {
-      await Promise.resolve(prayerRef.current());
-    }, 30 * 60 * 1000);
+    let marketsTimer: number | null = null;
+    let newsTimer: number | null = null;
+    let prayerTimer: number | null = null;
 
-    // Refresh automatically when user returns to tab after > 60s
+    const clearForegroundTimers = () => {
+      if (marketsTimer !== null) {
+        window.clearInterval(marketsTimer);
+        marketsTimer = null;
+      }
+      if (newsTimer !== null) {
+        window.clearInterval(newsTimer);
+        newsTimer = null;
+      }
+      if (prayerTimer !== null) {
+        window.clearInterval(prayerTimer);
+        prayerTimer = null;
+      }
+    };
+
+    const startForegroundTimers = () => {
+      clearForegroundTimers();
+      if (document.visibilityState !== 'visible' || isSaveDataEnabled()) return;
+
+      // Markets refresh only while visible, every 5 minutes
+      marketsTimer = window.setInterval(async () => {
+        if (!canAutoRefreshForeground()) return;
+        await Promise.resolve(marketsRef.current());
+        markUpdated();
+      }, 5 * 60 * 1000);
+
+      // News feeds refresh only while visible, every 15 minutes
+      newsTimer = window.setInterval(async () => {
+        if (!canAutoRefreshForeground()) return;
+        await Promise.resolve(newsRef.current());
+        markUpdated();
+      }, 15 * 60 * 1000);
+
+      // Prayer times check only while visible, every 60 minutes
+      prayerTimer = window.setInterval(async () => {
+        if (!canAutoRefreshForeground()) return;
+        await Promise.resolve(prayerRef.current());
+      }, 60 * 60 * 1000);
+    };
+
+    startForegroundTimers();
+
+    // Stop all timers immediately when hidden; refresh on return only if stale >= 15 min
     const handleVisibility = async () => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - lastVisibilityScanRef.current < 60 * 1000) return;
+      if (document.visibilityState !== 'visible') {
+        clearForegroundTimers();
+        return;
+      }
+      startForegroundTimers();
+      if (!canAutoRefreshForeground()) return;
+      if (Date.now() - lastVisibilityScanRef.current < 15 * 60 * 1000) return;
       await Promise.allSettled([
         Promise.resolve(newsRef.current()),
         Promise.resolve(marketsRef.current()),
@@ -231,9 +277,7 @@ export function useAppAutoUpdate({
     document.addEventListener('visibilitychange', handleVisibility);
 
     return () => {
-      window.clearInterval(marketsTimer);
-      window.clearInterval(newsTimer);
-      window.clearInterval(prayerTimer);
+      clearForegroundTimers();
       document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [markUpdated]);

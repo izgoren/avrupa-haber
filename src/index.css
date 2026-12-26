@@ -110,6 +110,18 @@
   animation: pusula-update-blink 1.15s ease-in-out infinite;
 }
 
+/* Arkaplandayken tüm CSS animasyonlarını ve GPU döngülerini durdur */
+html.app-hidden *,
+html.app-hidden *::before,
+html.app-hidden *::after {
+  animation-play-state: paused !important;
+  transition: none !important;
+}
+
+html.app-hidden .animate-pusula-marquee {
+  will-change: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

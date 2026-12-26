@@ -284,7 +284,17 @@ export function DrMacSongsTab() {
   }, [clearTimers]);
 
   useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') {
+        stopSpeech();
+        if (audioCtxRef.current && audioCtxRef.current.state === 'running') {
+          void audioCtxRef.current.suspend().catch(() => {});
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', onVisibility);
       clearTimers();
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -293,7 +303,7 @@ export function DrMacSongsTab() {
         void audioCtxRef.current.close().catch(() => {});
       }
     };
-  }, [clearTimers]);
+  }, [clearTimers, stopSpeech]);
 
   // Smoothly keep the active line in view while following along
   useEffect(() => {

@@ -136,7 +136,21 @@ export function OverviewTab({
   const currentItemImageUrl = currentItem?.imageUrl;
 
   useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch {
+            // ignore
+          }
+        }
+        setSpeakingFlowId(null);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
     return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
@@ -161,15 +175,41 @@ export function OverviewTab({
 
   useEffect(() => {
     if (!autoPlay || items.length <= 1) return;
-    const timer = window.setInterval(() => {
-      setActiveItemId((prevId) => {
-        const curIdx = prevId ? items.findIndex((item) => item.id === prevId) : 0;
-        const safeIdx = curIdx >= 0 ? curIdx : 0;
-        const nextItem = items[(safeIdx + 1) % items.length];
-        return nextItem ? nextItem.id : null;
-      });
-    }, 12_000);
-    return () => window.clearInterval(timer);
+    let timer: number | null = null;
+
+    const startAuto = () => {
+      if (timer !== null) window.clearInterval(timer);
+      if (document.visibilityState !== 'visible') {
+        timer = null;
+        return;
+      }
+      timer = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        setActiveItemId((prevId) => {
+          const curIdx = prevId ? items.findIndex((item) => item.id === prevId) : 0;
+          const safeIdx = curIdx >= 0 ? curIdx : 0;
+          const nextItem = items[(safeIdx + 1) % items.length];
+          return nextItem ? nextItem.id : null;
+        });
+      }, 12_000);
+    };
+
+    startAuto();
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') {
+        if (timer !== null) {
+          window.clearInterval(timer);
+          timer = null;
+        }
+      } else {
+        startAuto();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      if (timer !== null) window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [autoPlay, items]);
 
   useEffect(() => {
@@ -178,13 +218,16 @@ export function OverviewTab({
     }
   }, [currentItemId]);
 
-  // Aktif haberin özetini açık ekranda en kapsamlı haliyle göstermek için detay varsa otomatik genişlet
+  // Aktif haberin özetini açık ekranda en kapsamlı haliyle göstermek için detay varsa yalnızca ön planda genişlet
   useEffect(() => {
     setExpandedText(null);
     setExpandedImgUrl(undefined);
     setExpanding(false);
 
     if (!currentItemId || !isSafeHttpUrl(currentItemLink)) return;
+    if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
 
     const cached = expandedSummaryCache.get(currentItemId);
     if (cached) {
@@ -408,6 +451,8 @@ export function OverviewTab({
                   key={`${currentItem.id}-${resolvedImage}`}
                   src={resolvedImage}
                   alt={currentItem.title}
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   onError={() => {
                     if (!imgFailed) setFailedImgKey(imgKey);

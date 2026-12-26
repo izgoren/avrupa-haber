@@ -84,8 +84,18 @@ if (import.meta.env.DEV) {
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
 
-      const triggerUpdateCheck = () => {
+      let lastSwCheckAt = 0;
+      const SW_CHECK_MIN_INTERVAL_MS = 30 * 60 * 1000;
+
+      const triggerUpdateCheck = (force = false) => {
         if (!navigator.onLine) return;
+        if (document.visibilityState !== 'visible') return;
+        const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+        if (!force && conn?.saveData) return;
+        const now = Date.now();
+        if (!force && now - lastSwCheckAt < SW_CHECK_MIN_INTERVAL_MS) return;
+        lastSwCheckAt = now;
+
         registration
           .update()
           .then(() => {
@@ -96,17 +106,14 @@ if (import.meta.env.DEV) {
           .catch(() => {});
       };
 
-      // Check immediately on boot, every 2 minutes, and whenever returning to the PWA
-      triggerUpdateCheck();
-      window.setInterval(triggerUpdateCheck, 2 * 60 * 1000);
+      // Check once on boot and at most once every 30 min when returning to foreground (no background interval)
+      triggerUpdateCheck(true);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
-          triggerUpdateCheck();
+          triggerUpdateCheck(false);
         }
       });
-      window.addEventListener('pageshow', triggerUpdateCheck);
-      window.addEventListener('focus', triggerUpdateCheck);
     },
   });
 }
