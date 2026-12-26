@@ -120,8 +120,9 @@ export function DrMacWeeklyVideosTab() {
       if (filter === 'tamamlanan' && !watched[lesson.id]) return false;
       if (!q) return true;
       const note = DR_MAC_50_WEEK_NOTES[lesson.id];
+      const rulesText = note?.rules?.map((r) => `${r.code} ${r.title} ${r.detail}`).join(' ') ?? '';
       const hay = normalizeTr(
-        `${lesson.week}. hafta ${lesson.topic} ${lesson.rawTitle} ${note?.summary ?? ''} ${note?.rule ?? ''}`
+        `${lesson.week}. hafta ${lesson.topic} ${lesson.rawTitle} ${note?.summary ?? ''} ${note?.rule ?? ''} ${rulesText}`
       );
       return hay.includes(q);
     });
@@ -378,6 +379,58 @@ export function DrMacWeeklyVideosTab() {
                     ))}
                   </ul>
                 </div>
+
+                {activeNote.rules && activeNote.rules.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <div className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-65">
+                      Ders Kuralları ve Notlar
+                    </div>
+                    <ul className="space-y-2">
+                      {activeNote.rules.map((item) => (
+                        <li
+                          key={`${activeLesson.id}-rule-${item.code}`}
+                          className="rounded-xl border border-current/12 bg-current/[0.025] px-3 py-2.5 space-y-1"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span className="px-1.5 py-0.5 rounded-md border border-current/20 bg-current/[0.05] font-mono text-[10px] font-bold">
+                              {item.code}
+                            </span>
+                            <span className="font-serif text-xs sm:text-sm font-bold leading-snug">
+                              {item.title}
+                            </span>
+                          </div>
+                          <p className="font-serif text-xs sm:text-[13px] leading-relaxed opacity-85">
+                            {item.detail}
+                          </p>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {activeNote.exercises && activeNote.exercises.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <div className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-65">
+                      Aşağıdaki Cümleleri Kurunuz (Alıştırmalar)
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {activeNote.exercises.map((ex, idx) => (
+                        <div
+                          key={`${activeLesson.id}-drill-${idx}`}
+                          className="rounded-xl border border-current/12 bg-current/[0.02] px-3 py-2 space-y-0.5"
+                        >
+                          <div className="font-serif text-xs opacity-75">{ex.tr}</div>
+                          <div className="font-serif text-sm font-bold text-teal-800 dark:text-teal-300">
+                            {ex.en}
+                          </div>
+                          {ex.note && (
+                            <div className="font-mono text-[10px] opacity-60">{ex.note}</div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

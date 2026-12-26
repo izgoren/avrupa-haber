@@ -294,17 +294,37 @@ function generateWeek1(rng: () => number): RawQuestion[] {
 
 function generateWeek2(rng: () => number): RawQuestion[] {
   const qs: RawQuestion[] = [];
-  const jA = pick(JOBS.filter((j) => j.art === 'a'), rng);
-  const jA2 = pick(JOBS.filter((j) => j.art === 'a' && j.en !== jA.en), rng);
-  const jAn = pick(JOBS.filter((j) => j.art === 'an'), rng);
-  const jAn2 = pick(JOBS.filter((j) => j.art === 'an' && j.en !== jAn.en), rng);
+  const w2JobsA = [
+    { en: 'teacher', tr: 'öğretmen', art: 'a' as const, plural: 'teachers' },
+    { en: 'doctor', tr: 'doktor', art: 'a' as const, plural: 'doctors' },
+    { en: 'housewife', tr: 'ev hanımı', art: 'a' as const, plural: 'housewives' },
+    { en: 'nurse', tr: 'hemşire', art: 'a' as const, plural: 'nurses' },
+  ];
+  const w2Vowels = [
+    { en: 'engineer', tr: 'mühendis' },
+    { en: 'apple', tr: 'elma' },
+    { en: 'orange', tr: 'portakal' },
+    { en: 'egg', tr: 'yumurta' },
+  ];
+  const w2Consonants = [
+    { en: 'class', tr: 'sınıf' },
+    { en: 'teacher', tr: 'öğretmen' },
+    { en: 'doctor', tr: 'doktor' },
+    { en: 'hospital', tr: 'hastane' },
+    { en: 'nurse', tr: 'hemşire' },
+    { en: 'housewife', tr: 'ev hanımı' },
+  ];
+
+  const jA = pick(w2JobsA, rng);
+  const jA2 = pick(w2JobsA.filter((j) => j.en !== jA.en), rng);
+  const vWord = pick(w2Vowels, rng);
+  const cWord = pick(w2Consonants, rng);
   const subj = pick([
     { s: 'He', be: 'Is', wrongBe: 'Are' },
     { s: 'She', be: 'Is', wrongBe: 'Are' },
   ], rng);
-  const col = pick(COLLOCATION_BLANKS, rng);
 
-  // 1. Doğru soru formu (matching screenshot #1)
+  // 1. 206: Doğru soru formu (Are you a ...?)
   qs.push({
     kind: 'choice',
     prompt: 'Doğru soru formunu seçiniz.',
@@ -314,10 +334,10 @@ function generateWeek2(rng: () => number): RawQuestion[] {
       `Is you ${jA.art} ${jA.en}?`,
       `Do you ${jA.art} ${jA.en}?`,
     ],
-    explanation: 'İsim cümlesinde soru yaparken "are" öznenin önüne alınır: "Are you ...?"',
+    explanation: '206: İsim cümlesinde soru yaparken "am / is / are" öznenin başına alınır: "Are you ...?"',
   });
 
-  // 2. Soru cümlesine dönüştürme (matching screenshot #2)
+  // 2. 206: Soru cümlesine dönüştürme (He/She is a ...)
   qs.push({
     kind: 'transform',
     prompt: 'Aşağıdaki cümleyi soru cümlesi haline getiriniz.',
@@ -328,106 +348,328 @@ function generateWeek2(rng: () => number): RawQuestion[] {
       `${subj.s} ${jA2.en} is?`,
       `${jA2.en[0].toUpperCase() + jA2.en.slice(1)} ${subj.s.toLowerCase()} is?`,
     ],
-    explanation: 'Soru yapmak için yardımcı fiil "is" cümlenin başına alınır.',
+    explanation: '206: Soru yapmak için yardımcı fiil "is" öznenin başına alınır.',
   });
 
-  // 3. Hangi cümle yanlıştır? (matching screenshot #3 — a vs an error!)
+  // 3. 203: Ses uyumu hatası (a vs an)
   qs.push({
     kind: 'error',
     prompt: 'Hangi cümle yanlıştır?',
-    correct: `Is he a ${jAn.en}?`,
+    correct: 'Is he a engineer?',
     distractors: [
       `Is she ${jA.art} ${jA.en}?`,
       'Are we intelligent?',
       'Is the doctor ill?',
     ],
-    explanation: `"${jAn.en}" sesli harfle okunduğu için önünde "a" değil "an" kullanılmalıdır.`,
+    explanation: '203 Ses Uyumu: "engineer" sesli harf ile başladığı için önünde "a" değil "an" kullanılmalıdır ("Is he an engineer?").',
   });
 
-  // 4. Boşluk doldurma (matching screenshot #4)
+  // 4. tall vs long farkı (2. Hafta ders notu)
+  const tallLongItem = pick([
+    {
+      quote: '"The man is ___." (Adam uzundur — dikey uzunluk)',
+      correct: 'tall',
+      distractors: ['long', 'cold', 'bad'],
+      explanation: 'Dikey uzunluklar için "tall" kelimesi kullanılır: "The man is tall."',
+    },
+    {
+      quote: '"The car is ___." (Araba uzundur — dikey harici uzunluk)',
+      correct: 'long',
+      distractors: ['tall', 'ill', 'lazy'],
+      explanation: 'Dikey harici uzunluklar için "long" kelimesi kullanılır: "The car is long."',
+    },
+    {
+      quote: '"The music is ___." (Müzik uzundur — genel uzunluk)',
+      correct: 'long',
+      distractors: ['tall', 'handsome', 'ill'],
+      explanation: 'Dikey harici ve süre/genel uzunluklar için "long" kullanılır: "The music is long."',
+    },
+    {
+      quote: '"The garden is ___."',
+      correct: 'long',
+      distractors: ['tall', 'ill', 'handsome'],
+      explanation: 'Bahçe gibi yatay/genel uzunluklar için "tall" değil "long" kullanılır.',
+    },
+  ], rng);
   qs.push({
     kind: 'blank',
     prompt: 'Boşluğa gelecek uygun seçeneği işaretleyiniz.',
-    quote: col.quote,
-    correct: col.correct,
-    distractors: col.distractors,
-    explanation: col.explanation,
+    quote: tallLongItem.quote,
+    correct: tallLongItem.correct,
+    distractors: tallLongItem.distractors,
+    explanation: tallLongItem.explanation,
   });
 
-  // 5. (a) ve (b) farkı (matching screenshot #5)
+  // 5. 202: "the" ile özneye dönüşüm karşılaştırması
+  const shiftPair = pick([
+    {
+      a: 'a) "I am a teacher."',
+      b: 'b) "I am the teacher."',
+      correct: '(a) "Ben öğretmenim" ("teacher" yüklem), (b) "Öğretmen benim" ("the" ile özneye dönüşmüştür).',
+      d1: '(a) ve (b) cümleleri tamamen aynı anlama gelir.',
+      d2: '(b) cümlesi yanlıştır çünkü "the" mesleklerle kullanılmaz.',
+      d3: '(a) cümlesi yanlıştır çünkü "a" yerine "an" kullanılmalıdır.',
+    },
+    {
+      a: 'a) "You are a child."',
+      b: 'b) "You are the child."',
+      correct: '(a) "Sen çocuksun" ("child" yüklem), (b) "Çocuk sensin" ("the" ile özneye dönüşmüştür).',
+      d1: '(a) ve (b) cümleleri aynı anlama gelir.',
+      d2: '(b) cümlesi yanlıştır çünkü "child" önünde "the" alamaz.',
+      d3: '(a) cümlesi çoğul anlam taşır.',
+    },
+    {
+      a: 'a) "He is a teacher."',
+      b: 'b) "He is the teacher."',
+      correct: '(a) "O öğretmendir" ("teacher" yüklem), (b) "Öğretmen odur" ("the" ile özneye dönüşmüştür).',
+      d1: '(a) ve (b) cümlelerinin anlamı aynıdır.',
+      d2: '(b) cümlesi soru cümlesidir.',
+      d3: '(a) cümlesi bozuktur çünkü "a" kullanılmaz.',
+    },
+  ], rng);
   qs.push({
     kind: 'compare',
     prompt: 'Aşağıdaki (a) ve (b) cümlelerinin farkını en iyi açıklayan seçenek hangisidir?',
-    compareA: `a) "I am ${jA.art} ${jA.en}."`,
-    compareB: `b) "I am the ${jA.en}."`,
-    correct: `(a) cümlesi meslekten genel olarak bahsederken, (b) cümlesi belirli bir ${jA.tr}den bahseder.`,
-    distractors: [
-      '(a) ve (b) cümleleri aynı anlama gelir.',
-      '(b) cümlesi yanlıştır çünkü "the" mesleklerle kullanılmaz.',
-      `(a) cümlesi yanlıştır çünkü "${jA.art}", "${jA.art === 'a' ? 'an' : 'a'}" ile değiştirilmelidir.`,
-    ],
-    explanation: '"a/an" belirsizlik (herhangi bir), "the" ise belirli bir kişi/varlık bildirir.',
+    compareA: shiftPair.a,
+    compareB: shiftPair.b,
+    correct: shiftPair.correct,
+    distractors: [shiftPair.d1, shiftPair.d2, shiftPair.d3],
+    explanation: '202: İsim cümlesinde yükleme "the" belirlilik eki getirilirse özneye dönüşür.',
   });
 
-  // 6. a / an blank with vowel noun
-  qs.push({
-    kind: 'blank',
-    prompt: 'Boşluğa gelecek uygun seçeneği işaretleyiniz.',
-    quote: `"She is ___ ${jAn2.en}."`,
-    correct: 'an',
-    distractors: ['a', 'are', 'is'],
-    explanation: `"${jAn2.en}" sesli okunuşla başladığı için "an" alır.`,
-  });
-
-  // 7. Special pronunciation a university / an hour
+  // 6. 201: Sıfat yüklem vs İsim yüklem ("a" kullanımı)
+  const rule201 = pick([
+    {
+      prompt: '"Ben gencim" ve "Ben çocuğum" cümlelerinin doğru İngilizce karşılığı hangisidir?',
+      correct: 'I am young. / I am a child.',
+      distractors: [
+        'I am a young. / I am child.',
+        'I am a young. / I am a child.',
+        'I am young. / I am child.',
+      ],
+      explanation: '201: "young" sıfat olduğu için "a" eklenmez; "child" isim olduğu için "a" alır.',
+    },
+    {
+      prompt: '"I am old." cümlesinde neden "a" eki kullanılmazken "I am a teacher." cümlesinde kullanılır?',
+      correct: '"old" sıfat olduğu için "a" almaz; "teacher" isim olduğu için "a" alır.',
+      distractors: [
+        '"old" sesli harfle başladığı için hiçbir ek alamaz.',
+        '"teacher" kelimesi özel isim olduğu için "a" alır.',
+        'İkisinde de "a" kullanmak isteğe bağlıdır.',
+      ],
+      explanation: '201: Yüklemler sıfat yerine isim olduğunda "a" (veya sesli önünde "an") belirtisizlik ekini alırlar.',
+    },
+  ], rng);
   qs.push({
     kind: 'choice',
-    prompt: 'Belirtisizlik eki (a / an) kullanımı hangi seçenekte doğrudur?',
-    correct: 'an hour / a university',
-    distractors: [
-      'a hour / an university',
-      'an hour / an university',
-      'a hour / a university',
-    ],
-    explanation: 'Yazılışa değil okunuşa bakılır: "hour" sesliyle (an hour), "university" /y/ ünsüzüyle (a university) okunur.',
+    prompt: rule201.prompt,
+    correct: rule201.correct,
+    distractors: rule201.distractors,
+    explanation: rule201.explanation,
   });
 
-  // 8. Transform with "The + noun"
-  const thing = pick(THINGS, rng);
+  // 7. 203: Ses uyumu — "an" vs "a" (2. Hafta kelimeleriyle)
+  qs.push({
+    kind: 'choice',
+    prompt: 'Ses uyumuna göre "a / an" kullanımı hangi seçenekte doğrudur?',
+    correct: `an ${vWord.en} / a ${cWord.en}`,
+    distractors: [
+      `a ${vWord.en} / an ${cWord.en}`,
+      `an ${vWord.en} / an ${cWord.en}`,
+      `a ${vWord.en} / a ${cWord.en}`,
+    ],
+    explanation: `203 Ses Uyumu: Sesli harfle başlayan "${vWord.en}" önünde "an", sessiz harfle başlayan "${cWord.en}" önünde "a" kullanılır.`,
+  });
+
+  // 8. 203: "the" okunuş farkı (ze vs zî)
+  qs.push({
+    kind: 'choice',
+    prompt: 'Ses uyumuna göre "The apple" ve "The class" ifadelerinin okunuşu için hangisi doğrudur?',
+    correct: '"The apple" (zî) okunur, "The class" (ze) okunur; yazımı aynıdır.',
+    distractors: [
+      '"The apple" yazılırken "Then apple" biçiminde değişir.',
+      'İkisi de her zaman "ze" diye okunur.',
+      '"The" sesli harften önce cümleden düşer.',
+    ],
+    explanation: '203 Ses Uyumu: Sesli harfle başlayan kelimeden önce "the" (ze) yerine "the" (zî) okunur; yazımı aynı, okunuşu farklıdır.',
+  });
+
+  // 9. 204: Belirlilik–Belirsizlik Zorunluluğu
+  qs.push({
+    kind: 'error',
+    prompt: 'Belirlilik–belirsizlik kuralına göre hangi cümle bozuktur?',
+    correct: pick(['The A child came.', 'Child came.'], rng),
+    distractors: [
+      'The child came.',
+      'A child came.',
+      'A rich child came.',
+    ],
+    explanation: '204: İngilizcede tekil bir isim ya belirli ("the") ya da belirsiz ("a/an") olmak zorundadır; ikisini birden alamaz ve eksiz kalamaz.',
+  });
+
+  // 10. 205: Özel İsimler ve Zamirler ("The Tom" olamaz)
+  qs.push({
+    kind: 'error',
+    prompt: 'Özel isim ve zamir kuralına göre hangi ifade yanlıştır?',
+    correct: pick(['The Tom is tall.', 'A Tom is a doctor.', 'The he is a teacher.'], rng),
+    distractors: [
+      'Tom is tall.',
+      'The angry brother is tired.',
+      'He is an engineer.',
+    ],
+    explanation: '205: Özel isimler (Tom) ve zamirler (I, you, he, she...) zaten kendiliğinden belirlidir; "a" ya da "the" ekini almazlar.',
+  });
+
+  // 11. 206: Ders çalışma kağıdı soru dönüşümleri (Am I / Is it / Are you / Are we / Is the flower / Is the house)
+  const w2Transform = pick([
+    {
+      quote: '"I am a teacher." (Ben öğretmenim.)',
+      correct: 'Am I a teacher?',
+      distractors: ['I am a teacher?', 'Is I a teacher?', 'Are I a teacher?'],
+      explanation: '206: "I am a teacher." cümlesini soru yapmak için "Am" öznenin başına alınır: "Am I a teacher?"',
+    },
+    {
+      quote: '"It is far." (O uzaktır.)',
+      correct: 'Is it far?',
+      distractors: ['Are it far?', 'It is far?', 'Do it far?'],
+      explanation: '206: "It is far." → "Is" başa alınır: "Is it far?" (O uzak mı?)',
+    },
+    {
+      quote: '"You are ill." (Sen hastasın.)',
+      correct: 'Are you ill?',
+      distractors: ['Is you ill?', 'Do you ill?', 'You are ill?'],
+      explanation: '206: "You are ill." → "Are" başa alınır: "Are you ill?" (Sen hasta mısın?)',
+    },
+    {
+      quote: '"We are young." (Biz genciz.)',
+      correct: 'Are we young?',
+      distractors: ['Is we young?', 'Am we young?', 'Do we young?'],
+      explanation: '206: "We are young." → "Are" başa alınır: "Are we young?" (Biz genç miyiz?)',
+    },
+    {
+      quote: '"The flower is clean." (Çiçek temizdir.)',
+      correct: 'Is the flower clean?',
+      distractors: ['Are the flower clean?', 'Does the flower clean?', 'The flower is clean?'],
+      explanation: '206 Alıştırma: "Çiçek temiz midir?" = "Is the flower clean?"',
+    },
+    {
+      quote: '"The house is far." (Ev uzaktır.)',
+      correct: 'Is the house far?',
+      distractors: ['Are the house far?', 'Does the house far?', 'House is far?'],
+      explanation: '206 Alıştırma: "Ev uzak mıdır?" = "Is the house far?"',
+    },
+  ], rng);
   qs.push({
     kind: 'transform',
     prompt: 'Aşağıdaki cümleyi soru cümlesi haline getiriniz.',
-    quote: `"The ${thing.en} is ${thing.adj}."`,
-    correct: `Is the ${thing.en} ${thing.adj}?`,
-    distractors: [
-      `Are the ${thing.en} ${thing.adj}?`,
-      `Does the ${thing.en} ${thing.adj}?`,
-      `The ${thing.en} is ${thing.adj}?`,
-    ],
-    explanation: 'İsim cümlelerinde "do/does" değil, cümledeki "is" başa alınarak soru yapılır.',
+    quote: w2Transform.quote,
+    correct: w2Transform.correct,
+    distractors: w2Transform.distractors,
+    explanation: w2Transform.explanation,
   });
 
-  // 9. Error spotting with question order
+  // 12. 206: İsim cümlesinde "Do" tuzağı
   qs.push({
     kind: 'error',
     prompt: 'Hangi cümle yanlıştır?',
-    correct: 'Do you ready for the exam?',
+    correct: 'Do you ill?',
     distractors: [
-      'Are you ready for the exam?',
-      'Is he an architect?',
-      'Is the window open?',
+      'Are you ill?',
+      'Is he an engineer?',
+      'Is the class cold?',
     ],
-    explanation: '"ready" bir sıfattır; sıfatlarla soru "Do" ile değil "Are" ile kurulur.',
+    explanation: '206: "ill" bir sıfattır; isim cümlesi soruları "Do" ile değil "am / is / are" ile kurulur.',
   });
 
-  // 10. Blank with Are/Is
+  // 13. 2. Hafta kelime testi (Meslek / Mekan / Yiyecek)
+  const w2Vocab1 = pick([
+    {
+      quote: '"O mühendis midir?" kalıbının doğru İngilizcesi hangisidir?',
+      correct: 'Is he an engineer?',
+      distractors: ['Is he a engineer?', 'Are he an engineer?', 'He is an engineer?'],
+      explanation: '2. Hafta kelime kalıbı: "Is he an engineer?" = "O mühendis midir?"',
+    },
+    {
+      quote: '"housewife" kelimesinin Türkçe karşılığı hangisidir?',
+      correct: 'ev hanımı',
+      distractors: ['hemşire', 'hastane', 'öğretmen'],
+      explanation: '2. Hafta sözlüğü: housewife = ev hanımı, nurse = hemşire, hospital = hastane.',
+    },
+    {
+      quote: '"hospital" kelimesinin Türkçe karşılığı hangisidir?',
+      correct: 'hastane',
+      distractors: ['sınıf', 'ev hanımı', 'doktor'],
+      explanation: '2. Hafta sözlüğü: hospital = hastane, class = sınıf, doctor = doktor.',
+    },
+    {
+      quote: '"egg" ve "orange" kelimelerinin Türkçe karşılıkları sırasıyla hangisidir?',
+      correct: 'yumurta / portakal',
+      distractors: ['elma / portakal', 'portakal / yumurta', 'elma / yumurta'],
+      explanation: '2. Hafta sözlüğü: apple = elma, orange = portakal, egg = yumurta.',
+    },
+  ], rng);
+  qs.push({
+    kind: 'choice',
+    prompt: w2Vocab1.quote,
+    correct: w2Vocab1.correct,
+    distractors: w2Vocab1.distractors,
+    explanation: w2Vocab1.explanation,
+  });
+
+  // 14. 2. Hafta sıfat kelime testi
+  const w2Vocab2 = pick([
+    {
+      quote: '"The engineer is very ___." (zeki)',
+      correct: 'intelligent',
+      distractors: ['lazy', 'cold', 'ill'],
+      explanation: '2. Hafta sözlüğü: intelligent = zeki, lazy = tembel, cold = soğuk, ill = hasta.',
+    },
+    {
+      quote: '"The class is ___." (soğuk)',
+      correct: 'cold',
+      distractors: ['good', 'short', 'handsome'],
+      explanation: '2. Hafta sözlüğü: cold = soğuk, good = iyi, short = kısa, handsome = yakışıklı.',
+    },
+    {
+      quote: '"The nurse is ___." (güzel)',
+      correct: 'beautiful',
+      distractors: ['bad', 'lazy', 'cold'],
+      explanation: '2. Hafta sözlüğü: beautiful = güzel, handsome = yakışıklı, bad = kötü.',
+    },
+    {
+      quote: '"The doctor is ___." (yakışıklı)',
+      correct: 'handsome',
+      distractors: ['short', 'ill', 'bad'],
+      explanation: '2. Hafta sözlüğü: handsome = yakışıklı, short = kısa, ill = hasta, bad = kötü.',
+    },
+  ], rng);
+  qs.push({
+    kind: 'blank',
+    prompt: 'Boşluğa anlamca uygun 2. Hafta kelimesini seçiniz.',
+    quote: w2Vocab2.quote,
+    correct: w2Vocab2.correct,
+    distractors: w2Vocab2.distractors,
+    explanation: w2Vocab2.explanation,
+  });
+
+  // 15. 203: Boşluk doldurma (an + sesli isim)
+  qs.push({
+    kind: 'blank',
+    prompt: 'Boşluğa gelecek uygun seçeneği işaretleyiniz.',
+    quote: `"It is ___ ${pick(['apple', 'orange', 'egg'], rng)}."`,
+    correct: 'an',
+    distractors: ['a', 'are', 'am'],
+    explanation: '203 Ses Uyumu: Sesli harfle başlayan tekil isimlerden önce "a" yerine "an" kullanılır.',
+  });
+
+  // 16. 206: Çoğul özne ile soru (Are they ...?)
   qs.push({
     kind: 'blank',
     prompt: 'Boşluğa gelecek uygun seçeneği işaretleyiniz.',
     quote: `"___ they ${jA.plural}?"`,
     correct: 'Are',
     distractors: ['Is', 'Am', 'Do'],
-    explanation: '"They" öznesiyle isim cümlesi sorusu "Are" ile başlar.',
+    explanation: '206: "They" çoğul öznesiyle isim cümlesi sorusu "Are" ile başlar.',
   });
 
   return qs;

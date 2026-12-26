@@ -3,10 +3,24 @@ export interface DrMacWeeklyLessonExample {
   tr: string;
 }
 
+export interface DrMacWeeklyLessonRuleItem {
+  code: string;
+  title: string;
+  detail: string;
+}
+
+export interface DrMacWeeklyLessonExercise {
+  tr: string;
+  en: string;
+  note?: string;
+}
+
 export interface DrMacWeeklyLessonNote {
   summary: string;
   rule: string;
+  rules?: DrMacWeeklyLessonRuleItem[];
   examples: DrMacWeeklyLessonExample[];
+  exercises?: DrMacWeeklyLessonExercise[];
 }
 
 export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
@@ -32,12 +46,69 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
   },
   'week-02': {
     summary:
-      '"a / an" eki tekil ve belirsiz isimlerin başına "herhangi bir" anlamı katar (sesli okunuştan önce "an"). İsim cümlesini soruya çevirmek için "am / is / are" öznenin başına alınır.',
-    rule: 'Belirsiz: a / an + tekil isim  •  Soru: Is / Are + Özne + ...?',
+      'Yüklem sıfat değil isim olduğunda "a / an" belirtisizlik eki alır (I am old → sıfat, ek yok; I am a teacher → isim, "a" var). İsim cümlesinde yükleme "the" getirilirse yüklem özneye dönüşür (I am the teacher = Öğretmen benim). Sesli harften önce "a → an", "the (ze) → the (zî)" okunur. Özel isimler ve zamirler "a / the" almaz. İsim cümlesinde soru için "am / is / are" öznenin başına gelir. Dikey uzunlukta "tall", genel uzunlukta "long" kullanılır.',
+    rule: 'Belirsiz: a / an + tekil isim  •  Özne dönüşümü: I am the teacher (Öğretmen benim)  •  Soru: Am / Is / Are + Özne + ...?',
+    rules: [
+      {
+        code: '201',
+        title: 'Belirtisizlik Eki (a)',
+        detail:
+          'Yüklemler sıfat yerine isim olduğunda "a" ekini alırlar. "I am old." ("yaşlı" sıfat olduğu için "a" eklenmez) — "I am a teacher." ("öğretmen" isim olduğu için "a" eklenir).',
+      },
+      {
+        code: '202',
+        title: '"the" ile Özne Dönüşümü',
+        detail:
+          'İsim cümlesinde yükleme "the" belirlilik eki getirilirse özneye dönüşür: "I am a teacher" (Ben öğretmenim) ↔ "I am the teacher" (Öğretmen benim) • "You are a child" (Sen çocuksun) ↔ "You are the child" (Çocuk sensin).',
+      },
+      {
+        code: '203',
+        title: 'Ses Uyumu (a/an • the: ze/zî)',
+        detail:
+          '"a" ya da "the"dan sonra sesli harf ile başlayan bir kelime geldiğinde okunuşu kolaylaştırmak için "a" yerine "an" ("An apple"), "the" (ze) yerine "the" (zî) okunur ("The apple" [zî epl], yazımı aynı okunuşu farklı). Sessiz harfte değişim olmaz ("A class", "The class" [ze klas]).',
+      },
+      {
+        code: '204',
+        title: 'Belirlilik–Belirsizlik Zorunluluğu',
+        detail:
+          'İngilizcede tekil isimler (sıfatlar değil) ya belirli ("the") ya da belirsiz ("a / an") olmak zorundadır. "The child came" ve "A child came" doğrudur; "The A child came" (hem belirli hem belirsiz olamaz) ve "Child came" (eksik) bozuk cümledir.',
+      },
+      {
+        code: '205',
+        title: 'Özel İsimler ve Zamirler',
+        detail:
+          'Özel isimler zaten belirli olduğu için "a" ya da "the" ekini almaz ("The Tom" olamaz). Zamirler de (I, you, he, she...) kendiliğinden belirlidir ve "a / the" almaz.',
+      },
+      {
+        code: '206',
+        title: 'İsim Cümlesinde Sorular',
+        detail:
+          'Soru yapılarında "be" fiilinin çekimleri (am, is, are) öznenin başına getirilir. Türkçedeki "mi" soru ekini İngilizcede aramayınız.',
+      },
+      {
+        code: 'Fark',
+        title: 'tall ile long Farkı',
+        detail:
+          'Dikey uzunluklar için "tall" ("The man is tall." = Adam uzundur), dikey harici uzunluklar için "long" ("The car is long." = Araba uzundur, "The music is long." = Müzik uzundur) kullanılır.',
+      },
+    ],
     examples: [
-      { en: 'It is a book.', tr: 'O bir kitaptır.' },
-      { en: 'She is an engineer.', tr: 'O bir mühendistir.' },
-      { en: 'Is the door open?', tr: 'Kapı açık mı?' },
+      { en: 'I am old. / I am a teacher.', tr: 'Ben yaşlıyım (sıfat, ek yok). / Ben öğretmenim (isim, "a" var).' },
+      { en: 'I am the teacher. / You are the child.', tr: 'Öğretmen benim. / Çocuk sensin ("the" ile özne dönüşümü).' },
+      { en: 'An apple / A class • The apple (zî) / The class (ze)', tr: 'Elma / Sınıf (ses uyumu: sesli önünde "an" ve "zî").' },
+      { en: 'The angry brother is tired. / A rich child came.', tr: 'Kızgın kardeş yorgundur. / (Belirsiz bir) Zengin çocuk geldi.' },
+      { en: 'Am I a teacher? / Is it far? / Are you ill? / Are we young?', tr: 'Ben öğretmen miyim? / O uzak mı? / Sen hasta mısın? / Biz genç miyiz?' },
+      { en: 'The man is tall. / The car is long. / The music is long.', tr: 'Adam uzundur (dikey). / Araba uzundur (genel). / Müzik uzundur.' },
+    ],
+    exercises: [
+      { tr: 'Ben gencim.', en: 'I am young.', note: '201 · "young" sıfat olduğu için "a" almaz' },
+      { tr: 'Ben çocuğum.', en: 'I am a child.', note: '201 · "child" isim olduğu için "a" alır' },
+      { tr: 'O öğretmendir.', en: 'He is a teacher. / She is a teacher.', note: '202 · "teacher" yüklem' },
+      { tr: 'Öğretmen odur.', en: 'He is the teacher. / She is the teacher.', note: '202 · "the" ile özneye dönüştü' },
+      { tr: 'Çiçek temizdir.', en: 'The flower is clean.', note: '206 · Olumlu isim cümlesi' },
+      { tr: 'Çiçek temiz midir?', en: 'Is the flower clean?', note: '206 · "Is" başa gelir' },
+      { tr: 'Ev uzaktır.', en: 'The house is far.', note: '206 · Olumlu isim cümlesi' },
+      { tr: 'Ev uzak mıdır?', en: 'Is the house far?', note: '206 · "Is" başa gelir' },
     ],
   },
   'week-03': {
