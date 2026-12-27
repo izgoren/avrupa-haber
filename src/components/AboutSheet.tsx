@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.85';
+export const APP_VERSION = '2.7.86';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac1 3. Hafta (Olumsuz Cümle) çalışma kağıdındaki 31a–31o tercüme cümleleri Cümle, Konu Özeti ve Haftalık Test bölümlerine eklendi.',
+  'Cümle bölümünde Türkçe ses ve okunuşlar yenilendi; her haftanın konu ve kelimelerine göre kümülatif resimli, yazılı ve sesli Hikaye sekmesi eklendi.',
 ];
 
 interface AboutSheetProps {

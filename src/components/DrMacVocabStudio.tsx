@@ -58,6 +58,7 @@ import { DrMacWeeklyVideosTab } from './DrMacWeeklyVideosTab';
 import { DrMacWeeklyQuizTab } from './DrMacWeeklyQuizTab';
 import { DrMacSongsTab } from './DrMacSongsTab';
 import { DrMacDialoguesTab } from './DrMacDialoguesTab';
+import { DrMacStoriesTab } from './DrMacStoriesTab';
 
 type StudyMode =
   | 'kart'
@@ -65,6 +66,7 @@ type StudyMode =
   | 'cumle'
   | 'konusma'
   | 'diyalog'
+  | 'hikaye'
   | 'haftalar'
   | 'sarkilar'
   | 'test'
@@ -300,12 +302,15 @@ type AudioLang = 'target' | 'tr';
 function cleanTurkishForSpeechClient(raw: string): string {
   return raw
     .replace(/\(\s*ç\s*\)/gi, ', çoğulu ')
+    .replace(/\([^)]*\)/g, ' ')
     .replace(/[\u0600-\u06FF]+/g, ' ')
     .replace(/\bvs\.?/gi, 'vesaire')
+    .replace(/[’‘]/g, "'")
+    .replace(/\s*[—–]\s*/g, ', ')
     .replace(/\s*\/\s*/g, ', ')
     .replace(/\.{2,}/g, ' ')
-    .replace(/(^|[\s,(])[-'’]+/g, '$1')
-    .replace(/[()]/g, ' ')
+    .replace(/(^|[\s,(])[-']+/g, '$1')
+    .replace(/\s+([,?.!;:])/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -1072,7 +1077,7 @@ export function DrMacVocabStudio({
         utter.lang = resolvedLang === 'tr' ? 'tr-TR' : resolvedLang === 'ar' ? 'ar-SA' : 'en-US';
         const voice = pickFluentVoiceForLang(resolvedLang);
         if (voice) utter.voice = voice;
-        utter.rate = speed === 'slow' ? 0.78 : 0.96;
+        utter.rate = resolvedLang === 'tr' ? 0.98 : speed === 'slow' ? 0.78 : 0.96;
         utter.pitch = 1.0;
         utter.volume = 1.0;
         utter.onstart = () => {
@@ -1311,7 +1316,7 @@ export function DrMacVocabStudio({
         if (playNonceRef.current !== nonce) return true;
         const source = ctx.createBufferSource();
         source.buffer = decoded;
-        source.playbackRate.value = speed === 'slow' ? 0.9 : 1.0;
+        source.playbackRate.value = audioLang === 'tr' ? 1.0 : speed === 'slow' ? 0.9 : 1.0;
         source.connect(ctx.destination);
         activeBufferSourceRef.current = source;
         setLoadingVoiceSpeed(null);
@@ -2624,6 +2629,7 @@ export function DrMacVocabStudio({
       nextMode === 'kurallar' ||
       nextMode === 'konusma' ||
       nextMode === 'diyalog' ||
+      nextMode === 'hikaye' ||
       nextMode === 'haftalar' ||
       nextMode === 'sarkilar'
     ) {
@@ -2632,8 +2638,8 @@ export function DrMacVocabStudio({
   };
 
   const moreModes: StudyMode[] = isArabic
-    ? ['test', 'sozluk', 'haftalar', 'diyalog', 'kurallar']
-    : ['test', 'sozluk', 'haftalar', 'diyalog', 'sarkilar', 'kurallar'];
+    ? ['test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'kurallar']
+    : ['test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'sarkilar', 'kurallar'];
   const isMoreModeActive = moreModes.includes(mode);
   const moreTabLabel =
     mode === 'test'
@@ -2646,6 +2652,8 @@ export function DrMacVocabStudio({
         : '50 Hafta'
       : mode === 'diyalog'
       ? 'Diyalog'
+      : mode === 'hikaye'
+      ? 'Hikaye'
       : mode === 'sarkilar'
       ? 'Şarkılar'
       : mode === 'kurallar'
@@ -2730,6 +2738,7 @@ export function DrMacVocabStudio({
               { id: 'cumle', label: 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
               { id: 'diyalog', label: 'Diyalog' },
+              { id: 'hikaye', label: 'Hikaye' },
               { id: 'haftalar', label: isArabic ? '43 Hafta' : '50 Hafta' },
               ...(!isArabic ? [{ id: 'sarkilar' as const, label: 'Şarkılar' }] : []),
               { id: 'test', label: 'Test' },
@@ -2797,6 +2806,7 @@ export function DrMacVocabStudio({
         mode !== 'kurallar' &&
         mode !== 'konusma' &&
         mode !== 'diyalog' &&
+        mode !== 'hikaye' &&
         mode !== 'haftalar' &&
         mode !== 'sarkilar' &&
         !(mode === 'test' && testSubMode === 'haftalik') && (
@@ -2808,13 +2818,14 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
           mode === 'cumle' ||
           mode === 'kurallar' ||
           mode === 'diyalog' ||
+          mode === 'hikaye' ||
           mode === 'haftalar' ||
           mode === 'sarkilar' ||
           (mode === 'test' && testSubMode === 'haftalik')
@@ -3786,7 +3797,7 @@ export function DrMacVocabStudio({
                   setAudioStarted(false);
                 }}
                 onSpeakText={(text, lang, sentenceKey) => {
-                  void speakEnglish(text, prefs.voiceSpeed, undefined, {
+                  void speakEnglish(text, lang === 'tr' ? 'normal' : prefs.voiceSpeed, undefined, {
                     userInitiated: true,
                     lang,
                     sentenceKey,
@@ -4061,6 +4072,9 @@ export function DrMacVocabStudio({
 
             {/* 5A. DİYALOG SEKMESİ (DR.MAC1 & DR.MAC2) */}
             {mode === 'diyalog' && <DrMacDialoguesTab variant={variant} />}
+
+            {/* 5A2. HİKAYE SEKMESİ — KÜMÜLATİF RESİMLİ & SESLİ HAFTALIK HİKAYELER */}
+            {mode === 'hikaye' && <DrMacStoriesTab variant={variant} />}
 
             {/* 5B. ŞARKILAR SEKMESİ (SADECE DR.MAC1) */}
             {!isArabic && mode === 'sarkilar' && <DrMacSongsTab />}
@@ -4448,6 +4462,16 @@ export function DrMacVocabStudio({
               >
                 <MessageCircle className="w-4 h-4 shrink-0" />
                 <span>Diyalog</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('hikaye')}
+                className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  mode === 'hikaye' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>Hikaye</span>
               </button>
               {!isArabic && (
                 <button

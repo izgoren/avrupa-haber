@@ -260,6 +260,244 @@ function seededShuffleList<T>(items: T[], seed: number): T[] {
   return arr;
 }
 
+const EN_WORD_PHONETICS: Record<string, string> = {
+  the: 'dı',
+  a: 'e',
+  an: 'en',
+  is: 'iz',
+  are: 'ar',
+  am: 'em',
+  not: 'nat',
+  "isn't": 'izınt',
+  "aren't": 'arınt',
+  and: 'end',
+  yes: 'yes',
+  no: 'nou',
+  you: 'yu',
+  he: 'hi',
+  she: 'şi',
+  it: 'it',
+  we: 'vi',
+  they: 'dey',
+  i: 'ay',
+  garden: 'gardın',
+  school: 'skuul',
+  village: 'vilic',
+  city: 'siti',
+  house: 'haus',
+  home: 'houm',
+  peace: 'piis',
+  child: 'çayld',
+  brother: 'bradır',
+  sister: 'sistır',
+  hospital: 'hospitıl',
+  doctor: 'daktır',
+  teacher: 'tiiçır',
+  engineer: 'enciniır',
+  dentist: 'dentist',
+  fireman: 'fayırmen',
+  worker: 'vörkır',
+  flower: 'flauır',
+  brush: 'braş',
+  box: 'baks',
+  fish: 'fiş',
+  bus: 'bas',
+  fly: 'flay',
+  student: 'styudınt',
+  nurse: 'nörs',
+  pilot: 'paylıt',
+  driver: 'drayvır',
+  farmer: 'farmır',
+  lawyer: 'loyır',
+  artist: 'artist',
+  actor: 'ektır',
+  author: 'ootır',
+  office: 'ofis',
+  island: 'aylınd',
+  ocean: 'ouşın',
+  animal: 'enimıl',
+  apple: 'epıl',
+  orange: 'orınc',
+  umbrella: 'ambrela',
+  elephant: 'elifınt',
+  man: 'men',
+  woman: 'vumın',
+  book: 'buk',
+  car: 'kar',
+  water: 'votır',
+  bread: 'bred',
+  table: 'teybıl',
+  chair: 'çeır',
+  door: 'door',
+  window: 'vindou',
+  pen: 'pen',
+  bag: 'beg',
+  friend: 'frend',
+  mother: 'madır',
+  father: 'fadır',
+  family: 'femili',
+  sun: 'san',
+  moon: 'muun',
+  sea: 'sii',
+  tree: 'trii',
+  road: 'roud',
+  street: 'striit',
+  market: 'markıt',
+  shop: 'şap',
+  room: 'ruum',
+  near: 'niır',
+  far: 'far',
+  clean: 'kliin',
+  dirty: 'dörti',
+  happy: 'hepi',
+  sad: 'sed',
+  young: 'yang',
+  old: 'ould',
+  rich: 'riç',
+  poor: 'puır',
+  angry: 'engri',
+  tired: 'tayrd',
+  ready: 'redi',
+  serious: 'siıriıs',
+  creative: 'krieytiv',
+  interesting: 'intresting',
+  thin: 'tin',
+  thick: 'tik',
+  tall: 'tool',
+  short: 'şort',
+  cold: 'kould',
+  hot: 'hat',
+  easy: 'iizi',
+  difficult: 'difikılt',
+  intelligent: 'intelicınt',
+  beautiful: 'byutiful',
+  ugly: 'agli',
+  fast: 'fast',
+  slow: 'slou',
+  big: 'big',
+  small: 'smool',
+  good: 'gud',
+  bad: 'bed',
+  new: 'nyu',
+  clever: 'klevır',
+  smart: 'smart',
+  kind: 'kaynd',
+  polite: 'pılayt',
+  brave: 'breyv',
+  calm: 'kaam',
+  strong: 'strong',
+  weak: 'viik',
+  safe: 'seyf',
+  healthy: 'helti',
+  sick: 'sik',
+  busy: 'bizi',
+  free: 'frii',
+  late: 'leyt',
+  early: 'örli',
+  long: 'long',
+  wide: 'vayd',
+  narrow: 'nerou',
+  deep: 'diip',
+  high: 'hay',
+  low: 'lou',
+  full: 'ful',
+  empty: 'empti',
+  open: 'oupın',
+  closed: 'klouzd',
+  true: 'truu',
+  false: 'fols',
+  right: 'rayt',
+  wrong: 'rong',
+  bright: 'brayt',
+  dark: 'dark',
+  light: 'layt',
+  heavy: 'hevi',
+  hard: 'hard',
+  soft: 'soft',
+  warm: 'vorm',
+  cool: 'kuul',
+  fresh: 'freş',
+  sweet: 'sviit',
+  famous: 'feymıs',
+  important: 'importınt',
+  expensive: 'ikspensiv',
+  cheap: 'çiip',
+  simple: 'simpıl',
+  special: 'speşıl',
+  clear: 'kliır',
+  real: 'riıl',
+  hungry: 'hangri',
+  thirsty: 'törsti',
+  sleepy: 'sliipi',
+  proud: 'praud',
+  lucky: 'laki',
+  careful: 'keırful',
+  helpful: 'helpful',
+  useful: 'yusful',
+  wonderful: 'vandırful',
+  great: 'greyt',
+  nice: 'nays',
+  fine: 'fayn',
+  pretty: 'priti',
+  red: 'red',
+  blue: 'bluu',
+  green: 'griin',
+  yellow: 'yelou',
+  white: 'vayt',
+  black: 'blek',
+  brown: 'braun',
+};
+
+function getEnglishWordPhonetic(word: string, nextWord?: string): string {
+  const norm = word.replace(/[’‘]/g, "'").toLowerCase();
+  if (norm === 'the' && nextWord && /^[aeiou]/i.test(nextWord.replace(/^[^a-zA-Z]+/, ''))) {
+    return 'di';
+  }
+  if (EN_WORD_PHONETICS[norm]) return EN_WORD_PHONETICS[norm];
+  return norm
+    .replace(/tion\b/g, 'şın')
+    .replace(/sh/g, 'ş')
+    .replace(/ch/g, 'ç')
+    .replace(/ee/g, 'ii')
+    .replace(/oo/g, 'uu')
+    .replace(/th/g, 't')
+    .replace(/ph/g, 'f')
+    .replace(/w/g, 'v')
+    .replace(/x/g, 'ks')
+    .replace(/q/g, 'k');
+}
+
+function getEnglishPronunciationGuide(sentence: string): string {
+  const rawTokens = sentence.trim().split(/\s+/);
+  return rawTokens
+    .map((tok, idx) => {
+      const m = tok.match(/^([^a-zA-Z'’]*)([a-zA-Z'’]+)([^a-zA-Z'’]*)$/);
+      if (!m) return tok;
+      const [, lead, core, trail] = m;
+      const nextTok = rawTokens[idx + 1];
+      let spoken = getEnglishWordPhonetic(core, nextTok);
+      if (idx === 0 && spoken.length > 0) {
+        spoken = spoken.charAt(0).toLocaleUpperCase('tr-TR') + spoken.slice(1);
+      }
+      return `${lead}${spoken}${trail}`;
+    })
+    .join(' ');
+}
+
+function splitTurkishPrompt(raw: string): { main: string; note: string | null } {
+  const notes: string[] = [];
+  const main = raw
+    .replace(/\(([^)]+)\)/g, (_m, inner: string) => {
+      const trimmed = inner.trim();
+      if (trimmed) notes.push(trimmed);
+      return '';
+    })
+    .replace(/\s+([,?.!;:])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return { main: main || raw, note: notes.length ? notes.join(' · ') : null };
+}
+
 export function DrMacSentenceStudio({
   variant,
   storeWords = [],
@@ -803,7 +1041,7 @@ export function DrMacSentenceStudio({
           <div className="flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-1.5 font-serif opacity-75 tabular-nums truncate">
               <span className="font-semibold">
-                {isArabic ? '1. Ders' : activeWeekMeta.label} · {exIndex + 1}/{exercises.length}
+                {activeWeekMeta.label} · {exIndex + 1}/{exercises.length}
               </span>
               <span aria-hidden="true">·</span>
               <span className="truncate">{CATEGORY_LABELS[currentEx.category]}</span>
@@ -840,14 +1078,24 @@ export function DrMacSentenceStudio({
           </div>
 
           {/* Turkish Prompt */}
-          <div className="text-center py-2 space-y-1">
-            <span className="text-xs text-slate-500 block">
-              Aşağıdaki kelimeleri sıraya dizerek {isArabic ? 'Arapça' : 'İngilizce'} cümleyi kur:
-            </span>
-            <p className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
-              {currentEx.tr}
-            </p>
-          </div>
+          {(() => {
+            const parsedPrompt = splitTurkishPrompt(currentEx.tr);
+            return (
+              <div className="text-center py-2 space-y-1">
+                <span className="text-xs text-slate-500 block">
+                  Aşağıdaki kelimeleri sıraya dizerek {isArabic ? 'Arapça' : 'İngilizce'} cümleyi kur:
+                </span>
+                <p className="font-serif text-2xl sm:text-3xl font-bold tracking-tight">
+                  {parsedPrompt.main}
+                </p>
+                {parsedPrompt.note && (
+                  <p className="text-xs font-medium text-teal-800/80">
+                    Not: {parsedPrompt.note}
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Answer Construction Slot */}
           <div
@@ -875,11 +1123,15 @@ export function DrMacSentenceStudio({
                     className="min-h-[44px] px-3.5 py-2 rounded-xl kindle-btn-primary text-sm sm:text-base font-serif font-bold inline-flex flex-col items-center justify-center leading-tight cursor-pointer"
                   >
                     <span lang={isArabic ? 'ar' : 'en'}>{tok.text}</span>
-                    {isArabic && tok.translit && (
+                    {isArabic && tok.translit ? (
                       <span dir="ltr" className="text-[10px] font-sans font-normal opacity-80">
                         {tok.translit}
                       </span>
-                    )}
+                    ) : !isArabic ? (
+                      <span dir="ltr" className="text-[10px] font-sans font-normal opacity-75">
+                        {getEnglishPronunciationGuide(tok.text)}
+                      </span>
+                    ) : null}
                   </button>
                 );
               })
@@ -906,11 +1158,15 @@ export function DrMacSentenceStudio({
                   }`}
                 >
                   <span lang={isArabic ? 'ar' : 'en'}>{token.text}</span>
-                  {isArabic && token.translit && (
+                  {isArabic && token.translit ? (
                     <span dir="ltr" className="text-[10px] font-sans font-normal opacity-75">
                       {token.translit}
                     </span>
-                  )}
+                  ) : !isArabic ? (
+                    <span dir="ltr" className="text-[10px] font-sans font-normal opacity-70">
+                      {getEnglishPronunciationGuide(token.text)}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -947,10 +1203,13 @@ export function DrMacSentenceStudio({
                   >
                     {currentEx.target}
                   </p>
-                  {isArabic && currentEx.translit && (
-                    <p className="text-xs opacity-80">Okunuş: {currentEx.translit}</p>
-                  )}
-                  <p className="text-xs opacity-85">{currentEx.grammarNote}</p>
+                  <p className="text-xs opacity-85 font-medium">
+                    Okunuş:{' '}
+                    {isArabic
+                      ? currentEx.translit
+                      : getEnglishPronunciationGuide(currentEx.target)}
+                  </p>
+                  <p className="text-xs opacity-80">{currentEx.grammarNote}</p>
                 </>
               )}
             </div>
@@ -1030,7 +1289,7 @@ export function DrMacSentenceStudio({
           <div className="kindle-page rounded-2xl border p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-serif text-xs sm:text-sm font-semibold text-slate-500">
-                {isArabic ? '1. Ders' : activeWeekMeta.label} Kelimeleriyle Canlı Cümle Kurucu
+                {activeWeekMeta.label} Kelimeleriyle Canlı Cümle Kurucu
               </span>
               <div className="flex items-center gap-1.5">
                 <button
@@ -1130,8 +1389,14 @@ export function DrMacSentenceStudio({
               >
                 {builtSentence.target}
               </p>
-              {isArabic && builtSentence.translit && (
-                <p className="font-serif text-sm text-slate-500">({builtSentence.translit})</p>
+              {isArabic && builtSentence.translit ? (
+                <p className="font-serif text-sm text-slate-600">
+                  Okunuş: {builtSentence.translit}
+                </p>
+              ) : (
+                <p className="font-serif text-sm text-slate-600">
+                  Okunuş: {getEnglishPronunciationGuide(builtSentence.target)}
+                </p>
               )}
               <p className="font-serif text-lg sm:text-xl font-semibold text-teal-800 pt-1">
                 {builtSentence.tr}
