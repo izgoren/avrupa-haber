@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.82';
+export const APP_VERSION = '2.7.83';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac2 (Arapça) kelime verisindeki eksik vektör alanlarından kaynaklanan beyaz ekran hatası giderildi.',
+  'Dr.Mac1 ve Dr.Mac2 Akış ile Ezber ekranlarındaki üst kontrol ikonları tek satırda yan yana hizalandı.',
 ];
 
 interface AboutSheetProps {

@@ -2440,7 +2440,7 @@ export function DrMacVocabStudio({
         onChange={(e) => handleSelectLessonDropdown(e.target.value)}
         className={`kindle-btn-secondary rounded-lg border font-semibold cursor-pointer focus:outline-none focus:ring-2 focus:ring-slate-400/50 truncate ${
           compact
-            ? 'h-8 px-2 text-[11px] sm:text-xs max-w-[190px] sm:max-w-[235px]'
+            ? 'h-7 sm:h-8 px-1.5 sm:px-2 text-[11px] sm:text-xs min-w-0 max-w-[132px] sm:max-w-[235px]'
             : 'min-h-[40px] px-2.5 text-xs sm:text-sm max-w-[240px] sm:max-w-[280px]'
         }`}
       >
@@ -2847,8 +2847,8 @@ export function DrMacVocabStudio({
             {mode === 'kart' && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
                 {/* Minimal Non-Overlapping Context & Micro-Controls */}
-                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs">
-                  <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0 tabular-nums">
+                <div className="shrink-0 flex items-center justify-between gap-1.5 min-w-0 flex-nowrap text-xs">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1 tabular-nums">
                     {renderLessonDropdown(true)}
 
                     <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
@@ -3403,9 +3403,9 @@ export function DrMacVocabStudio({
             {/* 2. AKIŞ (FIXED-SCREEN APP FLOW — MINIMIZED PLAYER CONTROLS) */}
             {mode === 'akis' && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
-                {/* Minimal Non-Overlapping Top Bar: Lesson Segment + Cycle Speed + Flip Direction */}
-                <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-xs tabular-nums">
-                  <div className="flex items-center justify-between sm:justify-start gap-1.5 min-w-0">
+                {/* Minimal Non-Overlapping Top Bar: Lesson Segment + Counter + Cycle Speed + Flip Direction */}
+                <div className="shrink-0 flex items-center justify-between gap-1.5 min-w-0 flex-nowrap text-xs tabular-nums">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     {renderLessonDropdown(true)}
 
                     <span className="font-mono text-[10.5px] sm:text-[11px] font-semibold opacity-70 shrink-0">
