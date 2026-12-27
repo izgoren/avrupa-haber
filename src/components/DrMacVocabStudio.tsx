@@ -274,7 +274,19 @@ function withBaseUrl(relativePath: string): string {
   return `${cleanBase}${cleanPath}`;
 }
 
-function cleanEnglishForSpeech(raw: string): string {
+function cleanEnglishForSpeech(raw: string, isArabicTarget = false): string {
+  if (isArabicTarget) {
+    return raw
+      .replace(/\(\s*ج\s*\)/g, '، ')
+      .replace(/\([^)]*[a-zA-ZçğıöşüÇĞİÖŞÜ][^)]*\)/g, ' ')
+      .replace(/[()]/g, '، ')
+      .replace(/\s*\/\s*/g, '، ')
+      .replace(/\.{2,}/g, ' ')
+      .replace(/\s*،\s*،+/g, '، ')
+      .replace(/^\s*،\s*|\s*،\s*$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
   return raw
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s*\/\s*/g, ', ')
@@ -288,6 +300,7 @@ type AudioLang = 'target' | 'tr';
 function cleanTurkishForSpeechClient(raw: string): string {
   return raw
     .replace(/\(\s*ç\s*\)/gi, ', çoğulu ')
+    .replace(/[\u0600-\u06FF]+/g, ' ')
     .replace(/\bvs\.?/gi, 'vesaire')
     .replace(/\s*\/\s*/g, ', ')
     .replace(/\.{2,}/g, ' ')
@@ -655,7 +668,16 @@ export function DrMacVocabStudio({
   const userGestureSeenRef = useRef<boolean>(false);
   const ttsAbortRef = useRef<AbortController | null>(null);
   const playNonceRef = useRef<number>(0);
+  const speechActiveRef = useRef<boolean>(false);
+  const speechEndedAtRef = useRef<number>(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const markSpeechFinished = useCallback(() => {
+    if (speechActiveRef.current) {
+      speechActiveRef.current = false;
+      speechEndedAtRef.current = Date.now();
+    }
+  }, []);
 
   const ensureAudioElement = useCallback((): HTMLAudioElement => {
     if (!audioElementRef.current) {
@@ -775,6 +797,7 @@ export function DrMacVocabStudio({
       }
     }
     activeUtteranceRef.current = null;
+    speechActiveRef.current = false;
     setSpeakingSpeed(null);
     setLoadingVoiceSpeed(null);
     setSpeakingLang(null);
@@ -988,7 +1011,10 @@ export function DrMacVocabStudio({
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                text: audioLang === 'tr' ? cleanTurkishForSpeechClient(clean) : clean,
+                text:
+                  audioLang === 'tr'
+                    ? cleanTurkishForSpeechClient(clean)
+                    : cleanEnglishForSpeech(clean, isArabic),
                 speed,
                 lang: apiLang,
               }),
@@ -1029,7 +1055,9 @@ export function DrMacVocabStudio({
     (text: string, speed: VoiceSpeed, nonce: number, audioLang: AudioLang = 'target'): boolean => {
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) return false;
       const clean =
-        audioLang === 'tr' ? cleanTurkishForSpeechClient(text) : cleanEnglishForSpeech(text);
+        audioLang === 'tr'
+          ? cleanTurkishForSpeechClient(text)
+          : cleanEnglishForSpeech(text, isArabic);
       if (!clean) return false;
       try {
         if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
@@ -1057,6 +1085,7 @@ export function DrMacVocabStudio({
         utter.onend = () => {
           if (activeUtteranceRef.current === utter) activeUtteranceRef.current = null;
           if (playNonceRef.current !== nonce) return;
+          markSpeechFinished();
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
@@ -1065,6 +1094,7 @@ export function DrMacVocabStudio({
         utter.onerror = () => {
           if (activeUtteranceRef.current === utter) activeUtteranceRef.current = null;
           if (playNonceRef.current !== nonce) return;
+          markSpeechFinished();
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
@@ -1077,7 +1107,7 @@ export function DrMacVocabStudio({
         return false;
       }
     },
-    [isArabic]
+    [isArabic, markSpeechFinished]
   );
 
   const playSliceWithAudioContext = useCallback(
@@ -1148,6 +1178,7 @@ export function DrMacVocabStudio({
             activeBufferSourceRef.current = null;
           }
           if (playNonceRef.current !== nonce) return;
+          markSpeechFinished();
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
@@ -1160,7 +1191,7 @@ export function DrMacVocabStudio({
         return false;
       }
     },
-    [variant]
+    [variant, markSpeechFinished]
   );
 
   const playUrlWithHtmlAudio = useCallback(
@@ -1202,6 +1233,7 @@ export function DrMacVocabStudio({
         };
         audio.onended = () => {
           if (playNonceRef.current !== nonce) return;
+          markSpeechFinished();
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
@@ -1213,7 +1245,11 @@ export function DrMacVocabStudio({
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
           setLoadingVoiceLang(null);
-          onAsyncError?.();
+          if (onAsyncError) {
+            onAsyncError();
+          } else {
+            markSpeechFinished();
+          }
         };
 
         if (audio.src !== objectUrl) {
@@ -1243,7 +1279,7 @@ export function DrMacVocabStudio({
         return 'error';
       }
     },
-    [ensureAudioElement]
+    [ensureAudioElement, markSpeechFinished]
   );
 
   const playRawBufferWithAudioContext = useCallback(
@@ -1285,6 +1321,7 @@ export function DrMacVocabStudio({
         source.onended = () => {
           if (activeBufferSourceRef.current === source) activeBufferSourceRef.current = null;
           if (playNonceRef.current !== nonce) return;
+          markSpeechFinished();
           setSpeakingSpeed(null);
           setLoadingVoiceSpeed(null);
           setSpeakingLang(null);
@@ -1296,7 +1333,7 @@ export function DrMacVocabStudio({
         return false;
       }
     },
-    []
+    [markSpeechFinished]
   );
 
   const speakEnglish = useCallback(
@@ -1325,6 +1362,7 @@ export function DrMacVocabStudio({
 
       stopActiveAudio();
       const nonce = playNonceRef.current;
+      speechActiveRef.current = true;
       const controller = new AbortController();
       ttsAbortRef.current = controller;
       setVoiceError(null);
@@ -1336,8 +1374,11 @@ export function DrMacVocabStudio({
       // If no static bundle ID and server TTS is known unavailable, call SpeechSynthesis synchronously inside user gesture
       if (!syncObjectUrl && !resolvedId && !sentenceKey && apiTtsUnavailableRef.current) {
         const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
-        if (!started && userInitiated && playNonceRef.current === nonce) {
-          setVoiceError('Ses dosyası oynatılamadı.');
+        if (!started && playNonceRef.current === nonce) {
+          markSpeechFinished();
+          if (userInitiated) {
+            setVoiceError('Ses dosyası oynatılamadı.');
+          }
         }
         return;
       }
@@ -1372,6 +1413,7 @@ export function DrMacVocabStudio({
             }
             const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
             if (!started && playNonceRef.current === nonce) {
+              markSpeechFinished();
               setVoiceError('Ses dosyası oynatılamadı.');
             }
           })();
@@ -1407,9 +1449,14 @@ export function DrMacVocabStudio({
       // Tier 3 (Tertiary — Browser SpeechSynthesis fallback)
       if (userInitiated || userGestureSeenRef.current) {
         const started = speakWithBrowserFallback(clean, speed, nonce, audioLang);
-        if (!started && userInitiated && playNonceRef.current === nonce) {
-          setVoiceError('Ses dosyası oynatılamadı.');
+        if (!started && playNonceRef.current === nonce) {
+          markSpeechFinished();
+          if (userInitiated) {
+            setVoiceError('Ses dosyası oynatılamadı.');
+          }
         }
+      } else {
+        markSpeechFinished();
       }
     },
     [
@@ -1423,6 +1470,7 @@ export function DrMacVocabStudio({
       playSliceWithAudioContext,
       playRawBufferWithAudioContext,
       speakWithBrowserFallback,
+      markSpeechFinished,
     ]
   );
 
@@ -1937,7 +1985,7 @@ export function DrMacVocabStudio({
     speakEnglish,
   ]);
 
-  // Auto-flow timer loop
+  // Auto-flow timer loop: waits for long words/phrases to finish speaking before advancing
   useEffect(() => {
     if (mode !== 'akis' || !autoRunning || !currentWord) {
       setAutoTickPct(0);
@@ -1945,25 +1993,65 @@ export function DrMacVocabStudio({
     }
 
     const phaseMs = prefs.autoSpeedSec * 1000;
+    const maxWaitMs = Math.max(phaseMs + 14000, 20000);
+    const postSpeechPauseMs = 420;
     const startedAt = Date.now();
     setAutoTickPct(0);
 
     const intervalId = window.setInterval(() => {
-      const elapsed = Date.now() - startedAt;
-      setAutoTickPct(Math.min(100, (elapsed / phaseMs) * 100));
-      if (elapsed >= phaseMs) {
-        window.clearInterval(intervalId);
-        if (autoPhase === 'prompt') {
-          setAutoPhase('reveal');
-        } else {
-          setAutoPhase('prompt');
-          setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0));
-        }
+      const now = Date.now();
+      const elapsed = now - startedAt;
+
+      const htmlEl = audioElementRef.current;
+      const htmlPlaying = Boolean(
+        htmlEl && !htmlEl.paused && !htmlEl.ended && htmlEl.readyState >= 2
+      );
+      const synthPlaying =
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      const isAudioBusy =
+        prefs.autoSpeak &&
+        (speechActiveRef.current ||
+          htmlPlaying ||
+          synthPlaying ||
+          activeBufferSourceRef.current !== null);
+
+      if (isAudioBusy && elapsed < maxWaitMs) {
+        setAutoTickPct(Math.min(96, (elapsed / phaseMs) * 100));
+        return;
+      }
+
+      const waitingPostSpeech =
+        prefs.autoSpeak &&
+        speechEndedAtRef.current > startedAt &&
+        now - speechEndedAtRef.current < postSpeechPauseMs;
+
+      if (elapsed < phaseMs || (waitingPostSpeech && elapsed < maxWaitMs)) {
+        setAutoTickPct(Math.min(98, (elapsed / phaseMs) * 100));
+        return;
+      }
+
+      setAutoTickPct(100);
+      window.clearInterval(intervalId);
+      if (autoPhase === 'prompt') {
+        setAutoPhase('reveal');
+      } else {
+        setAutoPhase('prompt');
+        setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0));
       }
     }, 55);
 
     return () => window.clearInterval(intervalId);
-  }, [mode, autoRunning, autoPhase, currentWord, prefs.autoSpeedSec, activeDeck.length]);
+  }, [
+    mode,
+    autoRunning,
+    autoPhase,
+    currentWord,
+    prefs.autoSpeedSec,
+    prefs.autoSpeak,
+    activeDeck.length,
+  ]);
 
   const cycleAutoSpeed = useCallback(() => {
     setPrefs((p) => ({
@@ -1972,19 +2060,58 @@ export function DrMacVocabStudio({
     }));
   }, []);
 
-  // Ezber auto-flow loop (1 sn / 3 sn / 5 sn / 8 sn)
+  // Ezber auto-flow loop (1 sn / 3 sn / 5 sn / 8 sn), also waits for active speech to finish
   useEffect(() => {
     if (mode !== 'kart' || !kartAutoFlow || !currentWord) return;
-    const timerId = window.setTimeout(() => {
+    const phaseMs = prefs.autoSpeedSec * 1000;
+    const maxWaitMs = Math.max(phaseMs + 14000, 20000);
+    const postSpeechPauseMs = 400;
+    const startedAt = Date.now();
+
+    const intervalId = window.setInterval(() => {
+      const now = Date.now();
+      const elapsed = now - startedAt;
+      const htmlEl = audioElementRef.current;
+      const htmlPlaying = Boolean(
+        htmlEl && !htmlEl.paused && !htmlEl.ended && htmlEl.readyState >= 2
+      );
+      const synthPlaying =
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        (window.speechSynthesis.speaking || window.speechSynthesis.pending);
+      const isAudioBusy =
+        prefs.autoSpeak &&
+        (speechActiveRef.current ||
+          htmlPlaying ||
+          synthPlaying ||
+          activeBufferSourceRef.current !== null);
+
+      if (isAudioBusy && elapsed < maxWaitMs) return;
+      const waitingPostSpeech =
+        prefs.autoSpeak &&
+        speechEndedAtRef.current > startedAt &&
+        now - speechEndedAtRef.current < postSpeechPauseMs;
+      if (elapsed < phaseMs || (waitingPostSpeech && elapsed < maxWaitMs)) return;
+
+      window.clearInterval(intervalId);
       if (!isRevealed) {
         setIsRevealed(true);
       } else {
         setIsRevealed(false);
         setCardIndex((prev) => (activeDeck.length > 0 ? (prev + 1) % activeDeck.length : 0));
       }
-    }, prefs.autoSpeedSec * 1000);
-    return () => window.clearTimeout(timerId);
-  }, [mode, kartAutoFlow, isRevealed, currentWord, prefs.autoSpeedSec, activeDeck.length]);
+    }, 80);
+
+    return () => window.clearInterval(intervalId);
+  }, [
+    mode,
+    kartAutoFlow,
+    isRevealed,
+    currentWord,
+    prefs.autoSpeedSec,
+    prefs.autoSpeak,
+    activeDeck.length,
+  ]);
 
   // Test auto-advance after picking an option using prefs.autoSpeedSec (1 sn / 3 sn / 5 sn / 8 sn)
   useEffect(() => {
