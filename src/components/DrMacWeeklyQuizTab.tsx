@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   ChevronLeft,
@@ -7,35 +7,56 @@ import {
   Shuffle,
 } from './Icons';
 import { DR_MAC_50_WEEK_LESSONS } from '../data/drMac50WeekLessons';
+import { DR_MAC_ARABIC_1KUR_LESSONS } from '../data/drMacArabic1KurLessons';
 import {
   generateWeeklyQuizQuestions,
   type WeeklyQuizScope,
 } from '../data/drMacWeeklyQuizGenerator';
+import { generateArabicWeeklyQuizQuestions } from '../data/drMacArabicQuizGenerator';
+import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 
 type QuizTabMode = 'kur-1' | 'kur-2' | 'kur-1-mix' | 'all-mix';
 
 const KUR1_LESSONS = DR_MAC_50_WEEK_LESSONS.filter((l) => l.kur === 1);
 const KUR2_LESSONS = DR_MAC_50_WEEK_LESSONS.filter((l) => l.kur === 2);
+const ARABIC_KUR1_LESSONS = DR_MAC_ARABIC_1KUR_LESSONS.filter((l) => l.kur === 1);
 
-const STORAGE_QUIZ_WEEK_KEY = 'pusula_drmac1_weekly_quiz_week_v1';
+interface DrMacWeeklyQuizTabProps {
+  variant?: DrMacDeckVariant;
+}
 
-function loadInitialWeek(): number {
-  if (typeof window === 'undefined') return 1;
+function getQuizStorageKey(isArabic: boolean): string {
+  return isArabic ? 'pusula_drmac2_weekly_quiz_week_v1' : 'pusula_drmac1_weekly_quiz_week_v1';
+}
+
+function loadInitialWeek(isArabic: boolean): number {
+  const defaultWeek = isArabic ? 3 : 1;
+  if (typeof window === 'undefined') return defaultWeek;
   try {
-    const raw = Number(localStorage.getItem(STORAGE_QUIZ_WEEK_KEY));
+    const raw = Number(localStorage.getItem(getQuizStorageKey(isArabic)));
     if (Number.isInteger(raw) && raw >= 1 && raw <= 25) return raw;
   } catch {
     // ignore storage errors
   }
-  return 1;
+  return defaultWeek;
 }
 
-export function DrMacWeeklyQuizTab() {
+export function DrMacWeeklyQuizTab({ variant = 'dr-mac' }: DrMacWeeklyQuizTabProps) {
+  const isArabic = variant === 'dr-mac-2';
+  const allLessons = isArabic ? ARABIC_KUR1_LESSONS : DR_MAC_50_WEEK_LESSONS;
+
   const [tabMode, setTabMode] = useState<QuizTabMode>('kur-1');
-  const [selectedWeek, setSelectedWeek] = useState<number>(() => loadInitialWeek());
+  const [selectedWeek, setSelectedWeek] = useState<number>(() => loadInitialWeek(isArabic));
   const [questionCount, setQuestionCount] = useState<5 | 10 | 15>(10);
   const [seed, setSeed] = useState<number>(() => Math.floor(Date.now() % 100000) + 7);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    setTabMode('kur-1');
+    setSelectedWeek(loadInitialWeek(isArabic));
+    setAnswers({});
+    setSeed((s) => s + 1);
+  }, [isArabic]);
 
   const scope: WeeklyQuizScope =
     tabMode === 'kur-1-mix'
@@ -44,23 +65,33 @@ export function DrMacWeeklyQuizTab() {
       ? 'all-mix'
       : 'single-week';
 
-  const visibleLessons = tabMode === 'kur-2' ? KUR2_LESSONS : KUR1_LESSONS;
+  const visibleLessons = isArabic
+    ? ARABIC_KUR1_LESSONS
+    : tabMode === 'kur-2'
+    ? KUR2_LESSONS
+    : KUR1_LESSONS;
 
   const activeLesson = useMemo(
-    () =>
-      DR_MAC_50_WEEK_LESSONS.find((l) => l.week === selectedWeek) ?? DR_MAC_50_WEEK_LESSONS[0],
-    [selectedWeek]
+    () => allLessons.find((l) => l.week === selectedWeek) ?? allLessons[0],
+    [allLessons, selectedWeek]
   );
 
   const questions = useMemo(
     () =>
-      generateWeeklyQuizQuestions({
-        scope,
-        week: selectedWeek,
-        count: questionCount,
-        seed,
-      }),
-    [scope, selectedWeek, questionCount, seed]
+      isArabic
+        ? generateArabicWeeklyQuizQuestions({
+            scope: scope === 'all-mix' ? 'kur-1-mix' : scope,
+            week: selectedWeek,
+            count: questionCount,
+            seed,
+          })
+        : generateWeeklyQuizQuestions({
+            scope,
+            week: selectedWeek,
+            count: questionCount,
+            seed,
+          }),
+    [isArabic, scope, selectedWeek, questionCount, seed]
   );
 
   const stats = useMemo(() => {
@@ -88,7 +119,7 @@ export function DrMacWeeklyQuizTab() {
     setAnswers({});
     setSeed((s) => s + 1);
     try {
-      localStorage.setItem(STORAGE_QUIZ_WEEK_KEY, String(w));
+      localStorage.setItem(getQuizStorageKey(isArabic), String(w));
     } catch {
       // ignore storage errors
     }
@@ -138,12 +169,17 @@ export function DrMacWeeklyQuizTab() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1">
             {(
-              [
-                { id: 'kur-1', label: '1. Kur (1–25)' },
-                { id: 'kur-2', label: '2. Kur (26–50)' },
-                { id: 'kur-1-mix', label: 'Karma 1. Kur' },
-                { id: 'all-mix', label: 'Karma 50 Hafta' },
-              ] as { id: QuizTabMode; label: string }[]
+              isArabic
+                ? ([
+                    { id: 'kur-1', label: '1. Kur (1–25)' },
+                    { id: 'kur-1-mix', label: 'Karma 1. Kur' },
+                  ] as { id: QuizTabMode; label: string }[])
+                : ([
+                    { id: 'kur-1', label: '1. Kur (1–25)' },
+                    { id: 'kur-2', label: '2. Kur (26–50)' },
+                    { id: 'kur-1-mix', label: 'Karma 1. Kur' },
+                    { id: 'all-mix', label: 'Karma 50 Hafta' },
+                  ] as { id: QuizTabMode; label: string }[])
             ).map((item) => (
               <button
                 key={item.id}

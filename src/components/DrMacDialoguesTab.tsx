@@ -22,16 +22,44 @@ import {
   type DrMacDialogue,
   type DrMacDialogueLine,
 } from '../data/drMacDialogues';
+import {
+  DR_MAC_ARABIC_BUILTIN_DIALOGUES,
+  formatArabicDialogueText,
+  loadArabicDialogueNames,
+  loadCustomArabicDialogues,
+  loadDoneArabicDialogues,
+  saveArabicDialogueNames,
+  saveCustomArabicDialogues,
+  saveDoneArabicDialogues,
+  type DrMacArabicDialogue,
+} from '../data/drMacArabicDialogues';
+import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 
 type PracticeRole = 'all' | 'A' | 'B';
 
-export function DrMacDialoguesTab() {
-  const initialNames = useMemo(() => loadDialogueNames(), []);
-  const [customDialogues, setCustomDialogues] = useState<DrMacDialogue[]>(() =>
-    loadCustomDialogues()
+interface DrMacDialoguesTabProps {
+  variant?: DrMacDeckVariant;
+}
+
+type UnifiedDialogue = DrMacDialogue | DrMacArabicDialogue;
+
+export function DrMacDialoguesTab({ variant = 'dr-mac' }: DrMacDialoguesTabProps) {
+  const isArabic = variant === 'dr-mac-2';
+  const builtinDialogues: UnifiedDialogue[] = isArabic
+    ? DR_MAC_ARABIC_BUILTIN_DIALOGUES
+    : DR_MAC_BUILTIN_DIALOGUES;
+
+  const initialNames = useMemo(
+    () => (isArabic ? loadArabicDialogueNames() : loadDialogueNames()),
+    [isArabic]
   );
-  const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() => loadDoneDialogues());
-  const [selectedId, setSelectedId] = useState<string>(DR_MAC_BUILTIN_DIALOGUES[0].id);
+  const [customDialogues, setCustomDialogues] = useState<UnifiedDialogue[]>(() =>
+    isArabic ? loadCustomArabicDialogues() : loadCustomDialogues()
+  );
+  const [doneMap, setDoneMap] = useState<Record<string, boolean>>(() =>
+    isArabic ? loadDoneArabicDialogues() : loadDoneDialogues()
+  );
+  const [selectedId, setSelectedId] = useState<string>(builtinDialogues[0].id);
   const [nameA, setNameA] = useState<string>(initialNames.nameA);
   const [nameB, setNameB] = useState<string>(initialNames.nameB);
   const [hideTurkish, setHideTurkish] = useState<boolean>(false);
@@ -49,42 +77,60 @@ export function DrMacDialoguesTab() {
 
   const cancelReadingRef = useRef<boolean>(false);
 
-  const allDialogues = useMemo<DrMacDialogue[]>(
-    () => [...DR_MAC_BUILTIN_DIALOGUES, ...customDialogues],
-    [customDialogues]
+  useEffect(() => {
+    const names = isArabic ? loadArabicDialogueNames() : loadDialogueNames();
+    setNameA(names.nameA);
+    setNameB(names.nameB);
+    setCustomDialogues(isArabic ? loadCustomArabicDialogues() : loadCustomDialogues());
+    setDoneMap(isArabic ? loadDoneArabicDialogues() : loadDoneDialogues());
+    setSelectedId(
+      (isArabic ? DR_MAC_ARABIC_BUILTIN_DIALOGUES : DR_MAC_BUILTIN_DIALOGUES)[0].id
+    );
+    setRevealedRoleLines({});
+  }, [isArabic]);
+
+  const allDialogues = useMemo<UnifiedDialogue[]>(
+    () => [...builtinDialogues, ...customDialogues],
+    [builtinDialogues, customDialogues]
   );
 
   const weeklyDialogues = useMemo(
     () =>
-      DR_MAC_BUILTIN_DIALOGUES.filter((d) => d.group === 'haftalik').sort(
-        (a, b) => a.week - b.week
-      ),
-    []
+      builtinDialogues
+        .filter((d) => d.group === 'haftalik')
+        .sort((a, b) => a.week - b.week),
+    [builtinDialogues]
   );
 
   const cumulativeDialogues = useMemo(
-    () => DR_MAC_BUILTIN_DIALOGUES.filter((d) => d.group === 'kumulatif'),
-    []
+    () => builtinDialogues.filter((d) => d.group === 'kumulatif'),
+    [builtinDialogues]
   );
 
-  const activeDialogue = useMemo<DrMacDialogue>(
+  const activeDialogue = useMemo<UnifiedDialogue>(
     () => allDialogues.find((d) => d.id === selectedId) || allDialogues[0],
     [allDialogues, selectedId]
   );
 
   const resolvedLines = useMemo(
     () =>
-      activeDialogue.lines.map((line) => ({
-        speaker: line.speaker,
-        en: formatDialogueText(line.en, nameA, nameB),
-        tr: formatDialogueText(line.tr, nameA, nameB),
-      })),
-    [activeDialogue, nameA, nameB]
+      activeDialogue.lines.map((line) => {
+        const fmt = isArabic ? formatArabicDialogueText : formatDialogueText;
+        const translitRaw = 'translit' in line ? line.translit : undefined;
+        return {
+          speaker: line.speaker,
+          en: fmt(line.en, nameA, nameB),
+          translit: translitRaw ? fmt(translitRaw, nameA, nameB) : undefined,
+          tr: fmt(line.tr, nameA, nameB),
+        };
+      }),
+    [activeDialogue, nameA, nameB, isArabic]
   );
 
   useEffect(() => {
-    saveDialogueNames(nameA, nameB);
-  }, [nameA, nameB]);
+    if (isArabic) saveArabicDialogueNames(nameA, nameB);
+    else saveDialogueNames(nameA, nameB);
+  }, [nameA, nameB, isArabic]);
 
   const stopSpeech = () => {
     cancelReadingRef.current = true;
@@ -109,7 +155,7 @@ export function DrMacDialoguesTab() {
     cancelReadingRef.current = false;
     setActiveLineIdx(lineIndex);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
+    u.lang = isArabic ? 'ar-SA' : 'en-US';
     u.rate = speechRate;
     u.onend = () => setActiveLineIdx(null);
     u.onerror = () => setActiveLineIdx(null);
@@ -135,7 +181,7 @@ export function DrMacDialoguesTab() {
       }
       setActiveLineIdx(idx);
       const u = new SpeechSynthesisUtterance(lines[idx].en);
-      u.lang = 'en-US';
+      u.lang = isArabic ? 'ar-SA' : 'en-US';
       u.rate = speechRate;
       u.onend = () => {
         if (!cancelReadingRef.current) {
@@ -155,7 +201,8 @@ export function DrMacDialoguesTab() {
   const toggleDone = (id: string) => {
     setDoneMap((prev) => {
       const next = { ...prev, [id]: !prev[id] };
-      saveDoneDialogues(next);
+      if (isArabic) saveDoneArabicDialogues(next);
+      else saveDoneDialogues(next);
       return next;
     });
   };
@@ -209,7 +256,8 @@ export function DrMacDialoguesTab() {
 
     const next = [...customDialogues, newDialogue];
     setCustomDialogues(next);
-    saveCustomDialogues(next);
+    if (isArabic) saveCustomArabicDialogues(next as DrMacArabicDialogue[]);
+    else saveCustomDialogues(next as DrMacDialogue[]);
     handleSelectDialogue(newDialogue.id);
     setAddFormOpen(false);
     setFormTitle('');
@@ -221,16 +269,17 @@ export function DrMacDialoguesTab() {
     stopSpeech();
     const next = customDialogues.filter((d) => d.id !== id);
     setCustomDialogues(next);
-    saveCustomDialogues(next);
+    if (isArabic) saveCustomArabicDialogues(next as DrMacArabicDialogue[]);
+    else saveCustomDialogues(next as DrMacDialogue[]);
     if (selectedId === id) {
-      setSelectedId(DR_MAC_BUILTIN_DIALOGUES[0].id);
+      setSelectedId(builtinDialogues[0].id);
     }
   };
 
   const doneCount = allDialogues.filter((d) => doneMap[d.id]).length;
   const isDone = Boolean(doneMap[activeDialogue.id]);
-  const displayNameA = nameA.trim() || 'Fatma';
-  const displayNameB = nameB.trim() || 'Seher';
+  const displayNameA = nameA.trim() || (isArabic ? 'Ahmed' : 'Fatma');
+  const displayNameB = nameB.trim() || (isArabic ? 'Hüseyin' : 'Seher');
 
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4 pb-safe">
@@ -367,7 +416,7 @@ export function DrMacDialoguesTab() {
                 type="text"
                 value={nameA}
                 onChange={(e) => setNameA(e.target.value)}
-                placeholder="Fatma"
+                placeholder={isArabic ? 'Ahmed' : 'Fatma'}
                 className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </label>
@@ -377,7 +426,7 @@ export function DrMacDialoguesTab() {
                 type="text"
                 value={nameB}
                 onChange={(e) => setNameB(e.target.value)}
-                placeholder="Seher"
+                placeholder={isArabic ? 'Hüseyin' : 'Seher'}
                 className="w-full h-9 px-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700"
               />
             </label>
@@ -540,12 +589,29 @@ export function DrMacDialoguesTab() {
                         className="mt-0.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-dashed border-teal-600/60 bg-teal-50/60 text-teal-900 text-xs font-semibold cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5 shrink-0" />
-                        <span>Sıra sende — İngilizcesini görmek için dokun</span>
+                        <span>
+                          {isArabic
+                            ? 'Sıra sende — Arapçasını görmek için dokun'
+                            : 'Sıra sende — İngilizcesini görmek için dokun'}
+                        </span>
                       </button>
                     ) : (
-                      <div className="font-serif text-sm sm:text-base font-bold leading-snug">
-                        {line.en}
-                      </div>
+                      <>
+                        <div
+                          dir={isArabic ? 'rtl' : undefined}
+                          lang={isArabic ? 'ar' : undefined}
+                          className={`font-serif font-bold leading-snug ${
+                            isArabic ? 'text-lg sm:text-xl text-right' : 'text-sm sm:text-base'
+                          }`}
+                        >
+                          {line.en}
+                        </div>
+                        {isArabic && line.translit && (
+                          <div className="font-mono text-[11px] opacity-65 leading-snug">
+                            {line.translit}
+                          </div>
+                        )}
+                      </>
                     )}
                     {!hideTurkish && line.tr && (
                       <div className="font-serif text-xs sm:text-sm opacity-75 leading-snug">

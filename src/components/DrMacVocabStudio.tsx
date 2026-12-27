@@ -569,7 +569,7 @@ export function DrMacVocabStudio({
 
   const [mode, setMode] = useState<StudyMode>('kart');
   useEffect(() => {
-    if (isArabic && (mode === 'kurallar' || mode === 'haftalar')) {
+    if (isArabic && mode === 'sarkilar') {
       setMode('kart');
     }
   }, [isArabic, mode]);
@@ -1434,9 +1434,9 @@ export function DrMacVocabStudio({
   // Lessons (1. Ders, 2. Ders, 3. Ders, ...)
   const lessons = useMemo<DrMacLesson[]>(() => store?.lessons || [], [store]);
 
-  // Progressive virtual cumulative lessons for Dr.Mac1 (e.g. 1–3. Ders, 1–2. Ders), newest first
+  // Progressive virtual cumulative lessons for Dr.Mac1 & Dr.Mac2 (e.g. 1–3. Ders, 1–2. Ders), newest first
   const cumulativeLessonsVirtual = useMemo<DrMacLesson[]>(() => {
-    if (isArabic || lessons.length <= 1) return [];
+    if (lessons.length <= 1) return [];
     const list: DrMacLesson[] = [];
     for (let count = lessons.length; count >= 2; count--) {
       const slice = lessons.slice(0, count);
@@ -1468,7 +1468,7 @@ export function DrMacVocabStudio({
       });
     }
     return list;
-  }, [isArabic, lessons]);
+  }, [lessons]);
 
   // Latest cumulative lesson covering all added lessons in Dr.Mac1 (e.g. 1–3. Ders)
   const allAddedLessonsVirtual = cumulativeLessonsVirtual[0] || null;
@@ -1517,19 +1517,18 @@ export function DrMacVocabStudio({
     akisLessonOverride === ALL_DICTIONARY_ID ||
     (akisLessonOverride === null && !activeLesson && prefs.activePack === 0);
 
-  // In Dr.Mac1 Akış, support any selected cumulative (1–3. Ders, 1–2. Ders), single lesson, or full dictionary
+  // In Akış, support any selected cumulative (1–3. Ders, 1–2. Ders), single lesson, or full dictionary
   const effectiveAkisLesson = useMemo<DrMacLesson | null>(() => {
     if (isAkisAllDictionary) return null;
     if (akisLessonOverride) {
       return findLessonById(akisLessonOverride) || allAddedLessonsVirtual || activeLesson;
     }
     if (!activeLesson) return null;
-    if (isArabic || !allAddedLessonsVirtual) return activeLesson;
+    if (!allAddedLessonsVirtual) return activeLesson;
     return activeLesson;
   }, [
     isAkisAllDictionary,
     activeLesson,
-    isArabic,
     allAddedLessonsVirtual,
     akisLessonOverride,
     findLessonById,
@@ -1631,13 +1630,12 @@ export function DrMacVocabStudio({
   // Active study deck
   const activeDeck = useMemo<DrMacWordEntry[]>(() => {
     if (!store) return [];
-    const isDrMac1CumulativeAkis =
-      mode === 'akis' && !isArabic && Boolean(effectiveAkisLesson);
+    const isCumulativeAkis = mode === 'akis' && Boolean(effectiveAkisLesson);
 
     let base: DrMacWordEntry[];
     if (mode === 'akis' && isAkisAllDictionary) {
       base = store.words;
-    } else if (isDrMac1CumulativeAkis) {
+    } else if (isCumulativeAkis) {
       base = effectiveAkisLessonWords;
     } else if (activeLesson) {
       base = activeLessonWords;
@@ -1659,7 +1657,7 @@ export function DrMacVocabStudio({
 
     // Cumulative / full-dictionary Akış is shuffled by default; single-lesson Akış & Ezber respect prefs.isShuffled
     const isCumulativeAkisActive =
-      (isDrMac1CumulativeAkis && isCumulativeLessonId(effectiveAkisLesson?.id)) ||
+      (isCumulativeAkis && isCumulativeLessonId(effectiveAkisLesson?.id)) ||
       (mode === 'akis' && isAkisAllDictionary);
     if (isCumulativeAkisActive) {
       if (akisCumulativeShuffled) {
@@ -1672,7 +1670,6 @@ export function DrMacVocabStudio({
   }, [
     store,
     mode,
-    isArabic,
     isAkisAllDictionary,
     effectiveAkisLesson,
     effectiveAkisLessonWords,
@@ -2140,7 +2137,7 @@ export function DrMacVocabStudio({
           setAutoPhase('prompt');
           goPrevCard();
         }
-      } else if (mode === 'test' && (isArabic || testSubMode === 'kelime') && currentQuizWord) {
+      } else if (mode === 'test' && testSubMode === 'kelime' && currentQuizWord) {
         if (quizPickedId === null && ['1', '2', '3', '4'].includes(e.key)) {
           const choice = quizChoices[Number(e.key) - 1];
           if (choice) {
@@ -2158,7 +2155,6 @@ export function DrMacVocabStudio({
   }, [
     drawerOpen,
     mode,
-    isArabic,
     testSubMode,
     currentWord,
     isRevealed,
@@ -2509,7 +2505,7 @@ export function DrMacVocabStudio({
   };
 
   const moreModes: StudyMode[] = isArabic
-    ? ['test', 'sozluk']
+    ? ['test', 'sozluk', 'haftalar', 'diyalog', 'kurallar']
     : ['test', 'sozluk', 'haftalar', 'diyalog', 'sarkilar', 'kurallar'];
   const isMoreModeActive = moreModes.includes(mode);
   const moreTabLabel =
@@ -2518,7 +2514,9 @@ export function DrMacVocabStudio({
       : mode === 'sozluk'
       ? 'Sözlük'
       : mode === 'haftalar'
-      ? '50 Hafta'
+      ? isArabic
+        ? '43 Hafta'
+        : '50 Hafta'
       : mode === 'diyalog'
       ? 'Diyalog'
       : mode === 'sarkilar'
@@ -2604,12 +2602,12 @@ export function DrMacVocabStudio({
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
-              ...(!isArabic ? [{ id: 'diyalog' as const, label: 'Diyalog' }] : []),
-              ...(!isArabic ? [{ id: 'haftalar' as const, label: '50 Hafta' }] : []),
+              { id: 'diyalog', label: 'Diyalog' },
+              { id: 'haftalar', label: isArabic ? '43 Hafta' : '50 Hafta' },
               ...(!isArabic ? [{ id: 'sarkilar' as const, label: 'Şarkılar' }] : []),
               { id: 'test', label: 'Test' },
               { id: 'sozluk', label: 'Sözlük' },
-              ...(!isArabic ? [{ id: 'kurallar' as const, label: 'Kurallar' }] : []),
+              { id: 'kurallar', label: 'Kurallar' },
             ] as { id: StudyMode; label: string }[]
           ).map((item) => {
             const active = mode === item.id;
@@ -2674,7 +2672,7 @@ export function DrMacVocabStudio({
         mode !== 'diyalog' &&
         mode !== 'haftalar' &&
         mode !== 'sarkilar' &&
-        !(mode === 'test' && !isArabic && testSubMode === 'haftalik') && (
+        !(mode === 'test' && testSubMode === 'haftalik') && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
             <div
               className="h-full bg-slate-900 transition-[width] duration-300"
@@ -2683,7 +2681,7 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, 50 Hafta, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
@@ -2692,7 +2690,7 @@ export function DrMacVocabStudio({
           mode === 'diyalog' ||
           mode === 'haftalar' ||
           mode === 'sarkilar' ||
-          (mode === 'test' && !isArabic && testSubMode === 'haftalik')
+          (mode === 'test' && testSubMode === 'haftalik')
             ? 'overflow-y-auto'
             : 'overflow-hidden'
         }`}
@@ -3289,7 +3287,7 @@ export function DrMacVocabStudio({
                   </div>
 
                   <div className="flex items-center justify-end gap-1 shrink-0">
-                    {((!isArabic && allAddedLessonsVirtual && akisLessonOverride === null) ||
+                    {((allAddedLessonsVirtual && akisLessonOverride === null) ||
                       isAkisAllDictionary) && (
                       <button
                         type="button"
@@ -3695,40 +3693,38 @@ export function DrMacVocabStudio({
               />
             )}
 
-            {/* 3. TEST (DR.MAC1: HAFTALIK KONU TESTİ + KELİME TESTİ) */}
+            {/* 3. TEST (HAFTALIK KONU TESTİ + KELİME TESTİ) */}
             {mode === 'test' && (
               <>
-                {!isArabic && (
-                  <div className="shrink-0 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 flex items-center justify-center">
-                    <div className="inline-flex items-center rounded-xl border border-black/15 p-0.5 bg-white">
-                      <button
-                        type="button"
-                        onClick={() => setTestSubMode('haftalik')}
-                        className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                          testSubMode === 'haftalik'
-                            ? 'kindle-btn-active'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Haftalık Konu Testi
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTestSubMode('kelime')}
-                        className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
-                          testSubMode === 'kelime'
-                            ? 'kindle-btn-active'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        Kelime Testi
-                      </button>
-                    </div>
+                <div className="shrink-0 w-full max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 flex items-center justify-center">
+                  <div className="inline-flex items-center rounded-xl border border-black/15 p-0.5 bg-white">
+                    <button
+                      type="button"
+                      onClick={() => setTestSubMode('haftalik')}
+                      className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        testSubMode === 'haftalik'
+                          ? 'kindle-btn-active'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Haftalık Konu Testi
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTestSubMode('kelime')}
+                      className={`min-h-[32px] px-3 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                        testSubMode === 'kelime'
+                          ? 'kindle-btn-active'
+                          : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                    >
+                      Kelime Testi
+                    </button>
                   </div>
-                )}
+                </div>
 
-                {!isArabic && testSubMode === 'haftalik' ? (
-                  <DrMacWeeklyQuizTab />
+                {testSubMode === 'haftalik' ? (
+                  <DrMacWeeklyQuizTab variant={variant} />
                 ) : (
                   <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4">
                     {!currentQuizWord ? (
@@ -3933,17 +3929,17 @@ export function DrMacVocabStudio({
               </>
             )}
 
-            {/* 5. 50 HAFTALIK VİDEO DERSLERİ (SADECE DR.MAC1) */}
-            {!isArabic && mode === 'haftalar' && <DrMacWeeklyVideosTab />}
+            {/* 5. HAFTALIK VİDEO DERSLERİ (DR.MAC1: 50 HAFTA · DR.MAC2: 1. KUR 25 HAFTA) */}
+            {mode === 'haftalar' && <DrMacWeeklyVideosTab variant={variant} />}
 
-            {/* 5A. DİYALOG SEKMESİ (SADECE DR.MAC1) */}
-            {!isArabic && mode === 'diyalog' && <DrMacDialoguesTab />}
+            {/* 5A. DİYALOG SEKMESİ (DR.MAC1 & DR.MAC2) */}
+            {mode === 'diyalog' && <DrMacDialoguesTab variant={variant} />}
 
             {/* 5B. ŞARKILAR SEKMESİ (SADECE DR.MAC1) */}
             {!isArabic && mode === 'sarkilar' && <DrMacSongsTab />}
 
-            {/* 6. TOPLULUK KURALLARI (SADECE DR.MAC1) */}
-            {!isArabic && mode === 'kurallar' && <DrMacCommunityRulesTab />}
+            {/* 6. TOPLULUK KURALLARI (DR.MAC1 & DR.MAC2) */}
+            {mode === 'kurallar' && <DrMacCommunityRulesTab variant={variant} />}
 
             {/* 4. SÖZLÜK (KINDLE LEXICON BOOK) */}
             {mode === 'sozluk' && (
@@ -4316,50 +4312,48 @@ export function DrMacVocabStudio({
                 <Search className="w-4 h-4 shrink-0" />
                 <span>Sözlük</span>
               </button>
+              <button
+                type="button"
+                onClick={() => switchMode('diyalog')}
+                className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  mode === 'diyalog' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <MessageCircle className="w-4 h-4 shrink-0" />
+                <span>Diyalog</span>
+              </button>
               {!isArabic && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('diyalog')}
-                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
-                      mode === 'diyalog' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                    }`}
-                  >
-                    <MessageCircle className="w-4 h-4 shrink-0" />
-                    <span>Diyalog</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('sarkilar')}
-                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
-                      mode === 'sarkilar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                    }`}
-                  >
-                    <Music className="w-4 h-4 shrink-0" />
-                    <span>Şarkılar</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('haftalar')}
-                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
-                      mode === 'haftalar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                    }`}
-                  >
-                    <Tv className="w-4 h-4 shrink-0" />
-                    <span>50 Hafta</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => switchMode('kurallar')}
-                    className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
-                      mode === 'kurallar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                    }`}
-                  >
-                    <ShieldCheck className="w-4 h-4 shrink-0" />
-                    <span>Kurallar</span>
-                  </button>
-                </>
+                <button
+                  type="button"
+                  onClick={() => switchMode('sarkilar')}
+                  className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                    mode === 'sarkilar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                  }`}
+                >
+                  <Music className="w-4 h-4 shrink-0" />
+                  <span>Şarkılar</span>
+                </button>
               )}
+              <button
+                type="button"
+                onClick={() => switchMode('haftalar')}
+                className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  mode === 'haftalar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <Tv className="w-4 h-4 shrink-0" />
+                <span>{isArabic ? '43 Hafta' : '50 Hafta'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('kurallar')}
+                className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  mode === 'kurallar' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span>Kurallar</span>
+              </button>
             </div>
           </div>
         </div>

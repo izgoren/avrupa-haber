@@ -19,16 +19,37 @@ import {
   type DrMacWeeklyVideoLesson,
 } from '../data/drMac50WeekLessons';
 import { DR_MAC_50_WEEK_NOTES } from '../data/drMac50WeekNotes';
+import {
+  DR_MAC_ARABIC_1KUR_CHANNEL,
+  DR_MAC_ARABIC_1KUR_LESSONS,
+  DR_MAC_ARABIC_1KUR_PLAYLIST_ID,
+  DR_MAC_ARABIC_1KUR_PLAYLIST_URL,
+} from '../data/drMacArabic1KurLessons';
+import { DR_MAC_ARABIC_1KUR_NOTES } from '../data/drMacArabic1KurNotes';
+import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 
 type WeekFilter = 'kur-1' | 'kur-2' | 'tumu' | 'kalan' | 'tamamlanan';
 
-const STORAGE_WATCHED_KEY = 'pusula_drmac1_50week_watched_v1';
-const STORAGE_LAST_WEEK_KEY = 'pusula_drmac1_50week_last_id_v1';
+interface DrMacWeeklyVideosTabProps {
+  variant?: DrMacDeckVariant;
+}
 
-function loadWatchedIds(): Record<string, boolean> {
+function getStorageKeys(isArabic: boolean) {
+  return isArabic
+    ? {
+        watched: 'pusula_drmac2_1kur_watched_v1',
+        last: 'pusula_drmac2_1kur_last_id_v1',
+      }
+    : {
+        watched: 'pusula_drmac1_50week_watched_v1',
+        last: 'pusula_drmac1_50week_last_id_v1',
+      };
+}
+
+function loadWatchedIds(storageKey: string): Record<string, boolean> {
   if (typeof window === 'undefined') return {};
   try {
-    const raw = localStorage.getItem(STORAGE_WATCHED_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? (parsed as Record<string, boolean>) : {};
@@ -37,18 +58,21 @@ function loadWatchedIds(): Record<string, boolean> {
   }
 }
 
-function loadLastSelectedId(): string {
-  if (typeof window === 'undefined') return DR_MAC_50_WEEK_LESSONS[0].id;
+function loadLastSelectedId(
+  storageKey: string,
+  lessons: DrMacWeeklyVideoLesson[]
+): string {
+  if (typeof window === 'undefined') return lessons[0].id;
   try {
-    const raw = localStorage.getItem(STORAGE_LAST_WEEK_KEY);
+    const raw = localStorage.getItem(storageKey);
     if (raw) {
-      const kur1Match = DR_MAC_50_WEEK_LESSONS.find((l) => l.id === raw && l.kur === 1);
-      if (kur1Match) return kur1Match.id;
+      const match = lessons.find((l) => l.id === raw);
+      if (match) return match.id;
     }
   } catch {
     // ignore storage errors
   }
-  return DR_MAC_50_WEEK_LESSONS[0].id;
+  return lessons[0].id;
 }
 
 function normalizeTr(raw: string): string {
@@ -63,72 +87,92 @@ function normalizeTr(raw: string): string {
     .trim();
 }
 
-export function DrMacWeeklyVideosTab() {
-  const [watched, setWatched] = useState<Record<string, boolean>>(() => loadWatchedIds());
-  const [selectedId, setSelectedId] = useState<string>(() => loadLastSelectedId());
+export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTabProps) {
+  const isArabic = variant === 'dr-mac-2';
+  const allLessons = isArabic ? DR_MAC_ARABIC_1KUR_LESSONS : DR_MAC_50_WEEK_LESSONS;
+  const notesMap = isArabic ? DR_MAC_ARABIC_1KUR_NOTES : DR_MAC_50_WEEK_NOTES;
+  const playlistId = isArabic ? DR_MAC_ARABIC_1KUR_PLAYLIST_ID : DR_MAC_50_WEEK_PLAYLIST_ID;
+  const playlistUrl = isArabic ? DR_MAC_ARABIC_1KUR_PLAYLIST_URL : DR_MAC_50_WEEK_PLAYLIST_URL;
+  const channelName = isArabic ? DR_MAC_ARABIC_1KUR_CHANNEL : DR_MAC_50_WEEK_CHANNEL;
+  const storageKeys = useMemo(() => getStorageKeys(isArabic), [isArabic]);
+
+  const [watched, setWatched] = useState<Record<string, boolean>>(() =>
+    loadWatchedIds(getStorageKeys(isArabic).watched)
+  );
+  const [selectedId, setSelectedId] = useState<string>(() =>
+    loadLastSelectedId(getStorageKeys(isArabic).last, allLessons)
+  );
   const [playerActive, setPlayerActive] = useState<boolean>(false);
   const [filter, setFilter] = useState<WeekFilter>('kur-1');
   const [query, setQuery] = useState<string>('');
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_WATCHED_KEY, JSON.stringify(watched));
-    } catch {
-      // ignore storage errors
-    }
-  }, [watched]);
+    setWatched(loadWatchedIds(storageKeys.watched));
+    setSelectedId(loadLastSelectedId(storageKeys.last, allLessons));
+    setPlayerActive(false);
+    setFilter('kur-1');
+    setQuery('');
+  }, [storageKeys, allLessons]);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_LAST_WEEK_KEY, selectedId);
+      localStorage.setItem(storageKeys.watched, JSON.stringify(watched));
     } catch {
       // ignore storage errors
     }
-  }, [selectedId]);
+  }, [watched, storageKeys.watched]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKeys.last, selectedId);
+    } catch {
+      // ignore storage errors
+    }
+  }, [selectedId, storageKeys.last]);
 
   const activeLesson = useMemo<DrMacWeeklyVideoLesson>(() => {
-    if (selectedId === DR_MAC_50_WEEK_INTRO.id) return DR_MAC_50_WEEK_INTRO;
-    return DR_MAC_50_WEEK_LESSONS.find((l) => l.id === selectedId) || DR_MAC_50_WEEK_LESSONS[0];
-  }, [selectedId]);
+    if (!isArabic && selectedId === DR_MAC_50_WEEK_INTRO.id) return DR_MAC_50_WEEK_INTRO;
+    return allLessons.find((l) => l.id === selectedId) || allLessons[0];
+  }, [selectedId, isArabic, allLessons]);
 
   const activeWeekIdx = useMemo(
-    () => DR_MAC_50_WEEK_LESSONS.findIndex((l) => l.id === activeLesson.id),
-    [activeLesson.id]
+    () => allLessons.findIndex((l) => l.id === activeLesson.id),
+    [allLessons, activeLesson.id]
   );
 
   const stats = useMemo(() => {
     let totalDone = 0;
     let kur1Done = 0;
     let kur2Done = 0;
-    for (const l of DR_MAC_50_WEEK_LESSONS) {
+    for (const l of allLessons) {
       if (watched[l.id]) {
         totalDone++;
         if (l.kur === 1) kur1Done++;
         if (l.kur === 2) kur2Done++;
       }
     }
-    const pct = Math.round((totalDone / DR_MAC_50_WEEK_LESSONS.length) * 100);
+    const pct = allLessons.length > 0 ? Math.round((totalDone / allLessons.length) * 100) : 0;
     return { totalDone, kur1Done, kur2Done, pct };
-  }, [watched]);
+  }, [watched, allLessons]);
 
   const filteredLessons = useMemo(() => {
     const q = normalizeTr(query);
-    return DR_MAC_50_WEEK_LESSONS.filter((lesson) => {
+    return allLessons.filter((lesson) => {
       if (filter === 'kur-1' && lesson.kur !== 1) return false;
       if (filter === 'kur-2' && lesson.kur !== 2) return false;
       if (filter === 'kalan' && watched[lesson.id]) return false;
       if (filter === 'tamamlanan' && !watched[lesson.id]) return false;
       if (!q) return true;
-      const note = DR_MAC_50_WEEK_NOTES[lesson.id];
+      const note = notesMap[lesson.id];
       const rulesText = note?.rules?.map((r) => `${r.code} ${r.title} ${r.detail}`).join(' ') ?? '';
       const hay = normalizeTr(
         `${lesson.week}. hafta ${lesson.topic} ${lesson.rawTitle} ${note?.summary ?? ''} ${note?.rule ?? ''} ${rulesText}`
       );
       return hay.includes(q);
     });
-  }, [filter, query, watched]);
+  }, [filter, query, watched, allLessons, notesMap]);
 
-  const activeNote = DR_MAC_50_WEEK_NOTES[activeLesson.id];
+  const activeNote = notesMap[activeLesson.id];
 
   const toggleWatched = (id: string) => {
     setWatched((prev) => {
@@ -147,42 +191,51 @@ export function DrMacWeeklyVideosTab() {
     setPlayerActive(openPlayer);
   };
 
-  const watchUrl = `https://www.youtube.com/watch?v=${activeLesson.videoId}&list=${DR_MAC_50_WEEK_PLAYLIST_ID}`;
+  const watchUrl = `https://www.youtube.com/watch?v=${activeLesson.videoId}&list=${playlistId}`;
   const embedUrl = `https://www.youtube-nocookie.com/embed/${activeLesson.videoId}?rel=0&modestbranding=1&autoplay=1`;
   const thumbUrl = `https://i.ytimg.com/vi/${activeLesson.videoId}/hqdefault.jpg`;
 
   return (
     <div className="w-full max-w-6xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-4 pb-safe">
-      {/* Header & 50-Week Progress */}
+      {/* Header & Progress */}
       <section className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <div className="text-xs font-mono font-bold uppercase tracking-wider opacity-65">
-              {DR_MAC_50_WEEK_CHANNEL} · WhatsEnglish Genel (1. + 2. Kur)
+              {channelName} ·{' '}
+              {isArabic
+                ? '2026 WhatsArapp Güncel Konu Anlatımı (1. + 2. Kur)'
+                : 'WhatsEnglish Genel (1. + 2. Kur)'}
             </div>
             <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
-              50 Haftalık İngilizce Video Dersleri
+              {isArabic
+                ? 'Arapça Güncel Video Dersleri ve Konu Anlatımları (43 Hafta)'
+                : '50 Haftalık İngilizce Video Dersleri'}
             </h1>
             <p className="font-serif text-xs sm:text-sm opacity-75">
-              1–25. Hafta (1. Kur) ve 26–50. Hafta (2. Kur) tüm konu anlatımları.
+              {isArabic
+                ? '1–25. Hafta (1. Kur) ve 26–43. Hafta (2. Kur) 2025–2026 güncel video dersleri, gramer kuralları ve örnekler.'
+                : '1–25. Hafta (1. Kur) ve 26–50. Hafta (2. Kur) tüm konu anlatımları.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => selectLesson(DR_MAC_50_WEEK_INTRO, true)}
-              className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
-                activeLesson.id === DR_MAC_50_WEEK_INTRO.id
-                  ? 'kindle-btn-active'
-                  : 'kindle-btn-secondary'
-              }`}
-            >
-              <Play className="w-3.5 h-3.5 shrink-0" />
-              <span>WhatsEnglish Nedir? ({DR_MAC_50_WEEK_INTRO.duration})</span>
-            </button>
+            {!isArabic && (
+              <button
+                type="button"
+                onClick={() => selectLesson(DR_MAC_50_WEEK_INTRO, true)}
+                className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                  activeLesson.id === DR_MAC_50_WEEK_INTRO.id
+                    ? 'kindle-btn-active'
+                    : 'kindle-btn-secondary'
+                }`}
+              >
+                <Play className="w-3.5 h-3.5 shrink-0" />
+                <span>WhatsEnglish Nedir? ({DR_MAC_50_WEEK_INTRO.duration})</span>
+              </button>
+            )}
             <a
-              href={DR_MAC_50_WEEK_PLAYLIST_URL}
+              href={playlistUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="min-h-[36px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
@@ -197,10 +250,12 @@ export function DrMacWeeklyVideosTab() {
         <div className="space-y-1.5 pt-1">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono font-bold tabular-nums">
             <span>
-              Tamamlanan: {stats.totalDone} / 50 Hafta (%{stats.pct})
+              Tamamlanan: {stats.totalDone} / {allLessons.length} Hafta (%{stats.pct})
             </span>
             <span className="opacity-75">
-              1. Kur: {stats.kur1Done}/25 · 2. Kur: {stats.kur2Done}/25
+              {isArabic
+                ? `1. Kur: ${stats.kur1Done}/25 · 2. Kur: ${stats.kur2Done}/${allLessons.length - 25}`
+                : `1. Kur: ${stats.kur1Done}/25 · 2. Kur: ${stats.kur2Done}/25`}
             </span>
           </div>
           <div className="h-2 w-full rounded-full bg-current/10 overflow-hidden">
@@ -294,7 +349,7 @@ export function DrMacWeeklyVideosTab() {
                   disabled={activeWeekIdx <= 0}
                   onClick={() => {
                     if (activeWeekIdx > 0) {
-                      selectLesson(DR_MAC_50_WEEK_LESSONS[activeWeekIdx - 1], playerActive);
+                      selectLesson(allLessons[activeWeekIdx - 1], playerActive);
                     }
                   }}
                   className="min-h-[38px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
@@ -306,14 +361,14 @@ export function DrMacWeeklyVideosTab() {
                 <button
                   type="button"
                   disabled={
-                    activeWeekIdx < 0 || activeWeekIdx >= DR_MAC_50_WEEK_LESSONS.length - 1
+                    activeWeekIdx < 0 || activeWeekIdx >= allLessons.length - 1
                   }
                   onClick={() => {
                     if (
                       activeWeekIdx >= 0 &&
-                      activeWeekIdx < DR_MAC_50_WEEK_LESSONS.length - 1
+                      activeWeekIdx < allLessons.length - 1
                     ) {
-                      selectLesson(DR_MAC_50_WEEK_LESSONS[activeWeekIdx + 1], playerActive);
+                      selectLesson(allLessons[activeWeekIdx + 1], playerActive);
                     }
                   }}
                   className="min-h-[38px] px-3 rounded-xl border kindle-btn-primary text-xs font-bold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
@@ -463,13 +518,21 @@ export function DrMacWeeklyVideosTab() {
           {/* Filter Strip */}
           <div className="flex flex-wrap items-center gap-1">
             {(
-              [
-                { id: 'kur-1', label: '1. Kur (1–25)' },
-                { id: 'kur-2', label: '2. Kur (26–50)' },
-                { id: 'tumu', label: 'Tümü (50)' },
-                { id: 'kalan', label: `Kalan (${50 - stats.totalDone})` },
-                { id: 'tamamlanan', label: `Biten (${stats.totalDone})` },
-              ] as { id: WeekFilter; label: string }[]
+              isArabic
+                ? ([
+                    { id: 'kur-1', label: '1. Kur (1–25)' },
+                    { id: 'kur-2', label: `2. Kur (26–${allLessons.length})` },
+                    { id: 'tumu', label: `Tümü (${allLessons.length})` },
+                    { id: 'kalan', label: `Kalan (${allLessons.length - stats.totalDone})` },
+                    { id: 'tamamlanan', label: `Biten (${stats.totalDone})` },
+                  ] as { id: WeekFilter; label: string }[])
+                : ([
+                    { id: 'kur-1', label: '1. Kur (1–25)' },
+                    { id: 'kur-2', label: '2. Kur (26–50)' },
+                    { id: 'tumu', label: 'Tümü (50)' },
+                    { id: 'kalan', label: `Kalan (${allLessons.length - stats.totalDone})` },
+                    { id: 'tamamlanan', label: `Biten (${stats.totalDone})` },
+                  ] as { id: WeekFilter; label: string }[])
             ).map((f) => (
               <button
                 key={f.id}

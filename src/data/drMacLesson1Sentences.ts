@@ -1653,11 +1653,289 @@ export const DR_MAC2_EXERCISES: Lesson1SentenceExercise[] = [
   },
 ];
 
+// =============================================================================
+// DR.MAC 2 (ARAPÇA) — 3. HAFTA: SORU EDATLARI (أدوات الاستفهام) VE LEYSE (301–308)
+// =============================================================================
+
+export const DR_MAC2_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'ar-l3-01',
+    week: 3,
+    tr: 'Kim büyüktür?',
+    target: 'مَنْ كَبِيرٌ؟',
+    translit: 'men kebîrun?',
+    tokens: [
+      { text: 'مَنْ', translit: 'men' },
+      { text: 'كَبِيرٌ؟', translit: 'kebîrun?' },
+    ],
+    grammarNote: '301: "büyük" kelimesi yüklem olduğu için elif-lam takısı almaz.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-02',
+    week: 3,
+    tr: 'Büyük kimdir?',
+    target: 'مَنِ الْكَبِيرُ؟',
+    translit: 'meni’l-kebîru?',
+    tokens: [
+      { text: 'مَنِ', translit: 'meni' },
+      { text: 'الْكَبِيرُ؟', translit: 'el-kebîru?' },
+    ],
+    grammarNote: '301: "Büyük" kelimesi özne olduğu için elif-lam takısı alır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-03',
+    week: 3,
+    tr: 'Ev büyük müdür?',
+    target: 'هَلِ الْبَيْتُ كَبِيرٌ؟',
+    translit: 'heli’l-beytu kebîrun?',
+    tokens: [
+      { text: 'هَلِ', translit: 'heli' },
+      { text: 'الْبَيْتُ', translit: 'el-beytu' },
+      { text: 'كَبِيرٌ؟', translit: 'kebîrun?' },
+    ],
+    grammarNote: '301–308: Düz isim cümlesinin başına "هَلْ" getirilerek soru yapılır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-04',
+    week: 3,
+    tr: 'Evet, ev büyüktür.',
+    target: 'نَعَمْ، الْبَيْتُ كَبِيرٌ',
+    translit: 'neam, el-beytu kebîrun',
+    tokens: [
+      { text: 'نَعَمْ،', translit: 'neam,' },
+      { text: 'الْبَيْتُ', translit: 'el-beytu' },
+      { text: 'كَبِيرٌ', translit: 'kebîrun' },
+    ],
+    grammarNote: '3. Hafta olumlu cevap: "نَعَمْ" (evet) cümle başında gelir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l3-05',
+    week: 3,
+    tr: 'Hayır, ev büyük değildir.',
+    target: 'لَا، الْبَيْتُ لَيْسَ كَبِيرًا',
+    translit: 'lâ, el-beytu leyse kebîran',
+    tokens: [
+      { text: 'لَا،', translit: 'lâ,' },
+      { text: 'الْبَيْتُ', translit: 'el-beytu' },
+      { text: 'لَيْسَ', translit: 'leyse' },
+      { text: 'كَبِيرًا', translit: 'kebîran' },
+    ],
+    grammarNote: '307: "لَا" (hayır) ve "لَيْسَ" (değil) ile olumsuz isim cümlesi.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'ar-l3-06',
+    week: 3,
+    tr: 'Kim küçüktür?',
+    target: 'مَنْ صَغِيرٌ؟',
+    translit: 'men sagîrun?',
+    tokens: [
+      { text: 'مَنْ', translit: 'men' },
+      { text: 'صَغِيرٌ؟', translit: 'sagîrun?' },
+    ],
+    grammarNote: '301: "küçük" yüklem olduğu için elif-lamsız gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-07',
+    week: 3,
+    tr: 'Su soğuk mu?',
+    target: 'هَلِ الْمَاءُ بَارِدٌ؟',
+    translit: 'heli’l-mâu bâridun?',
+    tokens: [
+      { text: 'هَلِ', translit: 'heli' },
+      { text: 'الْمَاءُ', translit: 'el-mâu' },
+      { text: 'بَارِدٌ؟', translit: 'bâridun?' },
+    ],
+    grammarNote: '301 Alıştırma: "اَلْمَاءُ بَارِدٌ" başına "هَلْ" getirilerek soru olur.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-08',
+    week: 3,
+    tr: 'Balık nasıldır?',
+    target: 'كَيْفَ السَّمَكُ؟',
+    translit: 'keyfe’s-semeku?',
+    tokens: [
+      { text: 'كَيْفَ', translit: 'keyfe' },
+      { text: 'السَّمَكُ؟', translit: 'es-semeku?' },
+    ],
+    grammarNote: '301 Alıştırma: "السَّمَكُ" özne olduğu için elif-lamlı gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-09',
+    week: 3,
+    tr: 'Küçük çocuk nerededir?',
+    target: 'أَيْنَ الطِّفْلُ الصَّغِيرُ؟',
+    translit: 'eyne’t-tıflu’s-sagîru?',
+    tokens: [
+      { text: 'أَيْنَ', translit: 'eyne' },
+      { text: 'الطِّفْلُ', translit: 'et-tıflu' },
+      { text: 'الصَّغِيرُ؟', translit: 'es-sagîru?' },
+    ],
+    grammarNote: '302 Alıştırma: Özne olan sıfat tamlaması elif-lamlı gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-10',
+    week: 3,
+    tr: 'Kırmızı balık nerededir?',
+    target: 'أَيْنَ السَّمَكُ الْأَحْمَرُ؟',
+    translit: 'eyne’s-semeku’l-ahmeru?',
+    tokens: [
+      { text: 'أَيْنَ', translit: 'eyne' },
+      { text: 'السَّمَكُ', translit: 'es-semeku' },
+      { text: 'الْأَحْمَرُ؟', translit: 'el-ahmeru?' },
+    ],
+    grammarNote: '302: "kırmızı balık" özne olduğu için elif-lam takılı gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-11',
+    week: 3,
+    tr: 'Çocuğun kalemi beyaz mıdır?',
+    target: 'هَلْ قَلَمُ الطِّفْلِ أَبْيَضُ؟',
+    translit: 'hel kalemu’t-tıfli ebyadu?',
+    tokens: [
+      { text: 'هَلْ', translit: 'hel' },
+      { text: 'قَلَمُ', translit: 'kalemu' },
+      { text: 'الطِّفْلِ', translit: 'et-tıfli' },
+      { text: 'أَبْيَضُ؟', translit: 'ebyadu?' },
+    ],
+    grammarNote: '302: İsim tamlamalı cümlenin başına "هَلْ" getirilir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-12',
+    week: 3,
+    tr: 'Kaç öğrenci uzaktır?',
+    target: 'كَمْ طَالِبٌ بَعِيدٌ؟',
+    translit: 'kem tâlibun baîdun?',
+    tokens: [
+      { text: 'كَمْ', translit: 'kem' },
+      { text: 'طَالِبٌ', translit: 'tâlibun' },
+      { text: 'بَعِيدٌ؟', translit: 'baîdun?' },
+    ],
+    grammarNote: '303: "كَمْ" edatından sonra mübteda bile olsa kelime belirsiz (nekre) gelir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-13',
+    week: 3,
+    tr: 'Saat kaçtır?',
+    target: 'كَمِ السَّاعَةُ؟',
+    translit: 'kemi’s-sâatu?',
+    tokens: [
+      { text: 'كَمِ', translit: 'kemi' },
+      { text: 'السَّاعَةُ؟', translit: 'es-sâatu?' },
+    ],
+    grammarNote: '303: "كَمْ سَاعَةً؟" (kaç adet saat?) ↔ "كَمِ السَّاعَةُ؟" (saat kaçtır?).',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-14',
+    week: 3,
+    tr: 'Hangi öğrenci hızlıdır?',
+    target: 'أَيُّ تِلْمِيذٍ سَرِيعٌ؟',
+    translit: 'eyyu tilmîzin serîun?',
+    tokens: [
+      { text: 'أَيُّ', translit: 'eyyu' },
+      { text: 'تِلْمِيذٍ', translit: 'tilmîzin' },
+      { text: 'سَرِيعٌ؟', translit: 'serîun?' },
+    ],
+    grammarNote: '305: "أَيُّ" sonrası elif-lamsız gelirse "hangi" anlamı verir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-15',
+    week: 3,
+    tr: 'Denizin hangi kısmı?',
+    target: 'أَيُّ الْبَحْرِ؟',
+    translit: 'eyyu’l-bahri?',
+    tokens: [
+      { text: 'أَيُّ', translit: 'eyyu' },
+      { text: 'الْبَحْرِ؟', translit: 'el-bahri?' },
+    ],
+    grammarNote: '306: "أَيُّ" sonrası tekil + elif-lamlı gelirse "hangi kısmı / bölümü / türü" anlamı verir.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'ar-l3-16',
+    week: 3,
+    tr: 'Öğrenci hızlı değildir (leyse başta).',
+    target: 'لَيْسَ الطَّالِبُ سَرِيعًا',
+    translit: 'leyse’t-tâlibu serîan',
+    tokens: [
+      { text: 'لَيْسَ', translit: 'leyse' },
+      { text: 'الطَّالِبُ', translit: 'et-tâlibu' },
+      { text: 'سَرِيعًا', translit: 'serîan' },
+    ],
+    grammarNote: '307: "لَيْسَ" özneden önce gelebilir.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'ar-l3-17',
+    week: 3,
+    tr: 'Öğrenci hızlı değildir (leyse özneden sonra).',
+    target: 'الطَّالِبُ لَيْسَ سَرِيعًا',
+    translit: 'et-tâlibu leyse serîan',
+    tokens: [
+      { text: 'الطَّالِبُ', translit: 'et-tâlibu' },
+      { text: 'لَيْسَ', translit: 'leyse' },
+      { text: 'سَرِيعًا', translit: 'serîan' },
+    ],
+    grammarNote: '307: "لَيْسَ" özneden sonra (yüklemden önce) de gelebilir.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'ar-l3-18',
+    week: 3,
+    tr: 'Ekmek soğuk değildir.',
+    target: 'لَيْسَ الْخُبْزُ بَارِدًا',
+    translit: 'leyse’l-hubzu bâridan',
+    tokens: [
+      { text: 'لَيْسَ', translit: 'leyse' },
+      { text: 'الْخُبْزُ', translit: 'el-hubzu' },
+      { text: 'بَارِدًا', translit: 'bâridan' },
+    ],
+    grammarNote: '307 Alıştırma: "الْخُبْزُ لَيْسَ بَارِدًا" şeklinde de kurulabilir.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'ar-l3-19',
+    week: 3,
+    tr: 'Sen yeni misin?',
+    target: 'هَلْ أَنْتَ جَدِيدٌ؟',
+    translit: 'hel ente cedîdun?',
+    tokens: [
+      { text: 'هَلْ', translit: 'hel' },
+      { text: 'أَنْتَ', translit: 'ente' },
+      { text: 'جَدِيدٌ؟', translit: 'cedîdun?' },
+    ],
+    grammarNote: '308: "أَأَنْتَ جَدِيدٌ؟" biçiminde "أَ" bitişik yazılarak da sorulabilir.',
+    category: 'soru-cumlesi',
+  },
+];
+
+export const DR_MAC2_ALL_EXERCISES: Lesson1SentenceExercise[] = [
+  ...DR_MAC2_EXERCISES,
+  ...DR_MAC2_WEEK3_EXERCISES,
+];
+
 export function getLessonExercises(
   variant: DrMacDeckVariant,
   scope: SentenceWeekScope = 'hafta-1'
 ): Lesson1SentenceExercise[] {
-  if (variant === 'dr-mac-2') return DR_MAC2_EXERCISES;
+  if (variant === 'dr-mac-2') {
+    if (scope === 'hafta-1') return DR_MAC2_EXERCISES;
+    if (scope === 'hafta-3') return DR_MAC2_WEEK3_EXERCISES;
+    return DR_MAC2_ALL_EXERCISES;
+  }
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_EXERCISES;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_EXERCISES;
   if (scope === 'hafta-3') return DR_MAC1_WEEK3_EXERCISES;

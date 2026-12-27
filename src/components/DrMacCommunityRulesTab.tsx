@@ -7,6 +7,7 @@ import {
   type CommunityRuleCategoryId,
   type StudentAttentionPoint,
 } from '../data/drMac1CommunityRules';
+import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
 
 function normalizeSearch(text: string): string {
   return text
@@ -37,7 +38,8 @@ const SEVERITY_CLASSES: Record<StudentAttentionPoint['severity'], string> = {
   gunluk: 'bg-teal-100 text-teal-900 border-teal-200',
 };
 
-export function DrMacCommunityRulesTab() {
+export function DrMacCommunityRulesTab({ variant = 'dr-mac' }: { variant?: DrMacDeckVariant }) {
+  const isArabic = variant === 'dr-mac-2';
   const [category, setCategory] = useState<CommunityRuleCategoryId>('tumu');
   const [query, setQuery] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
@@ -108,7 +110,7 @@ export function DrMacCommunityRulesTab() {
           <div className="space-y-1 min-w-0">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider opacity-70">
               <ShieldCheck className="w-4 h-4 shrink-0" />
-              <span>Dr.Mac1 · WhatsEnglish Genel</span>
+              <span>{isArabic ? 'Dr.Mac2 · WhatsArapp 1. Kur' : 'Dr.Mac1 · WhatsEnglish Genel'}</span>
             </div>
             <h1 className="font-serif text-xl sm:text-2xl font-bold tracking-tight">
               Topluluk Kuralları (Soru &amp; Cevap)
