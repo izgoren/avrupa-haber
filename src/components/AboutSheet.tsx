@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.79';
+export const APP_VERSION = '2.7.80';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac2 (Arapça) video dersleri 2025–2026 güncel WhatsArapp oynatma listesindeki 43 haftalık (1. Kur 1–25 ve 2. Kur 26–43) tüm derslerle güncellendi.',
+  'Dr.Mac2 (Arapça) 2. Hafta ve 4. Hafta ders kelimeleri, deyimleri, 2. Hafta diyalogu, 409–410 kuralları, cümle alıştırmaları ve kümülatif 1–4. Ders akışı eklendi.',
 ];
 
 interface AboutSheetProps {

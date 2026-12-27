@@ -8,9 +8,9 @@ export const DR_MAC_ARABIC_1KUR_NOTES: Record<string, DrMacWeeklyLessonNote> = {
     rules: [
       {
         code: '101',
-        title: 'İsim Cümlesi (Mübteda – Haber)',
+        title: 'İsim Cümlesinin İki Öğesi',
         detail:
-          'Özne (mübteda) belirli (الـ) gelir, yüklem (haber) belirsiz (tenvinli) gelir: "اَلْبَيْتُ كَبِيرٌ" (Ev büyüktür).',
+          'İsim cümlelerinde iki öğe vardır: Özne (mübteda) ile yüklem (haber). Özne (mübteda) belirli (الـ), yüklem (haber) belirsiz (tenvinli) gelir: "اَلْبَيْتُ كَبِيرٌ" (Ev büyüktür).',
       },
       {
         code: '102',
@@ -20,40 +20,47 @@ export const DR_MAC_ARABIC_1KUR_NOTES: Record<string, DrMacWeeklyLessonNote> = {
       },
       {
         code: '103',
-        title: 'Şemsi ve Kameri Harfler',
+        title: 'Özne (Mübteda) ve Yüklem (Haber) Örneği',
         detail:
-          'Şemsi harflerde "el-" lamı okunmaz, harf şeddeli okunur ("اَلسَّمَكُ" → es-semeku, "اَلطِّفْلُ" → et-tıflu); kameri harflerde "el-" açık okunur ("اَلْبَيْتُ" → el-beytu).',
+          '"Adam büyüktür" (اَلرَّجُلُ كَبِيرٌ) cümlesinde "adam" kelimesi özne (mübteda), "büyüktür" kelimesi ise yüklemdir (haber).',
       },
     ],
     examples: [
+      { en: 'اَلرَّجُلُ كَبِيرٌ (er-raculu kebîrun)', tr: 'Adam büyüktür. (103: adam = mübteda, büyüktür = haber)' },
       { en: 'اَلْبَيْتُ كَبِيرٌ (el-beytu kebîrun)', tr: 'Ev büyüktür. (İsim cümlesi: mübteda marife, haber nekre)' },
       { en: 'بَيْتٌ كَبِيرٌ / اَلْبَيْتُ الْكَبِيرُ', tr: 'Büyük bir ev / Büyük ev (Sıfat tamlaması: ikisi uyumlu)' },
-      { en: 'اَلْمَاءُ بَارِدٌ وَ قَلِيلٌ', tr: 'Su soğuk ve azdır.' },
-      { en: 'اَلسَّمَكُ الْأَحْمَرُ / سَمَكٌ أَحْمَرُ', tr: 'Kırmızı balık / Kırmızı bir balık' },
+      { en: 'اَلْحَرَكَةُ بَرَكَةٌ (el-hareketu bereke)', tr: 'Hareket berekettir. (1. Hafta deyimi)' },
     ],
   },
   'ar-week-02': {
     summary:
       'Arapçada isim tamlaması (İzafet) iki unsurdan oluşur: tamlanan (Muzaf) başa, tamlayan (Muzafun İleyh) sona gelir. Muzaf asla elif-lam (الـ) ve tenvin almaz; Muzafun İleyh ise son harekesi esreli (mecrur) olur ve tamlamaya belirlilik kazandırır.',
-    rule: 'Muzaf (الـ ve tenvinsiz) + Muzafun İleyh (الـ + esre/mecrur)',
+    rule: 'Muzaf (الـ ve tenvinsiz) + Muzafun İleyh (الـ + esre/mecrur)  •  حَبْلُ الْكَذِبِ قَصِيرٌ (Yalanın ipi kısadır)',
     rules: [
       {
         code: '201',
         title: 'Muzaf Kuralı',
         detail:
-          'İlk kelime (Muzaf) ne elif-lam (الـ) ne de tenvin alır: "قَلَمُ الطِّفْلِ" (çocuğun kalemi).',
+          'İlk kelime (Muzaf) ne elif-lam (الـ) ne de tenvin alır: "قَلَمُ الطِّفْلِ" (çocuğun kalemi), "حَدِيقَةُ الْمَدْرَسَةِ" (okulun bahçesi).',
       },
       {
         code: '202',
         title: 'İsim Tamlaması Özne Olursa',
         detail:
-          'Muzafun İleyh marife olduğu için tüm tamlama belirli (marife) sayılır ve isim cümlesinde mübteda olabilir: "قَلَمُ الطِّفْلِ أَبْيَضُ" (Çocuğun kalemi beyazdır).',
+          'Muzafun İleyh marife olduğu için tüm tamlama belirli (marife) sayılır ve isim cümlesinde mübteda olabilir: "حَبْلُ الْكَذِبِ قَصِيرٌ" (Yalanın ipi kısadır) • "حَدِيقَةُ الْجَامِعَةِ جَمِيلَةٌ" (Üniversitenin bahçesi güzeldir).',
       },
     ],
     examples: [
-      { en: 'قَلَمُ الطِّفْلِ (kalemu’t-tıfli)', tr: 'Çocuğun kalemi' },
-      { en: 'قَلَمُ الطِّفْلِ أَبْيَضُ', tr: 'Çocuğun kalemi beyazdır.' },
-      { en: 'بَابُ الْبَيْتِ كَبِيرٌ', tr: 'Evin kapısı büyüktür.' },
+      { en: 'حَبْلُ الْكَذِبِ قَصِيرٌ (hablü’l-kezibi kasîr)', tr: 'Yalanın ipi kısadır. (2. Hafta deyimi — isim tamlaması özne)' },
+      { en: 'حَدِيقَةُ الْمَدْرَسَةِ جَمِيلَةٌ', tr: 'Okulun bahçesi güzeldir.' },
+      { en: 'شَجَرَةُ الْحَدِيقَةِ طَوِيلَةٌ', tr: 'Bahçenin ağacı uzundur.' },
+      { en: 'مُعَلِّمُ الْكُلِّيَّةِ وَ مُهَنْدِسُ الْجَامِعَةِ', tr: 'Fakültenin öğretmeni ve üniversitenin mühendisi' },
+    ],
+    exercises: [
+      { tr: 'Yalanın ipi kısadır.', en: 'حَبْلُ الْكَذِبِ قَصِيرٌ (hablü’l-kezibi kasîr)', note: '2. Hafta deyimi · Muzaf (حَبْلُ) elif-lamsız' },
+      { tr: 'Okulun bahçesi güzeldir.', en: 'حَدِيقَةُ الْمَدْرَسَةِ جَمِيلَةٌ', note: '201–202 · İsim tamlaması özne + haber' },
+      { tr: 'Bahçenin ağacı uzundur.', en: 'شَجَرَةُ الْحَدِيقَةِ طَوِيلَةٌ', note: '2. Hafta kelimeleri: شَجَرَة + حَدِيقَة + طَوِيل' },
+      { tr: 'Fakültenin öğretmeni', en: 'مُعَلِّمُ الْكُلِّيَّةِ', note: 'Muzaf (مُعَلِّمُ) + Muzafun İleyh (الْكُلِّيَّةِ)' },
     ],
   },
   'ar-week-03': {
@@ -126,12 +133,42 @@ export const DR_MAC_ARABIC_1KUR_NOTES: Record<string, DrMacWeeklyLessonNote> = {
   },
   'ar-week-04': {
     summary:
-      'Mazi (geçmiş zaman) fiil çekiminde zamir ekleri fiilin sonuna bitişir (كَتَبَ، كَتَبَتْ، كَتَبْتَ، كَتَبْتُ...). Yer-yön edatları (Zarflar: أَمَامَ، خَلْفَ، فَوْقَ، تَحْتَ) kendisinden sonra gelen ismi esreli (mecrur) yapar.',
-    rule: 'Mazi: Kök + Zamir Eki (ـتَ، ـتِ، ـتُ، ـنَا)  •  Zarf + Mecrur İsim (esre)',
+      'Mazi (geçmiş zaman) fiil çekiminde zamir ekleri fiilin sonuna bitişir (سَأَلَ، فَتَحَ، ذَهَبَ، سَمِعَ، كَتَبَ، سَقَطَ، شَرِبَ، سَمَحَ، كَتَمَ، رَأَى). Harf-i cerler ("فِي" içinde, "مِنْ" maddi -den/-dan, "عَنْ" manevi -den/-dan, "إِلَى" -e/-a) ve yer-yön edatları ("تَحْتَ" alt, "عَلَى/فَوْقَ" üst, "أَمَامَ" ön, "خَلْفَ" arka) kendisinden sonraki ismi esreli (mecrur) yapar.',
+    rule: 'Mazi: Kök + Zamir Eki  •  مِنْ (maddi -den) vs عَنْ (manevi -den)  •  409: عَلَى / فَوْقَ  •  410: سَأَلْتُ الْأُسْتَاذَ',
+    rules: [
+      {
+        code: '409',
+        title: 'فَوْقَ ile عَلَى Kullanımı',
+        detail:
+          '"فَوْقَ" ile "عَلَى" üstünde, üzerinde demektir. Birbirinin yerine şimdilik kullanabilirsiniz; ileride ince farklar ortaya çıkacaktır.',
+      },
+      {
+        code: '410',
+        title: 'سَأَلَ (Sormak) Fiilinin Özel Kullanımı',
+        detail:
+          '"سَأَلَ" fiilinin nesne ve dolaylı tümleç kullanımı Türkçeye terstir: Türkçedeki "öğretmene sordum" dolaylı tümleci Arapçada doğrudan nesne (mef’ul) olarak gelir → "سَأَلْتُ الْأُسْتَاذَ" (öğretmeni sordum). Araplar "سَأَلْتُ إِلَى الْأُسْتَاذِ" DEMEZ!',
+      },
+      {
+        code: '411',
+        title: 'مِنْ (Maddi) ve عَنْ (Manevi) Ayrımı',
+        detail:
+          'Her iki edat da "-den, -dan" anlamı verir: "مِنْ" maddi şeyler/mekânlar için ("مِنَ الْبَيْتِ" — evden), "عَنْ" ise manevi şeyler/konular için ("عَنِ الْعِلْمِ" — ilimden/ilim hakkında) kullanılır. "سَمَحَ" (izin verdi) geçişli fiildir.',
+      },
+    ],
     examples: [
-      { en: 'ذَهَبْتُ إِلَى الْمَدْرَسَةِ', tr: 'Okula gittim.' },
-      { en: 'اَلْكِتَابُ فَوْقَ الطَّاوِلَةِ', tr: 'Kitap masanın üzerindedir.' },
-      { en: 'اَلْقِطُّ تَحْتَ الْكُرْسِيِّ', tr: 'Kedi sandalyenin altındadır.' },
+      { en: 'سَأَلْتُ الْأُسْتَاذَ (se’eltu’l-ustâze)', tr: 'Öğretmene sordum. (410: إِلَى gelmez!)' },
+      { en: 'ذَهَبَ الطِّفْلُ إِلَى الْمَدْرَسَةِ', tr: 'Çocuk okula gitti.' },
+      { en: 'شَرِبَ الرَّجُلُ الْمَاءَ الْبَارِدَ', tr: 'Adam soğuk suyu içti.' },
+      { en: 'اَلْكِتَابُ عَلَى الطَّاوِلَةِ / فَوْقَ الطَّاوِلَةِ', tr: 'Kitap masanın üzerindedir. (409)' },
+      { en: 'اَلشَّجَرَةُ أَمَامَ الْبَيْتِ وَ الْحَدِيقَةُ خَلْفَ الْمَدْرَسَةِ', tr: 'Ağaç evin önündedir ve bahçe okulun arkasındadır.' },
+    ],
+    exercises: [
+      { tr: 'Öğretmene sordum.', en: 'سَأَلْتُ الْأُسْتَاذَ (se’eltu’l-ustâze)', note: '410 · "إِلَى" kullanılmaz, doğrudan nesne alır' },
+      { tr: 'Evden okula gittim.', en: 'ذَهَبْتُ مِنَ الْبَيْتِ إِلَى الْمَدْرَسَةِ', note: 'مِنْ (maddi -den) + إِلَى (-e/-a)' },
+      { tr: 'Çocuk kapıyı açtı.', en: 'فَتَحَ الطِّفْلُ الْبَابَ', note: '4. Hafta mazi fiil: فَتَحَ (açtı)' },
+      { tr: 'Adam suyu içti.', en: 'شَرِبَ الرَّجُلُ الْمَاءَ', note: '4. Hafta mazi fiil: شَرِبَ (içti)' },
+      { tr: 'Çocuk ağacın altındadır.', en: 'اَلطِّفْلُ تَحْتَ الشَّجَرَةِ', note: 'Yer-yön edatı: تَحْتَ (alt)' },
+      { tr: 'Okul evin önündedir.', en: 'اَلْمَدْرَسَةُ أَمَامَ الْبَيْتِ', note: 'Yer-yön edatı: أَمَامَ (ön) ↔ خَلْفَ (arka)' },
     ],
   },
   'ar-week-05': {

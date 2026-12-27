@@ -121,17 +121,45 @@ const ARABIC_WEEK_OPTIONS: {
   group: 'kumulatif' | 'tekil' | 'genel';
 }[] = [
   {
+    id: 'kumulatif-1-4',
+    label: 'Kümülatif: 1–4. Hafta',
+    heading: '1–4. Hafta (Kümülatif · Arapça 1. Kur)',
+    videoTopic: 'İsim Cümlesi + İsim Tamlaması + Soru Edatları + Mazi Fiiller & Yer-Yön',
+    group: 'kumulatif',
+  },
+  {
     id: 'kumulatif-1-3',
     label: 'Kümülatif: 1–3. Hafta',
-    heading: '1–3. Hafta (Kümülatif · Arapça 1. Kur)',
-    videoTopic: 'İsim Cümlesi + Sıfat Tamlaması + Soru Edatları (أدوات الاستفهام) + Leyse (لَيْسَ)',
+    heading: '1–3. Hafta (Kümülatif · 1., 2. ve 3. Ders)',
+    videoTopic: 'İsim Cümlesi + İsim Tamlaması + Soru Edatları & Leyse (لَيْسَ)',
     group: 'kumulatif',
+  },
+  {
+    id: 'kumulatif-1-2',
+    label: 'Kümülatif: 1–2. Hafta',
+    heading: '1–2. Hafta (Kümülatif · 1. ve 2. Ders)',
+    videoTopic: 'İsim Cümlesi + Sıfat Tamlaması + İsim Tamlaması (İzafet)',
+    group: 'kumulatif',
+  },
+  {
+    id: 'hafta-4',
+    label: '4. Hafta — Mazi Fiiller & Yer-Yön',
+    heading: '4. Hafta (1. Kur · 4. Video)',
+    videoTopic: 'Mazi Fiiller (سَأَلَ، ذَهَبَ، فَتَحَ), مِنْ/عَنْ/فِي/إِلَى ve 409–410',
+    group: 'tekil',
   },
   {
     id: 'hafta-3',
     label: '3. Hafta — Soru Edatları & Leyse',
     heading: '3. Hafta (1. Kur · 3. Video)',
     videoTopic: 'Soru Edatları (مَنْ، هَلْ، أَيْنَ، كَيْفَ، كَمْ، أَيُّ) ve لَيْسَ (301–308)',
+    group: 'tekil',
+  },
+  {
+    id: 'hafta-2',
+    label: '2. Hafta — İsim Tamlaması',
+    heading: '2. Hafta (1. Kur · 2. Video)',
+    videoTopic: 'İsim Tamlaması (Muzaf – Muzafun İleyh) ve حَبْلُ الْكَذِبِ قَصِيرٌ',
     group: 'tekil',
   },
   {
@@ -172,6 +200,11 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'negative-question', label: 'Olumsuz Soru (Isn’t the ...?)' },
     { id: 'single', label: 'İsim Cümlesi (the ... is)' },
   ],
+  'hafta-4': [
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'negative-sentence', label: 'Olumsuz (is not)' },
+    { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
+  ],
   'kumulatif-1-2': [
     { id: 'single', label: 'İsim + Sıfat (the ... is)' },
     { id: 'two-adj', label: '2 Sıfat (and)' },
@@ -182,6 +215,16 @@ const PATTERNS_BY_SCOPE: Record<
     { id: 'question-adj', label: 'Soru + the (Is the ...?)' },
   ],
   'kumulatif-1-3': [
+    { id: 'negative-sentence', label: 'Olumsuz (is not)' },
+    { id: 'negative-article', label: 'Olumsuz + a/an' },
+    { id: 'negative-question', label: 'Olumsuz Soru (Isn’t...?)' },
+    { id: 'single', label: 'İsim + Sıfat (the ... is)' },
+    { id: 'two-adj', label: '2 Sıfat (and)' },
+    { id: 'indefinite-sentence', label: 'Belirtisizlik (a / an)' },
+    { id: 'question-article', label: 'Soru + a/an' },
+    { id: 'question-adj', label: 'Soru + the' },
+  ],
+  'kumulatif-1-4': [
     { id: 'negative-sentence', label: 'Olumsuz (is not)' },
     { id: 'negative-article', label: 'Olumsuz + a/an' },
     { id: 'negative-question', label: 'Olumsuz Soru (Isn’t...?)' },
@@ -232,20 +275,33 @@ export function DrMacSentenceStudio({
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
 
-  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-3');
+  const [weekScope, setWeekScope] = useState<SentenceWeekScope>(() =>
+    isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3'
+  );
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
   const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
   const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
 
+  useEffect(() => {
+    setWeekScope(isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3');
+  }, [isArabic]);
+
   const isCumulativeOrDict =
-    weekScope === 'kumulatif-1-3' || weekScope === 'kumulatif-1-2' || weekScope === 'sozluk';
+    weekScope === 'kumulatif-1-4' ||
+    weekScope === 'kumulatif-1-3' ||
+    weekScope === 'kumulatif-1-2' ||
+    weekScope === 'sozluk';
 
   const exercises = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
       return buildDictionaryExercises(variant, storeWords, cumulativeSeed);
     }
     const raw = getLessonExercises(variant, weekScope);
-    if (weekScope === 'kumulatif-1-3' || weekScope === 'kumulatif-1-2') {
+    if (
+      weekScope === 'kumulatif-1-4' ||
+      weekScope === 'kumulatif-1-3' ||
+      weekScope === 'kumulatif-1-2'
+    ) {
       return seededShuffleList(raw, cumulativeSeed);
     }
     return raw;

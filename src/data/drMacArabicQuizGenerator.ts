@@ -158,6 +158,38 @@ function generateArabicWeek2(rng: () => number): RawArabicQuestion[] {
       distractors: ['كَبِيرٌ (büyüktür)', 'Yalnızca الْبَيْتِ', 'Cümlede mübteda yoktur'],
       explanation: 'Marife bir kelimeye muzaf olan isim tamlaması belirli sayılır ve isim cümlesinin mübtedası olabilir.',
     },
+    {
+      kind: 'choice',
+      prompt: '2. Hafta deyimi "حَبْلُ الْكَذِبِ قَصِيرٌ" ifadesinin Türkçe anlamı nedir?',
+      correct: 'Yalanın ipi kısadır.',
+      distractors: ['Hareket berekettir.', 'Bahçenin ağacı uzundur.', 'Okulun kapısı büyüktür.'],
+      explanation: '2. Hafta deyimi: "حَبْلُ الْكَذِبِ قَصِيرٌ" = Yalanın ipi kısadır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '2. Hafta kelimelerinden "حَدِيقَة" ve "كُلِّيَّة" kelimelerinin anlamları sırasıyla hangisidir?',
+      correct: 'bahçe, park / fakülte',
+      distractors: ['okul / üniversite', 'ağaç / çiçek', 'mühendis / öğretmen'],
+      explanation: '2. Hafta Sözlüğü: حَدِيقَة = bahçe, park • كُلِّيَّة = fakülte • جَامِعَة = üniversite • مَدْرَسَة = okul.',
+    },
+    {
+      kind: 'choice',
+      prompt: '2. Hafta zıt anlamlı sıfat çiftleri "جَمِيل ↔ سَيِّئ" ve "طَوِيل ↔ قَصِير" hangileridir?',
+      correct: 'güzel ↔ kötü  ve  uzun ↔ kısa',
+      distractors: ['büyük ↔ küçük  ve  hızlı ↔ yavaş', 'sıcak ↔ soğuk  ve  ucuz ↔ pahalı', 'beyaz ↔ kırmızı  ve  az ↔ çok'],
+      explanation: '2. Hafta Sözlüğü: جَمِيل (güzel) ↔ سَيِّئ (kötü), طَوِيل (uzun) ↔ قَصِير (kısa).',
+    },
+    {
+      kind: 'choice',
+      prompt: '2. Hafta diyaloğunda "İsmin/iz nedir?" ve "Benim adım Hüseyin. Memnun oldum." cümleleri nasıl söylenir?',
+      correct: 'مَا اسْمُكَ؟ / اِسْمِي حُسَيْن، فُرْصَةٌ سَعِيدَةٌ',
+      distractors: [
+        'كَيْفَ حَالُكَ؟ / أَنَا بِخَيْرٍ',
+        'مَا جِنْسِيَّتُكَ؟ / أَنَا تُرْكِيٌّ',
+        'مِنْ أَيْنَ أَنْتَ؟ / أَنَا مِنْ إِسْطَنْبُولَ',
+      ],
+      explanation: '2. Hafta Diyaloğu: "مَا اسْمُكَ؟" (İsmin/iz nedir?) • "اِسْمِي حُسَيْن، فُرْصَةٌ سَعِيدَةٌ" (Benim adım Hüseyin. Memnun oldum.).',
+    },
   ];
 }
 
@@ -459,6 +491,41 @@ const GENERIC_1KUR_BANKS: Record<number, GenericWeekBank['questions']> = {
   4: [
     {
       kind: 'choice',
+      prompt: '410 kuralına göre "Öğretmene sordum." cümlesinin doğru Arapça kuruluşu hangisidir?',
+      correct: 'سَأَلْتُ الْأُسْتَاذَ ("إِلَى" gelmez, doğrudan nesne alır)',
+      distractors: [
+        'سَأَلْتُ إِلَى الْأُسْتَاذِ',
+        'سَأَلْتُ فِي الْأُسْتَاذِ',
+        'سَأَلْتُ تَحْتَ الْأُسْتَاذِ',
+      ],
+      explanation: '410: "سَأَلَ" fiilinin dolaylı tümleci Arapçada nesne olarak kullanılır: "سَأَلْتُ الْأُسْتَاذَ". Araplar "سَأَلْتُ إِلَى الْأُسْتَاذِ" demez.',
+    },
+    {
+      kind: 'compare',
+      prompt: '4. Hafta sözlüğüne göre "مِنْ" ve "عَنْ" edatlarının anlam farkı nedir?',
+      compareA: 'a) مِنْ',
+      compareB: 'b) عَنْ',
+      correct: '(a) "-den, -dan" (maddi şeyler için), (b) "-den, -dan" (manevi şeyler için).',
+      distractors: [
+        '(a) "-e, -a", (b) "(için)de" demektir.',
+        '(a) manevi şeyler, (b) maddi şeyler için kullanılır.',
+        '(a) ön, (b) arka demektir.',
+      ],
+      explanation: '4. Hafta Sözlüğü: مِنْ = -den/-dan (maddi şeyler için), عَنْ = -den/-dan (manevi şeyler için), إِلَى = -e/-a, فِي = (için)de.',
+    },
+    {
+      kind: 'choice',
+      prompt: '409 kuralına göre "فَوْقَ" ve "عَلَى" edatları ne anlama gelir?',
+      correct: 'Her ikisi de "üstünde, üzerinde" demektir ve şimdilik birbirinin yerine kullanılabilir.',
+      distractors: [
+        'Biri "altında", diğeri "arkasında" demektir.',
+        'Biri "önünde", diğeri "içinde" demektir.',
+        'Sadece soru cümlelerinde kullanılırlar.',
+      ],
+      explanation: '409: "فَوْقَ" ile "عَلَى" üstünde, üzerinde demektir; şimdilik birbirinin yerine kullanılabilir.',
+    },
+    {
+      kind: 'choice',
       prompt: 'Mazi (geçmiş zaman) fiil çekiminde "Ben gittim" nasıl ifade edilir?',
       correct: 'ذَهَبْتُ',
       distractors: ['ذَهَبْتَ', 'ذَهَبَ', 'أَذْهَبُ'],
@@ -473,10 +540,25 @@ const GENERIC_1KUR_BANKS: Record<number, GenericWeekBank['questions']> = {
     },
     {
       kind: 'choice',
-      prompt: 'Aşağıdakilerden hangisi yer-yön edatı (zarf) değildir?',
-      correct: 'لَيْسَ',
-      distractors: ['أَمَامَ (önünde)', 'خَلْفَ (arkasında)', 'تَحْتَ (altında)'],
-      explanation: '"لَيْسَ" olumsuzluk fiilidir; أَمَامَ، خَلْفَ، تَحْتَ، فَوْقَ yer-yön zarflarıdır.',
+      prompt: '4. Hafta fiillerinden "سَمَحَ", "كَتَمَ" ve "سَقَطَ" kelimelerinin anlamları sırasıyla hangisidir?',
+      correct: 'izin verdi (geçişli fiil) / gizledi / düştü',
+      distractors: [
+        'sordu / açtı / gitti',
+        'duydu / yazdı / içti',
+        'gördü / açtı / duydu',
+      ],
+      explanation: '4. Hafta Sözlüğü: سَمَحَ = izin verdi (geçişli fiil), كَتَمَ = gizledi, سَقَطَ = düştü, رَأَى = gördü.',
+    },
+    {
+      kind: 'choice',
+      prompt: '4. Hafta yer-yön edatlarından "أَمَامَ ↔ خَلْفَ" ve "تَحْتَ ↔ فَوْقَ" çiftlerinin anlamı nedir?',
+      correct: 'ön ↔ arka  ve  alt ↔ üst, üzeri',
+      distractors: [
+        'içinde ↔ dışında  ve  uzak ↔ yakın',
+        'sağ ↔ sol  ve  hızlı ↔ yavaş',
+        'uzun ↔ kısa  ve  büyük ↔ küçük',
+      ],
+      explanation: '4. Hafta Sözlüğü: أَمَامَ (ön) ↔ خَلْفَ (arka), تَحْتَ (alt) ↔ عَلَى / فَوْقَ (üst, üzeri).',
     },
   ],
   5: [

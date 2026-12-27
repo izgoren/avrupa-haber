@@ -4,8 +4,10 @@ export type SentenceWeekScope =
   | 'hafta-1'
   | 'hafta-2'
   | 'hafta-3'
+  | 'hafta-4'
   | 'kumulatif-1-2'
   | 'kumulatif-1-3'
+  | 'kumulatif-1-4'
   | 'sozluk';
 
 export interface SentenceToken {
@@ -15,7 +17,7 @@ export interface SentenceToken {
 
 export interface Lesson1SentenceExercise {
   id: string;
-  week: 1 | 2 | 3;
+  week: 1 | 2 | 3 | 4;
   tr: string;
   target: string;
   translit?: string;
@@ -1922,9 +1924,308 @@ export const DR_MAC2_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
   },
 ];
 
+// =============================================================================
+// DR.MAC 2 (ARAPÇA) — 2. HAFTA: İSİM TAMLAMASI & 2. DERS KELİMELERİ
+// =============================================================================
+
+export const DR_MAC2_WEEK2_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'ar-l2-01',
+    week: 2,
+    tr: 'Yalanın ipi kısadır.',
+    target: 'حَبْلُ الْكَذِبِ قَصِيرٌ',
+    translit: "hablü'l-kezibi kasîrun",
+    tokens: [
+      { text: 'حَبْلُ', translit: 'hablü' },
+      { text: 'الْكَذِبِ', translit: 'el-kezibi' },
+      { text: 'قَصِيرٌ', translit: 'kasîrun' },
+    ],
+    grammarNote: '2. Hafta deyimi: Muzaf ("حَبْلُ") elif-lamsız, Muzafun İleyh ("الْكَذِبِ") esreli gelir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l2-02',
+    week: 2,
+    tr: 'Okulun bahçesi güzeldir.',
+    target: 'حَدِيقَةُ الْمَدْرَسَةِ جَمِيلَةٌ',
+    translit: "hadîkatu'l-medreseti cemîletun",
+    tokens: [
+      { text: 'حَدِيقَةُ', translit: 'hadîkatu' },
+      { text: 'الْمَدْرَسَةِ', translit: 'el-medreseti' },
+      { text: 'جَمِيلَةٌ', translit: 'cemîletun' },
+    ],
+    grammarNote: '201–202: İsim tamlaması özne olduğunda tüm terkip belirli sayılır; haber nekre gelir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l2-03',
+    week: 2,
+    tr: 'Bahçenin ağacı uzundur.',
+    target: 'شَجَرَةُ الْحَدِيقَةِ طَوِيلَةٌ',
+    translit: "şeceratu'l-hadîkati tavîletun",
+    tokens: [
+      { text: 'شَجَرَةُ', translit: 'şeceratu' },
+      { text: 'الْحَدِيقَةِ', translit: 'el-hadîkati' },
+      { text: 'طَوِيلَةٌ', translit: 'tavîletun' },
+    ],
+    grammarNote: '2. Hafta kelimeleri: شَجَرَة (ağaç) + حَدِيقَة (bahçe) + طَوِيل (uzun).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l2-04',
+    week: 2,
+    tr: 'Üniversitenin öğretmeni uzundur.',
+    target: 'مُعَلِّمُ الْجَامِعَةِ طَوِيلٌ',
+    translit: "mu'allimu'l-câmiati tavîlun",
+    tokens: [
+      { text: 'مُعَلِّمُ', translit: "mu'allimu" },
+      { text: 'الْجَامِعَةِ', translit: 'el-câmiati' },
+      { text: 'طَوِيلٌ', translit: 'tavîlun' },
+    ],
+    grammarNote: 'Muzaf ("مُعَلِّمُ") elif-lam ve tenvin almaz; Muzafun İleyh ("الْجَامِعَةِ") mecrurdur.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l2-05',
+    week: 2,
+    tr: 'Fakültenin mühendisi',
+    target: 'مُهَنْدِسُ الْكُلِّيَّةِ',
+    translit: "mühendisu'l-külliyyeti",
+    tokens: [
+      { text: 'مُهَنْدِسُ', translit: 'mühendisu' },
+      { text: 'الْكُلِّيَّةِ', translit: 'el-külliyyeti' },
+    ],
+    grammarNote: '201: İsim tamlamasında önce tamlanan (Muzaf), sonra tamlayan (Muzafun İleyh) gelir.',
+    category: 'sifat-tamlamasi',
+  },
+  {
+    id: 'ar-l2-06',
+    week: 2,
+    tr: 'Bahçenin çiçeği güzeldir.',
+    target: 'زَهْرَةُ الْحَدِيقَةِ جَمِيلَةٌ',
+    translit: "zehratu'l-hadîkati cemîletun",
+    tokens: [
+      { text: 'زَهْرَةُ', translit: 'zehratu' },
+      { text: 'الْحَدِيقَةِ', translit: 'el-hadîkati' },
+      { text: 'جَمِيلَةٌ', translit: 'cemîletun' },
+    ],
+    grammarNote: '2. Hafta kelimeleri: زَهْرَة (çiçek), حَدِيقَة (bahçe, park), جَمِيل (güzel).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l2-07',
+    week: 2,
+    tr: 'Okul güzel ve büyüktür.',
+    target: 'اَلْمَدْرَسَةُ جَمِيلَةٌ وَ كَبِيرَةٌ',
+    translit: 'el-medresetu cemîletun ve kebîratun',
+    tokens: [
+      { text: 'اَلْمَدْرَسَةُ', translit: 'el-medresetu' },
+      { text: 'جَمِيلَةٌ', translit: 'cemîletun' },
+      { text: 'وَ', translit: 've' },
+      { text: 'كَبِيرَةٌ', translit: 'kebîratun' },
+    ],
+    grammarNote: '"مَدْرَسَة" müennes (ة) olduğu için sıfatları da müennes gelir.',
+    category: 'baglacli',
+  },
+  {
+    id: 'ar-l2-08',
+    week: 2,
+    tr: 'Adam kötü değildir, adam güzeldir.',
+    target: 'اَلرَّجُلُ لَيْسَ سَيِّئًا',
+    translit: "er-raculu leyse seyyi'en",
+    tokens: [
+      { text: 'اَلرَّجُلُ', translit: 'er-raculu' },
+      { text: 'لَيْسَ', translit: 'leyse' },
+      { text: 'سَيِّئًا', translit: "seyyi'en" },
+    ],
+    grammarNote: '2. Hafta zıt çifti: جَمِيل (güzel) ↔ سَيِّئ (kötü).',
+    category: 'olumsuz-cumle',
+  },
+];
+
+// =============================================================================
+// DR.MAC 2 (ARAPÇA) — 4. HAFTA: MAZİ FİİL ÇEKİMİ VE YER-YÖN EDATLARI (409–410)
+// =============================================================================
+
+export const DR_MAC2_WEEK4_EXERCISES: Lesson1SentenceExercise[] = [
+  {
+    id: 'ar-l4-01',
+    week: 4,
+    tr: 'Öğretmene sordum.',
+    target: 'سَأَلْتُ الْأُسْتَاذَ',
+    translit: "se'eltu'l-ustâze",
+    tokens: [
+      { text: 'سَأَلْتُ', translit: "se'eltu" },
+      { text: 'الْأُسْتَاذَ', translit: 'el-ustâze' },
+    ],
+    grammarNote: '410: "سَأَلَ" fiili doğrudan nesne alır; "سَأَلْتُ إِلَى الْأُسْتَاذِ" DENMEZ!',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-02',
+    week: 4,
+    tr: 'Çocuk okula gitti.',
+    target: 'ذَهَبَ الطِّفْلُ إِلَى الْمَدْرَسَةِ',
+    translit: "zehebe't-tıflu ile'l-medreseti",
+    tokens: [
+      { text: 'ذَهَبَ', translit: 'zehebe' },
+      { text: 'الطِّفْلُ', translit: 'et-tıflu' },
+      { text: 'إِلَى', translit: 'ilâ' },
+      { text: 'الْمَدْرَسَةِ', translit: 'el-medreseti' },
+    ],
+    grammarNote: '4. Hafta: ذَهَبَ (gitti) + إِلَى (-e, -a) kendisinden sonraki ismi esreler.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-03',
+    week: 4,
+    tr: 'Adam kapıyı açtı.',
+    target: 'فَتَحَ الرَّجُلُ الْبَابَ',
+    translit: "feteha'r-raculu'l-bâbe",
+    tokens: [
+      { text: 'فَتَحَ', translit: 'feteha' },
+      { text: 'الرَّجُلُ', translit: 'er-raculu' },
+      { text: 'الْبَابَ', translit: 'el-bâbe' },
+    ],
+    grammarNote: '4. Hafta mazi fiil: فَتَحَ (açtı) + özne + nesne.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-04',
+    week: 4,
+    tr: 'Öğrenci dersi yazdı.',
+    target: 'كَتَبَ الطَّالِبُ الدَّرْسَ',
+    translit: "ketebe't-tâlibu'd-derse",
+    tokens: [
+      { text: 'كَتَبَ', translit: 'ketebe' },
+      { text: 'الطَّالِبُ', translit: 'et-tâlibu' },
+      { text: 'الدَّرْسَ', translit: 'ed-derse' },
+    ],
+    grammarNote: '4. Hafta mazi fiil: كَتَبَ (yazdı).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-05',
+    week: 4,
+    tr: 'Adam soğuk suyu içti.',
+    target: 'شَرِبَ الرَّجُلُ الْمَاءَ الْبَارِدَ',
+    translit: "şeribe'r-raculu'l-mâe'l-bâride",
+    tokens: [
+      { text: 'شَرِبَ', translit: 'şeribe' },
+      { text: 'الرَّجُلُ', translit: 'er-raculu' },
+      { text: 'الْمَاءَ', translit: 'el-mâe' },
+      { text: 'الْبَارِدَ', translit: 'el-bâride' },
+    ],
+    grammarNote: '4. Hafta mazi fiil: شَرِبَ (içti) + sıfat tamlaması nesne.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-06',
+    week: 4,
+    tr: 'Çocuk evin içindedir.',
+    target: 'اَلطِّفْلُ فِي الْبَيْتِ',
+    translit: "et-tıflu fi'l-beyti",
+    tokens: [
+      { text: 'اَلطِّفْلُ', translit: 'et-tıflu' },
+      { text: 'فِي', translit: 'fî' },
+      { text: 'الْبَيْتِ', translit: 'el-beyti' },
+    ],
+    grammarNote: '4. Hafta harf-i cer: فِي = (için)de; sonraki isim mecrur (esreli) olur.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-07',
+    week: 4,
+    tr: 'Evden okula gittim.',
+    target: 'ذَهَبْتُ مِنَ الْبَيْتِ إِلَى الْمَدْرَسَةِ',
+    translit: "zehebtu mine'l-beyti ile'l-medreseti",
+    tokens: [
+      { text: 'ذَهَبْتُ', translit: 'zehebtu' },
+      { text: 'مِنَ', translit: 'mine' },
+      { text: 'الْبَيْتِ', translit: 'el-beyti' },
+      { text: 'إِلَى', translit: 'ilâ' },
+      { text: 'الْمَدْرَسَةِ', translit: 'el-medreseti' },
+    ],
+    grammarNote: 'مِنْ maddi şeyler/mekânlar için "-den, -dan"; إِلَى "-e, -a".',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-08',
+    week: 4,
+    tr: 'Çocuk ağacın altındadır.',
+    target: 'اَلطِّفْلُ تَحْتَ الشَّجَرَةِ',
+    translit: "et-tıflu tahte'ş-şecerati",
+    tokens: [
+      { text: 'اَلطِّفْلُ', translit: 'et-tıflu' },
+      { text: 'تَحْتَ', translit: 'tahte' },
+      { text: 'الشَّجَرَةِ', translit: 'eş-şecerati' },
+    ],
+    grammarNote: 'Yer-yön edatı: تَحْتَ (alt) ↔ عَلَى / فَوْقَ (üst, üzeri).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-09',
+    week: 4,
+    tr: 'Ekmek masanın üzerindedir.',
+    target: 'اَلْخُبْزُ عَلَى الطَّاوِلَةِ',
+    translit: "el-hubzu ale't-tâvileti",
+    tokens: [
+      { text: 'اَلْخُبْزُ', translit: 'el-hubzu' },
+      { text: 'عَلَى', translit: 'alâ' },
+      { text: 'الطَّاوِلَةِ', translit: 'et-tâvileti' },
+    ],
+    grammarNote: '409: "عَلَى" ile "فَوْقَ" üstünde, üzerinde demektir; şimdilik birbirinin yerine kullanılabilir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-10',
+    week: 4,
+    tr: 'Bahçe okulun önündedir.',
+    target: 'اَلْحَدِيقَةُ أَمَامَ الْمَدْرَسَةِ',
+    translit: "el-hadîkatu emâme'l-medreseti",
+    tokens: [
+      { text: 'اَلْحَدِيقَةُ', translit: 'el-hadîkatu' },
+      { text: 'أَمَامَ', translit: 'emâme' },
+      { text: 'الْمَدْرَسَةِ', translit: 'el-medreseti' },
+    ],
+    grammarNote: 'Yer-yön edatı: أَمَامَ (ön) ↔ خَلْفَ (arka).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-11',
+    week: 4,
+    tr: 'Deniz evin arkasındadır.',
+    target: 'اَلْبَحْرُ خَلْفَ الْبَيْتِ',
+    translit: "el-bahru halfe'l-beyti",
+    tokens: [
+      { text: 'اَلْبَحْرُ', translit: 'el-bahru' },
+      { text: 'خَلْفَ', translit: 'halfe' },
+      { text: 'الْبَيْتِ', translit: 'el-beyti' },
+    ],
+    grammarNote: 'Yer-yön edatı: خَلْفَ (arka) kendisinden sonraki ismi esreler.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'ar-l4-12',
+    week: 4,
+    tr: 'Mühendis ağacı gördü.',
+    target: 'رَأَى الْمُهَنْدِسُ الشَّجَرَةَ',
+    translit: "raâ'l-mühendisu'ş-şecerate",
+    tokens: [
+      { text: 'رَأَى', translit: 'raâ' },
+      { text: 'الْمُهَنْدِسُ', translit: 'el-mühendisu' },
+      { text: 'الشَّجَرَةَ', translit: 'eş-şecerate' },
+    ],
+    grammarNote: '4. Hafta mazi fiiller: رَأَى (gördü), سَمِعَ (duydu), سَقَطَ (düştü), سَمَحَ (izin verdi), كَتَمَ (gizledi).',
+    category: 'isim-cumlesi',
+  },
+];
+
 export const DR_MAC2_ALL_EXERCISES: Lesson1SentenceExercise[] = [
   ...DR_MAC2_EXERCISES,
+  ...DR_MAC2_WEEK2_EXERCISES,
   ...DR_MAC2_WEEK3_EXERCISES,
+  ...DR_MAC2_WEEK4_EXERCISES,
 ];
 
 export function getLessonExercises(
@@ -1933,7 +2234,19 @@ export function getLessonExercises(
 ): Lesson1SentenceExercise[] {
   if (variant === 'dr-mac-2') {
     if (scope === 'hafta-1') return DR_MAC2_EXERCISES;
+    if (scope === 'hafta-2') return DR_MAC2_WEEK2_EXERCISES;
     if (scope === 'hafta-3') return DR_MAC2_WEEK3_EXERCISES;
+    if (scope === 'hafta-4') return DR_MAC2_WEEK4_EXERCISES;
+    if (scope === 'kumulatif-1-2') {
+      return [...DR_MAC2_EXERCISES, ...DR_MAC2_WEEK2_EXERCISES];
+    }
+    if (scope === 'kumulatif-1-3') {
+      return [
+        ...DR_MAC2_EXERCISES,
+        ...DR_MAC2_WEEK2_EXERCISES,
+        ...DR_MAC2_WEEK3_EXERCISES,
+      ];
+    }
     return DR_MAC2_ALL_EXERCISES;
   }
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_EXERCISES;
