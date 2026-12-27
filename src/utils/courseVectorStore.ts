@@ -413,9 +413,10 @@ export function buildQueryVector(
 
 /** Cosine similarity between two L2-normalized sparse vectors */
 export function cosineSparse(
-  a: Record<string, number>,
-  b: Record<string, number>
+  a: Record<string, number> | null | undefined,
+  b: Record<string, number> | null | undefined
 ): { score: number; matchedTerms: string[] } {
+  if (!a || !b) return { score: 0, matchedTerms: [] };
   let dot = 0;
   const matched: { term: string; contrib: number }[] = [];
   const aKeys = Object.keys(a);

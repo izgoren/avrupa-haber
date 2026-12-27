@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.81';
+export const APP_VERSION = '2.7.82';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Akış ve otomatik Ezber modunda uzun kelime, kalıp ve deyimlerin seslendirmesi bitmeden sıradaki karta geçmemesi sağlandı.',
+  'Dr.Mac2 (Arapça) kelime verisindeki eksik vektör alanlarından kaynaklanan beyaz ekran hatası giderildi.',
 ];
 
 interface AboutSheetProps {

@@ -96,7 +96,29 @@ export async function loadDrMacVectorStore(
       if (!res.ok) {
         throw new Error(`${label} kelime vektör verisi yüklenemedi (${res.status}).`);
       }
-      const data = (await res.json()) as DrMacVectorStore;
+      const rawData = (await res.json()) as DrMacVectorStore;
+      const validCats = new Set<DrMacWordCategory>([
+        'fiil',
+        'isim',
+        'sifat',
+        'zarf',
+        'zamir-edat',
+        'ifade',
+      ]);
+      const normalizedWords: DrMacWordEntry[] = (rawData.words || []).map((w) => ({
+        ...w,
+        en: typeof w.en === 'string' ? w.en : '',
+        tr: typeof w.tr === 'string' ? w.tr : '',
+        speakText: typeof w.speakText === 'string' && w.speakText ? w.speakText : w.en || '',
+        category: validCats.has(w.category) ? w.category : 'zamir-edat',
+        clusters: Array.isArray(w.clusters) ? w.clusters : [],
+        vec: w.vec && typeof w.vec === 'object' ? w.vec : {},
+      }));
+      const data: DrMacVectorStore = {
+        ...rawData,
+        idf: rawData.idf && typeof rawData.idf === 'object' ? rawData.idf : {},
+        words: normalizedWords,
+      };
       drMacStoreCache[variant] = data;
       delete drMacStorePromises[variant];
       return data;
@@ -404,12 +426,13 @@ export function findRelatedDrMacWords(
   topK = 5
 ): { word: DrMacWordEntry; score: number }[] {
   const scored: { word: DrMacWordEntry; score: number }[] = [];
-  const targetClusters = new Set(targetWord.clusters);
+  const targetClusters = new Set(Array.isArray(targetWord.clusters) ? targetWord.clusters : []);
 
   for (const candidate of store.words) {
     if (candidate.id === targetWord.id) continue;
     let { score } = cosineSparse(targetWord.vec, candidate.vec);
-    if (targetClusters.size > 0 && candidate.clusters.some((c) => targetClusters.has(c))) {
+    const candClusters = Array.isArray(candidate.clusters) ? candidate.clusters : [];
+    if (targetClusters.size > 0 && candClusters.some((c) => targetClusters.has(c))) {
       score += 0.08;
     }
     if (score > 0.08) {
