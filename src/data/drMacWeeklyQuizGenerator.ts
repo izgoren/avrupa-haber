@@ -824,6 +824,50 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       explanation: '"We are" yapısı olumsuzda "We are not / We aren’t" olur.',
     },
     {
+      kind: 'choice',
+      prompt: '"İtfaiyeci dişçi değildir." (31b) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'The fireman is not a dentist.',
+      distractors: [
+        'The fireman is not dentist.',
+        'Fireman aren’t a dentist.',
+        'The fireman not is a dentist.',
+      ],
+      explanation: '31b: Tekil meslek ismi ("dentist") yüklem olduğunda önüne "a" belirtisizlik eki gelir.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Ev ile bahçe uzak değildirler." (31f) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'The house and the garden aren’t far.',
+      distractors: [
+        'The house and the garden isn’t far.',
+        'The house and garden not far.',
+        'The house and the garden aren’t a far.',
+      ],
+      explanation: '31f: İki isim "and" ile birleştiğinde özne çoğul olur ve olumsuzda "aren’t / are not" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Erkek kardeş ile kız kardeş ciddi değiller mi?" (31m) cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'Aren’t the brother and the sister serious?',
+      distractors: [
+        'Isn’t the brother and the sister serious?',
+        'Are not the brother and the sister serious?',
+        'The brother and the sister aren’t serious?',
+      ],
+      explanation: '31m: Çoğul öznede bitişik olumsuz soru "Aren’t" ile başlar.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Balık otobüs değildir." (31n) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'The fish is not a bus.',
+      distractors: [
+        'The fish is not bus.',
+        'The fish aren’t a bus.',
+        'Fish not is a bus.',
+      ],
+      explanation: '31n: "bus" sayılabilir tekil isim olduğu için önüne "a" gelir: "The fish is not a bus."',
+    },
+    {
       kind: 'error',
       prompt: 'Hangi cümle yanlıştır?',
       correct: 'I amn’t tired today.',

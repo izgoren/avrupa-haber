@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.83';
+export const APP_VERSION = '2.7.85';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dr.Mac1 ve Dr.Mac2 Akış ile Ezber ekranlarındaki üst kontrol ikonları tek satırda yan yana hizalandı.',
+  'Dr.Mac1 3. Hafta (Olumsuz Cümle) çalışma kağıdındaki 31a–31o tercüme cümleleri Cümle, Konu Özeti ve Haftalık Test bölümlerine eklendi.',
 ];
 
 interface AboutSheetProps {

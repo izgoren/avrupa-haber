@@ -116,9 +116,10 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
       'İsim cümlelerini olumsuz yapmak için yardımcı fiilden (am / is / are) hemen sonra "not" eklenir (I’m not, isn’t, aren’t). Olumsuz sorularda ayrı yazılırsa "not" özneden sonra ("Are you not young?"), bitişik yazılırsa "isn’t / aren’t" özneden önce ("Aren’t you young?") gelir. "Yes" ve "No" cümle başında kullanılır ("Yes, I am a teacher.").',
     rule: 'Olumsuz: Özne + am/is/are + not  •  Olumsuz Soru: Is he not...? = Isn’t he...?  •  Are you not...? = Aren’t you...?',
     examples: [
-      { en: 'I am not lazy. / He isn’t tired.', tr: 'Ben tembel değilim. / O yorgun değil.' },
-      { en: 'Are you not young? / Aren’t you young?', tr: 'Sen genç değil misin?' },
-      { en: 'Is he not a child? / Isn’t he a child? — Yes, he is.', tr: 'O çocuk değil mi? — Evet, öyledir.' },
+      { en: 'The worker is not sad. / The fireman is not a dentist.', tr: 'İşçi üzgün değildir. / İtfaiyeci dişçi değildir.' },
+      { en: 'The house and the garden aren’t far. / The brush and the box aren’t dirty.', tr: 'Ev ile bahçe uzak değildirler. / Fırça ile kutu kirli değildirler.' },
+      { en: 'Isn’t the flower thin? / Aren’t the brother and the sister serious?', tr: 'Çiçek ince değil mi? / Erkek kardeş ile kız kardeş ciddi değiller mi?' },
+      { en: 'Yes, the village is poor. / No, the school is not near.', tr: 'Evet, köy fakirdir. / Hayır, okul yakın değildir.' },
     ],
   },
   'week-04': {
