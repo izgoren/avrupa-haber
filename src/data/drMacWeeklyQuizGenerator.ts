@@ -889,6 +889,50 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       ],
       explanation: '3. Hafta zıt sıfat çifti: thin (ince) ↔ thick (kalın).',
     },
+    {
+      kind: 'choice',
+      prompt: '"Dişçi öğretmen değil midir?" (32a) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'Isn’t the dentist a teacher?',
+      distractors: [
+        'Isn’t the dentist teacher?',
+        'Is not the dentist a teacher?',
+        'Aren’t the dentist a teacher?',
+      ],
+      explanation: '32a: Tekil özne ("the dentist") için "Isn’t" başa gelir ve tekil meslek ismi ("teacher") önüne "a" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Kutu kalın ve uzun değildir." (32f) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'The box is not thick and long.',
+      distractors: [
+        'The box is not thin and tall.',
+        'The box aren’t thick and long.',
+        'The box not is thick and long.',
+      ],
+      explanation: '32f: "thick" (kalın) ve kutu gibi yatay/genel uzunluklar için "long" kullanılır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"The bus isn’t a fish." (32j) cümlesinin Türkçe karşılığı hangisidir?',
+      correct: 'Otobüs balık değildir.',
+      distractors: [
+        'Balık otobüs değildir.',
+        'Otobüs balık değil midir?',
+        'Otobüs bir kuştur.',
+      ],
+      explanation: '32j: Özne "The bus" (otobüs), olumsuz yüklem "isn’t a fish" (balık değildir).',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Mühendis ciddi ve yaratıcı değildir." (32m) cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'The engineer isn’t serious and creative.',
+      distractors: [
+        'The engineer aren’t serious and creative.',
+        'The engineer isn’t a serious and creative.',
+        'Engineer not is serious and creative.',
+      ],
+      explanation: '32m: Sıfatların ("serious", "creative") önüne "a" gelmez; tekil öznede "isn’t" kullanılır.',
+    },
   ];
 }
 

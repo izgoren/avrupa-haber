@@ -120,6 +120,9 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
       { en: 'The house and the garden aren’t far. / The brush and the box aren’t dirty.', tr: 'Ev ile bahçe uzak değildirler. / Fırça ile kutu kirli değildirler.' },
       { en: 'Isn’t the flower thin? / Aren’t the brother and the sister serious?', tr: 'Çiçek ince değil mi? / Erkek kardeş ile kız kardeş ciddi değiller mi?' },
       { en: 'Yes, the village is poor. / No, the school is not near.', tr: 'Evet, köy fakirdir. / Hayır, okul yakın değildir.' },
+      { en: 'Isn’t the dentist a teacher? / Isn’t the nurse thin and shy?', tr: 'Dişçi öğretmen değil midir? / Hemşire ince ve utangaç değil midir?' },
+      { en: 'The box is not thick and long. / The engineer isn’t serious and creative.', tr: 'Kutu kalın ve uzun değildir. / Mühendis ciddi ve yaratıcı değildir.' },
+      { en: 'Isn’t the doctor intelligent and generous? / Isn’t the class sad and lazy?', tr: 'Doktor zeki ve cömert değil midir? / Sınıf üzgün ve tembel değil midir?' },
     ],
   },
   'week-04': {
