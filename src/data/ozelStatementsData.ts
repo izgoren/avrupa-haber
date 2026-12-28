@@ -1,9 +1,4 @@
-export type StatementCardId =
-  | 'vakif-7012'
-  | 'vakif-1404'
-  | 'enpara-8275'
-  | 'isbank-4181'
-  | 'kuveyt-1555';
+export type StatementCardId = string;
 
 export type ExpenseCategory =
   | 'Sağlık'
@@ -26,6 +21,7 @@ export interface StatementCardSummary {
   id: StatementCardId;
   bank: string;
   cardName: string;
+  cardHolder?: string;
   maskedNo: string;
   statementDate: string; // DD.MM.YYYY
   dueDate: string; // DD.MM.YYYY
@@ -45,7 +41,12 @@ export interface StatementCardSummary {
   monthlyDelayRate: number;
   rewardName: string;
   rewardBalance: number;
+  rewardMiles?: number;
   rewardEarnedThisCycle: number;
+  annualFeeNote?: string;
+  annualFeeAmount?: number;
+  sourceFileName?: string;
+  updatedAtIso?: string;
   statusNote: string;
 }
 
@@ -155,6 +156,35 @@ export const STATEMENT_CARDS: StatementCardSummary[] = [
     statusNote: 'En yüksek faizli kart (%4,08) · 31.12.2026 son ödeme',
   },
   {
+    id: 'garanti-5012',
+    bank: 'Garanti BBVA',
+    cardName: 'Shop&Fly Platinum (5012)',
+    cardHolder: 'Gamze Kocabay',
+    maskedNo: '5499 97** **** 5012',
+    statementDate: '14.12.2026',
+    dueDate: '24.12.2026',
+    dueDateIso: '2026-12-24',
+    nextStatementDate: '12.01.2027',
+    nextDueDate: '22.01.2027',
+    previousBalance: 20967.34,
+    paymentsMade: 23050.0,
+    currentDebt: 6621.43,
+    minPayment: 2649.0,
+    minPaymentRatePct: 40,
+    cardLimit: 275000.0,
+    availableLimit: 256446.0,
+    interestAndFees: 29.71,
+    monthlyInterestRate: 3.08,
+    monthlyDelayRate: 3.38,
+    rewardName: 'Shop&Fly Mil',
+    rewardBalance: 0,
+    rewardMiles: 31509,
+    rewardEarnedThisCycle: 13352,
+    annualFeeAmount: 3269,
+    annualFeeNote: 'Shop&Fly Platinum MC 2.136 TL + Amex 1.133 TL',
+    statusNote: 'Gamze Kocabay · 2.082,66 TL fazla ödeme mahsup · 29,71 TL faiz · 31.509 Mil',
+  },
+  {
     id: 'kuveyt-1555',
     bank: 'Kuveyt Türk',
     cardName: 'Sağlam Kart (1555)',
@@ -202,6 +232,8 @@ export const STATEMENT_CARDS: StatementCardSummary[] = [
     rewardName: 'MaxiPuan',
     rewardBalance: 800.0,
     rewardEarnedThisCycle: 0,
+    annualFeeAmount: 1471,
+    annualFeeNote: '04.01.2027 itibarıyla 1.471 TL yıllık ücret',
     statusNote: '800 TL MaxiPuan hazır · 04.01.2027 sonrası 1.471 TL yıllık aidat uyarısı',
   },
 ];
@@ -1038,6 +1070,259 @@ export const STATEMENT_TRANSACTIONS: StatementTransaction[] = [
     type: 'pesin',
     note: 'Resmi OpenAI değildir — Hong Kong kaynaklı abonelik, aktif kullanılmıyorsa iptal edilmeli',
   },
+
+  // ==================== GARANTİ BBVA 5012 (GAMZE KOCABAY) ====================
+  {
+    id: 'gar-01',
+    cardId: 'garanti-5012',
+    date: '14.12.2026',
+    dateIso: '2026-12-14',
+    merchant: 'DÖNEM FAİZİ (Garanti BBVA)',
+    merchantGroup: 'Garanti BBVA Faiz',
+    category: 'Faiz & Vergi',
+    amount: 22.85,
+    type: 'faiz',
+    note: 'Önceki dönem kapanış hareketinden doğan dönem faizi',
+  },
+  {
+    id: 'gar-02',
+    cardId: 'garanti-5012',
+    date: '14.12.2026',
+    dateIso: '2026-12-14',
+    merchant: 'KKDF + BSMV (Garanti BBVA)',
+    merchantGroup: 'Garanti BBVA Faiz',
+    category: 'Faiz & Vergi',
+    amount: 6.86,
+    type: 'faiz',
+  },
+  {
+    id: 'gar-03',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '14.11.2026',
+    dateIso: '2026-11-14',
+    merchant: 'BİM A.Ş. R402 GÜÇ',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 188.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-04',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '14.11.2026',
+    dateIso: '2026-11-14',
+    merchant: 'BİM R351 HÜRRİYET / BURSA',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 387.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-05',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '14.11.2026',
+    dateIso: '2026-11-14',
+    merchant: 'BİM A.Ş. R336 KARAMAN / BURSA',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 198.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-06',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '15.11.2026',
+    dateIso: '2026-11-15',
+    merchant: 'KOMAGENE ETSİZ ÇİĞKÖFTE',
+    merchantGroup: 'Komagene',
+    category: 'Yeme-İçme & Sosyal',
+    amount: 575.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-07',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '23.11.2026',
+    dateIso: '2026-11-23',
+    merchant: 'YUNUSEMRE MARKET',
+    merchantGroup: 'Yunusemre Market',
+    category: 'Market',
+    amount: 240.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-08',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '27.11.2026',
+    dateIso: '2026-11-27',
+    merchant: 'A101 2. ZÜMRÜT (9938-B524)',
+    merchantGroup: 'A101',
+    category: 'Market',
+    amount: 120.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-09',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '27.11.2026',
+    dateIso: '2026-11-27',
+    merchant: 'BİM J291 DAVUTDEDE / BURSA',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 1021.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-10',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '29.11.2026',
+    dateIso: '2026-11-29',
+    merchant: 'ŞUBADAP',
+    merchantGroup: 'Şubadap',
+    category: 'Yeme-İçme & Sosyal',
+    amount: 200.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-11',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '04.12.2026',
+    dateIso: '2026-12-04',
+    merchant: 'ERKAN KENAR',
+    merchantGroup: 'Erkan Kenar',
+    category: 'E-Ticaret & Mağaza',
+    amount: 120.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-12',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '06.12.2026',
+    dateIso: '2026-12-06',
+    merchant: 'SUSAM SOKAĞI',
+    merchantGroup: 'Susam Sokağı',
+    category: 'Yeme-İçme & Sosyal',
+    amount: 285.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-13',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '08.12.2026',
+    dateIso: '2026-12-08',
+    merchant: 'OPET YILDIRIM',
+    merchantGroup: 'Opet Yıldırım',
+    category: 'Akaryakıt',
+    amount: 120.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-14',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '08.12.2026',
+    dateIso: '2026-12-08',
+    merchant: 'BİM J291 DAVUTDEDE / BURSA',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 157.31,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-15',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '11.12.2026',
+    dateIso: '2026-12-11',
+    merchant: 'ZEPLINX OYUN',
+    merchantGroup: 'Zeplinx Oyun',
+    category: 'Yeme-İçme & Sosyal',
+    amount: 100.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-16',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '12.12.2026',
+    dateIso: '2026-12-12',
+    merchant: 'ONUR MARKET',
+    merchantGroup: 'Onur Market',
+    category: 'Market',
+    amount: 412.5,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-17',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '12.12.2026',
+    dateIso: '2026-12-12',
+    merchant: 'SUPERSTEP KORUPARK',
+    merchantGroup: 'SuperStep',
+    category: 'Giyim',
+    amount: 1649.75,
+    type: 'taksit',
+    installmentLabel: '1/4 Taksit',
+    remainingInstallments: 3,
+    remainingUnitAmount: 1649.75,
+    note: 'Toplam 6.599,00 TL spor ayakkabı/giyim işleminin 1. taksiti (2.647 mil kazandırdı)',
+  },
+  {
+    id: 'gar-18',
+    cardId: 'garanti-5012',
+    subCard: 'MC ***5012',
+    date: '12.12.2026',
+    dateIso: '2026-12-12',
+    merchant: 'NIKE KORAY SPOR MALZ.',
+    merchantGroup: 'Nike Koray Spor',
+    category: 'Giyim',
+    amount: 2337.5,
+    type: 'taksit',
+    installmentLabel: '1/4 Taksit',
+    remainingInstallments: 3,
+    remainingUnitAmount: 2337.5,
+    note: 'Toplam 9.349,91 TL işlemin 1. taksiti (3.740 mil kazandırdı)',
+  },
+  {
+    id: 'gar-19',
+    cardId: 'garanti-5012',
+    subCard: 'Amex ***017',
+    date: '14.11.2026',
+    dateIso: '2026-11-14',
+    merchant: 'BİM 6773 DUAÇINARI / BURSA',
+    merchantGroup: 'BİM',
+    category: 'Market',
+    amount: 230.0,
+    type: 'pesin',
+  },
+  {
+    id: 'gar-20',
+    cardId: 'garanti-5012',
+    subCard: 'Amex ***017',
+    date: '10.12.2026',
+    dateIso: '2026-12-10',
+    merchant: 'U.S. POLO',
+    merchantGroup: 'U.S. Polo',
+    category: 'Giyim',
+    amount: 333.32,
+    type: 'taksit',
+    installmentLabel: 'Son Taksit (6/6)',
+    remainingInstallments: 0,
+    remainingUnitAmount: 0,
+    note: 'Toplam 1.999,95 TL işlemin son taksiti — bu ay tamamen bitti',
+  },
 ];
 
 export const SPECIFIC_INSIGHTS: SpecificInsight[] = [
@@ -1045,12 +1330,12 @@ export const SPECIFIC_INSIGHTS: SpecificInsight[] = [
     id: 'ins-interest-leak',
     severity: 'kritik',
     severityLabel: 'Faiz Sızıntısı',
-    title: 'VakıfBank 1404 kartında 410,20 TL önlenebilir faiz oluştu',
-    metric: '410,20 TL',
+    title: 'İki kartta toplam 439,91 TL önlenebilir faiz + vergi oluştu',
+    metric: '439,91 TL',
     detail:
-      'Önceki dönem 25.061,73 TL borç tek seferde son ödeme gününde değil 3 parçada (07.12, 15.12 ve 18.12) kapatıldığı için 315,54 TL alışveriş faizi + 47,33 TL BSMV + 47,33 TL KKDF tahakkuk etti.',
+      'VakıfBank 1404’te 25.061,73 TL önceki borç 3 parçada (07/15/18 Aralık) kapatıldığı için 410,20 TL (315,54 faiz + 94,66 BSMV/KKDF); Garanti Shop&Fly 5012’de ise 29,71 TL (22,85 faiz + 6,86 KKDF/BSMV) tahakkuk etti.',
     action:
-      '1404 kartı yalnızca sigorta taksitleri için kullanılıyor; 04.01.2027 son ödeme tarihine otomatik tam ödeme talimatı verilmesi yıllık ~4.900 TL olası faiz kaybını sıfırlar.',
+      'VakıfBank 1404 (04.01.2027) ve Garanti 5012 (24.12.2026 — ödenmediyse hemen!) için tam bakiye otomatik ödeme talimatı verilmesi yıllık ~5.200 TL faiz sızıntısını sıfırlar.',
     filterCardId: 'vakif-1404',
     filterCategory: 'Faiz & Vergi',
   },
@@ -1074,44 +1359,57 @@ export const SPECIFIC_INSIGHTS: SpecificInsight[] = [
     title: 'Enpara Şirketim (31.12.2026) en yüksek faizli kart (%4,08/ay)',
     metric: '17.809,50 TL',
     detail:
-      'Enpara borcunun 14.761,40 TL’si Bursa Veraset Vergi Dairesi ödemesinden geliyor. Gecikmesi halinde aylık %4,38 (yıllık %52,56) ile 5 kart arasındaki en ağır faiz uygulanır.',
+      'Enpara borcunun 14.761,40 TL’si Bursa Veraset Vergi Dairesi ödemesinden geliyor. Gecikmesi halinde aylık %4,38 (yıllık %52,56) ile 6 kart arasındaki en ağır faiz uygulanır. Ayrıca Garanti 5012’nin 24.12.2026 son ödemesi (6.621,43 TL) teyit edilmeli.',
     action:
-      '31 Aralık gün sonundan önce tam tutar ödenmeli; aksi halde 1 aylık gecikmede ~800 TL üzeri maliyet doğar.',
+      '31 Aralık gün sonundan önce Enpara tam tutarı ödenmeli; Garanti 5012 (6.621,43 TL) henüz ödenmediyse gecikme faizi birikmeden bugün kapatılmalı.',
     filterCardId: 'enpara-8275',
+  },
+  {
+    id: 'ins-garanti-sport-spike',
+    severity: 'uyari',
+    severityLabel: 'Yeni Taksit + Fazla Ödeme',
+    title: 'Garanti 5012’de 12 Aralık’ta 15.949 TL spor/giyim taksiti + 2.083 TL fazla ödeme',
+    metric: '15.948,91 TL',
+    detail:
+      '12.12.2026’da aynı gün SuperStep Korupark (6.599 TL / 4 taksit) ve Nike Koray Spor (9.349,91 TL / 4 taksit) harcaması yapıldı (aylık 3.987,25 TL × 4 ay). Önceki dönem 20.967,34 TL yerine 23.050 TL ödendiği için 2.082,66 TL artı bakiye bu ayın 8.704,09 TL harcamasını 6.621,43 TL borca düşürdü.',
+    action:
+      'Bu iki 4 taksitli alım Ocak–Mart 2027’ye toplam 11.961,75 TL ek yük bindirdi (ancak Mart 2027 sonunda diğer tüm taksitlerle birlikte tamamen bitiyor).',
+    filterCardId: 'garanti-5012',
+    filterCategory: 'Giyim',
   },
   {
     id: 'ins-points-treasure',
     severity: 'firsat',
-    severityLabel: 'Hazır Puan',
-    title: '3.896,53 TL nakit değerinde puan kullanılmayı bekliyor',
-    metric: '3.896,53 TL',
+    severityLabel: 'Hazır Puan & Mil',
+    title: '3.896,53 TL nakit puan + 31.509 Shop&Fly Mil kullanılmayı bekliyor',
+    metric: '3.897 TL + 31,5K Mil',
     detail:
-      'VakıfBank 7012’de 3.026,34 TL Worldpuan, İş Bankası Maximum’da 800,00 TL MaxiPuan ve VakıfBank 1404’te 70,19 TL Worldpuan birikmiş durumda.',
+      'VakıfBank 7012’de 3.026,34 TL Worldpuan, İş Bankası’nda 800,00 TL MaxiPuan, VakıfBank 1404’te 70,19 TL Worldpuan ve Garanti Shop&Fly’da 31.509 kullanılabilir mil (bu ay +5.000 QR kampanya mili dahil 13.352 mil) birikmiş durumda.',
     action:
-      'BİM, CarrefourSA veya akaryakıt harcamalarında puanların kullanılması Ocak ayı nakit çıkışını doğrudan 3.896 TL azaltır.',
-    filterCardId: 'vakif-7012',
+      '3.896,53 TL puan Ocak market/yakıt ödemesinde nakit çıkışı azaltır; Garanti’de 2024 ve öncesi kalan mil varsa 31 Aralık 2026’da silinmeden BonusFlaş’tan kontrol edilmeli (mevcut 31.509 milin son tarihi 31.12.2028).',
+    filterCardId: 'garanti-5012',
   },
   {
     id: 'ins-installment-cliff',
     severity: 'firsat',
     severityLabel: 'Büyük Rahatlama',
-    title: 'Şubat 2027’de aylık taksit yükü %67,5 düşerek 28.667 TL’ye, Nisan’da 0 TL’ye iniyor',
-    metric: '-59.454 TL / ay',
+    title: 'Şubat 2027’de aylık taksit yükü %64,7 düşerek 32.655 TL’ye, Nisan’da 0 TL’ye iniyor',
+    metric: '-59.787 TL / ay',
     detail:
-      'Aralıkta 88.120,94 TL olan 19 taksitin 7.966,85 TL’lik 3 kalemi bu ay bitti; Ocak sonunda Özel Doruk Nilüfer (29.250 TL), Çiftçiler Birlik (6.666,50 TL), Setbaşı VD (4.867,75 TL) ve 7 taksit daha (toplam 51.486,82 TL) kapanıyor. Mart 2027 sonunda mevcut tüm taksitler sıfırlanıyor.',
+      'Aralıkta 92.441,51 TL olan 22 taksitin 8.300,17 TL’lik 4 kalemi (Davet Oto, Türkiye Sigorta, Setbaşı VD, U.S. Polo) bu ay bitti; Ocak sonunda Özel Doruk Nilüfer (29.250 TL), Çiftçiler Birlik (6.666,50 TL), Setbaşı VD (4.867,75 TL) ve 7 taksit daha (toplam 51.486,82 TL) kapanıyor. Mart 2027 sonunda Garanti SuperStep+Nike dahil tüm taksitler sıfırlanıyor.',
     action:
-      'Ocak 2027 sonuna kadar yeni yüksek taksitli harcama yapılmazsa Şubat itibarıyla aylık nakit akışında 59.454 TL, Nisan’da ise tam 88.121 TL kalıcı rahatlama sağlanır.',
+      'Ocak sonuna kadar yeni yüksek taksitli harcama yapılmazsa Şubat itibarıyla aylık 59.787 TL, Nisan’da ise tam 92.442 TL kalıcı nakit rahatlaması sağlanır.',
   },
   {
-    id: 'ins-isbank-fee',
+    id: 'ins-card-fees',
     severity: 'uyari',
-    severityLabel: 'Aidat Uyarısı',
-    title: 'İş Bankası Maximum yıllık kart ücreti 04.01.2027’de 1.471 TL oluyor',
-    metric: '1.471,00 TL / yıl',
+    severityLabel: 'Yıllık Aidat Riski',
+    title: 'Garanti Shop&Fly (3.269 TL) + İş Bankası (1.471 TL) = 4.740 TL/yıl aidat riski',
+    metric: '4.740,00 TL / yıl',
     detail:
-      'Kartta bu dönem sadece tek bir Amazon taksiti (1.561,40 TL) var. Ekstre 2. sayfasındaki bildirimle yıllık ücret 1.471 TL’ye yükseliyor.',
+      'İş Bankası Maximum yıllık ücreti 04.01.2027’de 1.471 TL’ye çıkıyor (kartta tek 1.561 TL Amazon taksiti var). Garanti Shop&Fly Platinum Mastercard 2.136 TL + Amex 1.133 TL yıllık ücret tarifesinde (toplam 3.269 TL).',
     action:
-      'Mevcut 800 TL MaxiPuan kullanıldıktan sonra aidatsız karta geçiş veya müşteri hizmetlerinden aidat iade/muafiyet talebi değerlendirilmeli.',
+      'İş Bankası’nda 800 TL MaxiPuan kullanılıp aidat muafiyeti/aidatsız kart geçişi istenmeli; Garanti’de düşük hacimli Amex ek/yan kartı (563 TL harcama) aidat gelmeden gözden geçirilmeli.',
     filterCardId: 'isbank-4181',
   },
   {
@@ -1121,7 +1419,7 @@ export const SPECIFIC_INSIGHTS: SpecificInsight[] = [
     title: '7 farklı sigorta/BES ödemesi 3 ayrı karta yayılmış durumda',
     metric: '22.995,94 TL',
     detail:
-      'Mapfre (11.973,33), HDİ (2.700,62), Sompo (2.325,67), Axa (1.789,50), Allianz BES+YE (1.662,50), Türkiye Sigorta (1.619,04) ve Neova (925,28) toplam borcun %16,9’unu oluşturuyor.',
+      'Mapfre (11.973,33), HDİ (2.700,62), Sompo (2.325,67), Axa (1.789,50), Allianz BES+YE (1.662,50), Türkiye Sigorta (1.619,04) ve Neova (925,28) toplam brüt harcamanın %15,9’unu oluşturuyor.',
     action:
       'Türkiye Sigorta bu ay bitti; Axa, HDİ, Sompo, Neova ve Allianz taksitleri Ocak sonunda kapanınca sigorta yükü sadece Mapfre (11.973 TL) + düzenli BES (1.330 TL)’e inecek.',
     filterCategory: 'Sigorta & BES',
@@ -1130,12 +1428,12 @@ export const SPECIFIC_INSIGHTS: SpecificInsight[] = [
     id: 'ins-daily-core',
     severity: 'bilgi',
     severityLabel: 'Çekirdek Yaşam Gideri',
-    title: 'Saf günlük yaşam harcamaları 28.592 TL seviyesinde kontrollü',
-    metric: '28.592,28 TL / ay',
+    title: '6 kart dahil hanenin saf günlük yaşam harcaması 37.147 TL (%25,7)',
+    metric: '37.146,66 TL / ay',
     detail:
-      'Toplam 135.702 TL borcun 78.108 TL’si (%57,6) sağlık, vergi ve sigorta; 28.591 TL’si (%21,1) e-ticaret ve araç bakım kaynaklı. Günlük market (BİM 5.630 TL + Payfour CarrefourSA 5.420 TL = 11.050 TL), giyim (5.400 TL), akaryakıt (3×1.500 = 4.500 TL), faturalar (3.645 TL, Uludağ Elektrik aynı aboneye 3 fatura), yeme-içme/sosyal (3.478 TL) ve dijital abonelikler (519 TL) toplam 28.592 TL tutuyor.',
+      '144.406 TL brüt harcamanın 78.108 TL’si (%54,1) sağlık, vergi ve sigorta; 28.711 TL’si (%19,9) e-ticaret ve araç bakım kaynaklı. Hanenin tüm marketi (BİM 15 net işlem 7.812 TL + Payfour CarrefourSA 5.420 TL + Onur/Yunusemre/A101 773 TL = 14.004 TL), giyim (9.720 TL), yeme-içme/sosyal (4.638 TL), akaryakıt (4.620 TL), faturalar (3.645 TL) ve dijital abonelikler (519 TL) toplam 37.147 TL tutuyor.',
     action:
-      'Payfour CarrefourSA’daki yuvarlak 1.000–2.000 TL (toplam 5.420 TL) yüklemeleri ve Uludağ Elektrik 30 Kasım çift fatura (702,42 + 621,70 TL) kayıtları incelenerek aylık gerçek mutfak/enerji bütçesi netleştirilebilir.',
+      '14 Kasım günü tek günde 4 ayrı BİM şubesinde (Güç, Hürriyet, Karaman, Duaçınarı = 1.003 TL) ve ay boyunca 15 kez BİM’e gidilmiş; Payfour CarrefourSA (5.420 TL) + BİM (7.812 TL) toplam 13.232 TL mutfak bütçesi net takip edilebilir.',
     filterCategory: 'Market',
   },
 ];
@@ -1148,16 +1446,63 @@ export interface MonthlyInstallmentProjection {
   items: { merchant: string; cardBank: string; amount: number }[];
 }
 
-export function buildInstallmentProjection(): MonthlyInstallmentProjection[] {
-  const cardMap = new Map(STATEMENT_CARDS.map((c) => [c.id, c.bank]));
-  const installmentTxs = STATEMENT_TRANSACTIONS.filter((t) => t.type === 'taksit');
+const TR_MONTHS = [
+  'Ocak',
+  'Şubat',
+  'Mart',
+  'Nisan',
+  'Mayıs',
+  'Haziran',
+  'Temmuz',
+  'Ağustos',
+  'Eylül',
+  'Ekim',
+  'Kasım',
+  'Aralık',
+];
 
-  const months = [
-    { offset: 0, label: 'Aralık 2026 (Bu Ay)' },
-    { offset: 1, label: 'Ocak 2027' },
-    { offset: 2, label: 'Şubat 2027' },
-    { offset: 3, label: 'Mart 2027' },
-  ];
+function getAnchorYearMonth(cards: StatementCardSummary[]): { year: number; monthIdx: number } {
+  let latestIso = '2026-12-01';
+  for (const c of cards) {
+    const parts = c.statementDate.split('.');
+    if (parts.length === 3) {
+      const iso = `${parts[2]}-${parts[1]}-${parts[0]}`;
+      if (iso > latestIso) latestIso = iso;
+    }
+  }
+  const [y, m] = latestIso.split('-').map(Number);
+  return {
+    year: Number.isFinite(y) && y > 2000 ? y : 2026,
+    monthIdx: Number.isFinite(m) && m >= 1 && m <= 12 ? m - 1 : 11,
+  };
+}
+
+function formatMonthOffset(anchor: { year: number; monthIdx: number }, offset: number): string {
+  const totalMonths = anchor.year * 12 + anchor.monthIdx + offset;
+  const y = Math.floor(totalMonths / 12);
+  const m = ((totalMonths % 12) + 12) % 12;
+  return `${TR_MONTHS[m]} ${y}`;
+}
+
+export function buildInstallmentProjection(
+  cards: StatementCardSummary[] = STATEMENT_CARDS,
+  transactions: StatementTransaction[] = STATEMENT_TRANSACTIONS
+): MonthlyInstallmentProjection[] {
+  const cardMap = new Map(cards.map((c) => [c.id, c.bank]));
+  const installmentTxs = transactions.filter((t) => t.type === 'taksit');
+  const maxRem = Math.min(
+    11,
+    Math.max(3, ...installmentTxs.map((t) => t.remainingInstallments ?? 0))
+  );
+  const anchor = getAnchorYearMonth(cards);
+
+  const months = Array.from({ length: maxRem + 1 }, (_, offset) => ({
+    offset,
+    label:
+      offset === 0
+        ? `${formatMonthOffset(anchor, 0)} (Bu Ay)`
+        : formatMonthOffset(anchor, offset),
+  }));
 
   return months.map(({ offset, label }) => {
     const items: { merchant: string; cardBank: string; amount: number }[] = [];
@@ -1201,47 +1546,86 @@ export function buildInstallmentProjection(): MonthlyInstallmentProjection[] {
   });
 }
 
-export function computeStatementAggregates() {
-  const totalCurrentDebt = STATEMENT_CARDS.reduce((s, c) => s + c.currentDebt, 0);
-  const totalPreviousBalance = STATEMENT_CARDS.reduce((s, c) => s + c.previousBalance, 0);
-  const totalMinPayment = STATEMENT_CARDS.reduce((s, c) => s + c.minPayment, 0);
-  const totalInterestAndFees = STATEMENT_CARDS.reduce((s, c) => s + c.interestAndFees, 0);
-  const totalRewards = STATEMENT_CARDS.reduce((s, c) => s + c.rewardBalance, 0);
-  // Deduplicate VakifBank shared 400.000 TL limit
-  const totalUniqueLimit = 400000 + 461400 + 50000 + 140000;
+function fmtShortTRY(n: number): string {
+  return `${new Intl.NumberFormat('tr-TR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(n))} TL`;
+}
 
-  const installmentTotal = STATEMENT_TRANSACTIONS.filter((t) => t.type === 'taksit').reduce(
-    (s, t) => s + t.amount,
-    0
-  );
-  const cashTotal = STATEMENT_TRANSACTIONS.filter((t) => t.type === 'pesin').reduce(
-    (s, t) => s + t.amount,
-    0
-  );
-  const futureInstallmentDebt = STATEMENT_TRANSACTIONS.filter((t) => t.type === 'taksit').reduce(
+export function computeStatementAggregates(
+  cards: StatementCardSummary[] = STATEMENT_CARDS,
+  transactions: StatementTransaction[] = STATEMENT_TRANSACTIONS
+) {
+  const totalCurrentDebt = cards.reduce((s, c) => s + c.currentDebt, 0);
+  const totalPreviousBalance = cards.reduce((s, c) => s + c.previousBalance, 0);
+  const totalMinPayment = cards.reduce((s, c) => s + c.minPayment, 0);
+  const totalInterestAndFees = cards.reduce((s, c) => s + c.interestAndFees, 0);
+  const totalRewards = cards.reduce((s, c) => s + c.rewardBalance, 0);
+  const totalMiles = cards.reduce((s, c) => s + (c.rewardMiles ?? 0), 0);
+
+  // Deduplicate shared limits per bank (e.g. VakıfBank cards sharing 400.000 TL limit)
+  const bankLimitBucket = new Map<string, number>();
+  let totalUniqueLimit = 0;
+  for (const card of cards) {
+    if (card.sharedLimitNote || card.bank === 'VakıfBank') {
+      const prev = bankLimitBucket.get(card.bank) ?? 0;
+      if (card.cardLimit > prev) bankLimitBucket.set(card.bank, card.cardLimit);
+    } else {
+      totalUniqueLimit += card.cardLimit;
+    }
+  }
+  for (const v of bankLimitBucket.values()) totalUniqueLimit += v;
+
+  const installmentTxs = transactions.filter((t) => t.type === 'taksit');
+  const installmentCount = installmentTxs.length;
+  const installmentFinishingThisMonthCount = installmentTxs.filter(
+    (t) => (t.remainingInstallments ?? 0) === 0
+  ).length;
+  const installmentTotal = installmentTxs.reduce((s, t) => s + t.amount, 0);
+  const cashTotal = transactions
+    .filter((t) => t.type === 'pesin')
+    .reduce((s, t) => s + t.amount, 0);
+  const futureInstallmentDebt = installmentTxs.reduce(
     (s, t) => s + (t.remainingInstallments ?? 0) * (t.remainingUnitAmount ?? 0),
     0
   );
 
   // Category totals (excluding zero-net refund pairs)
   const catMap = new Map<ExpenseCategory, { total: number; count: number }>();
-  for (const tx of STATEMENT_TRANSACTIONS) {
+  let totalGrossSpending = 0;
+  for (const tx of transactions) {
     if (tx.category === 'İade & Düzeltme') continue;
+    totalGrossSpending += tx.amount;
     const prev = catMap.get(tx.category) || { total: 0, count: 0 };
     catMap.set(tx.category, { total: prev.total + tx.amount, count: prev.count + 1 });
   }
+  const overpaymentCredit = Math.max(0, totalGrossSpending - totalCurrentDebt);
+
   const categories = Array.from(catMap.entries())
     .map(([category, info]) => ({
       category,
       total: info.total,
       count: info.count,
-      sharePct: totalCurrentDebt > 0 ? (info.total / totalCurrentDebt) * 100 : 0,
+      sharePct: totalGrossSpending > 0 ? (info.total / totalGrossSpending) * 100 : 0,
     }))
     .sort((a, b) => b.total - a.total);
 
+  const catTotal = (c: ExpenseCategory) => catMap.get(c)?.total ?? 0;
+  const dnaMandatory =
+    catTotal('Sağlık') + catTotal('Vergi & Resmi') + catTotal('Sigorta & BES');
+  const dnaSeasonal = catTotal('E-Ticaret & Mağaza') + catTotal('Araç & Bakım');
+  const dnaDailyCore =
+    catTotal('Market') +
+    catTotal('Giyim') +
+    catTotal('Yeme-İçme & Sosyal') +
+    catTotal('Akaryakıt') +
+    catTotal('Fatura & İletişim') +
+    catTotal('Dijital Abonelik');
+
   // Top merchant groups
   const merchMap = new Map<string, { total: number; count: number; category: ExpenseCategory }>();
-  for (const tx of STATEMENT_TRANSACTIONS) {
+  for (const tx of transactions) {
     if (tx.category === 'İade & Düzeltme') continue;
     const prev = merchMap.get(tx.merchantGroup);
     if (prev) {
@@ -1263,20 +1647,270 @@ export function computeStatementAggregates() {
   const deltaPct =
     totalPreviousBalance > 0 ? (deltaFromPrev / totalPreviousBalance) * 100 : 0;
 
+  // Dynamic micro-patterns for habit table
+  const sumGroup = (predicate: (tx: StatementTransaction) => boolean) => {
+    const matched = transactions.filter(
+      (tx) => tx.category !== 'İade & Düzeltme' && predicate(tx)
+    );
+    return {
+      count: matched.length,
+      total: matched.reduce((s, t) => s + t.amount, 0),
+      items: matched,
+    };
+  };
+
+  const bimStats = sumGroup((t) => t.merchantGroup === 'BİM');
+  const carrefourStats = sumGroup((t) => t.merchantGroup === 'Payfour CarrefourSA');
+  const giyimStats = sumGroup((t) => t.category === 'Giyim');
+  const fuelStats = sumGroup((t) => t.category === 'Akaryakıt');
+  const elektrikStats = sumGroup((t) => t.merchantGroup === 'Uludağ Elektrik');
+  const digitalStats = sumGroup((t) => t.category === 'Dijital Abonelik');
+
+  const anchor = getAnchorYearMonth(cards);
+  const zeroMonthLabel = formatMonthOffset(anchor, buildInstallmentProjection(cards, transactions).length);
+
   return {
     totalCurrentDebt,
+    totalGrossSpending,
+    overpaymentCredit,
     totalPreviousBalance,
     deltaFromPrev,
     deltaPct,
     totalMinPayment,
     totalInterestAndFees,
     totalRewards,
+    totalMiles,
     totalUniqueLimit,
-    limitUtilizationPct: (totalCurrentDebt / totalUniqueLimit) * 100,
+    limitUtilizationPct: totalUniqueLimit > 0 ? (totalCurrentDebt / totalUniqueLimit) * 100 : 0,
     installmentTotal,
+    installmentCount,
+    installmentFinishingThisMonthCount,
     cashTotal,
     futureInstallmentDebt,
     categories,
     topMerchants,
+    dna: {
+      mandatory: dnaMandatory,
+      mandatoryPct: totalGrossSpending > 0 ? (dnaMandatory / totalGrossSpending) * 100 : 0,
+      seasonal: dnaSeasonal,
+      seasonalPct: totalGrossSpending > 0 ? (dnaSeasonal / totalGrossSpending) * 100 : 0,
+      dailyCore: dnaDailyCore,
+      dailyCorePct: totalGrossSpending > 0 ? (dnaDailyCore / totalGrossSpending) * 100 : 0,
+      catTotal,
+    },
+    habits: {
+      bimStats,
+      carrefourStats,
+      giyimStats,
+      fuelStats,
+      elektrikStats,
+      digitalStats,
+    },
+    periodLabel: formatMonthOffset(anchor, 0),
+    zeroInstallmentMonthLabel: zeroMonthLabel,
   };
+}
+
+export function buildSpecificInsights(
+  cards: StatementCardSummary[] = STATEMENT_CARDS,
+  transactions: StatementTransaction[] = STATEMENT_TRANSACTIONS
+): SpecificInsight[] {
+  const agg = computeStatementAggregates(cards, transactions);
+  const projection = buildInstallmentProjection(cards, transactions);
+  const insights: SpecificInsight[] = [];
+
+  // 1. Interest & Tax Leaks
+  const interestCards = cards.filter((c) => c.interestAndFees > 0);
+  if (interestCards.length > 0) {
+    const totalInt = interestCards.reduce((s, c) => s + c.interestAndFees, 0);
+    const breakdown = interestCards
+      .map((c) => `${c.bank} ${c.cardName} (${fmtShortTRY(c.interestAndFees)})`)
+      .join(' ve ');
+    insights.push({
+      id: 'ins-interest-leak',
+      severity: 'kritik',
+      severityLabel: 'Faiz Sızıntısı',
+      title: `${interestCards.length} kartta toplam ${fmtShortTRY(totalInt)} önlenebilir faiz + vergi oluştu`,
+      metric: fmtShortTRY(totalInt),
+      detail: `${breakdown} ekstrelerinde dönem/alışveriş faizi ile KKDF+BSMV tahakkuk etmiş. Önceki dönem borcunun tek seferde son ödeme gününde kapatılmaması doğrudan ek finansman maliyeti üretiyor.`,
+      action:
+        'Faiz oluşan kartlar için vadesiz hesaptan otomatik tam ödeme talimatı tanımlanması yıllık olası faiz kaybını sıfırlar.',
+      filterCardId: interestCards[0].id,
+      filterCategory: 'Faiz & Vergi',
+    });
+  }
+
+  // 2. Suspicious / Foreign Digital Subscriptions
+  const suspiciousTxs = transactions.filter(
+    (t) =>
+      /chatbotgpt|hong kong|hkg|paddle|lemonsqueezy/i.test(t.merchant) ||
+      (t.category === 'Dijital Abonelik' && /hong kong|usd|eur|gbp|app\b/i.test(t.merchant))
+  );
+  if (suspiciousTxs.length > 0) {
+    const first = suspiciousTxs[0];
+    const totalSus = suspiciousTxs.reduce((s, t) => s + t.amount, 0);
+    const card = cards.find((c) => c.id === first.cardId);
+    insights.push({
+      id: 'ins-hk-sub',
+      severity: 'kritik',
+      severityLabel: 'Şüpheli Abonelik',
+      title: `${card?.bank || 'Kart'} ekstresinde yurt dışı / üçüncü parti abonelik (${first.merchantGroup})`,
+      metric: `${fmtShortTRY(totalSus)} / ay`,
+      detail: `${first.date} tarihinde ${first.subCard || card?.maskedNo || ''} üzerinden "${first.merchant}" açıklamasıyla ${fmtShortTRY(first.amount)} çekilmiş. Resmi platform aboneliği değilse sessizce her ay yenilenebilir.`,
+      action: `Bilinçli kullanılmıyorsa aboneliği iptal edip ilgili sanal kartın yurt dışı/e-ticaret limitini kapatın (yıllık ${fmtShortTRY(totalSus * 12)} tasarruf).`,
+      filterCardId: first.cardId,
+      filterCategory: 'Dijital Abonelik',
+    });
+  }
+
+  // 3. Highest Interest Rate & Urgent Due Date Card
+  const highestRateCard = [...cards].sort(
+    (a, b) => b.monthlyInterestRate - a.monthlyInterestRate || b.currentDebt - a.currentDebt
+  )[0];
+  if (highestRateCard && highestRateCard.currentDebt > 0) {
+    insights.push({
+      id: 'ins-highest-rate',
+      severity: 'kritik',
+      severityLabel: 'Acil / Yüksek Faiz',
+      title: `${highestRateCard.bank} ${highestRateCard.cardName} (${highestRateCard.dueDate}) en yüksek faizli kart (%${highestRateCard.monthlyInterestRate.toFixed(2).replace('.', ',')}/ay)`,
+      metric: fmtShortTRY(highestRateCard.currentDebt),
+      detail: `${cards.length} kart arasında en yüksek aylık akdi faiz (%${highestRateCard.monthlyInterestRate.toFixed(2).replace('.', ',')}) ve gecikme faizi (%${highestRateCard.monthlyDelayRate.toFixed(2).replace('.', ',')}) bu karta ait. Son ödeme tarihi ${highestRateCard.dueDate}.`,
+      action: `Gecikme maliyeti doğmaması için ${highestRateCard.dueDate} tarihinden önce tam tutarı (${fmtShortTRY(highestRateCard.currentDebt)}) öncelikli ödeyin.`,
+      filterCardId: highestRateCard.id,
+    });
+  }
+
+  // 4. New High-Value Installment Purchases (1/N installments started this cycle)
+  const newInstTxs = transactions.filter(
+    (t) =>
+      t.type === 'taksit' &&
+      t.installmentLabel &&
+      /^1\s*[/.\-]/.test(t.installmentLabel.trim()) &&
+      (t.remainingInstallments ?? 0) >= 2
+  );
+  if (newInstTxs.length > 0) {
+    const monthlySum = newInstTxs.reduce((s, t) => s + t.amount, 0);
+    const totalCommitment = newInstTxs.reduce(
+      (s, t) => s + t.amount + (t.remainingInstallments ?? 0) * (t.remainingUnitAmount ?? t.amount),
+      0
+    );
+    const names = newInstTxs
+      .sort((a, b) => b.amount - a.amount)
+      .slice(0, 4)
+      .map((t) => `${t.merchantGroup} (${fmtShortTRY(t.amount)}/ay)`)
+      .join(', ');
+    insights.push({
+      id: 'ins-new-installments',
+      severity: 'uyari',
+      severityLabel: 'Yeni Başlayan Taksitler',
+      title: `Bu dönem ${newInstTxs.length} yeni taksitli harcama başladı (toplam ${fmtShortTRY(totalCommitment)})`,
+      metric: `${fmtShortTRY(monthlySum)} / ay`,
+      detail: `Yeni başlayan taksitler: ${names}. Bu işlemler gelecek aylara toplam ${fmtShortTRY(totalCommitment - monthlySum)} ek taksit taahhüdü bindirdi.`,
+      action:
+        'Yeni taksit eklemeyi durdurarak mevcut taksitlerin takvimde planlandığı gibi kapanmasını koruyun.',
+      filterCardId: newInstTxs.sort((a, b) => b.amount - a.amount)[0].cardId,
+    });
+  }
+
+  // 5. Available Rewards & Miles Treasure
+  if (agg.totalRewards > 0 || agg.totalMiles > 0) {
+    const rewardParts = cards
+      .filter((c) => c.rewardBalance > 0 || (c.rewardMiles ?? 0) > 0)
+      .map((c) =>
+        c.rewardBalance > 0
+          ? `${c.bank} (${fmtShortTRY(c.rewardBalance)} ${c.rewardName})`
+          : `${c.bank} (${(c.rewardMiles ?? 0).toLocaleString('tr-TR')} ${c.rewardName})`
+      )
+      .join(', ');
+    insights.push({
+      id: 'ins-points-treasure',
+      severity: 'firsat',
+      severityLabel: 'Hazır Puan & Mil',
+      title: `${fmtShortTRY(agg.totalRewards)} nakit puan${agg.totalMiles > 0 ? ` + ${agg.totalMiles.toLocaleString('tr-TR')} Mil` : ''} kullanılmayı bekliyor`,
+      metric:
+        agg.totalMiles > 0
+          ? `${fmtShortTRY(agg.totalRewards)} + ${(agg.totalMiles / 1000).toFixed(1)}K Mil`
+          : fmtShortTRY(agg.totalRewards),
+      detail: `Kartlarınızda biriken ödüller: ${rewardParts}.`,
+      action:
+        'Nakit değerindeki puanları bir sonraki ay market/akaryakıt harcamalarında kullanmak doğrudan nakit çıkışınızı azaltır; son kullanım tarihi yaklaşan milleri uygulama üzerinden kontrol edin.',
+      filterCardId: cards.find((c) => c.rewardBalance > 0 || (c.rewardMiles ?? 0) > 0)?.id,
+    });
+  }
+
+  // 6. Installment Cliff Relief
+  if (projection.length >= 3 && projection[0].total > 0) {
+    const drop2 = projection[0].total - projection[2].total;
+    const dropPct = (drop2 / projection[0].total) * 100;
+    const nextMonthFinishing = projection[1]?.finishingItems ?? [];
+    const topFinishStr = nextMonthFinishing
+      .slice(0, 3)
+      .map((f) => `${f.merchant} (${fmtShortTRY(f.amount)})`)
+      .join(', ');
+    insights.push({
+      id: 'ins-installment-cliff',
+      severity: 'firsat',
+      severityLabel: 'Taksit Rahatlaması',
+      title: `${projection[2].monthLabel}’ta aylık taksit yükü %${dropPct.toFixed(1)} düşerek ${fmtShortTRY(projection[2].total)}’ye, ${agg.zeroInstallmentMonthLabel}’ta 0 TL’ye iniyor`,
+      metric: `-${fmtShortTRY(drop2)} / ay`,
+      detail: `Bu ay ${fmtShortTRY(projection[0].total)} olan ${agg.installmentCount} taksitin ${agg.installmentFinishingThisMonthCount} kalemi bu ay bitti${nextMonthFinishing.length > 0 ? `; ${projection[1].monthLabel} sonunda ${topFinishStr}${nextMonthFinishing.length > 3 ? ` ve ${nextMonthFinishing.length - 3} taksit daha` : ''} kapanıyor` : ''}.`,
+      action: `Yeni yüksek taksitli harcama yapılmazsa ${projection[2].monthLabel} itibarıyla aylık ${fmtShortTRY(drop2)}, ${agg.zeroInstallmentMonthLabel}’ta ise tam ${fmtShortTRY(projection[0].total)} nakit rahatlaması sağlanır.`,
+    });
+  }
+
+  // 7. Annual Card Fee Warnings
+  const feeCards = cards.filter((c) => (c.annualFeeAmount ?? 0) > 0);
+  if (feeCards.length > 0) {
+    const totalFee = feeCards.reduce((s, c) => s + (c.annualFeeAmount ?? 0), 0);
+    const feeDesc = feeCards
+      .map((c) => `${c.bank} (${c.annualFeeNote || fmtShortTRY(c.annualFeeAmount ?? 0)})`)
+      .join(' · ');
+    insights.push({
+      id: 'ins-card-fees',
+      severity: 'uyari',
+      severityLabel: 'Yıllık Aidat Riski',
+      title: `${feeCards.length} kartta toplam ${fmtShortTRY(totalFee)}/yıl kart aidatı riski`,
+      metric: `${fmtShortTRY(totalFee)} / yıl`,
+      detail: `Ekstre bildirimleri/tarifelerinde yer alan yıllık kart ücretleri: ${feeDesc}.`,
+      action:
+        'Düşük hacimli kartlarda puanları kullandıktan sonra aidatsız karta geçiş veya müşteri hizmetlerinden aidat iade/muafiyet talebi oluşturun.',
+      filterCardId: feeCards[0].id,
+    });
+  }
+
+  // 8. Insurance & BES Spread
+  const insTxs = transactions.filter((t) => t.category === 'Sigorta & BES');
+  if (insTxs.length > 0) {
+    const insTotal = insTxs.reduce((s, t) => s + t.amount, 0);
+    const insCardsCount = new Set(insTxs.map((t) => t.cardId)).size;
+    insights.push({
+      id: 'ins-insurance-spread',
+      severity: 'bilgi',
+      severityLabel: 'Sigorta Yoğunluğu',
+      title: `${insTxs.length} sigorta/BES ödemesi ${insCardsCount} farklı karta yayılmış durumda`,
+      metric: fmtShortTRY(insTotal),
+      detail: `Toplam brüt harcamanın %${agg.totalGrossSpending > 0 ? ((insTotal / agg.totalGrossSpending) * 100).toFixed(1) : '0.0'}’ini oluşturan sigorta/BES kalemleri: ${insTxs
+        .slice(0, 5)
+        .map((t) => `${t.merchantGroup} (${fmtShortTRY(t.amount)})`)
+        .join(', ')}${insTxs.length > 5 ? '…' : ''}.`,
+      action:
+        'Taksitleri biten poliçeleri yenilerken tek kartta ve otomatik tam ödeme tanımlı kartta toplamak hem takibi kolaylaştırır hem faiz riskini önler.',
+      filterCategory: 'Sigorta & BES',
+    });
+  }
+
+  // 9. Core Daily Living Cost
+  insights.push({
+    id: 'ins-daily-core',
+    severity: 'bilgi',
+    severityLabel: 'Çekirdek Yaşam Gideri',
+    title: `${cards.length} kart toplamında saf günlük yaşam gideri ${fmtShortTRY(agg.dna.dailyCore)} (%${agg.dna.dailyCorePct.toFixed(1)})`,
+    metric: `${fmtShortTRY(agg.dna.dailyCore)} / ay`,
+    detail: `${fmtShortTRY(agg.totalGrossSpending)} brüt harcamanın ${fmtShortTRY(agg.dna.mandatory)}’si (%${agg.dna.mandatoryPct.toFixed(1)}) sağlık, vergi ve sigorta; ${fmtShortTRY(agg.dna.seasonal)}’si (%${agg.dna.seasonalPct.toFixed(1)}) e-ticaret ve araç bakım kaynaklı. Market (${fmtShortTRY(agg.dna.catTotal('Market'))}), Giyim (${fmtShortTRY(agg.dna.catTotal('Giyim'))}), Yeme-İçme (${fmtShortTRY(agg.dna.catTotal('Yeme-İçme & Sosyal'))}), Akaryakıt (${fmtShortTRY(agg.dna.catTotal('Akaryakıt'))}) ve Faturalar (${fmtShortTRY(agg.dna.catTotal('Fatura & İletişim'))}) toplamı ${fmtShortTRY(agg.dna.dailyCore)}.`,
+    action:
+      'Market, giyim ve akaryakıt harcamalarını aylık sabit bütçe tavanıyla takip edip tek seferlik vergi/sağlık harcamalarından ayrı değerlendirin.',
+    filterCategory: 'Market',
+  });
+
+  return insights;
 }

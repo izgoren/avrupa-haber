@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -8,21 +8,27 @@ import {
   Home,
   Lock,
   Moon,
+  RotateCcw,
   ScrollText,
   Search,
   Sun,
   TrendingDown,
+  Upload,
+  X,
 } from './Icons';
 import {
   STATEMENT_CARDS,
   STATEMENT_TRANSACTIONS,
-  SPECIFIC_INSIGHTS,
   buildInstallmentProjection,
+  buildSpecificInsights,
   computeStatementAggregates,
   type ExpenseCategory,
   type StatementCardId,
+  type StatementCardSummary,
+  type StatementTransaction,
   type TxType,
 } from '../data/ozelStatementsData';
+import { parseStatementPdf } from '../utils/statementPdfParser';
 
 type KindleTheme = 'paper' | 'sepia' | 'night';
 type OzelTab = 'ozet' | 'spesifik' | 'taksit' | 'islemler' | 'odeme';
@@ -34,7 +40,25 @@ interface OzelExpenseStudioProps {
   onCycleKindleTheme?: () => void;
 }
 
+interface StoredStatementsPayload {
+  cards: StatementCardSummary[];
+  transactions: StatementTransaction[];
+}
+
+interface UploadReportItem {
+  fileName: string;
+  cardId?: string;
+  bankLabel?: string;
+  action: 'updated' | 'added' | 'error';
+  txCount?: number;
+  currentDebt?: number;
+  reconciliationDiff?: number;
+  warnings?: string[];
+  errorMessage?: string;
+}
+
 const PAID_STORAGE_KEY = 'avrupa-pusula:ozel-paid-cards-2026-12';
+const STATEMENTS_STORAGE_KEY = 'avrupa-pusula:ozel-statements-store-v1';
 
 const KINDLE_THEME_LABELS: Record<KindleTheme, string> = {
   paper: 'Kağıt',
@@ -53,38 +77,60 @@ function formatTRY(amount: number, showSign = false): string {
   return `${formatted} TL`;
 }
 
-function loadPaidCards(): Record<StatementCardId, boolean> {
+function loadStoredStatements(): {
+  cards: StatementCardSummary[];
+  transactions: StatementTransaction[];
+  hasCustomUploads: boolean;
+} {
   if (typeof window === 'undefined') {
     return {
-      'vakif-7012': false,
-      'vakif-1404': false,
-      'enpara-8275': false,
-      'isbank-4181': false,
-      'kuveyt-1555': false,
+      cards: STATEMENT_CARDS,
+      transactions: STATEMENT_TRANSACTIONS,
+      hasCustomUploads: false,
     };
   }
   try {
+    const raw = window.localStorage.getItem(STATEMENTS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<StoredStatementsPayload>;
+      if (
+        Array.isArray(parsed.cards) &&
+        parsed.cards.length > 0 &&
+        Array.isArray(parsed.transactions)
+      ) {
+        return {
+          cards: parsed.cards,
+          transactions: parsed.transactions,
+          hasCustomUploads: true,
+        };
+      }
+    }
+  } catch {
+    // ignore corrupted localStorage and fall back to defaults
+  }
+  return {
+    cards: STATEMENT_CARDS,
+    transactions: STATEMENT_TRANSACTIONS,
+    hasCustomUploads: false,
+  };
+}
+
+function loadPaidCards(): Record<StatementCardId, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
     const raw = window.localStorage.getItem(PAID_STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw) as Partial<Record<StatementCardId, boolean>>;
-      return {
-        'vakif-7012': Boolean(parsed['vakif-7012']),
-        'vakif-1404': Boolean(parsed['vakif-1404']),
-        'enpara-8275': Boolean(parsed['enpara-8275']),
-        'isbank-4181': Boolean(parsed['isbank-4181']),
-        'kuveyt-1555': Boolean(parsed['kuveyt-1555']),
-      };
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const result: Record<StatementCardId, boolean> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        result[k] = Boolean(v);
+      }
+      return result;
     }
   } catch {
     // ignore storage errors
   }
-  return {
-    'vakif-7012': false,
-    'vakif-1404': false,
-    'enpara-8275': false,
-    'isbank-4181': false,
-    'kuveyt-1555': false,
-  };
+  return {};
 }
 
 export function OzelExpenseStudio({
@@ -93,6 +139,11 @@ export function OzelExpenseStudio({
   kindleTheme,
   onCycleKindleTheme,
 }: OzelExpenseStudioProps) {
+  const initialData = useMemo(() => loadStoredStatements(), []);
+  const [cards, setCards] = useState<StatementCardSummary[]>(initialData.cards);
+  const [transactions, setTransactions] = useState<StatementTransaction[]>(initialData.transactions);
+  const [hasCustomUploads, setHasCustomUploads] = useState<boolean>(initialData.hasCustomUploads);
+
   const [activeTab, setActiveTab] = useState<OzelTab>('ozet');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCardFilter, setSelectedCardFilter] = useState<StatementCardId | 'all'>('all');
@@ -103,21 +154,26 @@ export function OzelExpenseStudio({
     loadPaidCards()
   );
 
-  const agg = useMemo(() => computeStatementAggregates(), []);
-  const projection = useMemo(() => buildInstallmentProjection(), []);
-  const cardById = useMemo(
-    () => new Map(STATEMENT_CARDS.map((c) => [c.id, c])),
-    []
+  const [isParsingPdf, setIsParsingPdf] = useState<boolean>(false);
+  const [uploadReports, setUploadReports] = useState<UploadReportItem[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const agg = useMemo(() => computeStatementAggregates(cards, transactions), [cards, transactions]);
+  const projection = useMemo(
+    () => buildInstallmentProjection(cards, transactions),
+    [cards, transactions]
   );
+  const insights = useMemo(() => buildSpecificInsights(cards, transactions), [cards, transactions]);
+  const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
 
   const sortedCardsByDue = useMemo(
-    () => [...STATEMENT_CARDS].sort((a, b) => a.dueDateIso.localeCompare(b.dueDateIso)),
-    []
+    () => [...cards].sort((a, b) => a.dueDateIso.localeCompare(b.dueDateIso)),
+    [cards]
   );
 
   const filteredTransactions = useMemo(() => {
     const q = searchQuery.trim().toLocaleLowerCase('tr-TR');
-    const list = STATEMENT_TRANSACTIONS.filter((tx) => {
+    const list = transactions.filter((tx) => {
       if (selectedCardFilter !== 'all' && tx.cardId !== selectedCardFilter) return false;
       if (selectedCategoryFilter !== 'all' && tx.category !== selectedCategoryFilter) return false;
       if (selectedTypeFilter !== 'all' && tx.type !== selectedTypeFilter) return false;
@@ -133,6 +189,7 @@ export function OzelExpenseStudio({
       return b.dateIso.localeCompare(a.dateIso);
     });
   }, [
+    transactions,
     searchQuery,
     selectedCardFilter,
     selectedCategoryFilter,
@@ -147,17 +204,13 @@ export function OzelExpenseStudio({
   );
 
   const remainingToPay = useMemo(
-    () =>
-      STATEMENT_CARDS.reduce(
-        (sum, card) => (paidCards[card.id] ? sum : sum + card.currentDebt),
-        0
-      ),
-    [paidCards]
+    () => cards.reduce((sum, card) => (paidCards[card.id] ? sum : sum + card.currentDebt), 0),
+    [cards, paidCards]
   );
 
   const paidCount = useMemo(
-    () => STATEMENT_CARDS.filter((c) => paidCards[c.id]).length,
-    [paidCards]
+    () => cards.filter((c) => Boolean(paidCards[c.id])).length,
+    [cards, paidCards]
   );
 
   const toggleCardPaid = (cardId: StatementCardId) => {
@@ -170,6 +223,131 @@ export function OzelExpenseStudio({
       }
       return next;
     });
+  };
+
+  const persistStatements = (
+    nextCards: StatementCardSummary[],
+    nextTransactions: StatementTransaction[]
+  ) => {
+    try {
+      const payload: StoredStatementsPayload = {
+        cards: nextCards,
+        transactions: nextTransactions,
+      };
+      window.localStorage.setItem(STATEMENTS_STORAGE_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota errors
+    }
+  };
+
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFilesSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const fileList = e.target.files;
+    if (!fileList || fileList.length === 0) return;
+
+    const files = Array.from(fileList);
+    e.target.value = '';
+    setIsParsingPdf(true);
+
+    let workingCards = [...cards];
+    let workingTxs = [...transactions];
+    const nextPaid = { ...paidCards };
+    let paidChanged = false;
+    const reports: UploadReportItem[] = [];
+
+    for (const file of files) {
+      if (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf') {
+        reports.push({
+          fileName: file.name,
+          action: 'error',
+          errorMessage: 'Yalnızca PDF kredi kartı ekstre dosyaları desteklenir.',
+        });
+        continue;
+      }
+
+      try {
+        const res = await parseStatementPdf(file, workingCards);
+        const existingIdx = workingCards.findIndex((c) => c.id === res.card.id);
+
+        if (existingIdx >= 0) {
+          const prevCard = workingCards[existingIdx];
+          workingCards[existingIdx] = res.card;
+          workingTxs = [
+            ...workingTxs.filter((t) => t.cardId !== res.card.id),
+            ...res.transactions,
+          ];
+          if (prevCard.statementDate !== res.card.statementDate) {
+            nextPaid[res.card.id] = false;
+            paidChanged = true;
+          }
+          reports.push({
+            fileName: file.name,
+            cardId: res.card.id,
+            bankLabel: `${res.card.bank} · ${res.card.cardName}`,
+            action: 'updated',
+            txCount: res.transactions.length,
+            currentDebt: res.card.currentDebt,
+            reconciliationDiff: res.reconciliationDiff,
+            warnings: res.warnings,
+          });
+        } else {
+          workingCards = [...workingCards, res.card];
+          workingTxs = [...workingTxs, ...res.transactions];
+          reports.push({
+            fileName: file.name,
+            cardId: res.card.id,
+            bankLabel: `${res.card.bank} · ${res.card.cardName}`,
+            action: 'added',
+            txCount: res.transactions.length,
+            currentDebt: res.card.currentDebt,
+            reconciliationDiff: res.reconciliationDiff,
+            warnings: res.warnings,
+          });
+        }
+      } catch (err) {
+        reports.push({
+          fileName: file.name,
+          action: 'error',
+          errorMessage:
+            err instanceof Error ? err.message : 'PDF okunurken beklenmeyen bir hata oluştu.',
+        });
+      }
+    }
+
+    const hadSuccess = reports.some((r) => r.action !== 'error');
+    if (hadSuccess) {
+      setCards(workingCards);
+      setTransactions(workingTxs);
+      setHasCustomUploads(true);
+      persistStatements(workingCards, workingTxs);
+      if (paidChanged) {
+        setPaidCards(nextPaid);
+        try {
+          window.localStorage.setItem(PAID_STORAGE_KEY, JSON.stringify(nextPaid));
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    setUploadReports(reports);
+    setIsParsingPdf(false);
+  };
+
+  const handleResetToDefaults = () => {
+    setCards(STATEMENT_CARDS);
+    setTransactions(STATEMENT_TRANSACTIONS);
+    setHasCustomUploads(false);
+    setUploadReports([]);
+    setSelectedCardFilter('all');
+    try {
+      window.localStorage.removeItem(STATEMENTS_STORAGE_KEY);
+    } catch {
+      // ignore
+    }
   };
 
   const openFilteredTransactions = (opts: {
@@ -185,7 +363,16 @@ export function OzelExpenseStudio({
   };
 
   const exportCsv = () => {
-    const header = ['Tarih', 'Banka / Kart', 'Alt Kart', 'İşyeri', 'Kategori', 'Tip', 'Taksit', 'Tutar (TL)'];
+    const header = [
+      'Tarih',
+      'Banka / Kart',
+      'Alt Kart',
+      'İşyeri',
+      'Kategori',
+      'Tip',
+      'Taksit',
+      'Tutar (TL)',
+    ];
     const rows = filteredTransactions.map((tx) => {
       const card = cardById.get(tx.cardId);
       return [
@@ -204,7 +391,7 @@ export function OzelExpenseStudio({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ozel-ekstre-analizi-aralik-2026.csv';
+    a.download = `ozel-ekstre-analizi-${agg.periodLabel.toLowerCase().replace(/\s+/g, '-')}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -213,6 +400,7 @@ export function OzelExpenseStudio({
 
   const maxCategoryTotal = agg.categories[0]?.total || 1;
   const maxProjectionTotal = Math.max(...projection.map((p) => p.total), 1);
+  const criticalInsights = insights.filter((i) => i.severity === 'kritik');
 
   return (
     <div
@@ -222,6 +410,17 @@ export function OzelExpenseStudio({
       data-kindle-theme={kindleTheme}
       className="kindle-reader fixed inset-0 z-[70] h-[100dvh] w-full flex flex-col overflow-hidden overscroll-none"
     >
+      {/* Hidden Multi-PDF File Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/pdf,.pdf"
+        multiple
+        onChange={handleFilesSelected}
+        className="hidden"
+        aria-label="PDF kredi kartı ekstresi seç"
+      />
+
       {/* Top Bar */}
       <header className="kindle-bar pt-safe shrink-0 h-13 px-3 sm:px-5 border-b flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -250,12 +449,34 @@ export function OzelExpenseStudio({
               Özel · Ekstre Analizi
             </h1>
             <p className="text-[11px] opacity-65 truncate">
-              Aralık 2026 · 5 Kart · 66 Hareket
+              {agg.periodLabel} · {cards.length} Kart · {transactions.length} Hareket
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleUploadClick}
+            disabled={isParsingPdf}
+            className="kindle-btn-primary h-9 px-2.5 sm:px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <Upload className="w-3.5 h-3.5 shrink-0" />
+            <span>{isParsingPdf ? 'Okunuyor…' : 'Ekstre Yükle'}</span>
+          </button>
+
+          {hasCustomUploads && (
+            <button
+              type="button"
+              onClick={handleResetToDefaults}
+              title="Varsayılan 6 ekstreye dön"
+              aria-label="Varsayılan 6 ekstreye dön"
+              className="kindle-btn-secondary w-9 h-9 rounded-lg inline-flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          )}
+
           {onCycleKindleTheme && (
             <button
               type="button"
@@ -279,7 +500,7 @@ export function OzelExpenseStudio({
             className="kindle-btn-secondary h-9 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Lock className="w-3.5 h-3.5 shrink-0" />
-            <span>Kilitle</span>
+            <span className="hidden sm:inline">Kilitle</span>
           </button>
         </div>
       </header>
@@ -293,10 +514,10 @@ export function OzelExpenseStudio({
           {(
             [
               { id: 'ozet', label: 'Genel Bakış' },
-              { id: 'spesifik', label: `Spesifik Analiz (${SPECIFIC_INSIGHTS.length})` },
+              { id: 'spesifik', label: `Spesifik Analiz (${insights.length})` },
               { id: 'taksit', label: 'Taksit Takvimi' },
-              { id: 'islemler', label: `İşlemler (${STATEMENT_TRANSACTIONS.length})` },
-              { id: 'odeme', label: `Ödeme Planı (${paidCount}/5)` },
+              { id: 'islemler', label: `İşlemler (${transactions.length})` },
+              { id: 'odeme', label: `Ödeme Planı (${paidCount}/${cards.length})` },
             ] as { id: OzelTab; label: string }[]
           ).map((tab) => (
             <button
@@ -316,6 +537,70 @@ export function OzelExpenseStudio({
       {/* Scrollable Workspace */}
       <main className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         <div className="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 pb-safe">
+          {/* PDF Upload Feedback Banner */}
+          {uploadReports.length > 0 && (
+            <section
+              role="status"
+              className="kindle-page rounded-xl border p-3.5 sm:p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold">
+                  PDF Ekstre İşleme Sonucu ({uploadReports.length} dosya)
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setUploadReports([])}
+                  aria-label="Sonuç bildirimini kapat"
+                  className="w-7 h-7 rounded-md inline-flex items-center justify-center opacity-70 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="divide-y divide-black/10">
+                {uploadReports.map((rep, idx) => (
+                  <div
+                    key={`${rep.fileName}-${idx}`}
+                    className="py-2 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                  >
+                    <div className="space-y-0.5 min-w-0">
+                      {rep.action === 'error' ? (
+                        <p className="font-semibold text-rose-700 dark:text-rose-400">
+                          {rep.fileName} — {rep.errorMessage}
+                        </p>
+                      ) : (
+                        <>
+                          <p className="font-semibold text-emerald-700 dark:text-emerald-400">
+                            {rep.action === 'updated' ? 'Güncellendi:' : 'Yeni Kart Eklendi:'}{' '}
+                            {rep.bankLabel}
+                          </p>
+                          <p className="opacity-75 font-mono tabular-nums text-[11px]">
+                            {rep.txCount} hareket · Borç {formatTRY(rep.currentDebt ?? 0)} · Mutabakat
+                            farkı {formatTRY(rep.reconciliationDiff ?? 0)}
+                          </p>
+                          {rep.warnings && rep.warnings.length > 0 && (
+                            <p className="text-amber-700 dark:text-amber-400 text-[11px]">
+                              {rep.warnings.join(' ')}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                    {rep.cardId && rep.action !== 'error' && (
+                      <button
+                        type="button"
+                        onClick={() => openFilteredTransactions({ cardId: rep.cardId })}
+                        className="kindle-btn-secondary min-h-[34px] px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                      >
+                        <span>İşlemleri Gör</span>
+                        <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* ==================== TAB 1: GENEL BAKIŞ ==================== */}
           {activeTab === 'ozet' && (
             <>
@@ -340,18 +625,20 @@ export function OzelExpenseStudio({
                     {formatTRY(agg.installmentTotal)}
                   </p>
                   <p className="text-[11px] opacity-75 tabular-nums">
-                    %{((agg.installmentTotal / agg.totalCurrentDebt) * 100).toFixed(1)} taksit · Peşin{' '}
+                    %{agg.totalGrossSpending > 0 ? ((agg.installmentTotal / agg.totalGrossSpending) * 100).toFixed(1) : '0.0'} taksit · Peşin{' '}
                     {formatTRY(agg.cashTotal)}
                   </p>
                 </div>
 
                 <div className="kindle-page rounded-xl border p-4 space-y-1">
-                  <p className="text-xs opacity-65">Kullanılabilir Hazır Puan</p>
+                  <p className="text-xs opacity-65">Kullanılabilir Puan &amp; Mil</p>
                   <p className="font-mono text-lg sm:text-2xl font-bold tabular-nums tracking-tight text-teal-800 dark:text-teal-300">
                     {formatTRY(agg.totalRewards)}
                   </p>
                   <p className="text-[11px] opacity-75 tabular-nums">
-                    Worldpuan 3.096,53 · MaxiPuan 800,00
+                    {agg.totalMiles > 0
+                      ? `+${agg.totalMiles.toLocaleString('tr-TR')} Mil · Nakit puanlar`
+                      : 'Tüm kartlardaki nakit puan'}
                   </p>
                 </div>
 
@@ -361,38 +648,47 @@ export function OzelExpenseStudio({
                     %{agg.limitUtilizationPct.toFixed(1)}
                   </p>
                   <p className="text-[11px] opacity-75 tabular-nums">
-                    Ortak düzeltmeli limit {formatTRY(agg.totalUniqueLimit)}
+                    Tekil toplam limit {formatTRY(agg.totalUniqueLimit)}
                   </p>
                 </div>
               </section>
 
-              {/* Top Priority Alert Strip */}
-              <section className="kindle-page rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-1 min-w-0">
-                  <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">
-                    Öne Çıkan 3 Kritik Tespit · 410,20 TL Faiz + 139 TL Hong Kong Abonelik + 31.12 Enpara Ödemesi
-                  </p>
-                  <p className="text-xs sm:text-sm opacity-80 leading-relaxed">
-                    VakıfBank 1404’te geç/parçalı ödeme yüzünden 410,20 TL faiz oluşmuş; Kuveyt Türk sanal kartta resmi olmayan Chatbotgpt.app çekimi var; Enpara (17.809,50 TL · %4,08 faiz) son ödeme tarihi 31.12.2026.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('spesifik')}
-                  className="kindle-btn-primary min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <span>Spesifik Analizi Aç</span>
-                  <ChevronRight className="w-4 h-4 shrink-0" />
-                </button>
-              </section>
+              {/* Top Priority Alert Strip (Dynamic) */}
+              {criticalInsights.length > 0 && (
+                <section className="kindle-page rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">
+                      Öne Çıkan {criticalInsights.length} Kritik Tespit ·{' '}
+                      {criticalInsights.map((c) => `${c.severityLabel} (${c.metric})`).join(' · ')}
+                    </p>
+                    <p className="text-xs sm:text-sm opacity-80 leading-relaxed">
+                      {criticalInsights[0]?.title}
+                      {criticalInsights[1] ? ` · ${criticalInsights[1].title}.` : '.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('spesifik')}
+                    className="kindle-btn-primary min-h-[42px] px-4 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    <span>Spesifik Analizi Aç</span>
+                    <ChevronRight className="w-4 h-4 shrink-0" />
+                  </button>
+                </section>
+              )}
 
-              {/* 5 Credit Cards Comparison Table */}
+              {/* Credit Cards Comparison Table */}
               <section className="kindle-page rounded-xl border overflow-hidden">
                 <div className="px-4 sm:px-5 py-3.5 border-b border-black/10 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-serif text-base font-bold">5 Kart Özeti ve Kıyaslama</h2>
+                    <h2 className="font-serif text-base font-bold">
+                      {cards.length} Kart Özeti ve Kıyaslama
+                    </h2>
                     <p className="text-xs opacity-65">
-                      Önceki dönem toplam {formatTRY(agg.totalPreviousBalance)} borcun tamamı ödenmiştir
+                      Önceki dönem {formatTRY(agg.totalPreviousBalance)} bakiye
+                      {agg.overpaymentCredit > 1
+                        ? ` · ${formatTRY(agg.overpaymentCredit)} fazla ödeme/alacak mahsup`
+                        : ''}
                     </p>
                   </div>
                   <p className="text-xs font-mono opacity-75 tabular-nums">
@@ -410,12 +706,15 @@ export function OzelExpenseStudio({
                         <th className="py-2.5 px-3 font-semibold text-right">Pay</th>
                         <th className="py-2.5 px-3 font-semibold text-right">Asgari</th>
                         <th className="py-2.5 px-3 font-semibold text-right">Faiz / Ay</th>
-                        <th className="py-2.5 px-4 font-semibold text-right">Puan</th>
+                        <th className="py-2.5 px-4 font-semibold text-right">Puan / Mil</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/10">
-                      {STATEMENT_CARDS.map((card) => {
-                        const share = (card.currentDebt / agg.totalCurrentDebt) * 100;
+                      {cards.map((card) => {
+                        const share =
+                          agg.totalCurrentDebt > 0
+                            ? (card.currentDebt / agg.totalCurrentDebt) * 100
+                            : 0;
                         return (
                           <tr
                             key={card.id}
@@ -423,9 +722,13 @@ export function OzelExpenseStudio({
                             className="hover:bg-black/[0.03] transition-colors cursor-pointer"
                           >
                             <td className="py-3 px-4">
-                              <div className="font-semibold">{card.bank} · {card.cardName}</div>
+                              <div className="font-semibold">
+                                {card.bank} · {card.cardName}
+                              </div>
                               <div className="text-[11px] opacity-65 font-mono">
                                 {card.maskedNo} · Kesim {card.statementDate}
+                                {card.cardHolder ? ` · ${card.cardHolder}` : ''}
+                                {card.sourceFileName ? ' · PDF Güncel' : ''}
                               </div>
                             </td>
                             <td className="py-3 px-3 font-mono tabular-nums whitespace-nowrap">
@@ -439,7 +742,9 @@ export function OzelExpenseStudio({
                             </td>
                             <td className="py-3 px-3 font-mono tabular-nums text-right whitespace-nowrap">
                               {formatTRY(card.minPayment)}
-                              <span className="block text-[10px] opacity-60">%{card.minPaymentRatePct}</span>
+                              <span className="block text-[10px] opacity-60">
+                                %{card.minPaymentRatePct}
+                              </span>
                             </td>
                             <td className="py-3 px-3 font-mono tabular-nums text-right whitespace-nowrap">
                               %{card.monthlyInterestRate.toFixed(2)}
@@ -450,7 +755,11 @@ export function OzelExpenseStudio({
                               )}
                             </td>
                             <td className="py-3 px-4 font-mono tabular-nums text-right whitespace-nowrap">
-                              {card.rewardBalance > 0 ? formatTRY(card.rewardBalance) : '—'}
+                              {card.rewardBalance > 0
+                                ? formatTRY(card.rewardBalance)
+                                : card.rewardMiles
+                                ? `${card.rewardMiles.toLocaleString('tr-TR')} Mil`
+                                : '—'}
                             </td>
                           </tr>
                         );
@@ -543,47 +852,63 @@ export function OzelExpenseStudio({
           {/* ==================== TAB 2: SPESİFİK ANALİZ ==================== */}
           {activeTab === 'spesifik' && (
             <div className="space-y-4">
-              {/* Structural Split Banner */}
+              {/* Dynamic Structural Split Banner */}
               <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-3">
                 <div className="space-y-1">
                   <h2 className="font-serif text-lg font-bold">
                     Harcama DNA’sı: Zorunlu/Tek Seferlik vs. Çekirdek Yaşam Gideri
                   </h2>
                   <p className="text-xs opacity-75">
-                    135.702,21 TL toplam borcun yalnızca %21,1’i (28.592 TL) günlük yaşam gideridir; geri kalanı büyük sağlık, vergi, sigorta ve dönemsel alımlardan oluşuyor.
+                    {cards.length} kartta {formatTRY(agg.totalGrossSpending)} brüt harcama + faiz
+                    oluştu
+                    {agg.overpaymentCredit > 1
+                      ? ` (${formatTRY(agg.overpaymentCredit)} fazla ödeme/alacak düşünce net borç ${formatTRY(agg.totalCurrentDebt)})`
+                      : ''}
+                    . Bunun %{agg.dna.dailyCorePct.toFixed(1)}’i ({formatTRY(agg.dna.dailyCore)})
+                    hanenin günlük yaşam gideridir.
                   </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                   <div className="rounded-lg border border-black/10 p-3 space-y-1">
                     <p className="text-[11px] opacity-65">Sağlık + Vergi + Sigorta (Zorunlu / Şok)</p>
-                    <p className="font-mono text-lg font-bold tabular-nums">78.108,34 TL</p>
+                    <p className="font-mono text-lg font-bold tabular-nums">
+                      {formatTRY(agg.dna.mandatory)}
+                    </p>
                     <p className="text-[11px] opacity-70 tabular-nums">
-                      Toplamın %57,6’sı · Doruk 29.250 + Vergi 25.110 + Sigorta 22.996
+                      Brütün %{agg.dna.mandatoryPct.toFixed(1)}’i · Sağlık{' '}
+                      {formatTRY(agg.dna.catTotal('Sağlık'))} · Vergi{' '}
+                      {formatTRY(agg.dna.catTotal('Vergi & Resmi'))}
                     </p>
                   </div>
                   <div className="rounded-lg border border-black/10 p-3 space-y-1">
                     <p className="text-[11px] opacity-65">E-Ticaret + Araç Bakım (Dönemsel)</p>
-                    <p className="font-mono text-lg font-bold tabular-nums">28.591,40 TL</p>
+                    <p className="font-mono text-lg font-bold tabular-nums">
+                      {formatTRY(agg.dna.seasonal)}
+                    </p>
                     <p className="text-[11px] opacity-70 tabular-nums">
-                      Toplamın %21,1’i · Hepsiburada, Çiftçiler, Davet Oto, AKO, Gama, Amazon
+                      Brütün %{agg.dna.seasonalPct.toFixed(1)}’i · E-Ticaret{' '}
+                      {formatTRY(agg.dna.catTotal('E-Ticaret & Mağaza'))} · Araç{' '}
+                      {formatTRY(agg.dna.catTotal('Araç & Bakım'))}
                     </p>
                   </div>
                   <div className="rounded-lg border border-black/10 p-3 space-y-1">
-                    <p className="text-[11px] opacity-65">Günlük Çekirdek Yaşam Gideri</p>
+                    <p className="text-[11px] opacity-65">Günlük Çekirdek Yaşam Gideri (Hane)</p>
                     <p className="font-mono text-lg font-bold tabular-nums text-teal-800 dark:text-teal-300">
-                      28.592,28 TL
+                      {formatTRY(agg.dna.dailyCore)}
                     </p>
                     <p className="text-[11px] opacity-70 tabular-nums">
-                      Toplamın %21,1’i · Market 11.050 + Giyim 5.400 + Yakıt 4.500 + Fatura 3.645
+                      Brütün %{agg.dna.dailyCorePct.toFixed(1)}’i · Market{' '}
+                      {formatTRY(agg.dna.catTotal('Market'))} · Giyim{' '}
+                      {formatTRY(agg.dna.catTotal('Giyim'))}
                     </p>
                   </div>
                 </div>
               </section>
 
-              {/* Specific Insights List */}
+              {/* Dynamic Specific Insights List */}
               <div className="space-y-3">
-                {SPECIFIC_INSIGHTS.map((ins, idx) => {
+                {insights.map((ins, idx) => {
                   const sevTextClass =
                     ins.severity === 'kritik'
                       ? 'text-rose-700 dark:text-rose-400'
@@ -605,7 +930,9 @@ export function OzelExpenseStudio({
                           </span>
                           <span className={`font-bold ${sevTextClass}`}>{ins.severityLabel}</span>
                         </div>
-                        <span className={`font-mono text-sm sm:text-base font-bold tabular-nums ${sevTextClass}`}>
+                        <span
+                          className={`font-mono text-sm sm:text-base font-bold tabular-nums ${sevTextClass}`}
+                        >
                           {ins.metric}
                         </span>
                       </div>
@@ -642,7 +969,7 @@ export function OzelExpenseStudio({
                 })}
               </div>
 
-              {/* Micro-Pattern Audit Table */}
+              {/* Dynamic Micro-Pattern Audit Table */}
               <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-3">
                 <h3 className="font-serif text-base font-bold">
                   Tekrarlayan Alışkanlık &amp; Fatura İncelemesi
@@ -654,50 +981,109 @@ export function OzelExpenseStudio({
                         <th className="py-2 pr-3 font-semibold">Harcama Kalemi</th>
                         <th className="py-2 px-3 font-semibold">Sıklık / Desen</th>
                         <th className="py-2 px-3 font-semibold text-right">Dönem Toplamı</th>
-                        <th className="py-2 pl-3 font-semibold">Spesifik Not</th>
+                        <th className="py-2 pl-3 font-semibold">Ortalama / Özet</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/10">
-                      <tr>
-                        <td className="py-2.5 pr-3 font-semibold">BİM Market (Net)</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums">9 net işlem (1 iade)</td>
-                        <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">5.630,35 TL</td>
-                        <td className="py-2.5 pl-3 text-xs opacity-75">
-                          Sepet ortalaması 625,59 TL; çoğunlukla J291 Davutdede şubesi.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 pr-3 font-semibold">Payfour CarrefourSA</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums">5 işlem (420 / 2K / 3×1K)</td>
-                        <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">5.420,00 TL</td>
-                        <td className="py-2.5 pl-3 text-xs opacity-75">
-                          Yuvarlak 1.000–2.000 TL Denizli Payfour yüklemeleri.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 pr-3 font-semibold">Akaryakıt (Total + Tercih)</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums">3 × 1.500,00 TL</td>
-                        <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">4.500,00 TL</td>
-                        <td className="py-2.5 pl-3 text-xs opacity-75">
-                          30.11’de aynı gün 2 ayrı 1.500 TL yakıt alımı (toplam 3.000 TL).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 pr-3 font-semibold">Uludağ Elektrik (18868451)</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums">3 ödeme (2’si 30.11)</td>
-                        <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">1.876,12 TL</td>
-                        <td className="py-2.5 pl-3 text-xs opacity-75">
-                          Aynı abone no’ya 30.11’de 702,42 + 621,70 TL ve 17.12’de 552,00 TL.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="py-2.5 pr-3 font-semibold">Dijital Abonelikler</td>
-                        <td className="py-2.5 px-3 font-mono tabular-nums">Apple + Google + AI</td>
-                        <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">518,98 TL</td>
-                        <td className="py-2.5 pl-3 text-xs opacity-75">
-                          Apple 159,99 + Google One 219,99 + Chatbotgpt.app 139,00 TL (kontrol!).
-                        </td>
-                      </tr>
+                      {agg.habits.bimStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">BİM Market (Hane Geneli)</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.bimStats.count} net işlem
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.bimStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            Sepet ortalaması{' '}
+                            {formatTRY(agg.habits.bimStats.total / agg.habits.bimStats.count)}.
+                          </td>
+                        </tr>
+                      )}
+                      {agg.habits.giyimStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">Giyim &amp; Spor</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.giyimStats.count} kalem
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.giyimStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            {agg.habits.giyimStats.items
+                              .slice(0, 4)
+                              .map((i) => `${i.merchantGroup} (${formatTRY(i.amount)})`)
+                              .join(' · ')}
+                          </td>
+                        </tr>
+                      )}
+                      {agg.habits.carrefourStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">Payfour CarrefourSA</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.carrefourStats.count} işlem
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.carrefourStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            İşlem ortalaması{' '}
+                            {formatTRY(
+                              agg.habits.carrefourStats.total / agg.habits.carrefourStats.count
+                            )}
+                            .
+                          </td>
+                        </tr>
+                      )}
+                      {agg.habits.fuelStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">Akaryakıt</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.fuelStats.count} alım
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.fuelStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            {agg.habits.fuelStats.items
+                              .slice(0, 4)
+                              .map((i) => `${i.merchantGroup} ${formatTRY(i.amount)}`)
+                              .join(' · ')}
+                          </td>
+                        </tr>
+                      )}
+                      {agg.habits.elektrikStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">Uludağ Elektrik</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.elektrikStats.count} ödeme
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.elektrikStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            {agg.habits.elektrikStats.items
+                              .map((i) => `${i.date}: ${formatTRY(i.amount)}`)
+                              .join(' · ')}
+                          </td>
+                        </tr>
+                      )}
+                      {agg.habits.digitalStats.count > 0 && (
+                        <tr>
+                          <td className="py-2.5 pr-3 font-semibold">Dijital Abonelikler</td>
+                          <td className="py-2.5 px-3 font-mono tabular-nums">
+                            {agg.habits.digitalStats.count} abonelik
+                          </td>
+                          <td className="py-2.5 px-3 font-mono font-bold tabular-nums text-right">
+                            {formatTRY(agg.habits.digitalStats.total)}
+                          </td>
+                          <td className="py-2.5 pl-3 text-xs opacity-75">
+                            {agg.habits.digitalStats.items
+                              .map((i) => `${i.merchantGroup} ${formatTRY(i.amount)}`)
+                              .join(' · ')}
+                          </td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -715,21 +1101,36 @@ export function OzelExpenseStudio({
                   <p className="font-mono text-xl font-bold tabular-nums">
                     {formatTRY(agg.installmentTotal)}
                   </p>
-                  <p className="text-[11px] opacity-70">19 aktif taksit (3’ü bu ay bitti)</p>
+                  <p className="text-[11px] opacity-70">
+                    {agg.installmentCount} aktif taksit ({agg.installmentFinishingThisMonthCount}’ü
+                    bu ay bitti)
+                  </p>
                 </div>
                 <div className="kindle-page rounded-xl border p-4 space-y-1">
                   <p className="text-xs opacity-65">Gelecek Aylara Kalan Toplam Taksit</p>
                   <p className="font-mono text-xl font-bold tabular-nums">
                     {formatTRY(agg.futureInstallmentDebt)}
                   </p>
-                  <p className="text-[11px] opacity-70">Ocak–Mart 2027 arasında tamamen kapanıyor</p>
+                  <p className="text-[11px] opacity-70">
+                    {agg.zeroInstallmentMonthLabel} itibarıyla tamamen kapanıyor
+                  </p>
                 </div>
                 <div className="kindle-page rounded-xl border p-4 space-y-1">
-                  <p className="text-xs opacity-65">Şubat 2027 Aylık Rahatlama</p>
-                  <p className="font-mono text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-                    -59.453,68 TL / ay
+                  <p className="text-xs opacity-65">
+                    {projection[2]?.monthLabel || '2 Ay Sonra'} Aylık Rahatlama
                   </p>
-                  <p className="text-[11px] opacity-70">Aralığa göre -%67,5 düşüş (Nisan 2027: 0 TL)</p>
+                  <p className="font-mono text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
+                    {formatTRY((projection[2]?.total ?? 0) - (projection[0]?.total ?? 0))} / ay
+                  </p>
+                  <p className="text-[11px] opacity-70">
+                    Bu aya göre -
+                    {(
+                      (((projection[0]?.total ?? 1) - (projection[2]?.total ?? 0)) /
+                        (projection[0]?.total || 1)) *
+                      100
+                    ).toFixed(1)}
+                    % düşüş ({agg.zeroInstallmentMonthLabel}: 0 TL)
+                  </p>
                 </div>
               </section>
 
@@ -740,7 +1141,8 @@ export function OzelExpenseStudio({
                     Ay Ay Taksit Düşüş Projeksiyonu (Mevcut Taksitler)
                   </h2>
                   <p className="text-xs opacity-65">
-                    Yeni taksit eklenmezse Nisan 2027 itibarıyla mevcut taksit yükünüz tamamen sıfırlanıyor.
+                    Yeni taksit eklenmezse {agg.zeroInstallmentMonthLabel} itibarıyla mevcut taksit
+                    yükünüz tamamen sıfırlanıyor.
                   </p>
                 </div>
 
@@ -783,7 +1185,7 @@ export function OzelExpenseStudio({
                   <div className="space-y-1.5 pt-1">
                     <div className="flex items-baseline justify-between gap-2 text-xs sm:text-sm">
                       <span className="font-semibold text-emerald-700 dark:text-emerald-400">
-                        Nisan 2027 · Mevcut tüm taksitler biter
+                        {agg.zeroInstallmentMonthLabel} · Mevcut tüm taksitler biter
                       </span>
                       <span className="font-mono font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
                         0,00 TL
@@ -798,7 +1200,7 @@ export function OzelExpenseStudio({
               <section className="kindle-page rounded-xl border overflow-hidden">
                 <div className="px-4 sm:px-5 py-3.5 border-b border-black/10">
                   <h3 className="font-serif text-base font-bold">
-                    Tüm Aktif Taksit Planları (19 Kalem)
+                    Tüm Aktif Taksit Planları ({agg.installmentCount} Kalem)
                   </h3>
                 </div>
                 <div className="overflow-x-auto">
@@ -813,7 +1215,8 @@ export function OzelExpenseStudio({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/10">
-                      {STATEMENT_TRANSACTIONS.filter((t) => t.type === 'taksit')
+                      {transactions
+                        .filter((t) => t.type === 'taksit')
                         .sort((a, b) => b.amount - a.amount)
                         .map((tx) => {
                           const card = cardById.get(tx.cardId);
@@ -903,8 +1306,8 @@ export function OzelExpenseStudio({
                     }
                     className="min-h-[38px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 text-xs font-medium cursor-pointer"
                   >
-                    <option value="all">Tüm Kartlar (5)</option>
-                    {STATEMENT_CARDS.map((c) => (
+                    <option value="all">Tüm Kartlar ({cards.length})</option>
+                    {cards.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.bank} · {c.cardName}
                       </option>
@@ -1063,19 +1466,22 @@ export function OzelExpenseStudio({
                     {formatTRY(remainingToPay)}
                   </p>
                   <p className="text-xs opacity-75">
-                    Ödediğiniz kartları işaretleyerek kalan nakit ihtiyacınızı takip edin (tarayıcıda saklanır).
+                    Ödediğiniz kartları işaretleyerek kalan nakit ihtiyacınızı takip edin (tarayıcıda
+                    saklanır).
                   </p>
                 </div>
                 <div className="text-right font-mono text-xs opacity-75 tabular-nums space-y-0.5">
                   <p>Toplam Ekstre: {formatTRY(agg.totalCurrentDebt)}</p>
-                  <p>Ödenen Kart: {paidCount} / {STATEMENT_CARDS.length}</p>
+                  <p>
+                    Ödenen Kart: {paidCount} / {cards.length}
+                  </p>
                 </div>
               </section>
 
               <div className="space-y-2.5">
                 {sortedCardsByDue.map((card) => {
-                  const isPaid = paidCards[card.id];
-                  const isUrgentEnpara = card.id === 'enpara-8275' && !isPaid;
+                  const isPaid = Boolean(paidCards[card.id]);
+                  const isHighInterest = card.monthlyInterestRate >= 4 && !isPaid;
                   return (
                     <div
                       key={card.id}
@@ -1089,21 +1495,26 @@ export function OzelExpenseStudio({
                             <Calendar className="w-3.5 h-3.5 shrink-0" />
                             Son Ödeme: {card.dueDate}
                           </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="opacity-70">
-                            Sonraki Kesim: {card.nextStatementDate}
-                          </span>
-                          {isUrgentEnpara && (
+                          {card.nextStatementDate && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="opacity-70">
+                                Sonraki Kesim: {card.nextStatementDate}
+                              </span>
+                            </>
+                          )}
+                          {isHighInterest && (
                             <>
                               <span aria-hidden="true">·</span>
                               <span className="font-bold text-rose-700 dark:text-rose-400">
-                                En Yüksek Faiz (%4,08/ay) — Öncelikli
+                                Yüksek Faiz (%{card.monthlyInterestRate.toFixed(2)}/ay) — Öncelikli
                               </span>
                             </>
                           )}
                         </div>
                         <h3 className="font-serif text-base font-bold">
                           {card.bank} — {card.cardName}
+                          {card.cardHolder ? ` (${card.cardHolder})` : ''}
                         </h3>
                         <p className="text-xs opacity-75">{card.statusNote}</p>
                       </div>

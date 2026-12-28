@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.88';
+export const APP_VERSION = '2.7.90';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Dersler içerisine şifreli (25) Özel sekmesi ve 5 kredi kartı ekstresinin spesifik harcama, taksit ve ödeme analiz paneli eklendi.',
+  'Özel ekstre analiz paneline tarayıcıda PDF okuyan Ekstre Yükle butonu eklendi; yüklenen kart ekstreleri ilgili kartı otomatik güncelleyip tüm analizleri yeniler.',
 ];
 
 interface AboutSheetProps {
