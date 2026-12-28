@@ -134,6 +134,7 @@ export const MicOff = makeIcon([ ["line", { x1: "2", x2: "22", y1: "2", y2: "22"
 export const Send = makeIcon([ ["path", { d: "M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z", key: "snd-1" }], ["path", { d: "m21.854 2.147-10.94 10.939", key: "snd-2" }] ]);
 export const MessageCircle = makeIcon([ ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "mc-1" }] ]);
 export const Music = makeIcon([ ["path", { d: "M9 18V5l12-2v13", key: "mus-1" }], ["circle", { cx: "6", cy: "18", r: "3", key: "mus-2" }], ["circle", { cx: "18", cy: "16", r: "3", key: "mus-3" }] ]);
+export const Fingerprint = makeIcon([ ["path", { d: "M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4", key: "fp-1" }], ["path", { d: "M14 13.12c0 2.38 0 6.38-1 8.88", key: "fp-2" }], ["path", { d: "M17.29 21.02c.12-.6.43-2.3.5-3.02", key: "fp-3" }], ["path", { d: "M2 12a10 10 0 0 1 18-6", key: "fp-4" }], ["path", { d: "M2 16h.01", key: "fp-5" }], ["path", { d: "M21.8 16c.2-2 .131-5.354 0-6", key: "fp-6" }], ["path", { d: "M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2", key: "fp-7" }], ["path", { d: "M8.65 22c.21-.66.45-1.32.57-2", key: "fp-8" }], ["path", { d: "M9 6.8a6 6 0 0 1 9 5.2v2", key: "fp-9" }] ]);
 
 
 

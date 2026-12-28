@@ -292,20 +292,49 @@ export default function App() {
         emlakItems?: NewsItem[];
         countryHighlights: NewsItem[];
         agencies?: string[];
-      };
+      } | null = null;
       try {
-        data = await fetchApiJson(
-          force ? '/api/news/overview?refresh=1' : '/api/news/overview',
-          12000
-        );
+        const apiData = await fetchApiJson<{
+          allItems?: NewsItem[];
+          europeItems?: NewsItem[];
+          emlakItems?: NewsItem[];
+          countryHighlights?: NewsItem[];
+          agencies?: string[];
+        }>(force ? '/api/news/overview?refresh=1' : '/api/news/overview', 12000);
+        const apiCount = (apiData.allItems?.length || 0) + (apiData.europeItems?.length || 0);
+        if (apiCount > 0) {
+          data = {
+            allItems: apiData.allItems || apiData.europeItems || [],
+            europeItems: apiData.europeItems || [],
+            emlakItems: apiData.emlakItems || [],
+            countryHighlights: apiData.countryHighlights || [],
+            agencies: apiData.agencies || [],
+          };
+        }
       } catch {
+        // fallback below
+      }
+
+      if (!data) {
         data = await fetchOverviewDirect(force);
       }
-      setAllNews(data.allItems || data.europeItems || []);
-      setEuropeNews(data.europeItems || []);
-      setEmlakNews(data.emlakItems || []);
-      setCountryNews(data.countryHighlights || []);
-      setOverviewAgencies(data.agencies || []);
+
+      const mergedAll = data.allItems && data.allItems.length > 0 ? data.allItems : data.europeItems || [];
+      if (mergedAll.length > 0) {
+        setAllNews(mergedAll);
+      }
+      if (data.europeItems && data.europeItems.length > 0) {
+        setEuropeNews(data.europeItems);
+      }
+      if (data.emlakItems && data.emlakItems.length > 0) {
+        setEmlakNews(data.emlakItems);
+      }
+      if (data.countryHighlights && data.countryHighlights.length > 0) {
+        setCountryNews(data.countryHighlights);
+      }
+      if (data.agencies && data.agencies.length > 0) {
+        setOverviewAgencies(data.agencies);
+      }
     } catch {
       // keep existing items if available
     } finally {
@@ -326,6 +355,9 @@ export default function App() {
           items = res.items;
         }
       } catch {
+        // fallback below
+      }
+      if (items.length === 0) {
         items = await fetchUsRegionalNewsDirect(force);
       }
       if (items.length > 0) {
@@ -438,6 +470,18 @@ export default function App() {
     fetchUsRegions(false);
     fetchMarkets(false);
   }, [fetchOverview, fetchUsRegions, fetchMarkets, markUpdated]);
+
+  // Single gentle foreground recovery retry if cold start returned empty news
+  useEffect(() => {
+    if (allNews.length > 0 || overviewLoading) return;
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    const retryTimer = window.setTimeout(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) {
+        void fetchOverview(true).then(markUpdated);
+      }
+    }, 10_000);
+    return () => window.clearTimeout(retryTimer);
+  }, [allNews.length, overviewLoading, fetchOverview, markUpdated]);
 
   useEffect(() => {
     fetchPrayer(geoCoords);

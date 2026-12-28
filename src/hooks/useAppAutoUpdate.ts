@@ -90,7 +90,7 @@ export function useAppAutoUpdate({
         const names = await caches.keys();
         await Promise.all(
           names
-            .filter((name) => name.includes('api-data-cache'))
+            .filter((name) => name.includes('api-data-cache') || name.includes('news-api-cache'))
             .map((name) => caches.delete(name))
         );
       } catch {
@@ -212,9 +212,14 @@ export function useAppAutoUpdate({
       return true;
     };
 
+    let lowBatteryMode = false;
     let marketsTimer: number | null = null;
     let newsTimer: number | null = null;
     let prayerTimer: number | null = null;
+    let lastOnlineRefreshAt = 0;
+
+    const getNewsIntervalMs = () => (lowBatteryMode ? 15 * 60 * 1000 : 5 * 60 * 1000);
+    const getMarketsIntervalMs = () => (lowBatteryMode ? 10 * 60 * 1000 : 5 * 60 * 1000);
 
     const clearForegroundTimers = () => {
       if (marketsTimer !== null) {
@@ -235,19 +240,19 @@ export function useAppAutoUpdate({
       clearForegroundTimers();
       if (document.visibilityState !== 'visible' || isSaveDataEnabled()) return;
 
-      // Markets refresh only while visible, every 5 minutes
+      // Markets refresh only while visible (5 min normal, 10 min low-battery)
       marketsTimer = window.setInterval(async () => {
         if (!canAutoRefreshForeground()) return;
         await Promise.resolve(marketsRef.current());
         markUpdated();
-      }, 5 * 60 * 1000);
+      }, getMarketsIntervalMs());
 
-      // News feeds refresh only while visible, every 15 minutes
+      // News feeds refresh regularly only while visible (5 min normal, 15 min low-battery)
       newsTimer = window.setInterval(async () => {
         if (!canAutoRefreshForeground()) return;
         await Promise.resolve(newsRef.current());
         markUpdated();
-      }, 15 * 60 * 1000);
+      }, getNewsIntervalMs());
 
       // Prayer times check only while visible, every 60 minutes
       prayerTimer = window.setInterval(async () => {
@@ -256,9 +261,39 @@ export function useAppAutoUpdate({
       }, 60 * 60 * 1000);
     };
 
+    // Optional Battery Status API check to automatically conserve power when battery <= 15% and discharging
+    let batteryObj:
+      | (EventTarget & { level: number; charging: boolean })
+      | null = null;
+    const syncBatteryState = () => {
+      if (!batteryObj) return;
+      const nextLow = !batteryObj.charging && batteryObj.level <= 0.15;
+      if (nextLow !== lowBatteryMode) {
+        lowBatteryMode = nextLow;
+        if (document.visibilityState === 'visible') {
+          startForegroundTimers();
+        }
+      }
+    };
+
+    const navWithBattery = navigator as Navigator & {
+      getBattery?: () => Promise<EventTarget & { level: number; charging: boolean }>;
+    };
+    if (typeof navWithBattery.getBattery === 'function') {
+      navWithBattery
+        .getBattery()
+        .then((bat) => {
+          batteryObj = bat;
+          syncBatteryState();
+          bat.addEventListener('levelchange', syncBatteryState);
+          bat.addEventListener('chargingchange', syncBatteryState);
+        })
+        .catch(() => {});
+    }
+
     startForegroundTimers();
 
-    // Stop all timers immediately when hidden; refresh on return only if stale >= 15 min
+    // Stop all timers immediately when hidden; refresh on return when stale >= 5 min (15 min in low battery)
     const handleVisibility = async () => {
       if (document.visibilityState !== 'visible') {
         clearForegroundTimers();
@@ -266,7 +301,20 @@ export function useAppAutoUpdate({
       }
       startForegroundTimers();
       if (!canAutoRefreshForeground()) return;
-      if (Date.now() - lastVisibilityScanRef.current < 15 * 60 * 1000) return;
+      if (Date.now() - lastVisibilityScanRef.current < getNewsIntervalMs()) return;
+      await Promise.allSettled([
+        Promise.resolve(newsRef.current()),
+        Promise.resolve(marketsRef.current()),
+      ]);
+      markUpdated();
+    };
+
+    // Refresh automatically when network connectivity returns while app is visible
+    const handleOnline = async () => {
+      if (!canAutoRefreshForeground()) return;
+      const now = Date.now();
+      if (now - lastOnlineRefreshAt < 15_000) return;
+      lastOnlineRefreshAt = now;
       await Promise.allSettled([
         Promise.resolve(newsRef.current()),
         Promise.resolve(marketsRef.current()),
@@ -275,10 +323,16 @@ export function useAppAutoUpdate({
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('online', handleOnline);
 
     return () => {
       clearForegroundTimers();
       document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('online', handleOnline);
+      if (batteryObj) {
+        batteryObj.removeEventListener('levelchange', syncBatteryState);
+        batteryObj.removeEventListener('chargingchange', syncBatteryState);
+      }
     };
   }, [markUpdated]);
 

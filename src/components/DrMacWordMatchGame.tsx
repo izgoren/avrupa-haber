@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -213,21 +214,72 @@ export function DrMacWordMatchGame({
     [activeBoardWords, wordById]
   );
 
-  // Countdown timer (0.1s precision)
+  // Lock outer page scrolling while full-screen matching board is mounted
+  useEffect(() => {
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    const prevBodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      document.body.style.overflow = prevBodyOverflow;
+    };
+  }, []);
+
+  // Battery-friendly countdown timer: 250ms timestamp-accurate tick, auto-paused in background (0% CPU when hidden)
   useEffect(() => {
     if (!timerEnabled || phase !== 'playing' || totalPairs === 0) return;
-    const id = window.setInterval(() => {
-      setRemainingTenths((prev) => {
-        if (prev <= 1) {
-          window.setTimeout(() => {
-            finishAndEvaluateBoard(markedPairsRef.current, true);
-          }, 0);
-          return 0;
+    let timerId: number | null = null;
+    let lastTickMs = performance.now();
+
+    const stopTimer = () => {
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    };
+
+    const startTimer = () => {
+      stopTimer();
+      if (document.visibilityState !== 'visible') return;
+      lastTickMs = performance.now();
+      timerId = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') {
+          stopTimer();
+          return;
         }
-        return prev - 1;
-      });
-    }, 100);
-    return () => window.clearInterval(id);
+        const now = performance.now();
+        const elapsedTenths = Math.max(1, Math.round((now - lastTickMs) / 100));
+        lastTickMs = now;
+        setRemainingTenths((prev) => {
+          const next = prev - elapsedTenths;
+          if (next <= 0) {
+            stopTimer();
+            window.setTimeout(() => {
+              finishAndEvaluateBoard(markedPairsRef.current, true);
+            }, 0);
+            return 0;
+          }
+          return next;
+        });
+      }, 250);
+    };
+
+    startTimer();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        startTimer();
+      } else {
+        stopTimer();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      stopTimer();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, [timerEnabled, phase, totalPairs, finishAndEvaluateBoard]);
 
   // Auto-pronounce current mistaken word during guided memorization
@@ -363,17 +415,17 @@ export function DrMacWordMatchGame({
 
   const currentStudyItem = mistakes[studyIndex] || null;
 
-  return (
+  const content = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label="Tam Ekran Kelime Eşleştirme"
       data-kindle-theme={kindleTheme}
-      className="kindle-reader fixed inset-0 z-[80] h-[100dvh] w-full flex flex-col overflow-hidden overscroll-none select-none"
+      className="kindle-reader fixed inset-0 z-[9999] h-[100dvh] w-screen flex flex-col overflow-hidden overscroll-none select-none"
     >
       {/* Full-Screen Top Bar */}
-      <header className="kindle-bar pt-safe shrink-0 px-3 sm:px-5 pt-2 pb-2 border-b space-y-2">
-        <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-2 min-w-0">
+      <header className="kindle-bar pt-safe shrink-0 px-3 sm:px-6 pt-2 pb-2 border-b space-y-2">
+        <div className="max-w-5xl mx-auto w-full flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -440,7 +492,7 @@ export function DrMacWordMatchGame({
 
         {/* Full-Width Countdown / Progress Bar */}
         {phase === 'playing' && (
-          <div className="max-w-4xl mx-auto w-full">
+          <div className="max-w-5xl mx-auto w-full">
             <div
               className="h-1.5 w-full rounded-full overflow-hidden bg-black/10 dark:bg-white/15"
               role="progressbar"
@@ -450,7 +502,7 @@ export function DrMacWordMatchGame({
               aria-label={timerEnabled ? 'Kalan süre' : 'İşaretlenen kelime oranı'}
             >
               <div
-                className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
+                className={`h-full rounded-full transition-[width] duration-200 ease-linear ${
                   isLowTime
                     ? 'bg-gradient-to-r from-rose-700 to-rose-500'
                     : 'bg-gradient-to-r from-stone-800 via-amber-700 to-amber-500'
@@ -479,12 +531,12 @@ export function DrMacWordMatchGame({
               </button>
             </main>
           ) : (
-            <main className="flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-5 py-2.5 sm:py-4">
-              <div className="max-w-4xl mx-auto w-full h-full flex flex-col">
+            <main className="flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-6 py-2 sm:py-3">
+              <div className="max-w-5xl mx-auto w-full h-full flex flex-col">
                 <div
-                  className="grid grid-cols-2 gap-2 sm:gap-2.5 flex-1 content-start"
+                  className="grid grid-cols-2 gap-2 sm:gap-3 flex-1 min-h-full"
                   style={{
-                    gridTemplateRows: `repeat(${totalPairs}, minmax(50px, 1fr))`,
+                    gridTemplateRows: `repeat(${totalPairs}, minmax(48px, 1fr))`,
                   }}
                 >
                   {leftItems.map((leftWord, rowIdx) => {
@@ -494,18 +546,18 @@ export function DrMacWordMatchGame({
                     const isLeftSelected = selectedLeftId === leftWord.id;
                     const isRightSelected = rightWord ? selectedRightId === rightWord.id : false;
 
-                    // Neutral marking only — NEVER shows whether a pair is right or wrong!
+                    // High-contrast selection & neutral pair marking — NEVER reveals right or wrong!
                     const leftCardClass = leftPair
-                      ? 'border-slate-400/75 bg-slate-200/70 dark:bg-slate-800/75 dark:border-slate-600 opacity-70'
+                      ? 'match-card-paired'
                       : isLeftSelected
-                      ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
-                      : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
+                      ? 'match-card-selected scale-[1.01]'
+                      : 'match-card-idle active:scale-[0.99]';
 
                     const rightCardClass = rightPair
-                      ? 'border-slate-400/75 bg-slate-200/70 dark:bg-slate-800/75 dark:border-slate-600 opacity-70'
+                      ? 'match-card-paired'
                       : isRightSelected
-                      ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
-                      : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
+                      ? 'match-card-selected scale-[1.01]'
+                      : 'match-card-idle active:scale-[0.99]';
 
                     return (
                       <div key={`row-${leftWord.id}`} className="contents">
@@ -521,39 +573,55 @@ export function DrMacWordMatchGame({
                               handleSelectLeft(leftWord);
                             }
                           }}
-                          className={`min-h-[50px] h-full rounded-xl border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${leftCardClass}`}
+                          className={`min-h-[48px] h-full rounded-xl px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 transition-[transform,background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${leftCardClass}`}
                         >
                           <div className="flex items-center gap-2 min-w-0 flex-1">
                             {leftPair && (
-                              <span className="font-mono text-[11px] font-bold tabular-nums opacity-70 shrink-0">
+                              <span
+                                aria-label={`Eşleşme ${leftPair.pairNo}`}
+                                className="match-pair-badge w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center font-mono text-xs font-extrabold tabular-nums shrink-0 shadow-xs"
+                              >
                                 {leftPair.pairNo}
                               </span>
+                            )}
+                            {isLeftSelected && !leftPair && (
+                              <span
+                                aria-hidden="true"
+                                className="w-2.5 h-2.5 rounded-full bg-current shrink-0"
+                              />
                             )}
                             <span
                               dir={isArabic ? 'rtl' : 'ltr'}
                               lang={isArabic ? 'ar' : 'en'}
                               className={`font-bold leading-tight min-w-0 break-words ${
                                 isArabic
-                                  ? 'font-serif text-lg sm:text-xl text-right flex-1'
-                                  : 'text-[14.5px] sm:text-base text-left'
+                                  ? 'font-serif text-lg sm:text-2xl text-right flex-1'
+                                  : 'text-[15px] sm:text-lg text-left'
                               }`}
                             >
                               {leftWord.en}
                             </span>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSpeakWord(leftWord);
-                            }}
-                            aria-label={`${leftWord.en} telaffuzunu dinle`}
-                            title="Telaffuzu dinle"
-                            className="w-8 h-8 rounded-full bg-black/[0.06] dark:bg-white/10 hover:bg-black/[0.12] dark:hover:bg-white/20 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-                          >
-                            <Volume2 className="w-4 h-4 opacity-80" />
-                          </button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {isLeftSelected && !leftPair && (
+                              <span className="hidden sm:inline font-mono text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/20">
+                                Seçili
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onSpeakWord(leftWord);
+                              }}
+                              aria-label={`${leftWord.en} telaffuzunu dinle`}
+                              title="Telaffuzu dinle"
+                              className="match-speaker-btn w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/[0.08] dark:bg-white/10 hover:bg-black/[0.14] inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
 
                         {/* Right Column Card: Shuffled Turkish Meaning */}
@@ -562,13 +630,29 @@ export function DrMacWordMatchGame({
                             type="button"
                             aria-pressed={isRightSelected || Boolean(rightPair)}
                             onClick={() => handleSelectRight(rightWord)}
-                            className={`w-full min-h-[50px] h-full rounded-xl border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-left shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${rightCardClass}`}
+                            className={`w-full min-h-[48px] h-full rounded-xl px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-left transition-[transform,background-color,border-color,box-shadow] duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${rightCardClass}`}
                           >
-                            <span className="text-[14.5px] sm:text-base font-medium leading-tight break-words min-w-0">
-                              {formatPrimaryMeaning(rightWord.tr)}
-                            </span>
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              {isRightSelected && !rightPair && (
+                                <span
+                                  aria-hidden="true"
+                                  className="w-2.5 h-2.5 rounded-full bg-current shrink-0"
+                                />
+                              )}
+                              <span className="text-[15px] sm:text-lg font-semibold leading-tight break-words min-w-0">
+                                {formatPrimaryMeaning(rightWord.tr)}
+                              </span>
+                            </div>
+                            {isRightSelected && !rightPair && (
+                              <span className="hidden sm:inline font-mono text-[10px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/20 shrink-0">
+                                Seçili
+                              </span>
+                            )}
                             {rightPair && (
-                              <span className="font-mono text-[11px] font-bold tabular-nums opacity-70 shrink-0">
+                              <span
+                                aria-label={`Eşleşme ${rightPair.pairNo}`}
+                                className="match-pair-badge w-6 h-6 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center font-mono text-xs font-extrabold tabular-nums shrink-0 shadow-xs"
+                              >
                                 {rightPair.pairNo}
                               </span>
                             )}
@@ -583,8 +667,8 @@ export function DrMacWordMatchGame({
           )}
 
           {/* Compact Full-Screen Footer Controls */}
-          <footer className="kindle-bar pb-safe shrink-0 border-t px-3 sm:px-5 py-2">
-            <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
+          <footer className="kindle-bar pb-safe shrink-0 border-t px-3 sm:px-6 py-2">
+            <div className="max-w-5xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {!isRetryMode &&
                   rounds.length > 1 &&
@@ -990,4 +1074,7 @@ export function DrMacWordMatchGame({
       )}
     </div>
   );
+
+  if (typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
 }

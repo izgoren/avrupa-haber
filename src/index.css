@@ -671,6 +671,187 @@ html.app-hidden .animate-pusula-marquee {
   .kindle-reader .kindle-btn-secondary span {
     color: var(--k-ink);
   }
+
+  /* High-contrast Full-Screen Word Matching selection & neutral pair states
+     (Immune to muted monochrome Kindle tint overrides; zero right/wrong spoiler) */
+  .kindle-reader .match-card-idle {
+    background-color: var(--k-page);
+    border: 1.5px solid var(--k-border-strong);
+    color: var(--k-ink);
+  }
+
+  .kindle-reader .match-card-idle:hover {
+    background-color: var(--k-surface);
+    border-color: var(--k-accent);
+  }
+
+  .kindle-reader .match-card-selected {
+    background-color: #0f766e;
+    border: 2px solid #0d5c56;
+    color: #ffffff;
+    box-shadow: 0 6px 16px -3px rgba(15, 118, 110, 0.36), 0 0 0 3px rgba(15, 118, 110, 0.24);
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .match-card-selected {
+    background-color: #115e59;
+    border-color: #0f4c48;
+    color: #fbf7ef;
+    box-shadow: 0 6px 16px -3px rgba(17, 94, 89, 0.34), 0 0 0 3px rgba(17, 94, 89, 0.22);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .match-card-selected {
+    background-color: #14b8a6;
+    border-color: #5eead4;
+    color: #042f2e;
+    box-shadow: 0 6px 18px -3px rgba(20, 184, 166, 0.38), 0 0 0 3px rgba(94, 234, 212, 0.28);
+  }
+
+  .kindle-reader .match-card-selected .match-speaker-btn {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .match-card-selected .match-speaker-btn {
+    background-color: rgba(4, 47, 46, 0.16);
+    color: #042f2e;
+  }
+
+  .kindle-reader .match-card-paired {
+    background-color: #eef2ff;
+    border: 2px solid #4f46e5;
+    color: #1e1b4b;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .match-card-paired {
+    background-color: #e4d8c1;
+    border: 2px solid #52458a;
+    color: #261d13;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .match-card-paired {
+    background-color: #232642;
+    border: 2px solid #818cf8;
+    color: #eef2ff;
+  }
+
+  .kindle-reader .match-pair-badge {
+    background-color: #4338ca;
+    color: #ffffff;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .match-pair-badge {
+    background-color: #4c3d7a;
+    color: #fbf7ef;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .match-pair-badge {
+    background-color: #818cf8;
+    color: #0f172a;
+  }
+
+  /* Distinct Due-Date Countdown Colors inside Özel Statements (Paper / Sepia / Night)
+     Approaching (<= 7 gün kaldı / Bugün son gün) = Red
+     Overdue (gün geçti) = Distinct Violet/Purple */
+  .kindle-reader .due-approaching-surface {
+    background-color: #fff1f2;
+    border-color: #e11d48;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-approaching-surface {
+    background-color: #f3dcd5;
+    border-color: #b91c1c;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-approaching-surface {
+    background-color: #331b20;
+    border-color: #f43f5e;
+  }
+
+  .kindle-reader .due-approaching-text {
+    color: #be123c;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-approaching-text {
+    color: #991b1b;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-approaching-text {
+    color: #fda4af;
+  }
+
+  .kindle-reader .due-approaching-badge {
+    background-color: #dc2626;
+    color: #ffffff;
+  }
+
+  .kindle-reader .due-approaching-row {
+    background-color: rgba(255, 241, 242, 0.72);
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-approaching-row {
+    background-color: rgba(243, 220, 213, 0.72);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-approaching-row {
+    background-color: rgba(51, 27, 32, 0.55);
+  }
+
+  .kindle-reader .due-approaching-bar {
+    border-left: 4px solid #dc2626;
+  }
+
+  .kindle-reader .due-overdue-surface {
+    background-color: #f5f3ff;
+    border-color: #7c3aed;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-overdue-surface {
+    background-color: #e6ddf0;
+    border-color: #6d28d9;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-overdue-surface {
+    background-color: #251d3a;
+    border-color: #a78bfa;
+  }
+
+  .kindle-reader .due-overdue-text {
+    color: #5b21b6;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-overdue-text {
+    color: #4c1d95;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-overdue-text {
+    color: #c4b5fd;
+  }
+
+  .kindle-reader .due-overdue-badge {
+    background-color: #6d28d9;
+    color: #ffffff;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-overdue-badge {
+    background-color: #7c3aed;
+    color: #ffffff;
+  }
+
+  .kindle-reader .due-overdue-row {
+    background-color: rgba(245, 243, 255, 0.78);
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .due-overdue-row {
+    background-color: rgba(230, 221, 240, 0.72);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .due-overdue-row {
+    background-color: rgba(37, 29, 58, 0.6);
+  }
+
+  .kindle-reader .due-overdue-bar {
+    border-left: 4px solid #6d28d9;
+  }
 }
 
 @page {

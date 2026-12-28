@@ -331,18 +331,46 @@ export function Dsi2026Studio({
     }
   }, [mockExamLaunchNonce, mockExam, mockSubmitted, mockExamSize, handleStartProbableMockExam]);
 
-  // Live countdown timer for active mock exam
+  // Live countdown timer for active mock exam (pauses automatically in background; no per-second timer churn)
   useEffect(() => {
     if (activeSubTab !== 'deneme' || !mockExam || mockSubmitted || mockTimerPaused) return;
-    if (mockSecondsLeft <= 0) {
-      setMockSubmitted(true);
-      return;
-    }
-    const timer = window.setInterval(() => {
-      setMockSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1));
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [activeSubTab, mockExam, mockSubmitted, mockTimerPaused, mockSecondsLeft]);
+    let timer: number | null = null;
+
+    const stop = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const start = () => {
+      stop();
+      if (document.visibilityState !== 'visible') return;
+      timer = window.setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        setMockSecondsLeft((prev) => {
+          if (prev <= 1) {
+            stop();
+            setMockSubmitted(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    };
+
+    start();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [activeSubTab, mockExam, mockSubmitted, mockTimerPaused]);
 
   const categoryCounts = useMemo(() => {
     const counts: Record<'tumu' | DsiBookletCategory, number> = {

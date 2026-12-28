@@ -92,12 +92,12 @@ export default defineConfig(() => {
           globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**'],
           runtimeCaching: [
             {
-              urlPattern: /\/audio\/drmac2?(?:-tr)?-(?:index\.json|(?:normal|slow)\.pack\.mp3)$/i,
+              urlPattern: /\/audio\/drmac[a-z0-9.-]*\.(?:json|mp3)$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'drmac-audio-pack-cache-v7',
+                cacheName: 'drmac-audio-pack-cache-v9',
                 expiration: {
-                  maxEntries: 20,
+                  maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {
@@ -132,17 +132,32 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /\/api\/news\/.*/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'news-api-cache-v1',
+                networkTimeoutSeconds: 9,
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 5,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'api-data-cache-v2',
-                networkTimeoutSeconds: 4,
+                networkTimeoutSeconds: 6,
                 expiration: {
                   maxEntries: 30,
-                  maxAgeSeconds: 60 * 15,
+                  maxAgeSeconds: 60 * 10,
                 },
                 cacheableResponse: {
-                  statuses: [0, 200],
+                  statuses: [200],
                 },
               },
             },

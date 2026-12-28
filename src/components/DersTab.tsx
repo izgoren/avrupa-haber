@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Fingerprint,
   HelpCircle,
   KeyRound,
   LayoutGrid,
@@ -811,11 +812,39 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
   const pinInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (activeAccessGroup) return;
-    setCountdownNow(new Date());
-    const timer = window.setInterval(() => setCountdownNow(new Date()), 60_000);
-    return () => window.clearInterval(timer);
-  }, [activeAccessGroup]);
+    if (activeAccessGroup || !isActive) return;
+    let timer: number | null = null;
+
+    const stop = () => {
+      if (timer !== null) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    };
+
+    const start = () => {
+      stop();
+      if (document.visibilityState !== 'visible') return;
+      setCountdownNow(new Date());
+      timer = window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+          setCountdownNow(new Date());
+        }
+      }, 60_000);
+    };
+
+    start();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') start();
+      else stop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      stop();
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [activeAccessGroup, isActive]);
 
   const examCountdowns = useMemo(
     () => [
@@ -998,19 +1027,15 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Kitaplık Seçin
               </p>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                {COURSE_ACCESS_GROUPS.map((group, idx) => {
+                {COURSE_ACCESS_GROUPS.filter((g) => g.id !== 'ozel').map((group) => {
                   const isSelected = selectedGateGroup === group.id;
                   const requiresPasscode = Boolean(group.passcode);
-                  const isFullWidthLast =
-                    COURSE_ACCESS_GROUPS.length % 2 === 1 && idx === COURSE_ACCESS_GROUPS.length - 1;
                   return (
                     <button
                       key={group.id}
                       type="button"
                       onClick={() => handleSelectGateGroup(group.id)}
                       className={`min-h-[56px] sm:min-h-[68px] rounded-xl border px-3.5 sm:px-4 py-2.5 sm:py-3 transition-colors flex items-center justify-between gap-2 text-left cursor-pointer ${
-                        isFullWidthLast ? 'col-span-2' : ''
-                      } ${
                         isSelected
                           ? 'kindle-btn-active border-2'
                           : 'kindle-btn-secondary border hover:bg-slate-100'
@@ -1047,6 +1072,30 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                   );
                 })}
               </div>
+
+              {/* Discreet Fingerprint Access Button */}
+              <div className="pt-2 flex flex-col items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() => handleSelectGateGroup('ozel')}
+                  aria-label="Şifre ile giriş"
+                  aria-pressed={selectedGateGroup === 'ozel'}
+                  className="group flex flex-col items-center gap-1.5 cursor-pointer focus-visible:outline-none"
+                >
+                  <span
+                    className={`w-14 h-14 rounded-full border-2 inline-flex items-center justify-center transition-all group-focus-visible:ring-2 group-focus-visible:ring-teal-700 ${
+                      selectedGateGroup === 'ozel'
+                        ? 'kindle-btn-active scale-105 shadow-md'
+                        : 'kindle-btn-secondary hover:scale-105'
+                    }`}
+                  >
+                    <Fingerprint className="w-7 h-7" />
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold tracking-wide text-slate-600">
+                    Şifre
+                  </span>
+                </button>
+              </div>
             </div>
 
             {/* Passcode Form */}
@@ -1060,7 +1109,9 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                     htmlFor="ders-passcode-input"
                     className="block font-serif text-sm sm:text-base font-semibold text-slate-800"
                   >
-                    {activeGateConfig.title} Giriş Şifresi
+                    {activeGateConfig.id === 'ozel'
+                      ? 'Şifre'
+                      : `${activeGateConfig.title} Giriş Şifresi`}
                   </label>
                   <div className="relative">
                     <input
@@ -1074,7 +1125,11 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                         setPinInput(e.target.value);
                         if (pinError) setPinError(null);
                       }}
-                      placeholder={`${activeGateConfig.title} şifresini girin`}
+                      placeholder={
+                        activeGateConfig.id === 'ozel'
+                          ? 'Şifreyi girin'
+                          : `${activeGateConfig.title} şifresini girin`
+                      }
                       className="w-full min-h-[46px] pl-4 pr-12 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-slate-900 font-mono text-base tracking-widest focus:outline-none focus:ring-2 focus:ring-slate-800"
                     />
                     <button
@@ -1102,7 +1157,11 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                   className="w-full min-h-[48px] px-5 py-2.5 rounded-xl border kindle-btn-primary text-sm sm:text-base font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
                   <KeyRound className="w-4 h-4" />
-                  <span>{activeGateConfig.title} · Kitaplığı Aç</span>
+                  <span>
+                    {activeGateConfig.id === 'ozel'
+                      ? 'Giriş Yap'
+                      : `${activeGateConfig.title} · Kitaplığı Aç`}
+                  </span>
                 </button>
               </form>
             ) : (
@@ -1112,9 +1171,8 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                   <strong className="text-slate-900">Dr.Mac2</strong>,{' '}
                   <strong className="text-slate-900">AÖF</strong>,{' '}
                   <strong className="text-slate-900">ÖSYM</strong>,{' '}
-                  <strong className="text-slate-900">DSİ</strong>,{' '}
-                  <strong className="text-slate-900">Sayaç</strong> veya{' '}
-                  <strong className="text-slate-900">Özel</strong> kartını seçin.
+                  <strong className="text-slate-900">DSİ</strong> veya{' '}
+                  <strong className="text-slate-900">Sayaç</strong> kartını seçin.
                 </p>
               </div>
             )}

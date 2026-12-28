@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.93';
+export const APP_VERSION = '2.7.97';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Kelime eşleştirme tam ekran yapıldı; eşleştirme sırasında hata göstermeden işaretler, tahta bitiminde hatalı kelimeleri gösterip sesli ezberletir ve yeniden sorar.',
+  'Ekstrelerde yaklaşan ödemeler kırmızı, süresi geçen ödemeler mor renkle ayrıştırıldı; Dersler girişindeki özel erişim butonu parmak izi ikonu ve altında Şifre etiketiyle güncellendi.',
 ];
 
 interface AboutSheetProps {

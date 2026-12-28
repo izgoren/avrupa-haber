@@ -29,7 +29,12 @@ try {
         .then((names) =>
           Promise.all(
             names
-              .filter((name) => name.includes('api-data-cache'))
+              .filter(
+                (name) =>
+                  name.includes('api-data-cache') ||
+                  name.includes('news-api-cache') ||
+                  (name.startsWith('drmac-audio-pack-cache-') && name !== 'drmac-audio-pack-cache-v9')
+              )
               .map((name) => caches.delete(name))
           )
         )

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -75,6 +75,101 @@ function formatTRY(amount: number, showSign = false): string {
   if (amount < 0) return `-${formatted} TL`;
   if (showSign && amount > 0) return `+${formatted} TL`;
   return `${formatted} TL`;
+}
+
+const APPROACHING_DUE_DAYS = 7;
+
+interface DueCountdownInfo {
+  daysLeft: number | null;
+  isUrgent: boolean; // approaching (0..7 days) or overdue (<0) and unpaid
+  status: 'paid' | 'overdue' | 'today' | 'approaching' | 'normal' | 'unknown';
+  label: string;
+  nextDueDaysLeft: number | null;
+}
+
+function parseDateToUtcDayMs(isoOrTrDate?: string): number | null {
+  if (!isoOrTrDate) return null;
+  const trimmed = isoOrTrDate.trim();
+  const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (isoMatch) {
+    return Date.UTC(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  }
+  const trMatch = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(trimmed);
+  if (trMatch) {
+    return Date.UTC(Number(trMatch[3]), Number(trMatch[2]) - 1, Number(trMatch[1]));
+  }
+  return null;
+}
+
+function getLocalTodayUtcDayMs(now: Date): number {
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+function getCardDueCountdown(
+  card: StatementCardSummary,
+  isPaid: boolean,
+  todayUtcMs: number
+): DueCountdownInfo {
+  const dueUtcMs = parseDateToUtcDayMs(card.dueDateIso) ?? parseDateToUtcDayMs(card.dueDate);
+  const nextDueUtcMs = parseDateToUtcDayMs(card.nextDueDate);
+  const nextDueDaysLeft =
+    nextDueUtcMs !== null ? Math.round((nextDueUtcMs - todayUtcMs) / 86_400_000) : null;
+
+  if (isPaid) {
+    return {
+      daysLeft: dueUtcMs !== null ? Math.round((dueUtcMs - todayUtcMs) / 86_400_000) : null,
+      isUrgent: false,
+      status: 'paid',
+      label: 'Ödendi',
+      nextDueDaysLeft,
+    };
+  }
+
+  if (dueUtcMs === null) {
+    return {
+      daysLeft: null,
+      isUrgent: false,
+      status: 'unknown',
+      label: '',
+      nextDueDaysLeft,
+    };
+  }
+
+  const daysLeft = Math.round((dueUtcMs - todayUtcMs) / 86_400_000);
+  if (daysLeft < 0) {
+    return {
+      daysLeft,
+      isUrgent: true,
+      status: 'overdue',
+      label: `${Math.abs(daysLeft)} gün geçti`,
+      nextDueDaysLeft,
+    };
+  }
+  if (daysLeft === 0) {
+    return {
+      daysLeft: 0,
+      isUrgent: true,
+      status: 'today',
+      label: 'Bugün son gün!',
+      nextDueDaysLeft,
+    };
+  }
+  if (daysLeft <= APPROACHING_DUE_DAYS) {
+    return {
+      daysLeft,
+      isUrgent: true,
+      status: 'approaching',
+      label: `${daysLeft} gün kaldı`,
+      nextDueDaysLeft,
+    };
+  }
+  return {
+    daysLeft,
+    isUrgent: false,
+    status: 'normal',
+    label: `${daysLeft} gün kaldı`,
+    nextDueDaysLeft,
+  };
 }
 
 function loadStoredStatements(): {
@@ -157,6 +252,18 @@ export function OzelExpenseStudio({
   const [isParsingPdf, setIsParsingPdf] = useState<boolean>(false);
   const [uploadReports, setUploadReports] = useState<UploadReportItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [todayUtcMs, setTodayUtcMs] = useState<number>(() => getLocalTodayUtcDayMs(new Date()));
+
+  // Sync calendar day cleanly on foreground return (zero background timers / battery drain)
+  useEffect(() => {
+    const syncDay = () => {
+      if (document.visibilityState !== 'visible') return;
+      const next = getLocalTodayUtcDayMs(new Date());
+      setTodayUtcMs((prev) => (prev === next ? prev : next));
+    };
+    document.addEventListener('visibilitychange', syncDay);
+    return () => document.removeEventListener('visibilitychange', syncDay);
+  }, []);
 
   const agg = useMemo(() => computeStatementAggregates(cards, transactions), [cards, transactions]);
   const projection = useMemo(
@@ -169,6 +276,32 @@ export function OzelExpenseStudio({
   const sortedCardsByDue = useMemo(
     () => [...cards].sort((a, b) => a.dueDateIso.localeCompare(b.dueDateIso)),
     [cards]
+  );
+
+  const dueCountdownByCardId = useMemo(() => {
+    const map = new Map<StatementCardId, DueCountdownInfo>();
+    for (const c of cards) {
+      map.set(c.id, getCardDueCountdown(c, Boolean(paidCards[c.id]), todayUtcMs));
+    }
+    return map;
+  }, [cards, paidCards, todayUtcMs]);
+
+  const urgentDueCards = useMemo(
+    () =>
+      sortedCardsByDue
+        .map((card) => ({ card, due: dueCountdownByCardId.get(card.id)! }))
+        .filter((item) => item.due?.isUrgent),
+    [sortedCardsByDue, dueCountdownByCardId]
+  );
+
+  const approachingDueCards = useMemo(
+    () => urgentDueCards.filter((item) => item.due.status === 'approaching' || item.due.status === 'today'),
+    [urgentDueCards]
+  );
+
+  const overdueDueCards = useMemo(
+    () => urgentDueCards.filter((item) => item.due.status === 'overdue'),
+    [urgentDueCards]
   );
 
   const filteredTransactions = useMemo(() => {
@@ -524,11 +657,29 @@ export function OzelExpenseStudio({
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+              className={`min-h-[38px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
                 activeTab === tab.id ? 'kindle-btn-active' : 'kindle-btn-secondary'
               }`}
             >
-              {tab.label}
+              <span>{tab.label}</span>
+              {tab.id === 'odeme' && approachingDueCards.length > 0 && (
+                <strong
+                  title={`${approachingDueCards.length} yaklaşan ödeme`}
+                  aria-label={`${approachingDueCards.length} yaklaşan ödeme`}
+                  className="due-approaching-badge px-1.5 py-0.5 rounded font-mono text-[10px] font-bold leading-none tabular-nums"
+                >
+                  {approachingDueCards.length}
+                </strong>
+              )}
+              {tab.id === 'odeme' && overdueDueCards.length > 0 && (
+                <strong
+                  title={`${overdueDueCards.length} süresi geçen ödeme`}
+                  aria-label={`${overdueDueCards.length} süresi geçen ödeme`}
+                  className="due-overdue-badge px-1.5 py-0.5 rounded font-mono text-[10px] font-bold leading-none tabular-nums"
+                >
+                  {overdueDueCards.length}
+                </strong>
+              )}
             </button>
           ))}
         </div>
@@ -653,6 +804,80 @@ export function OzelExpenseStudio({
                 </div>
               </section>
 
+              {/* Urgent Approaching (Red) & Overdue (Purple) Payment Countdown Banner */}
+              {urgentDueCards.length > 0 && (
+                <section
+                  aria-label="Son ödeme tarihi yaklaşan ve geçen ekstreler"
+                  className="kindle-page rounded-xl border p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2 min-w-0">
+                      <Calendar className="w-4 h-4 due-approaching-text shrink-0" />
+                      <h2 className="font-serif text-sm sm:text-base font-bold">
+                        Son Ödeme Takibi
+                      </h2>
+                      {approachingDueCards.length > 0 && (
+                        <span className="due-approaching-badge px-2 py-0.5 rounded font-mono text-[11px] font-bold tabular-nums">
+                          Yaklaşan: {approachingDueCards.length}
+                        </span>
+                      )}
+                      {overdueDueCards.length > 0 && (
+                        <span className="due-overdue-badge px-2 py-0.5 rounded font-mono text-[11px] font-bold tabular-nums">
+                          Geçen: {overdueDueCards.length}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('odeme')}
+                      className="kindle-btn-secondary min-h-[34px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <span>Ödeme Planına Git</span>
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {[...approachingDueCards, ...overdueDueCards].map(({ card, due }) => {
+                      const isOverdue = due.status === 'overdue';
+                      return (
+                        <button
+                          key={`urgent-due-${card.id}`}
+                          type="button"
+                          onClick={() => setActiveTab('odeme')}
+                          className={`text-left rounded-lg border-2 px-3 py-2.5 flex items-center justify-between gap-2 hover:opacity-95 transition-opacity cursor-pointer ${
+                            isOverdue ? 'due-overdue-surface' : 'due-approaching-surface'
+                          }`}
+                        >
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-xs font-bold truncate">
+                              {card.bank} · {card.maskedNo.slice(-4)}
+                            </p>
+                            <p
+                              className={`font-mono text-[11px] font-semibold tabular-nums ${
+                                isOverdue ? 'due-overdue-text' : 'due-approaching-text'
+                              }`}
+                            >
+                              Son Ödeme: {card.dueDate}
+                            </p>
+                            <p className="font-mono text-xs font-bold tabular-nums">
+                              {formatTRY(card.currentDebt)}
+                            </p>
+                          </div>
+                          <span
+                            className={`px-2 py-1 rounded-md font-mono text-[11px] font-extrabold tabular-nums whitespace-nowrap shrink-0 ${
+                              isOverdue ? 'due-overdue-badge' : 'due-approaching-badge'
+                            }`}
+                          >
+                            {due.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
               {/* Top Priority Alert Strip (Dynamic) */}
               {criticalInsights.length > 0 && (
                 <section className="kindle-page rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -715,13 +940,30 @@ export function OzelExpenseStudio({
                           agg.totalCurrentDebt > 0
                             ? (card.currentDebt / agg.totalCurrentDebt) * 100
                             : 0;
+                        const due = dueCountdownByCardId.get(card.id);
+                        const isOverdue = due?.status === 'overdue';
+                        const isApproaching = due?.status === 'approaching' || due?.status === 'today';
                         return (
                           <tr
                             key={card.id}
                             onClick={() => openFilteredTransactions({ cardId: card.id })}
-                            className="hover:bg-black/[0.03] transition-colors cursor-pointer"
+                            className={`hover:bg-black/[0.03] transition-colors cursor-pointer ${
+                              isApproaching
+                                ? 'due-approaching-row'
+                                : isOverdue
+                                ? 'due-overdue-row'
+                                : ''
+                            }`}
                           >
-                            <td className="py-3 px-4">
+                            <td
+                              className={`py-3 px-4 ${
+                                isApproaching
+                                  ? 'due-approaching-bar'
+                                  : isOverdue
+                                  ? 'due-overdue-bar'
+                                  : ''
+                              }`}
+                            >
                               <div className="font-semibold">
                                 {card.bank} · {card.cardName}
                               </div>
@@ -732,7 +974,32 @@ export function OzelExpenseStudio({
                               </div>
                             </td>
                             <td className="py-3 px-3 font-mono tabular-nums whitespace-nowrap">
-                              {card.dueDate}
+                              <span
+                                className={
+                                  isApproaching
+                                    ? 'font-bold due-approaching-text'
+                                    : isOverdue
+                                    ? 'font-bold due-overdue-text'
+                                    : ''
+                                }
+                              >
+                                {card.dueDate}
+                              </span>
+                              {due && due.label && (
+                                <span
+                                  className={`mt-1 block w-fit font-mono text-[10px] font-bold tabular-nums ${
+                                    isApproaching
+                                      ? 'px-1.5 py-0.5 rounded due-approaching-badge'
+                                      : isOverdue
+                                      ? 'px-1.5 py-0.5 rounded due-overdue-badge'
+                                      : due.status === 'paid'
+                                      ? 'text-emerald-700 dark:text-emerald-400'
+                                      : 'opacity-70'
+                                  }`}
+                                >
+                                  {due.label}
+                                </span>
+                              )}
                             </td>
                             <td className="py-3 px-3 font-mono font-bold tabular-nums text-right whitespace-nowrap">
                               {formatTRY(card.currentDebt)}
@@ -1482,19 +1749,60 @@ export function OzelExpenseStudio({
                 {sortedCardsByDue.map((card) => {
                   const isPaid = Boolean(paidCards[card.id]);
                   const isHighInterest = card.monthlyInterestRate >= 4 && !isPaid;
+                  const due = dueCountdownByCardId.get(card.id);
+                  const isOverdue = !isPaid && due?.status === 'overdue';
+                  const isApproaching =
+                    !isPaid && (due?.status === 'approaching' || due?.status === 'today');
                   return (
                     <div
                       key={card.id}
-                      className={`kindle-page rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-opacity ${
-                        isPaid ? 'opacity-65' : ''
+                      className={`rounded-xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-opacity ${
+                        isPaid
+                          ? 'kindle-page opacity-65'
+                          : isApproaching
+                          ? 'border-2 due-approaching-surface'
+                          : isOverdue
+                          ? 'border-2 due-overdue-surface'
+                          : 'kindle-page'
                       }`}
                     >
                       <div className="space-y-1 min-w-0">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-                          <span className="inline-flex items-center gap-1 font-mono font-bold tabular-nums">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                          <span
+                            className={`inline-flex items-center gap-1 font-mono font-bold tabular-nums ${
+                              isApproaching
+                                ? 'due-approaching-text'
+                                : isOverdue
+                                ? 'due-overdue-text'
+                                : ''
+                            }`}
+                          >
                             <Calendar className="w-3.5 h-3.5 shrink-0" />
                             Son Ödeme: {card.dueDate}
                           </span>
+                          {due && due.label && (
+                            <span
+                              className={`px-2 py-0.5 rounded font-mono text-[11px] font-extrabold tabular-nums ${
+                                isApproaching
+                                  ? 'due-approaching-badge'
+                                  : isOverdue
+                                  ? 'due-overdue-badge'
+                                  : due.status === 'paid'
+                                  ? 'bg-emerald-50 text-emerald-700 dark:text-emerald-400 border border-emerald-200'
+                                  : 'bg-black/[0.06] dark:bg-white/10 opacity-85'
+                              }`}
+                            >
+                              {due.label}
+                            </span>
+                          )}
+                          {isPaid && card.nextDueDate && due?.nextDueDaysLeft !== null && due && due.nextDueDaysLeft >= 0 && (
+                            <>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono text-[11px] opacity-75 tabular-nums">
+                                Sonraki Ödeme: {card.nextDueDate} ({due.nextDueDaysLeft} gün)
+                              </span>
+                            </>
+                          )}
                           {card.nextStatementDate && (
                             <>
                               <span aria-hidden="true">·</span>
