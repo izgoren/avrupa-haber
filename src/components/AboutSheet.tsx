@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.90';
+export const APP_VERSION = '2.7.91';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Özel ekstre analiz paneline tarayıcıda PDF okuyan Ekstre Yükle butonu eklendi; yüklenen kart ekstreleri ilgili kartı otomatik güncelleyip tüm analizleri yeniler.',
+  'DR.MAC İngilizce Hikaye sekmesine 5 sahneli, 25 cümlelik resimli ve sesli uzun hikaye eklendi.',
 ];
 
 interface AboutSheetProps {

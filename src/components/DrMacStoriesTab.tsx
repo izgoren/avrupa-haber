@@ -170,6 +170,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
   const [bilingualRead, setBilingualRead] = useState<boolean>(true);
   const [speechRate, setSpeechRate] = useState<0.75 | 1>(1);
   const [readingAll, setReadingAll] = useState<boolean>(false);
+  const [readingSceneId, setReadingSceneId] = useState<string | null>(null);
   const [activeSentenceId, setActiveSentenceId] = useState<string | null>(null);
   const [activeAudioLang, setActiveAudioLang] = useState<'target' | 'tr' | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
@@ -250,6 +251,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
     cancelReadingRef.current = true;
     playNonceRef.current += 1;
     setReadingAll(false);
+    setReadingSceneId(null);
     setActiveSentenceId(null);
     setActiveAudioLang(null);
     if (audioElRef.current) {
@@ -511,18 +513,23 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
     }
   };
 
-  const handleToggleReadStory = async () => {
-    if (readingAll) {
-      stopAudio();
-      return;
-    }
+  const playSentenceList = async (
+    list: DrMacStory['sentences'],
+    mode: { kind: 'all' } | { kind: 'scene'; sceneId: string }
+  ) => {
     stopAudio();
     unlockAudio(false);
     cancelReadingRef.current = false;
-    setReadingAll(true);
+    if (mode.kind === 'all') {
+      setReadingAll(true);
+      setReadingSceneId(null);
+    } else {
+      setReadingAll(false);
+      setReadingSceneId(mode.sceneId);
+    }
     const nonce = playNonceRef.current;
 
-    for (const sentence of activeStory.sentences) {
+    for (const sentence of list) {
       if (cancelReadingRef.current || playNonceRef.current !== nonce) break;
       await playClip(sentence.id, sentence.target, 'target', nonce);
       if (cancelReadingRef.current || playNonceRef.current !== nonce) break;
@@ -539,8 +546,35 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
 
     if (playNonceRef.current === nonce) {
       setReadingAll(false);
+      setReadingSceneId(null);
       setActiveSentenceId(null);
       setActiveAudioLang(null);
+    }
+  };
+
+  const handleToggleReadStory = async () => {
+    if (readingAll) {
+      stopAudio();
+      return;
+    }
+    await playSentenceList(activeStory.sentences, { kind: 'all' });
+  };
+
+  const handleToggleReadScene = async (sceneId: string) => {
+    if (readingSceneId === sceneId) {
+      stopAudio();
+      return;
+    }
+    const sceneSentences = activeStory.sentences.filter((s) => s.sceneId === sceneId);
+    if (!sceneSentences.length) return;
+    await playSentenceList(sceneSentences, { kind: 'scene', sceneId });
+  };
+
+  const handleJumpToScene = (sceneId: string) => {
+    if (typeof document === 'undefined') return;
+    const el = document.getElementById(`story-scene-${sceneId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -561,10 +595,102 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
   const doneCount = stories.filter((s) => Boolean(doneMap[s.id])).length;
   const isStoryDone = Boolean(doneMap[activeStory.id]);
   const isImageBroken = Boolean(brokenImages[activeStory.id]);
+  const activePlayingSceneId = useMemo(() => {
+    if (!activeSentenceId || !activeStory.scenes?.length) return null;
+    const found = activeStory.sentences.find((s) => s.id === activeSentenceId);
+    return found?.sceneId || null;
+  }, [activeSentenceId, activeStory]);
+
+  const sentenceNumberMap = useMemo(() => {
+    const map = new Map<string, number>();
+    activeStory.sentences.forEach((s, idx) => map.set(s.id, idx + 1));
+    return map;
+  }, [activeStory]);
+
+  const renderSentenceItem = (sentence: DrMacStory['sentences'][number]) => {
+    const num = sentenceNumberMap.get(sentence.id) || 1;
+    const isCurrent = activeSentenceId === sentence.id;
+    return (
+      <li
+        key={sentence.id}
+        className={`py-4 first:pt-1 last:pb-1 transition-colors rounded-xl px-2.5 -mx-2.5 ${
+          isCurrent ? 'bg-teal-600/10' : ''
+        }`}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1.5">
+            {/* Sentence Number + Grammar Footnote */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] opacity-65">
+              <span className="font-mono font-bold tabular-nums">
+                {String(num).padStart(2, '0')}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{sentence.grammarHint}</span>
+            </div>
+
+            {/* Target Sentence */}
+            <p
+              dir={isArabic ? 'rtl' : 'ltr'}
+              lang={isArabic ? 'ar' : 'en'}
+              className={`font-serif font-bold leading-relaxed ${
+                isArabic ? 'text-xl sm:text-2xl text-right' : 'text-lg sm:text-xl'
+              }`}
+            >
+              {sentence.target}
+            </p>
+
+            {/* Phonetic Reading (Okunuş) */}
+            {showReading && (
+              <p className="text-xs sm:text-sm font-serif italic opacity-75">
+                Okunuş: {sentence.reading}
+              </p>
+            )}
+
+            {/* Natural Turkish Translation */}
+            {!hideTurkish && (
+              <p className="text-sm sm:text-base font-medium text-teal-800 dark:text-teal-300 leading-relaxed">
+                {sentence.tr}
+              </p>
+            )}
+          </div>
+
+          {/* Per-Sentence Audio Controls (Target & TR) */}
+          <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0 pt-1">
+            <button
+              type="button"
+              onClick={() => void handlePlaySingle(sentence.id, sentence.target, 'target')}
+              aria-label={`${num}. cümleyi ${isArabic ? 'Arapça' : 'İngilizce'} dinle`}
+              className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                isCurrent && activeAudioLang === 'target'
+                  ? 'kindle-btn-primary'
+                  : 'kindle-btn-secondary'
+              }`}
+            >
+              <Volume2 className="w-3.5 h-3.5 shrink-0" />
+              <span>{targetCode}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handlePlaySingle(sentence.id, sentence.tr, 'tr')}
+              aria-label={`${num}. cümleyi Türkçe dinle`}
+              className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                isCurrent && activeAudioLang === 'tr'
+                  ? 'kindle-btn-primary'
+                  : 'kindle-btn-secondary'
+              }`}
+            >
+              <Volume2 className="w-3.5 h-3.5 shrink-0" />
+              <span>TR</span>
+            </button>
+          </div>
+        </div>
+      </li>
+    );
+  };
 
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 pb-safe">
-      {/* Chapter Selector Strip (Weekly Cumulative Progression) */}
+      {/* Chapter Selector Strip (Weekly Cumulative + Long Illustrated Story) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {stories.map((story) => {
@@ -596,7 +722,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
 
       {/* Main Illustrated Storybook Card */}
       <article className="kindle-page rounded-2xl border overflow-hidden">
-        {/* Full-Bleed 16:9 Storybook Illustration Header */}
+        {/* Full-Bleed 16:9 Storybook Cover Illustration Header */}
         <div className="relative w-full aspect-[16/9] bg-slate-900 overflow-hidden">
           {!isImageBroken ? (
             <img
@@ -620,15 +746,19 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
             </div>
           )}
 
-          {/* Subtle Bottom Readability Scrim */}
+          {/* Measured Bottom Readability Scrim */}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 via-slate-950/55 to-transparent px-4 sm:px-6 pt-12 pb-4 sm:pb-5 text-white">
             <p className="text-[11px] sm:text-xs font-medium tracking-wide text-amber-200/95">
               Bölüm {activeStory.chapterNo} · {activeStory.subtitle}
+              {activeStory.scenes?.length
+                ? ` · ${activeStory.sentences.length} Cümle`
+                : ''}
+              {activeStory.readMinutes ? ` · ${activeStory.readMinutes} dk` : ''}
             </p>
             <h2
               dir={isArabic ? 'rtl' : 'ltr'}
               lang={isArabic ? 'ar' : 'en'}
-              className={`font-serif font-bold tracking-tight leading-snug mt-0.5 ${
+              className={`font-serif font-bold tracking-tight leading-snug mt-0.5 text-balance ${
                 isArabic ? 'text-2xl sm:text-3xl text-right' : 'text-xl sm:text-3xl'
               }`}
             >
@@ -669,7 +799,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
                 ) : (
                   <>
                     <Play className="w-4 h-4 shrink-0" />
-                    <span>Hikayeyi Dinle</span>
+                    <span>{activeStory.isLongStory ? 'Tüm Hikayeyi Dinle' : 'Hikayeyi Dinle'}</span>
                   </>
                 )}
               </button>
@@ -725,99 +855,133 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
             </div>
           </div>
 
-          {/* Written Story Sentences */}
-          <ol className="divide-y divide-black/10">
-            {activeStory.sentences.map((sentence, idx) => {
-              const isCurrent = activeSentenceId === sentence.id;
-              return (
-                <li
-                  key={sentence.id}
-                  className={`py-4 first:pt-1 last:pb-1 transition-colors rounded-xl px-2.5 -mx-2.5 ${
-                    isCurrent ? 'bg-teal-600/10' : ''
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 space-y-1.5">
-                      {/* Sentence Number + Grammar Footnote */}
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] opacity-65">
-                        <span className="font-mono font-bold tabular-nums">
-                          {String(idx + 1).padStart(2, '0')}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                        <span>{sentence.grammarHint}</span>
+          {/* Multi-Scene Jump Navigation (Only for Long Illustrated Stories) */}
+          {activeStory.scenes && activeStory.scenes.length > 0 && (
+            <nav
+              aria-label="Hikaye sahneleri"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 border-y border-black/10"
+            >
+              {activeStory.scenes.map((scene) => {
+                const isScenePlaying =
+                  readingSceneId === scene.id || activePlayingSceneId === scene.id;
+                return (
+                  <button
+                    key={scene.id}
+                    type="button"
+                    onClick={() => handleJumpToScene(scene.id)}
+                    className={`min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                      isScenePlaying ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    {scene.shortLabel}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
+
+          {/* Story Content: Multi-Scene Illustrated Spreads OR Single-Scene Sentence List */}
+          {activeStory.scenes && activeStory.scenes.length > 0 ? (
+            <div className="space-y-10 pt-1">
+              {activeStory.scenes.map((scene) => {
+                const sceneSentences = activeStory.sentences.filter(
+                  (s) => s.sceneId === scene.id
+                );
+                const sceneBroken = Boolean(brokenImages[scene.id]);
+                const isThisSceneReading = readingSceneId === scene.id;
+                return (
+                  <section
+                    key={scene.id}
+                    id={`story-scene-${scene.id}`}
+                    className="space-y-4 pt-6 first:pt-0 border-t first:border-t-0 border-black/10 scroll-mt-4"
+                  >
+                    {/* Editorial Scene Heading + Per-Scene Audio Button */}
+                    <div className="flex flex-wrap items-end justify-between gap-3">
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="text-xs font-mono font-semibold opacity-65 tabular-nums">
+                          Sahne {String(scene.sceneNo).padStart(2, '0')} /{' '}
+                          {String(activeStory.scenes?.length || 1).padStart(2, '0')} ·{' '}
+                          {sceneSentences.length} Cümle
+                        </p>
+                        <h3
+                          lang="en"
+                          className="font-serif text-lg sm:text-2xl font-bold tracking-tight leading-snug text-balance"
+                        >
+                          {scene.titleTarget}
+                        </h3>
+                        <p className="font-serif text-sm opacity-80">{scene.titleTr}</p>
                       </div>
 
-                      {/* Target Sentence */}
-                      <p
-                        dir={isArabic ? 'rtl' : 'ltr'}
-                        lang={isArabic ? 'ar' : 'en'}
-                        className={`font-serif font-bold leading-relaxed ${
-                          isArabic
-                            ? 'text-xl sm:text-2xl text-right'
-                            : 'text-lg sm:text-xl'
-                        }`}
-                      >
-                        {sentence.target}
-                      </p>
-
-                      {/* Phonetic Reading (Okunuş) */}
-                      {showReading && (
-                        <p className="text-xs sm:text-sm font-serif italic opacity-75">
-                          Okunuş: {sentence.reading}
-                        </p>
-                      )}
-
-                      {/* Natural Turkish Translation */}
-                      {!hideTurkish && (
-                        <p className="text-sm sm:text-base font-medium text-teal-800 dark:text-teal-300 leading-relaxed">
-                          {sentence.tr}
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Per-Sentence Audio Controls (Target & TR) */}
-                    <div className="flex flex-col sm:flex-row items-end sm:items-center gap-1 shrink-0 pt-1">
                       <button
                         type="button"
-                        onClick={() =>
-                          void handlePlaySingle(sentence.id, sentence.target, 'target')
-                        }
-                        aria-label={`${idx + 1}. cümleyi ${isArabic ? 'Arapça' : 'İngilizce'} dinle`}
-                        className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                          isCurrent && activeAudioLang === 'target'
-                            ? 'kindle-btn-primary'
-                            : 'kindle-btn-secondary'
+                        onClick={() => void handleToggleReadScene(scene.id)}
+                        className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
+                          isThisSceneReading ? 'kindle-btn-active' : 'kindle-btn-secondary'
                         }`}
                       >
-                        <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>{targetCode}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          void handlePlaySingle(sentence.id, sentence.tr, 'tr')
-                        }
-                        aria-label={`${idx + 1}. cümleyi Türkçe dinle`}
-                        className={`min-h-[38px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                          isCurrent && activeAudioLang === 'tr'
-                            ? 'kindle-btn-primary'
-                            : 'kindle-btn-secondary'
-                        }`}
-                      >
-                        <Volume2 className="w-3.5 h-3.5 shrink-0" />
-                        <span>TR</span>
+                        {isThisSceneReading ? (
+                          <>
+                            <Pause className="w-3.5 h-3.5 shrink-0" />
+                            <span>Sahneyi Durdur</span>
+                          </>
+                        ) : (
+                          <>
+                            <Play className="w-3.5 h-3.5 shrink-0" />
+                            <span>Bu Sahneyi Dinle</span>
+                          </>
+                        )}
                       </button>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+
+                    {/* Scene 16:9 Storybook Illustration */}
+                    <figure className="space-y-2">
+                      <div className="relative w-full aspect-[16/9] rounded-xl overflow-hidden bg-slate-900 border border-black/10">
+                        {!sceneBroken ? (
+                          <img
+                            src={scene.imageSrc}
+                            alt={scene.imageAlt}
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={() =>
+                              setBrokenImages((prev) => ({ ...prev, [scene.id]: true }))
+                            }
+                            style={
+                              scene.imageObjectPosition
+                                ? { objectPosition: scene.imageObjectPosition }
+                                : undefined
+                            }
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-800 to-teal-950 text-white/80 p-6 text-center">
+                            <BookOpen className="w-9 h-9 opacity-70" />
+                            <p className="font-serif text-sm font-semibold">{scene.titleTr}</p>
+                          </div>
+                        )}
+                      </div>
+                      <figcaption className="font-serif italic text-xs sm:text-sm opacity-75">
+                        {scene.caption}
+                      </figcaption>
+                    </figure>
+
+                    {/* Scene Sentences */}
+                    <ol className="divide-y divide-black/10">
+                      {sceneSentences.map((sentence) => renderSentenceItem(sentence))}
+                    </ol>
+                  </section>
+                );
+              })}
+            </div>
+          ) : (
+            <ol className="divide-y divide-black/10">
+              {activeStory.sentences.map((sentence) => renderSentenceItem(sentence))}
+            </ol>
+          )}
 
           {/* Weekly Vocabulary Ledger */}
           <section className="pt-4 border-t border-black/10 space-y-2.5">
-            <h3 className="font-serif text-xs sm:text-sm font-bold tracking-wide uppercase opacity-70">
-              Bu Hikayedeki Haftalık Kelimeler ({activeStory.vocab.length})
+            <h3 className="font-serif text-sm font-bold tracking-tight opacity-80">
+              Bu Hikayedeki Kelimeler ({activeStory.vocab.length})
             </h3>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 text-xs sm:text-sm">
               {activeStory.vocab.map((item) => (

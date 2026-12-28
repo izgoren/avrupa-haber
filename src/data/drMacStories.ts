@@ -1,12 +1,18 @@
 import imgEnWeek1 from '../assets/images/story_en_week1_village_1798403857333.jpg';
 import imgEnWeek2 from '../assets/images/story_en_week2_hospital_1798403858501.jpg';
 import imgEnWeek3 from '../assets/images/story_en_week3_city_1798403859134.jpg';
+import imgEnLongScene1 from '../assets/images/story_en_long_village_morning_1798457307200.jpg';
+import imgEnLongScene2 from '../assets/images/story_en_long_school_class_1798457305080.jpg';
+import imgEnLongScene3 from '../assets/images/story_en_long_town_hospital_1798457309108.jpg';
+import imgEnLongScene4 from '../assets/images/story_en_long_creative_city_1798457309627.jpg';
+import imgEnLongScene5 from '../assets/images/story_en_long_evening_home_1798457310186.jpg';
 import imgArWeek1 from '../assets/images/story_ar_week1_sea_1798403858946.jpg';
 import imgArWeek2 from '../assets/images/story_ar_week2_garden_1798403860318.jpg';
 import imgArWeek4 from '../assets/images/story_ar_week4_university_1798403859696.jpg';
 
 export interface DrMacStorySentence {
   id: string;
+  sceneId?: string;
   target: string;
   reading: string;
   tr: string;
@@ -18,11 +24,25 @@ export interface DrMacStoryVocab {
   tr: string;
 }
 
+export interface DrMacStoryScene {
+  id: string;
+  sceneNo: number;
+  shortLabel: string;
+  titleTarget: string;
+  titleTr: string;
+  imageSrc: string;
+  imageAlt: string;
+  imageObjectPosition?: string;
+  caption: string;
+}
+
 export interface DrMacStory {
   id: string;
   variant: 'dr-mac' | 'dr-mac-2';
   weekScopeLabel: string;
   chapterNo: number;
+  isLongStory?: boolean;
+  readMinutes?: number;
   titleTarget: string;
   titleTr: string;
   subtitle: string;
@@ -31,6 +51,7 @@ export interface DrMacStory {
   imageAlt: string;
   imageObjectPosition?: string;
   sceneCaption: string;
+  scenes?: DrMacStoryScene[];
   vocab: DrMacStoryVocab[];
   sentences: DrMacStorySentence[];
 }
@@ -287,6 +308,335 @@ export const DR_MAC1_STORIES: DrMacStory[] = [
         reading: 'Yes, houm end piis ar intresting end byutiful.',
         tr: 'Evet, yuva ve barış ilginç ve güzeldir.',
         grammarHint: '31h & 3. hafta özeti: home (yuva), peace (barış)',
+      },
+    ],
+  },
+  {
+    id: 'en-story-long-1',
+    variant: 'dr-mac',
+    weekScopeLabel: 'Uzun Hikaye (Resimli)',
+    chapterNo: 4,
+    isLongStory: true,
+    readMinutes: 6,
+    titleTarget: 'A Long Day from the Village to the Creative City',
+    titleTr: 'Köyden Yaratıcı Şehre Uzun Bir Gün',
+    subtitle: '5 Sahneli Resimli Uzun Hikaye · 1–3. Hafta Tüm Kelime ve Kalıpları',
+    grammarSummary:
+      'Belirti eki (the), belirtisizlik eki (a / an), olumlu ve olumsuz isim cümleleri (is / are / is not / isn’t / aren’t), soru ve olumsuz soru (Is / Are / Isn’t / Aren’t ...?) kalıplarının tamamı beş sahneli kesintisiz bir öyküde.',
+    imageSrc: imgEnLongScene1,
+    imageAlt:
+      'Sabah güneşinde temiz bir köy, çiçekli taş bir ev, yakındaki okul ve sarı köy otobüsüne el sallayan iki kardeş',
+    sceneCaption:
+      'Köyden okula, kasaba hastanesinden yaratıcı şehre ve akşam nehir kenarından huzurlu yuvaya uzanan beş resimli bölüm.',
+    scenes: [
+      {
+        id: 'scene-1-village',
+        sceneNo: 1,
+        shortLabel: '01. Köyde Sabah',
+        titleTarget: 'Morning in the Clean Village',
+        titleTr: 'Temiz Köyde Sabah',
+        imageSrc: imgEnLongScene1,
+        imageAlt:
+          'Güneşli yeşil bir köyde çiçekli taş ev, yakındaki okul ve sarı köy otobüsü önünde gülümseyen iki kardeş',
+        caption:
+          'Güneş yeni doğarken köy temiz, bahçe çiçeklerle dolu ve okulun önündeki otobüs yolculuğa hazır.',
+      },
+      {
+        id: 'scene-2-school',
+        sceneNo: 2,
+        shortLabel: '02. Okul ve Sınıf',
+        titleTarget: 'The Creative Teacher and the Happy Class',
+        titleTr: 'Yaratıcı Öğretmen ve Mutlu Sınıf',
+        imageSrc: imgEnLongScene2,
+        imageAlt:
+          'Aydınlık bir sınıfta kitap tutan gülümseyen öğretmen, neşeli öğrenciler ve ön masadaki ahşap kutuda kırmızı elma, portakal ve beyaz yumurta',
+        caption:
+          'İlk durak okul: zeki öğretmen, canlı bir sınıf ve masadaki temiz kutuda elma, portakal ile yumurta.',
+      },
+      {
+        id: 'scene-3-hospital',
+        sceneNo: 3,
+        shortLabel: '03. Hastane Bahçesi',
+        titleTarget: 'The Doctor, the Nurse, and the Dentist',
+        titleTr: 'Doktor, Hemşire ve Dişçi',
+        imageSrc: imgEnLongScene3,
+        imageAlt:
+          'Çiçekli temiz bir kasaba hastanesi avlusunda uzun boylu güler yüzlü doktor, nazik hemşire, neşeli dişçi ve iki küçük kardeş',
+        caption:
+          'Kasaba hastanesinin çiçekli bahçesinde cömert doktor, nazik hemşire ve güler yüzlü dişçi çocukları karşılıyor.',
+      },
+      {
+        id: 'scene-4-city',
+        sceneNo: 4,
+        shortLabel: '04. Yaratıcı Şehir',
+        titleTarget: 'The Engineer, the Worker, and the Fireman',
+        titleTr: 'Mühendis, İşçi ve İtfaiyeci',
+        imageSrc: imgEnLongScene4,
+        imageAlt:
+          'Renkli bir şehir meydanında proje rulosu tutan mühendis, temiz fırça ve kalın ahşap kutu taşıyan işçi, kırmızı itfaiye aracı yanında itfaiyeci ve uzun şehir otobüsü',
+        caption:
+          'Öğleden sonra yaratıcı şehir meydanında mühendis, çalışkan işçi, itfaiyeci ve uzun şehir otobüsü.',
+      },
+      {
+        id: 'scene-5-home',
+        sceneNo: 5,
+        shortLabel: '05. Ev ve Huzur',
+        titleTarget: 'The Cold River, the Fish, and Peace at Home',
+        titleTr: 'Soğuk Nehir, Balık ve Evde Huzur',
+        imageSrc: imgEnLongScene5,
+        imageAlt:
+          'Alacakaranlıkta serin nehirde yüzen parlak balık, taş patika ve sıcak ışıklı köy evinin verandasında çocuklarını karşılayan güler yüzlü anne',
+        caption:
+          'Akşam serinliğinde nehirdeki balığı selamlayıp sıcacık yuvaya dönünce gün barış ve mutlulukla tamamlanıyor.',
+      },
+    ],
+    vocab: [
+      { word: 'village', tr: 'köy' },
+      { word: 'house', tr: 'ev' },
+      { word: 'garden', tr: 'bahçe' },
+      { word: 'flower', tr: 'çiçek' },
+      { word: 'child', tr: 'çocuk' },
+      { word: 'brother', tr: 'erkek kardeş' },
+      { word: 'sister', tr: 'kız kardeş' },
+      { word: 'school', tr: 'okul' },
+      { word: 'class', tr: 'sınıf' },
+      { word: 'teacher', tr: 'öğretmen' },
+      { word: 'apple', tr: 'elma' },
+      { word: 'orange', tr: 'portakal' },
+      { word: 'egg', tr: 'yumurta' },
+      { word: 'box', tr: 'kutu' },
+      { word: 'hospital', tr: 'hastane' },
+      { word: 'doctor', tr: 'doktor' },
+      { word: 'nurse', tr: 'hemşire' },
+      { word: 'dentist', tr: 'dişçi' },
+      { word: 'city', tr: 'şehir' },
+      { word: 'country', tr: 'ülke' },
+      { word: 'engineer', tr: 'mühendis' },
+      { word: 'worker', tr: 'işçi' },
+      { word: 'fireman', tr: 'itfaiyeci' },
+      { word: 'brush', tr: 'fırça' },
+      { word: 'bus', tr: 'otobüs' },
+      { word: 'fish', tr: 'balık' },
+      { word: 'fly', tr: 'sinek' },
+      { word: 'housewife', tr: 'ev hanımı' },
+      { word: 'home', tr: 'yuva / ev' },
+      { word: 'peace', tr: 'barış / huzur' },
+      { word: 'intelligent', tr: 'zeki' },
+      { word: 'generous', tr: 'cömert' },
+      { word: 'creative', tr: 'yaratıcı' },
+      { word: 'serious', tr: 'ciddi' },
+      { word: 'shy', tr: 'utangaç' },
+      { word: 'interesting', tr: 'ilginç' },
+    ],
+    sentences: [
+      // SAHNE 1: TEMİZ KÖYDE SABAH
+      {
+        id: 'en-long1-01',
+        sceneId: 'scene-1-village',
+        target: 'The village is clean, green, and happy.',
+        reading: 'Dı vilic iz kliin, griin, end hepi.',
+        tr: 'Köy temiz, yeşil ve mutludur.',
+        grammarHint: '1. Hafta: The + tekil isim + is + sıfatlar',
+      },
+      {
+        id: 'en-long1-02',
+        sceneId: 'scene-1-village',
+        target: 'The old stone house is near, and the garden is not dirty.',
+        reading: 'Di ould stoun haus iz niır, end dı gardın iz nat dörti.',
+        tr: 'Eski taş ev yakındır ve bahçe kirli değildir.',
+        grammarHint: 'Sesli önünde “the” → “di” + olumsuz “is not”',
+      },
+      {
+        id: 'en-long1-03',
+        sceneId: 'scene-1-village',
+        target: "Isn't the flower in the garden thin and beautiful?",
+        reading: 'İzınt dı flauır in dı gardın tin end byutiful?',
+        tr: 'Bahçedeki çiçek ince ve güzel değil mi?',
+        grammarHint: '3. Hafta: Olumsuz soru kalıbı (Isn’t ...?)',
+      },
+      {
+        id: 'en-long1-04',
+        sceneId: 'scene-1-village',
+        target: 'The young brother and the sister are happy and ready.',
+        reading: 'Dı yang bradır end dı sistır ar hepi end redi.',
+        tr: 'Genç erkek kardeş ile kız kardeş mutlu ve hazırdırlar.',
+        grammarHint: 'İki özne “and” ile birleşince yüklem “are” olur',
+      },
+      {
+        id: 'en-long1-05',
+        sceneId: 'scene-1-village',
+        target: 'The school is near the house, and the bus is clean.',
+        reading: 'Dı skuul iz niır dı haus, end dı bas iz kliin.',
+        tr: 'Okul eve yakındır ve otobüs temizdir.',
+        grammarHint: '1–3. Hafta isimleri: school, house, bus',
+      },
+
+      // SAHNE 2: OKUL VE SINIF
+      {
+        id: 'en-long1-06',
+        sceneId: 'scene-2-school',
+        target: 'The class is bright and big, and it is not cold.',
+        reading: 'Dı klas iz brayt end big, end it iz nat kould.',
+        tr: 'Sınıf aydınlık ve büyüktür ve soğuk değildir.',
+        grammarHint: 'Olumlu + olumsuz isim cümlesi (“it is not”)',
+      },
+      {
+        id: 'en-long1-07',
+        sceneId: 'scene-2-school',
+        target: 'She is an intelligent and creative teacher.',
+        reading: 'Şi iz en intelicınt end krieytiv tiiçır.',
+        tr: 'O, zeki ve yaratıcı bir öğretmendir.',
+        grammarHint: '2. Hafta: Sesli sesle başlayan “intelligent” önünde “an”',
+      },
+      {
+        id: 'en-long1-08',
+        sceneId: 'scene-2-school',
+        target: "Aren't the child and the class happy and good?",
+        reading: 'Arınt dı çayld end dı klas hepi end gud?',
+        tr: 'Çocuk ve sınıf mutlu ve iyi değiller mi?',
+        grammarHint: '3. Hafta: Çoğul olumsuz soru (“Aren’t ...?”)',
+      },
+      {
+        id: 'en-long1-09',
+        sceneId: 'scene-2-school',
+        target: "Yes, the class isn't lazy, and the child isn't sad.",
+        reading: 'Yes, dı klas izınt leyzi, end dı çayld izınt sed.',
+        tr: 'Evet, sınıf tembel değildir ve çocuk üzgün değildir.',
+        grammarHint: 'Kısaltılmış olumsuz kullanım (“isn’t”)',
+      },
+      {
+        id: 'en-long1-10',
+        sceneId: 'scene-2-school',
+        target: 'An apple, an orange, and an egg are in the clean box.',
+        reading: 'En epıl, en orınc, end en eg ar in dı kliin baks.',
+        tr: 'Bir elma, bir portakal ve bir yumurta temiz kutudadır.',
+        grammarHint: '2. Hafta: Sesli harfle başlayan üç isim de “an” alır + çoğul “are”',
+      },
+
+      // SAHNE 3: KASABA HASTANESİ
+      {
+        id: 'en-long1-11',
+        sceneId: 'scene-3-hospital',
+        target: 'The hospital is clean and near the village road.',
+        reading: 'Dı hospitıl iz kliin end niır dı vilic roud.',
+        tr: 'Hastane temizdir ve köy yoluna yakındır.',
+        grammarHint: 'The hospital + is + iki niteleme',
+      },
+      {
+        id: 'en-long1-12',
+        sceneId: 'scene-3-hospital',
+        target: 'Is the tall doctor handsome and generous?',
+        reading: 'İz dı tool daktır hensım end cenırıs?',
+        tr: 'Uzun boylu doktor yakışıklı ve cömert midir?',
+        grammarHint: '2. Hafta: Yardımcı fiil “Is” başta soru cümlesi',
+      },
+      {
+        id: 'en-long1-13',
+        sceneId: 'scene-3-hospital',
+        target: 'Yes, he is a good doctor, and he is not angry.',
+        reading: 'Yes, hi iz e gud daktır, end hi iz nat engri.',
+        tr: 'Evet, o iyi bir doktordur ve kızgın değildir.',
+        grammarHint: 'Olumlu meslek cümlesi (“a good doctor”) + olumsuz sıfat',
+      },
+      {
+        id: 'en-long1-14',
+        sceneId: 'scene-3-hospital',
+        target: "Isn't the nurse thin and shy?",
+        reading: 'İzınt dı nörs tin end şay?',
+        tr: 'Hemşire ince ve utangaç değil midir?',
+        grammarHint: '3. Hafta 2. Gün kalıbı: Isn’t the nurse thin and shy?',
+      },
+      {
+        id: 'en-long1-15',
+        sceneId: 'scene-3-hospital',
+        target: 'The dentist is serious and kind, and the child is not ill.',
+        reading: 'Dı dentist iz siıriıs end kaynd, end dı çayld iz nat il.',
+        tr: 'Dişçi ciddi ve naziktir ve çocuk hasta değildir.',
+        grammarHint: 'serious (ciddi), ill (hasta) ile birleşik cümle',
+      },
+
+      // SAHNE 4: YARATICI ŞEHİR MEYDANI
+      {
+        id: 'en-long1-16',
+        sceneId: 'scene-4-city',
+        target: 'The city is far from the village, but it is rich and creative.',
+        reading: 'Dı siti iz far from dı vilic, bat it iz riç end krieytiv.',
+        tr: 'Şehir köyden uzaktır ama zengin ve yaratıcıdır.',
+        grammarHint: 'far (uzak), rich (zengin), creative (yaratıcı)',
+      },
+      {
+        id: 'en-long1-17',
+        sceneId: 'scene-4-city',
+        target: 'Is she an engineer? Yes, the engineer is intelligent and serious.',
+        reading: 'İz şi en enciniır? Yes, di enciniır iz intelicınt end siıriıs.',
+        tr: 'O bir mühendis midir? Evet, mühendis zeki ve ciddidir.',
+        grammarHint: '“an engineer” (belirsiz) → “the engineer” (belirli, “di” okunur)',
+      },
+      {
+        id: 'en-long1-18',
+        sceneId: 'scene-4-city',
+        target: "The worker is tired, but he isn't sad or angry.",
+        reading: 'Dı vörkır iz tayrd, bat hi izınt sed or engri.',
+        tr: 'İşçi yorgundur ama üzgün ya da kızgın değildir.',
+        grammarHint: '3. Hafta sıfatları: tired (yorgun), sad (üzgün), angry (kızgın)',
+      },
+      {
+        id: 'en-long1-19',
+        sceneId: 'scene-4-city',
+        target: 'The brush is clean, and the thick box is not short.',
+        reading: 'Dı braş iz kliin, end dı tik baks iz nat şort.',
+        tr: 'Fırça temizdir ve kalın kutu kısa değildir.',
+        grammarHint: '3. Hafta nesne ve sıfatları: brush, thick, box, short',
+      },
+      {
+        id: 'en-long1-20',
+        sceneId: 'scene-4-city',
+        target: "The fireman isn't a dentist; he is brave, and the city bus is long.",
+        reading: 'Dı fayırmen izınt e dentist; hi iz breyv, end dı siti bas iz long.',
+        tr: 'İtfaiyeci bir dişçi değildir; o cesurdur ve şehir otobüsü uzundur.',
+        grammarHint: 'Olumsuz meslek (“isn’t a dentist”) + long (genel uzunluk)',
+      },
+
+      // SAHNE 5: AKŞAM EVE DÖNÜŞ VE HUZUR
+      {
+        id: 'en-long1-21',
+        sceneId: 'scene-5-home',
+        target: 'The river is cold and clean, and the fish is not a bus.',
+        reading: 'Dı rivır iz kould end kliin, end dı fiş iz nat e bas.',
+        tr: 'Nehir soğuk ve temizdir ve balık bir otobüs değildir.',
+        grammarHint: '3. Hafta 31n esprili kalıbı: “the fish is not a bus”',
+      },
+      {
+        id: 'en-long1-22',
+        sceneId: 'scene-5-home',
+        target: 'Is the tiny fly tired? No, the fly is not ill or lazy.',
+        reading: 'İz dı tayni flay tayrd? Nou, dı flay iz nat il or leyzi.',
+        tr: 'Küçük sinek yorgun mudur? Hayır, sinek hasta ya da tembel değildir.',
+        grammarHint: '3. Hafta 2. Gün: fly (sinek), tired (yorgun), ill (hasta)',
+      },
+      {
+        id: 'en-long1-23',
+        sceneId: 'scene-5-home',
+        target: 'The housewife is not short or angry; she is warm and beautiful.',
+        reading: 'Dı hausvayf iz nat şort or engri; şi iz vorm end byutiful.',
+        tr: 'Ev hanımı kısa ya da kızgın değildir; o sıcakkanlı ve güzeldir.',
+        grammarHint: '2. Hafta: housewife (ev hanımı), short (kısa), beautiful (güzel)',
+      },
+      {
+        id: 'en-long1-24',
+        sceneId: 'scene-5-home',
+        target: "Our country isn't poor, and the house and the garden aren't far.",
+        reading: 'Auır kantri izınt puır, end dı haus end dı gardın arınt far.',
+        tr: 'Ülkemiz fakir değildir ve ev ile bahçe uzak değillerdir.',
+        grammarHint: 'Tekil olumsuz (“isn’t”) ve çoğul olumsuz (“aren’t”) bir arada',
+      },
+      {
+        id: 'en-long1-25',
+        sceneId: 'scene-5-home',
+        target: 'Yes, home and peace are interesting, rich, and very beautiful.',
+        reading: 'Yes, houm end piis ar intresting, riç, end veri byutiful.',
+        tr: 'Evet, yuva ve barış ilginç, zengin ve çok güzeldir.',
+        grammarHint: '1–3. Hafta final özeti: home, peace, interesting, rich, beautiful',
       },
     ],
   },
