@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { flushSync } from 'react-dom';
 import {
   ArrowLeft,
@@ -38,6 +38,10 @@ import { Dsi2026Studio } from './Dsi2026Studio';
 import { DrMacVocabStudio } from './DrMacVocabStudio';
 import { SayacNameStudio } from './SayacNameStudio';
 import { OsymRehberStudio, type OsymGuideTabId } from './OsymRehberStudio';
+
+const OzelExpenseStudio = lazy(() =>
+  import('./OzelExpenseStudio').then((m) => ({ default: m.OzelExpenseStudio })),
+);
 import {
   CourseQuestionSummaryCard,
   CourseVectorExplorer,
@@ -250,7 +254,7 @@ const STORAGE_DERS_SESSION_KEY = 'pusula_ders_session_v1';
 const STORAGE_DERS_DEFAULTS_KEY = 'pusula_ders_defaults_v1';
 const STORAGE_DERS_ACTIVE_GROUP_KEY = 'pusula_ders_active_group_v4';
 
-type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'dr-mac-2' | 'sayac';
+type CourseAccessGroupId = 'aof' | 'dsi' | 'osym' | 'dr-mac' | 'dr-mac-2' | 'sayac' | 'ozel';
 
 interface CourseAccessGroupConfig {
   id: CourseAccessGroupId;
@@ -262,6 +266,7 @@ interface CourseAccessGroupConfig {
 }
 
 const OSYM_SAYAC_PASSCODE = '24';
+const OZEL_PASSCODE = '25';
 
 const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
   {
@@ -306,6 +311,14 @@ const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     badge: 'Sayaç',
     departmentIds: [],
     passcode: OSYM_SAYAC_PASSCODE,
+    defaultCourseId: 'genel-isletme',
+  },
+  {
+    id: 'ozel',
+    title: 'Özel',
+    badge: 'Özel',
+    departmentIds: [],
+    passcode: OZEL_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
 ];
@@ -720,7 +733,8 @@ function loadActiveAccessGroup(): CourseAccessGroupId | null {
       raw === 'osym' ||
       raw === 'dr-mac' ||
       raw === 'dr-mac-2' ||
-      raw === 'sayac'
+      raw === 'sayac' ||
+      raw === 'ozel'
     ) {
       return raw;
     }
@@ -1098,8 +1112,9 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                   <strong className="text-slate-900">Dr.Mac2</strong>,{' '}
                   <strong className="text-slate-900">AÖF</strong>,{' '}
                   <strong className="text-slate-900">ÖSYM</strong>,{' '}
-                  <strong className="text-slate-900">DSİ</strong> veya{' '}
-                  <strong className="text-slate-900">Sayaç</strong> kartını seçin.
+                  <strong className="text-slate-900">DSİ</strong>,{' '}
+                  <strong className="text-slate-900">Sayaç</strong> veya{' '}
+                  <strong className="text-slate-900">Özel</strong> kartını seçin.
                 </p>
               </div>
             )}
@@ -1137,6 +1152,26 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
         kindleTheme={kindleTheme}
         onCycleKindleTheme={cycleKindleTheme}
       />
+    );
+  }
+
+  if (activeAccessGroup === 'ozel') {
+    if (!isActive) return null;
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center text-sm font-serif text-slate-500">
+            Özel analiz paneli yükleniyor…
+          </div>
+        }
+      >
+        <OzelExpenseStudio
+          onLock={handleLock}
+          onExitDers={onExitDers}
+          kindleTheme={kindleTheme}
+          onCycleKindleTheme={cycleKindleTheme}
+        />
+      </Suspense>
     );
   }
 
