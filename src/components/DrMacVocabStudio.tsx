@@ -2862,7 +2862,7 @@ export function DrMacVocabStudio({
           </div>
         ) : (
           <>
-            {/* 1. EZBER (FIXED-SCREEN APP FOLIO OR TWO-COLUMN WORD MATCHING) */}
+            {/* 1. EZBER (FIXED-SCREEN APP FOLIO OR FULL-SCREEN WORD MATCHING) */}
             {mode === 'kart' && kartMatchOpen && (
               <DrMacWordMatchGame
                 words={activeDeck}
@@ -2874,10 +2874,23 @@ export function DrMacVocabStudio({
                     : 'Yeni kelimeler'
                 }
                 isArabic={isArabic}
+                kindleTheme={kindleTheme}
                 onSpeakWord={(word) =>
                   void speakEnglish(word.speakText, 'normal', word.id, {
                     userInitiated: true,
                     lang: 'target',
+                  })
+                }
+                onSpeakSlow={(word) =>
+                  void speakEnglish(word.speakText, 'slow', word.id, {
+                    userInitiated: true,
+                    lang: 'target',
+                  })
+                }
+                onSpeakTurkish={(word) =>
+                  void speakEnglish(word.tr, 'normal', word.id, {
+                    userInitiated: true,
+                    lang: 'tr',
                   })
                 }
                 onExit={() => {

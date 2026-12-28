@@ -1,14 +1,43 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, CheckCircle2, RotateCcw, Shuffle, Volume2 } from './Icons';
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  EyeOff,
+  RotateCcw,
+  Shuffle,
+  Volume2,
+} from './Icons';
+import type { KindleTheme } from './DersTab';
 import type { DrMacWordEntry } from '../utils/drMacVectorStore';
 
 interface DrMacWordMatchGameProps {
   words: DrMacWordEntry[];
   lessonTitle: string;
   isArabic: boolean;
+  kindleTheme: KindleTheme;
   onSpeakWord: (word: DrMacWordEntry) => void;
+  onSpeakSlow?: (word: DrMacWordEntry) => void;
+  onSpeakTurkish?: (word: DrMacWordEntry) => void;
   onExit: () => void;
 }
+
+interface MarkedPair {
+  pairNo: number;
+  leftId: string;
+  rightId: string;
+}
+
+interface MistakeRecord {
+  word: DrMacWordEntry;
+  pickedTr: string | null;
+}
+
+type MatchPhase = 'playing' | 'review' | 'study-mistakes';
 
 const PAIRS_PER_ROUND = 10;
 const SECONDS_PER_PAIR = 5;
@@ -29,7 +58,7 @@ function shuffleList<T>(items: T[], seed: number): T[] {
 
 function formatPrimaryMeaning(tr: string): string {
   const clean = tr.trim();
-  if (clean.length <= 28) return clean;
+  if (clean.length <= 30) return clean;
   const firstPart = clean.split(/[;,/]/)[0]?.trim();
   return firstPart && firstPart.length >= 2 ? firstPart : clean;
 }
@@ -38,7 +67,10 @@ export function DrMacWordMatchGame({
   words,
   lessonTitle,
   isArabic,
+  kindleTheme,
   onSpeakWord,
+  onSpeakSlow,
+  onSpeakTurkish,
   onExit,
 }: DrMacWordMatchGameProps) {
   // Split active deck into crisp 10-pair rounds (e.g. 1/2, 2/2)
@@ -48,7 +80,6 @@ export function DrMacWordMatchGame({
     for (let i = 0; i < words.length; i += PAIRS_PER_ROUND) {
       chunks.push(words.slice(i, i + PAIRS_PER_ROUND));
     }
-    // If the final chunk has only 1–2 leftover words and there is a previous chunk, merge into previous
     if (chunks.length > 1 && chunks[chunks.length - 1].length <= 2) {
       const tail = chunks.pop()!;
       chunks[chunks.length - 1] = [...chunks[chunks.length - 1], ...tail];
@@ -57,198 +88,304 @@ export function DrMacWordMatchGame({
   }, [words]);
 
   const [roundIdx, setRoundIdx] = useState<number>(0);
+  const [retryBoardWords, setRetryBoardWords] = useState<DrMacWordEntry[] | null>(null);
+  const [retryIncludesAnchors, setRetryIncludesAnchors] = useState<boolean>(false);
+  const [retryAttempt, setRetryAttempt] = useState<number>(0);
   const [shuffleSeed, setShuffleSeed] = useState<number>(() => Date.now() % 100000);
+
+  const [phase, setPhase] = useState<MatchPhase>('playing');
   const [selectedLeftId, setSelectedLeftId] = useState<string | null>(null);
   const [selectedRightId, setSelectedRightId] = useState<string | null>(null);
-  const [matchedIds, setMatchedIds] = useState<Record<string, boolean>>({});
-  const [wrongPair, setWrongPair] = useState<{ leftId: string; rightId: string } | null>(null);
-  const [justMatchedId, setJustMatchedId] = useState<string | null>(null);
-  const [mistakes, setMistakes] = useState<number>(0);
+  const [markedPairs, setMarkedPairs] = useState<MarkedPair[]>([]);
+  const [mistakes, setMistakes] = useState<MistakeRecord[]>([]);
+  const [correctCount, setCorrectCount] = useState<number>(0);
+  const [timedOut, setTimedOut] = useState<boolean>(false);
   const [timerEnabled, setTimerEnabled] = useState<boolean>(true);
-  const [status, setStatus] = useState<'playing' | 'won' | 'timeout'>('playing');
+
+  // Study-mistakes flashcard state
+  const [studyIndex, setStudyIndex] = useState<number>(0);
+  const [studyHideTr, setStudyHideTr] = useState<boolean>(false);
 
   const safeRoundIdx = rounds.length === 0 ? 0 : Math.min(roundIdx, rounds.length - 1);
-  const currentRoundWords = rounds[safeRoundIdx] || [];
-  const totalPairs = currentRoundWords.length;
+  const baseRoundWords = rounds[safeRoundIdx] || [];
+  const activeBoardWords = retryBoardWords ?? baseRoundWords;
+  const totalPairs = activeBoardWords.length;
   const roundDurationSec = Math.max(MIN_ROUND_SECONDS, totalPairs * SECONDS_PER_PAIR);
 
   const [remainingTenths, setRemainingTenths] = useState<number>(roundDurationSec * 10);
-  const wrongTimeoutRef = useRef<number | null>(null);
-  const matchFlashTimeoutRef = useRef<number | null>(null);
+  const markedPairsRef = useRef<MarkedPair[]>(markedPairs);
+  markedPairsRef.current = markedPairs;
+
+  const wordById = useMemo(() => {
+    const map = new Map<string, DrMacWordEntry>();
+    for (const w of activeBoardWords) map.set(w.id, w);
+    return map;
+  }, [activeBoardWords]);
 
   const leftItems = useMemo(
-    () => shuffleList(currentRoundWords, shuffleSeed + safeRoundIdx * 17 + 3),
-    [currentRoundWords, shuffleSeed, safeRoundIdx]
+    () => shuffleList(activeBoardWords, shuffleSeed + safeRoundIdx * 17 + retryAttempt * 43 + 3),
+    [activeBoardWords, shuffleSeed, safeRoundIdx, retryAttempt]
   );
 
   const rightItems = useMemo(() => {
-    const shuffled = shuffleList(currentRoundWords, shuffleSeed + safeRoundIdx * 31 + 97);
-    // Avoid identical top-to-bottom alignment if possible
+    const shuffled = shuffleList(
+      activeBoardWords,
+      shuffleSeed + safeRoundIdx * 31 + retryAttempt * 67 + 97
+    );
     if (shuffled.length > 2 && shuffled.every((w, i) => w.id === leftItems[i]?.id)) {
-      const rotated = [...shuffled.slice(1), shuffled[0]];
-      return rotated;
+      return [...shuffled.slice(1), shuffled[0]];
     }
     return shuffled;
-  }, [currentRoundWords, shuffleSeed, safeRoundIdx, leftItems]);
+  }, [activeBoardWords, shuffleSeed, safeRoundIdx, retryAttempt, leftItems]);
 
-  const resetRoundState = useCallback(
-    (nextRoundIdx: number, nextSeed: number) => {
-      if (wrongTimeoutRef.current !== null) {
-        window.clearTimeout(wrongTimeoutRef.current);
-        wrongTimeoutRef.current = null;
-      }
-      if (matchFlashTimeoutRef.current !== null) {
-        window.clearTimeout(matchFlashTimeoutRef.current);
-        matchFlashTimeoutRef.current = null;
-      }
-      const nextWords = rounds[nextRoundIdx] || [];
-      const nextDur = Math.max(MIN_ROUND_SECONDS, nextWords.length * SECONDS_PER_PAIR);
-      setRoundIdx(nextRoundIdx);
-      setShuffleSeed(nextSeed);
+  const startBoard = useCallback(
+    (options: {
+      nextRoundIdx: number;
+      nextRetryWords: DrMacWordEntry[] | null;
+      withAnchors?: boolean;
+      nextRetryAttempt?: number;
+      nextSeed: number;
+    }) => {
+      const targetWords = options.nextRetryWords ?? rounds[options.nextRoundIdx] ?? [];
+      const dur = Math.max(MIN_ROUND_SECONDS, targetWords.length * SECONDS_PER_PAIR);
+      setRoundIdx(options.nextRoundIdx);
+      setRetryBoardWords(options.nextRetryWords);
+      setRetryIncludesAnchors(Boolean(options.withAnchors));
+      setRetryAttempt(options.nextRetryAttempt ?? 0);
+      setShuffleSeed(options.nextSeed);
+      setPhase('playing');
       setSelectedLeftId(null);
       setSelectedRightId(null);
-      setMatchedIds({});
-      setWrongPair(null);
-      setJustMatchedId(null);
-      setMistakes(0);
-      setStatus('playing');
-      setRemainingTenths(nextDur * 10);
+      setMarkedPairs([]);
+      setMistakes([]);
+      setCorrectCount(0);
+      setTimedOut(false);
+      setStudyIndex(0);
+      setStudyHideTr(false);
+      setRemainingTenths(dur * 10);
     },
     [rounds]
   );
 
-  // Reset if underlying lesson/deck changes
+  // Reset if underlying deck changes
   useEffect(() => {
-    resetRoundState(0, (Date.now() % 100000) + words.length);
-  }, [words, resetRoundState]);
+    startBoard({
+      nextRoundIdx: 0,
+      nextRetryWords: null,
+      nextRetryAttempt: 0,
+      nextSeed: (Date.now() % 100000) + words.length,
+    });
+  }, [words, startBoard]);
 
-  // Cleanup timers on unmount
-  useEffect(() => {
-    return () => {
-      if (wrongTimeoutRef.current !== null) window.clearTimeout(wrongTimeoutRef.current);
-      if (matchFlashTimeoutRef.current !== null) window.clearTimeout(matchFlashTimeoutRef.current);
-    };
-  }, []);
+  // Evaluate board silently ONLY when finished (all pairs marked or time up)
+  const finishAndEvaluateBoard = useCallback(
+    (pairsSnapshot: MarkedPair[], isTimeOut: boolean) => {
+      const pairByLeft = new Map<string, MarkedPair>();
+      for (const p of pairsSnapshot) {
+        pairByLeft.set(p.leftId, p);
+      }
 
-  // Countdown tick (0.1s precision like Dr. MAC screen)
+      const wrongList: MistakeRecord[] = [];
+      let rightTotal = 0;
+
+      for (const word of activeBoardWords) {
+        const pair = pairByLeft.get(word.id);
+        if (!pair) {
+          wrongList.push({ word, pickedTr: null });
+        } else if (pair.rightId === word.id) {
+          rightTotal += 1;
+        } else {
+          const pickedWord = wordById.get(pair.rightId);
+          wrongList.push({
+            word,
+            pickedTr: pickedWord ? formatPrimaryMeaning(pickedWord.tr) : null,
+          });
+        }
+      }
+
+      setCorrectCount(rightTotal);
+      setMistakes(wrongList);
+      setTimedOut(isTimeOut);
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+      setPhase('review');
+    },
+    [activeBoardWords, wordById]
+  );
+
+  // Countdown timer (0.1s precision)
   useEffect(() => {
-    if (!timerEnabled || status !== 'playing' || totalPairs === 0) return;
+    if (!timerEnabled || phase !== 'playing' || totalPairs === 0) return;
     const id = window.setInterval(() => {
       setRemainingTenths((prev) => {
         if (prev <= 1) {
-          setStatus('timeout');
+          window.setTimeout(() => {
+            finishAndEvaluateBoard(markedPairsRef.current, true);
+          }, 0);
           return 0;
         }
         return prev - 1;
       });
     }, 100);
     return () => window.clearInterval(id);
-  }, [timerEnabled, status, totalPairs]);
+  }, [timerEnabled, phase, totalPairs, finishAndEvaluateBoard]);
 
-  const matchedCount = Object.keys(matchedIds).length;
+  // Auto-pronounce current mistaken word during guided memorization
+  useEffect(() => {
+    if (phase !== 'study-mistakes') return;
+    const item = mistakes[studyIndex];
+    if (!item) return;
+    onSpeakWord(item.word);
+  }, [phase, studyIndex, mistakes, onSpeakWord]);
 
-  const evaluatePair = useCallback(
+  // Lookup maps for O(1) neutral pair marking
+  const leftPairMap = useMemo(() => {
+    const m = new Map<string, MarkedPair>();
+    for (const p of markedPairs) m.set(p.leftId, p);
+    return m;
+  }, [markedPairs]);
+
+  const rightPairMap = useMemo(() => {
+    const m = new Map<string, MarkedPair>();
+    for (const p of markedPairs) m.set(p.rightId, p);
+    return m;
+  }, [markedPairs]);
+
+  const commitBlindPair = useCallback(
     (leftId: string, rightId: string) => {
-      if (leftId === rightId) {
-        const nextMatched = { ...matchedIds, [leftId]: true };
-        setMatchedIds(nextMatched);
-        setSelectedLeftId(null);
-        setSelectedRightId(null);
-        setWrongPair(null);
-        setJustMatchedId(leftId);
-        if (matchFlashTimeoutRef.current !== null) {
-          window.clearTimeout(matchFlashTimeoutRef.current);
-        }
-        matchFlashTimeoutRef.current = window.setTimeout(() => {
-          setJustMatchedId(null);
-        }, 420);
+      // Assign lowest available pair number 1..N (purely neutral, never reveals correctness)
+      const usedNos = new Set(markedPairs.map((p) => p.pairNo));
+      let nextNo = 1;
+      while (usedNos.has(nextNo)) nextNo += 1;
 
-        if (Object.keys(nextMatched).length >= totalPairs) {
-          setStatus('won');
-        }
-      } else {
-        setMistakes((m) => m + 1);
-        setWrongPair({ leftId, rightId });
-        if (wrongTimeoutRef.current !== null) {
-          window.clearTimeout(wrongTimeoutRef.current);
-        }
-        wrongTimeoutRef.current = window.setTimeout(() => {
-          setWrongPair(null);
-          setSelectedLeftId(null);
-          setSelectedRightId(null);
-        }, 420);
+      const nextPairs: MarkedPair[] = [...markedPairs, { pairNo: nextNo, leftId, rightId }];
+      setMarkedPairs(nextPairs);
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+
+      // As soon as every card on the board is marked, finish and reveal mistakes
+      if (nextPairs.length >= totalPairs) {
+        finishAndEvaluateBoard(nextPairs, false);
       }
     },
-    [matchedIds, totalPairs]
+    [markedPairs, totalPairs, finishAndEvaluateBoard]
   );
 
   const handleSelectLeft = (word: DrMacWordEntry) => {
-    if (status !== 'playing' || matchedIds[word.id] || wrongPair) return;
+    if (phase !== 'playing') return;
     onSpeakWord(word);
+
+    // Tapping an already-marked card unmarks its pair silently so user can revise before finishing
+    const existing = leftPairMap.get(word.id);
+    if (existing) {
+      setMarkedPairs((prev) => prev.filter((p) => p.leftId !== word.id));
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+      return;
+    }
+
     if (selectedLeftId === word.id) {
       setSelectedLeftId(null);
       return;
     }
+
     if (selectedRightId) {
-      setSelectedLeftId(word.id);
-      evaluatePair(word.id, selectedRightId);
+      commitBlindPair(word.id, selectedRightId);
     } else {
       setSelectedLeftId(word.id);
     }
   };
 
   const handleSelectRight = (word: DrMacWordEntry) => {
-    if (status !== 'playing' || matchedIds[word.id] || wrongPair) return;
+    if (phase !== 'playing') return;
+
+    const existing = rightPairMap.get(word.id);
+    if (existing) {
+      setMarkedPairs((prev) => prev.filter((p) => p.rightId !== word.id));
+      setSelectedLeftId(null);
+      setSelectedRightId(null);
+      return;
+    }
+
     if (selectedRightId === word.id) {
       setSelectedRightId(null);
       return;
     }
+
     if (selectedLeftId) {
-      setSelectedRightId(word.id);
-      evaluatePair(selectedLeftId, word.id);
+      commitBlindPair(selectedLeftId, word.id);
     } else {
       setSelectedRightId(word.id);
     }
   };
 
+  const launchRetryMatchingForMistakes = useCallback(() => {
+    const wrongWords = mistakes.map((m) => m.word);
+    if (!wrongWords.length) return;
+
+    let nextWords = wrongWords;
+    let addedAnchors = false;
+
+    // If only 1 mistaken word exists, add 2 anchor words from the current round so matching still requires choosing
+    if (wrongWords.length === 1) {
+      const wrongId = wrongWords[0].id;
+      const anchors = baseRoundWords.filter((w) => w.id !== wrongId).slice(0, 2);
+      if (anchors.length > 0) {
+        nextWords = [...wrongWords, ...anchors];
+        addedAnchors = true;
+      }
+    }
+
+    startBoard({
+      nextRoundIdx: safeRoundIdx,
+      nextRetryWords: nextWords,
+      withAnchors: addedAnchors,
+      nextRetryAttempt: retryAttempt + 1,
+      nextSeed: (Date.now() % 100000) + retryAttempt * 29 + 11,
+    });
+  }, [mistakes, baseRoundWords, safeRoundIdx, retryAttempt, startBoard]);
+
+  const markedCount = markedPairs.length;
   const timePct = timerEnabled
     ? Math.max(0, Math.min(100, (remainingTenths / (roundDurationSec * 10)) * 100))
     : totalPairs > 0
-    ? Math.round((matchedCount / totalPairs) * 100)
+    ? Math.round((markedCount / totalPairs) * 100)
     : 0;
 
   const elapsedSec = Math.max(0.1, (roundDurationSec * 10 - remainingTenths) / 10);
   const formattedTimer = (remainingTenths / 10).toFixed(1);
-  const isLowTime = timerEnabled && status === 'playing' && remainingTenths <= 100;
+  const isLowTime = timerEnabled && phase === 'playing' && remainingTenths <= 100;
+  const isRetryMode = retryBoardWords !== null;
 
-  if (totalPairs === 0) {
-    return (
-      <div className="w-full max-w-3xl mx-auto px-3 sm:px-6 py-6 text-center space-y-4">
-        <p className="font-serif text-base opacity-80">
-          Bu filtrede eşleştirilecek kelime bulunamadı.
-        </p>
-        <button
-          type="button"
-          onClick={onExit}
-          className="kindle-btn-primary min-h-[44px] px-5 rounded-xl text-sm font-bold cursor-pointer"
-        >
-          Ezber Kartlarına Dön
-        </button>
-      </div>
-    );
-  }
+  const headerTitle = isRetryMode
+    ? `Hatalı Kelimeler Tekrarı${retryIncludesAnchors ? ' (+2 pekiştirme)' : ''}`
+    : `${lessonTitle}${rounds.length > 1 ? ` · ${safeRoundIdx + 1}/${rounds.length}` : ''}`;
+
+  const currentStudyItem = mistakes[studyIndex] || null;
 
   return (
-    <div className="w-full max-w-3xl mx-auto px-2.5 sm:px-5 py-2 sm:py-3.5 pb-6 space-y-2.5 sm:space-y-3">
-      {/* Compact Dr. MAC Style Header Bar */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2 min-w-0">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Tam Ekran Kelime Eşleştirme"
+      data-kindle-theme={kindleTheme}
+      className="kindle-reader fixed inset-0 z-[80] h-[100dvh] w-full flex flex-col overflow-hidden overscroll-none select-none"
+    >
+      {/* Full-Screen Top Bar */}
+      <header className="kindle-bar pt-safe shrink-0 px-3 sm:px-5 pt-2 pb-2 border-b space-y-2">
+        <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-2 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
-              onClick={onExit}
-              aria-label="Ezber ekranına dön"
-              title="Ezber ekranına dön"
+              onClick={() => {
+                if (phase === 'study-mistakes') {
+                  setPhase('review');
+                } else {
+                  onExit();
+                }
+              }}
+              aria-label={phase === 'study-mistakes' ? 'Sonuçlara dön' : 'Ezber ekranına dön'}
+              title={phase === 'study-mistakes' ? 'Sonuçlara dön' : 'Ezber ekranına dön'}
               className="kindle-btn-secondary w-9 h-9 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
             >
               <ArrowLeft className="w-4 h-4" />
@@ -256,264 +393,601 @@ export function DrMacWordMatchGame({
 
             <div className="flex items-baseline gap-1.5 min-w-0">
               <h2 className="text-sm sm:text-base font-bold tracking-tight truncate">
-                {lessonTitle}
-                {rounds.length > 1 ? ` · ${safeRoundIdx + 1}/${rounds.length}` : ''}
+                {phase === 'study-mistakes'
+                  ? 'Hatalı Kelime Ezberi'
+                  : phase === 'review'
+                  ? 'Tahta Sonucu'
+                  : headerTitle}
               </h2>
-              <span className="font-mono text-xs sm:text-sm font-semibold opacity-65 tabular-nums shrink-0">
-                {matchedCount}/{totalPairs}
-              </span>
+              {phase === 'playing' && (
+                <span className="font-mono text-xs sm:text-sm font-semibold opacity-65 tabular-nums shrink-0">
+                  {markedCount}/{totalPairs}
+                </span>
+              )}
+              {phase === 'study-mistakes' && mistakes.length > 0 && (
+                <span className="font-mono text-xs sm:text-sm font-semibold opacity-65 tabular-nums shrink-0">
+                  {studyIndex + 1}/{mistakes.length}
+                </span>
+              )}
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {timerEnabled ? (
-              <span
-                aria-live="off"
-                className={`font-mono text-xl sm:text-2xl font-extrabold tabular-nums tracking-tight ${
-                  isLowTime ? 'text-rose-600 dark:text-rose-400' : ''
-                }`}
-              >
-                {formattedTimer}
-              </span>
-            ) : (
-              <span className="font-mono text-xs font-semibold opacity-70">Süresiz</span>
-            )}
-          </div>
-        </div>
-
-        {/* Full-Width Olive-to-Amber Countdown Bar */}
-        <div
-          className="h-1.5 w-full rounded-full overflow-hidden bg-black/10 dark:bg-white/15"
-          role="progressbar"
-          aria-valuenow={Math.round(timePct)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-label={timerEnabled ? 'Kalan süre' : 'Eşleştirme ilerlemesi'}
-        >
-          <div
-            className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
-              isLowTime
-                ? 'bg-gradient-to-r from-rose-700 to-rose-500'
-                : 'bg-gradient-to-r from-stone-800 via-amber-700 to-amber-500'
-            }`}
-            style={{ width: `${timePct}%` }}
-          />
-        </div>
-      </div>
-
-      {/* Round Completion / Timeout Summary Banner */}
-      {status !== 'playing' && (
-        <div className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-3.5 text-center shadow-sm">
-          <div className="flex flex-col items-center gap-1">
-            {status === 'won' && (
-              <CheckCircle2 className="w-8 h-8 text-emerald-600 dark:text-emerald-400" />
-            )}
-            <h3 className="font-serif text-lg sm:text-xl font-bold">
-              {status === 'won'
-                ? 'Tüm kelimeleri eşleştirdin!'
-                : 'Süre doldu — tekrar deneyebilirsin'}
-            </h3>
-            <p className="text-xs sm:text-sm opacity-75 tabular-nums">
-              {matchedCount}/{totalPairs} eşleşme · {mistakes} hata
-              {timerEnabled && status === 'won' ? ` · ${elapsedSec.toFixed(1)} sn` : ''}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            {status === 'won' && safeRoundIdx + 1 < rounds.length && (
-              <button
-                type="button"
-                onClick={() => resetRoundState(safeRoundIdx + 1, shuffleSeed + 13)}
-                className="kindle-btn-primary min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
-              >
-                Sonraki Tur ({safeRoundIdx + 2}/{rounds.length})
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => resetRoundState(safeRoundIdx, shuffleSeed + 7)}
-              className={`${
-                status === 'won' && safeRoundIdx + 1 < rounds.length
-                  ? 'kindle-btn-secondary'
-                  : 'kindle-btn-primary'
-              } min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer`}
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              <span>Tekrar Eşleştir</span>
-            </button>
-            <button
-              type="button"
-              onClick={onExit}
-              className="kindle-btn-secondary min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
-            >
-              Ezber Kartlarına Dön
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Two-Column Interactive Matching Board (Matches Screenshot Layout) */}
-      <div className="grid grid-cols-2 gap-2 sm:gap-2.5">
-        {/* Left Column: Target Words (EN / AR) + Speaker Circle */}
-        <div className="space-y-2">
-          {leftItems.map((word) => {
-            const isMatched = Boolean(matchedIds[word.id]);
-            const isSelected = selectedLeftId === word.id;
-            const isWrong = wrongPair?.leftId === word.id;
-            const isJustMatched = justMatchedId === word.id;
-
-            const cardStateClass = isWrong
-              ? 'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-950/60 dark:text-rose-100 ring-2 ring-rose-500/25'
-              : isJustMatched
-              ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100 ring-2 ring-emerald-500/25'
-              : isMatched
-              ? 'border-emerald-500/35 bg-emerald-50/45 dark:bg-emerald-950/25 opacity-45'
-              : isSelected
-              ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
-              : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
-
-            return (
-              <div
-                key={`left-${word.id}`}
-                role="button"
-                tabIndex={isMatched || status !== 'playing' ? -1 : 0}
-                aria-pressed={isSelected}
-                aria-disabled={isMatched || status !== 'playing'}
-                onClick={() => handleSelectLeft(word)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleSelectLeft(word);
-                  }
-                }}
-                className={`min-h-[54px] sm:min-h-[60px] rounded-xl border px-3 sm:px-3.5 py-2 flex items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all select-none ${
-                  isMatched || status !== 'playing' ? 'cursor-default' : 'cursor-pointer'
-                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${cardStateClass}`}
-              >
+            {phase === 'playing' ? (
+              timerEnabled ? (
                 <span
-                  dir={isArabic ? 'rtl' : 'ltr'}
-                  lang={isArabic ? 'ar' : 'en'}
-                  className={`font-bold leading-tight min-w-0 break-words ${
-                    isArabic
-                      ? 'font-serif text-lg sm:text-xl text-right flex-1'
-                      : 'text-[14.5px] sm:text-base text-left'
+                  aria-live="off"
+                  className={`font-mono text-xl sm:text-2xl font-extrabold tabular-nums tracking-tight ${
+                    isLowTime ? 'text-rose-600 dark:text-rose-400' : ''
                   }`}
                 >
-                  {word.en}
+                  {formattedTimer}
                 </span>
+              ) : (
+                <span className="font-mono text-xs font-semibold opacity-70">Süresiz</span>
+              )
+            ) : (
+              <button
+                type="button"
+                onClick={onExit}
+                className="kindle-btn-secondary h-9 px-3 rounded-xl text-xs font-semibold whitespace-nowrap cursor-pointer"
+              >
+                Ezber&apos;e Dön
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Full-Width Countdown / Progress Bar */}
+        {phase === 'playing' && (
+          <div className="max-w-4xl mx-auto w-full">
+            <div
+              className="h-1.5 w-full rounded-full overflow-hidden bg-black/10 dark:bg-white/15"
+              role="progressbar"
+              aria-valuenow={Math.round(timePct)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={timerEnabled ? 'Kalan süre' : 'İşaretlenen kelime oranı'}
+            >
+              <div
+                className={`h-full rounded-full transition-[width] duration-100 ease-linear ${
+                  isLowTime
+                    ? 'bg-gradient-to-r from-rose-700 to-rose-500'
+                    : 'bg-gradient-to-r from-stone-800 via-amber-700 to-amber-500'
+                }`}
+                style={{ width: `${timePct}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* PHASE 1: FULL-SCREEN BLIND TWO-COLUMN MATCHING BOARD */}
+      {phase === 'playing' && (
+        <>
+          {totalPairs === 0 ? (
+            <main className="flex-1 flex flex-col items-center justify-center p-6 text-center space-y-4">
+              <p className="font-serif text-base opacity-80">
+                Bu filtrede eşleştirilecek kelime bulunamadı.
+              </p>
+              <button
+                type="button"
+                onClick={onExit}
+                className="kindle-btn-primary min-h-[44px] px-5 rounded-xl text-sm font-bold cursor-pointer"
+              >
+                Ezber Kartlarına Dön
+              </button>
+            </main>
+          ) : (
+            <main className="flex-1 min-h-0 overflow-y-auto px-2.5 sm:px-5 py-2.5 sm:py-4">
+              <div className="max-w-4xl mx-auto w-full h-full flex flex-col">
+                <div
+                  className="grid grid-cols-2 gap-2 sm:gap-2.5 flex-1 content-start"
+                  style={{
+                    gridTemplateRows: `repeat(${totalPairs}, minmax(50px, 1fr))`,
+                  }}
+                >
+                  {leftItems.map((leftWord, rowIdx) => {
+                    const rightWord = rightItems[rowIdx];
+                    const leftPair = leftPairMap.get(leftWord.id);
+                    const rightPair = rightWord ? rightPairMap.get(rightWord.id) : undefined;
+                    const isLeftSelected = selectedLeftId === leftWord.id;
+                    const isRightSelected = rightWord ? selectedRightId === rightWord.id : false;
+
+                    // Neutral marking only — NEVER shows whether a pair is right or wrong!
+                    const leftCardClass = leftPair
+                      ? 'border-slate-400/75 bg-slate-200/70 dark:bg-slate-800/75 dark:border-slate-600 opacity-70'
+                      : isLeftSelected
+                      ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
+                      : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
+
+                    const rightCardClass = rightPair
+                      ? 'border-slate-400/75 bg-slate-200/70 dark:bg-slate-800/75 dark:border-slate-600 opacity-70'
+                      : isRightSelected
+                      ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
+                      : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
+
+                    return (
+                      <div key={`row-${leftWord.id}`} className="contents">
+                        {/* Left Column Card: Target Word + Speaker Circle */}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-pressed={isLeftSelected || Boolean(leftPair)}
+                          onClick={() => handleSelectLeft(leftWord)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              handleSelectLeft(leftWord);
+                            }
+                          }}
+                          className={`min-h-[50px] h-full rounded-xl border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${leftCardClass}`}
+                        >
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            {leftPair && (
+                              <span className="font-mono text-[11px] font-bold tabular-nums opacity-70 shrink-0">
+                                {leftPair.pairNo}
+                              </span>
+                            )}
+                            <span
+                              dir={isArabic ? 'rtl' : 'ltr'}
+                              lang={isArabic ? 'ar' : 'en'}
+                              className={`font-bold leading-tight min-w-0 break-words ${
+                                isArabic
+                                  ? 'font-serif text-lg sm:text-xl text-right flex-1'
+                                  : 'text-[14.5px] sm:text-base text-left'
+                              }`}
+                            >
+                              {leftWord.en}
+                            </span>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onSpeakWord(leftWord);
+                            }}
+                            aria-label={`${leftWord.en} telaffuzunu dinle`}
+                            title="Telaffuzu dinle"
+                            className="w-8 h-8 rounded-full bg-black/[0.06] dark:bg-white/10 hover:bg-black/[0.12] dark:hover:bg-white/20 inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                          >
+                            <Volume2 className="w-4 h-4 opacity-80" />
+                          </button>
+                        </div>
+
+                        {/* Right Column Card: Shuffled Turkish Meaning */}
+                        {rightWord && (
+                          <button
+                            type="button"
+                            aria-pressed={isRightSelected || Boolean(rightPair)}
+                            onClick={() => handleSelectRight(rightWord)}
+                            className={`w-full min-h-[50px] h-full rounded-xl border px-3 sm:px-4 py-1.5 flex items-center justify-between gap-2 text-left shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${rightCardClass}`}
+                          >
+                            <span className="text-[14.5px] sm:text-base font-medium leading-tight break-words min-w-0">
+                              {formatPrimaryMeaning(rightWord.tr)}
+                            </span>
+                            {rightPair && (
+                              <span className="font-mono text-[11px] font-bold tabular-nums opacity-70 shrink-0">
+                                {rightPair.pairNo}
+                              </span>
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </main>
+          )}
+
+          {/* Compact Full-Screen Footer Controls */}
+          <footer className="kindle-bar pb-safe shrink-0 border-t px-3 sm:px-5 py-2">
+            <div className="max-w-4xl mx-auto w-full flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {!isRetryMode &&
+                  rounds.length > 1 &&
+                  rounds.map((_, idx) => (
+                    <button
+                      key={`round-btn-${idx}`}
+                      type="button"
+                      onClick={() =>
+                        startBoard({
+                          nextRoundIdx: idx,
+                          nextRetryWords: null,
+                          nextRetryAttempt: 0,
+                          nextSeed: shuffleSeed + idx + 5,
+                        })
+                      }
+                      className={`min-h-[36px] px-2.5 rounded-lg font-semibold tabular-nums whitespace-nowrap cursor-pointer ${
+                        idx === safeRoundIdx ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                      }`}
+                    >
+                      {idx + 1}/{rounds.length}
+                    </button>
+                  ))}
+                {isRetryMode && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      startBoard({
+                        nextRoundIdx: safeRoundIdx,
+                        nextRetryWords: null,
+                        nextRetryAttempt: 0,
+                        nextSeed: shuffleSeed + 17,
+                      })
+                    }
+                    className="kindle-btn-secondary min-h-[36px] px-2.5 rounded-lg font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Tam Tahtaya Dön
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 ml-auto shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !timerEnabled;
+                    setTimerEnabled(next);
+                    if (next) setRemainingTenths(roundDurationSec * 10);
+                  }}
+                  className={`min-h-[36px] px-2.5 rounded-lg font-semibold whitespace-nowrap cursor-pointer ${
+                    timerEnabled ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                  }`}
+                >
+                  {timerEnabled ? 'Süre Açık' : 'Süresiz'}
+                </button>
 
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onSpeakWord(word);
-                  }}
-                  aria-label={`${word.en} telaffuzunu dinle`}
-                  title="Telaffuzu dinle"
-                  className={`w-8 h-8 rounded-full inline-flex items-center justify-center shrink-0 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${
-                    isMatched
-                      ? 'bg-emerald-600/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-black/[0.06] dark:bg-white/10 hover:bg-black/[0.12] dark:hover:bg-white/20'
-                  }`}
+                  onClick={() =>
+                    startBoard({
+                      nextRoundIdx: safeRoundIdx,
+                      nextRetryWords: retryBoardWords,
+                      withAnchors: retryIncludesAnchors,
+                      nextRetryAttempt: retryAttempt,
+                      nextSeed: shuffleSeed + 19,
+                    })
+                  }
+                  className="kindle-btn-secondary min-h-[36px] px-2.5 rounded-lg font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                 >
-                  {isMatched ? (
-                    <Check className="w-4 h-4" />
+                  <Shuffle className="w-3.5 h-3.5 shrink-0" />
+                  <span>Karıştır</span>
+                </button>
+              </div>
+            </div>
+          </footer>
+        </>
+      )}
+
+      {/* PHASE 2: END-OF-BOARD REVIEW (MISTAKEN WORDS REPORT) */}
+      {phase === 'review' && (
+        <>
+          <main className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 sm:py-6">
+            <div className="max-w-3xl mx-auto w-full space-y-5">
+              {/* Board Score Summary */}
+              <section className="kindle-page rounded-2xl border p-5 sm:p-6 text-center space-y-2">
+                {mistakes.length === 0 ? (
+                  <CheckCircle2 className="w-10 h-10 mx-auto text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <BookOpen className="w-9 h-9 mx-auto text-amber-600 dark:text-amber-400" />
+                )}
+
+                <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-balance">
+                  {mistakes.length === 0
+                    ? isRetryMode
+                      ? 'Harika! Hatalı kelimelerin tamamını doğru eşleştirdin'
+                      : 'Tebrikler! Tahtayı hatasız tamamladın'
+                    : timedOut
+                    ? `Süre doldu · ${mistakes.length} kelime tekrar gerektiriyor`
+                    : `Tahta tamamlandı · ${mistakes.length} hatalı kelime var`}
+                </h3>
+
+                <p className="text-xs sm:text-sm opacity-75 tabular-nums">
+                  {correctCount}/{totalPairs} doğru · {mistakes.length} hatalı
+                  {timerEnabled ? ` · ${elapsedSec.toFixed(1)} sn` : ''}
+                </p>
+              </section>
+
+              {/* Detailed Mistaken Words List */}
+              {mistakes.length > 0 && (
+                <section className="space-y-2.5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h4 className="font-serif text-base sm:text-lg font-bold">
+                      Hatalı Kelimeler ({mistakes.length})
+                    </h4>
+                    <span className="text-xs opacity-65">
+                      Dinlemek için hoparlöre dokun
+                    </span>
+                  </div>
+
+                  <ul className="kindle-page rounded-2xl border divide-y divide-black/10 overflow-hidden">
+                    {mistakes.map((item, idx) => (
+                      <li
+                        key={`mistake-${item.word.id}`}
+                        className="px-4 py-3.5 flex items-center justify-between gap-3"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-mono text-xs font-bold opacity-50 tabular-nums shrink-0">
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <span
+                              dir={isArabic ? 'rtl' : 'ltr'}
+                              lang={isArabic ? 'ar' : 'en'}
+                              className={`font-serif font-bold ${
+                                isArabic ? 'text-xl' : 'text-base sm:text-lg'
+                              }`}
+                            >
+                              {item.word.en}
+                            </span>
+                            {item.word.translit && (
+                              <span className="text-xs italic opacity-65 truncate">
+                                ({item.word.translit})
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs sm:text-sm pl-6">
+                            <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                              Doğrusu: {item.word.tr}
+                            </span>
+                            <span className="text-rose-600/85 dark:text-rose-400/85 line-through">
+                              {item.pickedTr ? `Seçimin: ${item.pickedTr}` : 'Eşleştirilmedi'}
+                            </span>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onSpeakWord(item.word)}
+                          aria-label={`${item.word.en} telaffuzunu dinle`}
+                          className="w-10 h-10 rounded-full bg-black/[0.06] dark:bg-white/10 hover:bg-black/[0.12] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                        >
+                          <Volume2 className="w-4 h-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </main>
+
+          {/* Sticky Thumb-Zone Action Bar */}
+          <footer className="kindle-bar pb-safe shrink-0 border-t px-3 sm:px-6 py-3">
+            <div className="max-w-3xl mx-auto w-full flex flex-wrap items-center justify-center gap-2">
+              {mistakes.length > 0 ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setStudyIndex(0);
+                      setStudyHideTr(false);
+                      setPhase('study-mistakes');
+                    }}
+                    className="kindle-btn-primary flex-1 sm:flex-initial min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <BookOpen className="w-4 h-4 shrink-0" />
+                    <span>Hatalıları Ezberle ve Tekrar Sor ({mistakes.length})</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={launchRetryMatchingForMistakes}
+                    className="kindle-btn-secondary min-h-[46px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
+                  >
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>Hemen Tekrar Eşleştir</span>
+                  </button>
+                </>
+              ) : (
+                <>
+                  {safeRoundIdx + 1 < rounds.length && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        startBoard({
+                          nextRoundIdx: safeRoundIdx + 1,
+                          nextRetryWords: null,
+                          nextRetryAttempt: 0,
+                          nextSeed: shuffleSeed + 13,
+                        })
+                      }
+                      className="kindle-btn-primary flex-1 sm:flex-initial min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer"
+                    >
+                      Sonraki Tur ({safeRoundIdx + 2}/{rounds.length})
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      startBoard({
+                        nextRoundIdx: safeRoundIdx,
+                        nextRetryWords: null,
+                        nextRetryAttempt: 0,
+                        nextSeed: shuffleSeed + 23,
+                      })
+                    }
+                    className={`${
+                      safeRoundIdx + 1 < rounds.length
+                        ? 'kindle-btn-secondary'
+                        : 'kindle-btn-primary'
+                    } min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer`}
+                  >
+                    <RotateCcw className="w-4 h-4 shrink-0" />
+                    <span>Tahtayı Tekrar Çöz</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={onExit}
+                    className="kindle-btn-secondary min-h-[46px] px-4 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap cursor-pointer"
+                  >
+                    Ezber&apos;e Dön
+                  </button>
+                </>
+              )}
+            </div>
+          </footer>
+        </>
+      )}
+
+      {/* PHASE 3: GUIDED MEMORIZATION OF MISTAKEN WORDS BEFORE RE-TESTING */}
+      {phase === 'study-mistakes' && currentStudyItem && (
+        <>
+          <main className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-6 py-4 flex items-center justify-center">
+            <div className="max-w-xl mx-auto w-full kindle-page rounded-2xl border p-5 sm:p-8 space-y-6 text-center">
+              <div className="flex items-center justify-between gap-2 text-xs opacity-70">
+                <span className="font-mono font-semibold tabular-nums">
+                  Hatalı Kelime {studyIndex + 1} / {mistakes.length}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStudyHideTr((v) => !v)}
+                  className="kindle-btn-secondary h-8 px-2.5 rounded-lg inline-flex items-center gap-1 font-semibold cursor-pointer"
+                >
+                  {studyHideTr ? (
+                    <>
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Anlamı Göster</span>
+                    </>
                   ) : (
-                    <Volume2 className="w-4 h-4 opacity-80" />
+                    <>
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Kendini Dene</span>
+                    </>
                   )}
                 </button>
               </div>
-            );
-          })}
-        </div>
 
-        {/* Right Column: Shuffled Turkish Meanings */}
-        <div className="space-y-2">
-          {rightItems.map((word) => {
-            const isMatched = Boolean(matchedIds[word.id]);
-            const isSelected = selectedRightId === word.id;
-            const isWrong = wrongPair?.rightId === word.id;
-            const isJustMatched = justMatchedId === word.id;
-            const displayMeaning = formatPrimaryMeaning(word.tr);
+              <div className="space-y-2 py-2">
+                <p
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                  lang={isArabic ? 'ar' : 'en'}
+                  className={`font-serif font-bold tracking-tight ${
+                    isArabic ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl'
+                  }`}
+                >
+                  {currentStudyItem.word.en}
+                </p>
 
-            const cardStateClass = isWrong
-              ? 'border-rose-500 bg-rose-50 text-rose-900 dark:bg-rose-950/60 dark:text-rose-100 ring-2 ring-rose-500/25'
-              : isJustMatched
-              ? 'border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-100 ring-2 ring-emerald-500/25'
-              : isMatched
-              ? 'border-emerald-500/35 bg-emerald-50/45 dark:bg-emerald-950/25 opacity-45'
-              : isSelected
-              ? 'border-teal-600 bg-teal-50/90 dark:bg-teal-950/50 ring-2 ring-teal-600/25'
-              : 'kindle-page hover:border-slate-400/80 active:scale-[0.99]';
-
-            return (
-              <button
-                key={`right-${word.id}`}
-                type="button"
-                disabled={isMatched || status !== 'playing'}
-                aria-pressed={isSelected}
-                onClick={() => handleSelectRight(word)}
-                className={`w-full min-h-[54px] sm:min-h-[60px] rounded-xl border px-3 sm:px-3.5 py-2 flex items-center justify-between gap-2 text-left shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition-all select-none ${
-                  isMatched || status !== 'playing' ? 'cursor-default' : 'cursor-pointer'
-                } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 ${cardStateClass}`}
-              >
-                <span className="text-[14.5px] sm:text-base font-medium leading-tight break-words min-w-0">
-                  {displayMeaning}
-                </span>
-                {isMatched && (
-                  <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-300 shrink-0" />
+                {currentStudyItem.word.translit && (
+                  <p className="font-serif italic text-sm sm:text-base opacity-70">
+                    Okunuş: {currentStudyItem.word.translit}
+                  </p>
                 )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+              </div>
 
-      {/* Quiet Bottom Utility Strip (Round Selector, Timer Toggle, Reshuffle) */}
-      <div className="pt-1 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {rounds.length > 1 &&
-            rounds.map((_, idx) => (
+              {/* Pronunciation Buttons */}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onSpeakWord(currentStudyItem.word)}
+                  className="kindle-btn-secondary min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Volume2 className="w-4 h-4 shrink-0" />
+                  <span>Dinle</span>
+                </button>
+                {onSpeakSlow && (
+                  <button
+                    type="button"
+                    onClick={() => onSpeakSlow(currentStudyItem.word)}
+                    className="kindle-btn-secondary min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Volume2 className="w-4 h-4 shrink-0" />
+                    <span>Yavaş</span>
+                  </button>
+                )}
+                {onSpeakTurkish && (
+                  <button
+                    type="button"
+                    onClick={() => onSpeakTurkish(currentStudyItem.word)}
+                    className="kindle-btn-secondary min-h-[42px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Volume2 className="w-4 h-4 shrink-0" />
+                    <span>Türkçe</span>
+                  </button>
+                )}
+              </div>
+
+              {/* True Meaning vs Previous Confusion */}
+              <div className="pt-4 border-t border-black/10 space-y-2">
+                {studyHideTr ? (
+                  <button
+                    type="button"
+                    onClick={() => setStudyHideTr(false)}
+                    className="kindle-btn-secondary min-h-[44px] px-5 rounded-xl text-sm font-semibold cursor-pointer"
+                  >
+                    Doğru Anlamı Gör
+                  </button>
+                ) : (
+                  <>
+                    <p className="text-xs font-semibold opacity-60">Doğru Anlamı</p>
+                    <p className="font-serif text-2xl sm:text-3xl font-bold text-emerald-700 dark:text-emerald-400">
+                      {currentStudyItem.word.tr}
+                    </p>
+                    {currentStudyItem.pickedTr && (
+                      <p className="text-xs opacity-70">
+                        Az önce{' '}
+                        <span className="line-through text-rose-600 dark:text-rose-400">
+                          {currentStudyItem.pickedTr}
+                        </span>{' '}
+                        ile eşleştirdin — karıştırmayalım.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+          </main>
+
+          {/* Guided Study Navigation Footer */}
+          <footer className="kindle-bar pb-safe shrink-0 border-t px-3 sm:px-6 py-3">
+            <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-2">
               <button
-                key={`round-btn-${idx}`}
                 type="button"
-                onClick={() => resetRoundState(idx, shuffleSeed + idx + 5)}
-                className={`min-h-[34px] px-2.5 rounded-lg font-semibold tabular-nums whitespace-nowrap cursor-pointer ${
-                  idx === safeRoundIdx ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                }`}
+                disabled={studyIndex === 0}
+                onClick={() => {
+                  setStudyIndex((i) => Math.max(0, i - 1));
+                  setStudyHideTr(false);
+                }}
+                className="kindle-btn-secondary min-h-[46px] px-4 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
               >
-                {idx + 1}/{rounds.length}
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span>Önceki</span>
               </button>
-            ))}
-        </div>
 
-        <div className="flex items-center gap-1.5 ml-auto">
-          <button
-            type="button"
-            onClick={() => {
-              const next = !timerEnabled;
-              setTimerEnabled(next);
-              if (next && status === 'playing') {
-                setRemainingTenths(roundDurationSec * 10);
-              }
-            }}
-            className={`min-h-[34px] px-2.5 rounded-lg font-semibold whitespace-nowrap cursor-pointer ${
-              timerEnabled ? 'kindle-btn-active' : 'kindle-btn-secondary'
-            }`}
-          >
-            {timerEnabled ? 'Süre Açık' : 'Süresiz'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => resetRoundState(safeRoundIdx, shuffleSeed + 19)}
-            className="kindle-btn-secondary min-h-[34px] px-2.5 rounded-lg font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-          >
-            <Shuffle className="w-3.5 h-3.5 shrink-0" />
-            <span>Karıştır</span>
-          </button>
-        </div>
-      </div>
+              {studyIndex + 1 < mistakes.length ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStudyIndex((i) => i + 1);
+                    setStudyHideTr(false);
+                  }}
+                  className="kindle-btn-primary flex-1 min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Check className="w-4 h-4 shrink-0" />
+                  <span>Ezberledim, Sonraki</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={launchRetryMatchingForMistakes}
+                  className="kindle-btn-primary flex-1 min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4 shrink-0" />
+                  <span>Hatalıları Tekrar Eşleştir ({mistakes.length})</span>
+                </button>
+              )}
+            </div>
+          </footer>
+        </>
+      )}
     </div>
   );
 }
