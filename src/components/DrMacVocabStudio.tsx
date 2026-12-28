@@ -59,6 +59,7 @@ import { DrMacWeeklyQuizTab } from './DrMacWeeklyQuizTab';
 import { DrMacSongsTab } from './DrMacSongsTab';
 import { DrMacDialoguesTab } from './DrMacDialoguesTab';
 import { DrMacStoriesTab } from './DrMacStoriesTab';
+import { DrMacWordMatchGame } from './DrMacWordMatchGame';
 
 type StudyMode =
   | 'kart'
@@ -630,6 +631,7 @@ export function DrMacVocabStudio({
   const [autoTickPct, setAutoTickPct] = useState<number>(0);
   const [autoRunSeq, setAutoRunSeq] = useState<number>(0);
   const [kartAutoFlow, setKartAutoFlow] = useState<boolean>(false);
+  const [kartMatchOpen, setKartMatchOpen] = useState<boolean>(false);
   const [lexiconAutoFlow, setLexiconAutoFlow] = useState<boolean>(false);
   const [lexiconFlowIndex, setLexiconFlowIndex] = useState<number>(0);
   const lexiconRowRefs = useRef<Record<string, HTMLDivElement | null>>({});
@@ -1841,8 +1843,8 @@ export function DrMacVocabStudio({
   // Bilingual auto-speak in Ezber: strictly silent until user presses "Başla"
   const lastSpokenRef = useRef<string>('');
   useEffect(() => {
-    if (mode !== 'kart' || !currentWord || !prefs.autoSpeak || !audioStarted) {
-      if (!audioStarted || mode !== 'kart') {
+    if (mode !== 'kart' || kartMatchOpen || !currentWord || !prefs.autoSpeak || !audioStarted) {
+      if (!audioStarted || mode !== 'kart' || kartMatchOpen) {
         lastSpokenRef.current = '';
       }
       return;
@@ -2067,7 +2069,7 @@ export function DrMacVocabStudio({
 
   // Ezber auto-flow loop (1 sn / 3 sn / 5 sn / 8 sn), also waits for active speech to finish
   useEffect(() => {
-    if (mode !== 'kart' || !kartAutoFlow || !currentWord) return;
+    if (mode !== 'kart' || kartMatchOpen || !kartAutoFlow || !currentWord) return;
     const phaseMs = prefs.autoSpeedSec * 1000;
     const maxWaitMs = Math.max(phaseMs + 14000, 20000);
     const postSpeechPauseMs = 400;
@@ -2211,7 +2213,7 @@ export function DrMacVocabStudio({
         return;
       }
 
-      if (mode === 'kart' && currentWord) {
+      if (mode === 'kart' && !kartMatchOpen && currentWord) {
         if (e.code === 'Space' || e.key === 'Enter') {
           e.preventDefault();
           unlockAudioSession();
@@ -2287,6 +2289,7 @@ export function DrMacVocabStudio({
   }, [
     drawerOpen,
     mode,
+    kartMatchOpen,
     testSubMode,
     currentWord,
     isRevealed,
@@ -2622,7 +2625,10 @@ export function DrMacVocabStudio({
     setMode(nextMode);
     setMoreMenuOpen(false);
     if (nextMode !== 'akis') setAutoRunning(false);
-    if (nextMode !== 'kart') setKartAutoFlow(false);
+    if (nextMode !== 'kart') {
+      setKartAutoFlow(false);
+      setKartMatchOpen(false);
+    }
     if (nextMode !== 'sozluk') setLexiconAutoFlow(false);
     if (
       nextMode === 'sozluk' ||
@@ -2809,6 +2815,7 @@ export function DrMacVocabStudio({
         mode !== 'hikaye' &&
         mode !== 'haftalar' &&
         mode !== 'sarkilar' &&
+        !(mode === 'kart' && kartMatchOpen) &&
         !(mode === 'test' && testSubMode === 'haftalik') && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
             <div
@@ -2818,7 +2825,7 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'sozluk' ||
@@ -2828,6 +2835,7 @@ export function DrMacVocabStudio({
           mode === 'hikaye' ||
           mode === 'haftalar' ||
           mode === 'sarkilar' ||
+          (mode === 'kart' && kartMatchOpen) ||
           (mode === 'test' && testSubMode === 'haftalik')
             ? 'overflow-y-auto'
             : 'overflow-hidden'
@@ -2854,8 +2862,31 @@ export function DrMacVocabStudio({
           </div>
         ) : (
           <>
-            {/* 1. EZBER (FIXED-SCREEN APP FOLIO — NO SCROLL) */}
-            {mode === 'kart' && (
+            {/* 1. EZBER (FIXED-SCREEN APP FOLIO OR TWO-COLUMN WORD MATCHING) */}
+            {mode === 'kart' && kartMatchOpen && (
+              <DrMacWordMatchGame
+                words={activeDeck}
+                lessonTitle={
+                  activeLesson
+                    ? `Yeni kelimeler · ${activeLesson.title}`
+                    : prefs.activePack > 0
+                    ? `Yeni kelimeler · Paket ${prefs.activePack}`
+                    : 'Yeni kelimeler'
+                }
+                isArabic={isArabic}
+                onSpeakWord={(word) =>
+                  void speakEnglish(word.speakText, 'normal', word.id, {
+                    userInitiated: true,
+                    lang: 'target',
+                  })
+                }
+                onExit={() => {
+                  stopActiveAudio();
+                  setKartMatchOpen(false);
+                }}
+              />
+            )}
+            {mode === 'kart' && !kartMatchOpen && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
                 {/* Minimal Non-Overlapping Context & Micro-Controls */}
                 <div className="shrink-0 flex items-center justify-between gap-1.5 min-w-0 flex-nowrap text-xs">
@@ -2885,6 +2916,21 @@ export function DrMacVocabStudio({
 
                   {/* Minimal Action Icon Strip */}
                   <div className="flex items-center justify-end gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopActiveAudio();
+                        setKartAutoFlow(false);
+                        unlockAudioSession();
+                        setKartMatchOpen(true);
+                      }}
+                      disabled={activeDeck.length === 0}
+                      title="İki sütunlu süreli kelime eşleştirme ekranını aç"
+                      className="kindle-btn-primary h-7 px-2 sm:px-2.5 rounded-lg inline-flex items-center gap-1 text-[10.5px] sm:text-[11px] font-bold transition-colors whitespace-nowrap shrink-0 disabled:opacity-45 cursor-pointer"
+                    >
+                      <LayoutGrid className="w-3 h-3 shrink-0" />
+                      <span>Eşleştir</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => {

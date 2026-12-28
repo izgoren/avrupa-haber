@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.91';
+export const APP_VERSION = '2.7.92';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'DR.MAC İngilizce Hikaye sekmesine 5 sahneli, 25 cümlelik resimli ve sesli uzun hikaye eklendi.',
+  'DR.MAC Ezber ekranına sesli, süreli ve iki sütunlu Kelime Eşleştirme (Eşleştir) modu eklendi.',
 ];
 
 interface AboutSheetProps {
