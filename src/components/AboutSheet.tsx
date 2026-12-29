@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.8.2';
+export const APP_VERSION = '2.8.5';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'PWA görünümündeki haber akışı doğrudan CORS destekli canlı kaynaklara geçirilerek ve Service Worker önbellek çakışması kaldırılarak kalıcı olarak çözüldü.',
+  'İzgören Harita sekmesine 14 e-Arşiv fatura kaydı (441.600 TL), fatura-tahsilat mutabakatı, çoklu e-Arşiv PDF yükleme ve 2026 yıllık analiz raporu eklendi.',
 ];
 
 interface AboutSheetProps {

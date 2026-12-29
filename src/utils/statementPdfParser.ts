@@ -5,6 +5,12 @@ import type {
   StatementTransaction,
   TxType,
 } from '../data/ozelStatementsData';
+import {
+  classifyInvoiceProjectCategory,
+  type AccountingPayment,
+  type BusinessIncomeEntry,
+  type BusinessInvoice,
+} from '../data/izgorenHaritaData';
 
 export interface ParsedStatementResult {
   card: StatementCardSummary;
@@ -1588,3 +1594,380 @@ export async function parseStatementPdf(
     warnings: parsed.warnings,
   };
 }
+
+export interface ParsedIzgorenBankPdfResult {
+  bank: string;
+  iban?: string;
+  mode: 'muhasebe' | 'gelir';
+  accountingPayments: AccountingPayment[];
+  incomeEntries: BusinessIncomeEntry[];
+  warnings: string[];
+}
+
+const AMOUNT_TL_TOKEN_RE = /[+-]?\d{1,3}(?:\.\d{3})*,\d{2}\s*TL|[+-]?\d+,\d{2}\s*TL/gi;
+
+function extractFastQueryNo(desc: string): string | undefined {
+  const m = desc.match(/sorgu\s*no[:\s]*(\d{6,})/i) || desc.match(/ref(?:erans)?[:\s]*(\d{6,})/i);
+  return m?.[1];
+}
+
+function extractNoticeNo(desc: string): string | undefined {
+  const m = desc.match(/\b(\d{2,5})\s*nolu\b/i) || desc.match(/bildirim\s*no[:\s]*(\d{2,5})/i);
+  return m?.[1];
+}
+
+function extractTransferCounterparty(desc: string, fallback: string): string {
+  const beforeComma = desc.split(',')[0]?.trim() || '';
+  if (beforeComma.length >= 3 && beforeComma.length <= 64 && !/^\d+$/.test(beforeComma)) {
+    return beforeComma;
+  }
+  const beforeDash = desc.split(/\s+[-–]\s+/)[0]?.trim() || '';
+  if (beforeDash.length >= 3 && beforeDash.length <= 64) {
+    return beforeDash;
+  }
+  return fallback;
+}
+
+/**
+ * Parses Turkish bank account movement PDFs (e.g. Enpara Bank Vadesiz TL hesap hareketleri)
+ * for either accounting payments (Murat Alp / Mali Müşavir) or incoming business revenues.
+ */
+export async function parseIzgorenBankPdf(
+  fileOrBytes: File | Uint8Array,
+  mode: 'muhasebe' | 'gelir',
+  explicitFileName?: string
+): Promise<ParsedIzgorenBankPdfResult> {
+  const bytes =
+    fileOrBytes instanceof Uint8Array
+      ? fileOrBytes
+      : new Uint8Array(await fileOrBytes.arrayBuffer());
+  const fileName =
+    explicitFileName || (fileOrBytes instanceof Uint8Array ? 'hesap-hareketleri.pdf' : fileOrBytes.name);
+
+  const rows = await extractPdfRows(bytes);
+  if (rows.length === 0) {
+    throw new Error('PDF içeriğinden metin okunamadı. Dijital banka hesap hareketi PDF dosyası yükleyin.');
+  }
+
+  const fullText = rows.map((r) => r.text).join('\n');
+  const bank = detectBank(fullText);
+  const ibanMatch = fullText.match(/\bTR\d{2}(?:\s*\d{4}){5}\s*\d{2}\b/);
+  const iban = ibanMatch ? ibanMatch[0].replace(/\s+/g, ' ').trim() : undefined;
+
+  const accountingPayments: AccountingPayment[] = [];
+  const incomeEntries: BusinessIncomeEntry[] = [];
+  const warnings: string[] = [];
+
+  const isOrphanDescRow = (candidate: PdfRow | undefined, anchor: PdfRow): boolean => {
+    if (!candidate || candidate.page !== anchor.page) return false;
+    if (Math.abs(candidate.y - anchor.y) > 8) return false;
+    const t = candidate.text.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!t) return false;
+    if (/^\d{2}[./-]\d{2}[./-]\d{4}\b/.test(t)) return false;
+    if (AMOUNT_TL_TOKEN_RE.test(t)) {
+      AMOUNT_TL_TOKEN_RE.lastIndex = 0;
+      return false;
+    }
+    AMOUNT_TL_TOKEN_RE.lastIndex = 0;
+    if (/^(Tarih|Sayfa|Bu belgede|Enpara Bank A\.Ş\.|www\.enpara|Ad soyad|TC kimlik|IBAN|Seri\/Sıra)/i.test(t)) {
+      return false;
+    }
+    return true;
+  };
+
+  let rowIdx = 1;
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    const line = row.text.trim();
+    if (!line) continue;
+
+    // Row must begin with a DD.MM.YYYY or DD/MM/YYYY date
+    const leadingDateMatch = line.match(/^(\d{2}[./-]\d{2}[./-]\d{4})\b/);
+    if (!leadingDateMatch) continue;
+    const parsedDate = parseTrDate(leadingDateMatch[1]);
+    if (!parsedDate) continue;
+
+    const amountMatches = Array.from(line.matchAll(AMOUNT_TL_TOKEN_RE));
+    if (amountMatches.length === 0) continue;
+
+    // Bank movement tables usually have [İşlem Tutarı, Bakiye] at the end; take first amount as transaction amount
+    const txAmountRaw = amountMatches[0][0];
+    const balanceRaw = amountMatches.length >= 2 ? amountMatches[amountMatches.length - 1][0] : undefined;
+    const signedAmount = parseTrNumber(txAmountRaw);
+    if (signedAmount === null || signedAmount === 0) continue;
+    const balanceAfter = balanceRaw ? parseTrNumber(balanceRaw) ?? undefined : undefined;
+
+    const amountStartIdx = amountMatches[0].index ?? line.length;
+    const middleRaw = line
+      .slice(leadingDateMatch[0].length, amountStartIdx)
+      .replace(/\|/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Detect movement type prefix like "Giden Transfer" or "Gelen Transfer"
+    let movementType = signedAmount < 0 ? 'Giden Transfer' : 'Gelen Transfer';
+    let inlineDesc = middleRaw;
+    const moveMatch = middleRaw.match(
+      /^(Giden\s+Transfer|Gelen\s+Transfer|Giden\s+EFT|Gelen\s+EFT|Giden\s+Havale|Gelen\s+Havale|FAST\s+Transfer|Havale|EFT|Ödeme|Tahsilat)(?:\s+(.*))?$/i
+    );
+    if (moveMatch) {
+      movementType = moveMatch[1].trim();
+      inlineDesc = (moveMatch[2] || '').trim();
+    }
+
+    // Stitch vertically centered wrapped description lines (Enpara places line 1 above & line 2 below date row)
+    const wrappedParts: string[] = [];
+    if (isOrphanDescRow(rows[i - 1], row)) {
+      wrappedParts.push(rows[i - 1].text.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim());
+    }
+    if (inlineDesc) {
+      wrappedParts.push(inlineDesc);
+    }
+    if (isOrphanDescRow(rows[i + 1], row)) {
+      wrappedParts.push(rows[i + 1].text.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim());
+    }
+
+    let description = wrappedParts.join(' ').replace(/\s+/g, ' ').trim();
+    if (!description) {
+      description = `${bank} ${movementType}`;
+    }
+
+    const lowerAll = `${movementType} ${description}`.toLocaleLowerCase('tr-TR');
+    const isOutgoing = signedAmount < 0 || lowerAll.includes('giden');
+    const isIncoming = signedAmount > 0 && !lowerAll.includes('giden');
+
+    if (mode === 'muhasebe') {
+      // Accept outgoing payments (or explicit Murat Alp / Mali Müşavir rows even if bank omitted minus sign)
+      const looksLikeAccountant =
+        lowerAll.includes('murat') ||
+        lowerAll.includes('alp') ||
+        lowerAll.includes('mali müşavir') ||
+        lowerAll.includes('mali musavir') ||
+        lowerAll.includes('muhasebe');
+      if (!isOutgoing && !looksLikeAccountant) continue;
+
+      const fastQueryNo = extractFastQueryNo(description);
+      const noticeNo = extractNoticeNo(description);
+      const accountantName = lowerAll.includes('murat alp')
+        ? 'Murat Alp'
+        : extractTransferCounterparty(description, 'Murat Alp');
+
+      accountingPayments.push({
+        id: fastQueryNo
+          ? `muh-${slugifyBank(bank)}-${fastQueryNo}`
+          : `muh-${slugifyBank(bank)}-${parsedDate.dateIso}-${rowIdx++}`,
+        date: parsedDate.date,
+        dateIso: parsedDate.dateIso,
+        accountantName,
+        bank,
+        movementType,
+        noticeNo,
+        fastQueryNo,
+        description,
+        amount: round2(Math.abs(signedAmount)),
+        balanceAfter,
+        sourceFileName: fileName,
+      });
+    } else {
+      // Gelir mode: accept incoming / positive transfers
+      if (!isIncoming) continue;
+      const sender = extractTransferCounterparty(description, 'Müşteri / Tahsilat');
+      let cleanDetail = description;
+      if (description.startsWith(`${sender},`)) {
+        cleanDetail = description.slice(sender.length + 1).trim();
+      } else if (description.startsWith(`${sender} -`)) {
+        cleanDetail = description.slice(sender.length + 2).trim();
+      }
+      incomeEntries.push({
+        id: `gelir-${slugifyBank(bank)}-${parsedDate.dateIso}-${rowIdx++}`,
+        date: parsedDate.date,
+        dateIso: parsedDate.dateIso,
+        sender,
+        bank,
+        description: cleanDetail || description,
+        amount: round2(Math.abs(signedAmount)),
+        balanceAfter,
+        sourceFileName: fileName,
+      });
+    }
+  }
+
+  if (mode === 'muhasebe' && accountingPayments.length === 0) {
+    warnings.push('PDF içinde muhasebe / giden transfer satırı bulunamadı.');
+  }
+  if (mode === 'gelir' && incomeEntries.length === 0) {
+    warnings.push('PDF içinde gelen transfer / gelir satırı bulunamadı.');
+  }
+
+  return {
+    bank,
+    iban,
+    mode,
+    accountingPayments,
+    incomeEntries,
+    warnings,
+  };
+}
+
+export interface ParsedEarsivInvoiceResult {
+  invoice: BusinessInvoice;
+  warnings: string[];
+}
+
+/**
+ * Parses Turkish GİB / Trendyol e-Faturam e-Arşiv Fatura PDF files.
+ */
+export async function parseEarsivInvoicePdf(
+  fileOrBytes: File | Uint8Array,
+  explicitFileName?: string
+): Promise<ParsedEarsivInvoiceResult> {
+  const bytes =
+    fileOrBytes instanceof Uint8Array
+      ? fileOrBytes
+      : new Uint8Array(await fileOrBytes.arrayBuffer());
+  const fileName =
+    explicitFileName || (fileOrBytes instanceof Uint8Array ? 'fatura.pdf' : fileOrBytes.name);
+
+  const rows = await extractPdfRows(bytes);
+  if (rows.length === 0) {
+    throw new Error('Fatura PDF içeriğinden metin okunamadı. Dijital e-Arşiv Fatura PDF dosyası yükleyin.');
+  }
+
+  const warnings: string[] = [];
+  const fullText = rows.map((r) => r.text.replace(/\|/g, ' ')).join('\n');
+
+  // 1) Fatura No (e.g. DAP2026000000001)
+  const invNoMatch =
+    fullText.match(/Fatura\s*No\s*:?\s*([A-Z0-9]{3}20\d{2}\d{9})/i) ||
+    fullText.match(/\b([A-Z]{2,3}20\d{2}\d{9})\b/) ||
+    fileName.match(/\b([A-Z]{2,3}20\d{2}\d{9})\b/);
+  const invoiceNo = invNoMatch ? invNoMatch[1].toUpperCase() : '';
+  if (!invoiceNo) {
+    throw new Error('PDF içinde geçerli e-Arşiv Fatura No bulunamadı.');
+  }
+
+  // 2) Fatura Tarihi (e.g. 31-12-2025 10:09:00 or 31.12.2025)
+  const dateMatch =
+    fullText.match(/Fatura\s*Tarihi\s*:?\s*(\d{2})[-./](\d{2})[-./](\d{4})/i) ||
+    fullText.match(/\b(\d{2})[-./](\d{2})[-./](20\d{2})\s+\d{2}:\d{2}/);
+  let date = '';
+  let dateIso = '';
+  if (dateMatch) {
+    const [, dd, mm, yyyy] = dateMatch;
+    date = `${dd}.${mm}.${yyyy}`;
+    dateIso = `${yyyy}-${mm}-${dd}`;
+  } else {
+    const now = new Date();
+    dateIso = now.toISOString().slice(0, 10);
+    const [y, m, d] = dateIso.split('-');
+    date = `${d}.${m}.${y}`;
+    warnings.push('Fatura tarihi PDF içinde bulunamadı, bugünün tarihi kullanıldı.');
+  }
+
+  // 3) ETTN
+  const ettnMatch = fullText.match(/ETTN\s*:?\s*([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+  const ettn = ettnMatch?.[1]?.toLowerCase();
+
+  // 4) Customer (SAYIN ... block) & VKN
+  let customerName = 'Müşteri';
+  const sayinIdx = rows.findIndex((r) => /\bSAYIN\b/i.test(r.text));
+  if (sayinIdx >= 0) {
+    for (let i = sayinIdx + 1; i < Math.min(rows.length, sayinIdx + 5); i++) {
+      const candidate = rows[i].cells
+        .filter((c) => c.x < 280)
+        .map((c) => c.str.trim())
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (
+        candidate.length >= 4 &&
+        !/^(Vergi|VKN|TCKN|Tel|E-Posta|Mustafakemalpaşa|TÜRKİYE|ETTN|Özelleştirme)/i.test(candidate)
+      ) {
+        customerName = candidate;
+        break;
+      }
+    }
+  }
+  const vknMatch = fullText.match(/\bVKN\s*:?\s*(\d{10,11})\b/i);
+  const customerVkn = vknMatch?.[1];
+
+  // 5) Totals: Mal Hizmet Toplam Tutarı, KDV (%20), Vergiler Dahil / Ödenecek Tutar
+  const findInvoiceAmount = (re: RegExp): number | null => {
+    const m = fullText.match(re);
+    if (!m) return null;
+    return parseTrNumber(m[1]);
+  };
+
+  const netAmount =
+    findInvoiceAmount(/Mal\s+Hizmet\s+Toplam\s+Tutar[ıi]\s*:?\s*([\d.]+,\d{2})\s*TL/i) ?? 0;
+  const vatRateMatch = fullText.match(/Hesaplanan\s+KDV[^(\n]*\(%?\s*(\d{1,2})\s*%?\)/i);
+  const vatRatePct = vatRateMatch ? Number(vatRateMatch[1]) : 20;
+  const vatAmount =
+    findInvoiceAmount(/Hesaplanan\s+KDV[^\n]*?\s([\d.]+,\d{2})\s*TL/i) ??
+    round2(netAmount * (vatRatePct / 100));
+  const grossAmount =
+    findInvoiceAmount(/Vergiler\s+Dahil\s+Toplam\s+Tutar\s*:?\s*([\d.]+,\d{2})\s*TL/i) ??
+    findInvoiceAmount(/Ödenecek\s+Tutar\s*:?\s*([\d.]+,\d{2})\s*TL/i) ??
+    round2(netAmount + vatAmount);
+
+  if (grossAmount <= 0) {
+    throw new Error(`${invoiceNo}: Fatura tutarı okunamadı.`);
+  }
+
+  // 6) Extract service description from line item column (x between ~35 and Miktar column, below header & above totals)
+  const cleanRowText = (r: PdfRow) => r.text.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim();
+  const headerIdx = rows.findIndex((r) => {
+    const t = cleanRowText(r);
+    return /Mal\s+Hizmet/i.test(t) && /Birim\s+Fiyat/i.test(t);
+  });
+  const totalsIdx = rows.findIndex((r) => /Mal\s+Hizmet\s+Toplam\s+Tutar/i.test(cleanRowText(r)));
+  const descLines: string[] = [];
+
+  if (headerIdx >= 0 && totalsIdx > headerIdx) {
+    const headerRow = rows[headerIdx];
+    const totalsRow = rows[totalsIdx];
+    const miktarCell = headerRow.cells.find((c) => /Miktar/i.test(c.str));
+    const minX = 35;
+    const maxX = miktarCell ? miktarCell.x - 6 : 152;
+
+    for (let i = headerIdx + 1; i < totalsIdx; i++) {
+      const r = rows[i];
+      if (r.page !== headerRow.page) continue;
+      if (r.y >= headerRow.y - 12 || r.y <= totalsRow.y + 4) continue;
+      const lineText = r.cells
+        .filter((c) => c.x >= minX && c.x < maxX)
+        .map((c) => c.str.trim())
+        .filter((s) => s && !/^(No|Mal|Hizmet|Tutarı|TL)$/i.test(s))
+        .join(' ')
+        .replace(/\uFFFD/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (lineText) {
+        descLines.push(lineText);
+      }
+    }
+  }
+
+  const serviceDescription =
+    descLines.join(' ').replace(/\s+/g, ' ').trim() || `${invoiceNo} Harita Hizmet Bedeli`;
+
+  const invoice: BusinessInvoice = {
+    id: `fat-${invoiceNo}`,
+    invoiceNo,
+    date,
+    dateIso,
+    ettn,
+    customerName,
+    customerVkn,
+    serviceDescription,
+    projectCategory: classifyInvoiceProjectCategory(serviceDescription),
+    netAmount: netAmount > 0 ? round2(netAmount) : round2(grossAmount - vatAmount),
+    vatRatePct,
+    vatAmount: round2(vatAmount),
+    grossAmount: round2(grossAmount),
+    sourceFileName: fileName,
+  };
+
+  return { invoice, warnings };
+}
+

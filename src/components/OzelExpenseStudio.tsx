@@ -33,9 +33,10 @@ import {
   type TxType,
 } from '../data/ozelStatementsData';
 import { parseStatementPdf } from '../utils/statementPdfParser';
+import { IzgorenHaritaTab } from './IzgorenHaritaTab';
 
 type KindleTheme = 'paper' | 'sepia' | 'night';
-type OzelTab = 'ozet' | 'spesifik' | 'taksit' | 'islemler' | 'odeme';
+type OzelTab = 'ozet' | 'izgoren' | 'spesifik' | 'taksit' | 'islemler' | 'odeme';
 
 interface OzelExpenseStudioProps {
   onLock: () => void;
@@ -832,6 +833,7 @@ export function OzelExpenseStudio({
           {(
             [
               { id: 'ozet', label: 'Genel Bakış' },
+              { id: 'izgoren', label: 'İzgören Harita' },
               { id: 'spesifik', label: `Spesifik Analiz (${insights.length})` },
               { id: 'taksit', label: 'Taksit Takvimi' },
               { id: 'islemler', label: `İşlemler (${transactions.length})` },
@@ -2290,6 +2292,11 @@ export function OzelExpenseStudio({
                 </div>
               </section>
             </div>
+          )}
+
+          {/* ==================== TAB 6: İZGÖREN HARİTA ==================== */}
+          {activeTab === 'izgoren' && (
+            <IzgorenHaritaTab cards={cards} transactions={transactions} />
           )}
         </div>
       </main>
