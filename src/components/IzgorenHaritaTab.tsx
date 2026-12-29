@@ -16,6 +16,8 @@ import {
   DEFAULT_ACCOUNTING_PAYMENTS,
   DEFAULT_INCOME_ENTRIES,
   DEFAULT_INVOICES,
+  DEFAULT_NOTEBOOK_JOBS,
+  NOTEBOOK_IMAGE_PATH,
   extractVehicleExpenses,
   mergeAccountingPayments,
   mergeBusinessIncomes,
@@ -27,6 +29,8 @@ import {
   type InvoicePaymentStatus,
   type InvoiceProjectCategory,
   type IzgorenHaritaStore,
+  type NotebookJobNote,
+  type NotebookJobStatus,
   type VehicleSubCategory,
 } from '../data/izgorenHaritaData';
 import {
@@ -107,9 +111,12 @@ function loadIzgorenStore(): IzgorenHaritaStore {
       accountingPayments: DEFAULT_ACCOUNTING_PAYMENTS,
       incomeEntries: DEFAULT_INCOME_ENTRIES,
       invoices: DEFAULT_INVOICES,
+      notebookJobs: DEFAULT_NOTEBOOK_JOBS,
       hasCustomAccountingUpload: false,
       hasCustomIncomeUpload: false,
       hasCustomInvoiceUpload: false,
+      hasCustomNotebookEdit: false,
+      notebookHydratedV1: true,
     };
   }
   try {
@@ -121,13 +128,21 @@ function loadIzgorenStore(): IzgorenHaritaStore {
           ? parsed.accountingPayments
           : DEFAULT_ACCOUNTING_PAYMENTS;
       const hasCustomIncomeUpload = Boolean(parsed.hasCustomIncomeUpload);
-      const incomeEntries =
+      let incomeEntries =
         !hasCustomIncomeUpload &&
         (!Array.isArray(parsed.incomeEntries) || parsed.incomeEntries.length === 0)
           ? DEFAULT_INCOME_ENTRIES
           : Array.isArray(parsed.incomeEntries)
           ? parsed.incomeEntries
           : DEFAULT_INCOME_ENTRIES;
+
+      // One-time hydration for users who opened the tab before handwritten notebook items were added
+      if (!parsed.notebookHydratedV1) {
+        const notebookIncomes = DEFAULT_INCOME_ENTRIES.filter((x) => x.sourceKind === 'defter');
+        const merged = mergeBusinessIncomes(incomeEntries, notebookIncomes);
+        incomeEntries = merged.merged;
+      }
+
       const hasCustomInvoiceUpload = Boolean(parsed.hasCustomInvoiceUpload);
       const invoices =
         !hasCustomInvoiceUpload &&
@@ -136,13 +151,26 @@ function loadIzgorenStore(): IzgorenHaritaStore {
           : Array.isArray(parsed.invoices)
           ? parsed.invoices
           : DEFAULT_INVOICES;
+
+      const hasCustomNotebookEdit = Boolean(parsed.hasCustomNotebookEdit);
+      const notebookJobs =
+        !hasCustomNotebookEdit &&
+        (!Array.isArray(parsed.notebookJobs) || parsed.notebookJobs.length === 0)
+          ? DEFAULT_NOTEBOOK_JOBS
+          : Array.isArray(parsed.notebookJobs)
+          ? parsed.notebookJobs
+          : DEFAULT_NOTEBOOK_JOBS;
+
       return {
         accountingPayments,
         incomeEntries,
         invoices,
+        notebookJobs,
         hasCustomAccountingUpload: Boolean(parsed.hasCustomAccountingUpload),
         hasCustomIncomeUpload,
         hasCustomInvoiceUpload,
+        hasCustomNotebookEdit,
+        notebookHydratedV1: true,
         lastUpdatedIso: parsed.lastUpdatedIso,
       };
     }
@@ -153,9 +181,12 @@ function loadIzgorenStore(): IzgorenHaritaStore {
     accountingPayments: DEFAULT_ACCOUNTING_PAYMENTS,
     incomeEntries: DEFAULT_INCOME_ENTRIES,
     invoices: DEFAULT_INVOICES,
+    notebookJobs: DEFAULT_NOTEBOOK_JOBS,
     hasCustomAccountingUpload: false,
     hasCustomIncomeUpload: false,
     hasCustomInvoiceUpload: false,
+    hasCustomNotebookEdit: false,
+    notebookHydratedV1: true,
   };
 }
 
@@ -173,6 +204,13 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
   const [analysisYear, setAnalysisYear] = useState<string>('2026');
   const [invoiceYearFilter, setInvoiceYearFilter] = useState<string>('all');
   const [invoiceStatusFilter, setInvoiceStatusFilter] = useState<'all' | InvoicePaymentStatus>('all');
+  const [notebookFilter, setNotebookFilter] = useState<'all' | NotebookJobStatus>('all');
+  const [showNotebookPhoto, setShowNotebookPhoto] = useState<boolean>(false);
+  const [showAddNotebookForm, setShowAddNotebookForm] = useState<boolean>(false);
+  const [nbTitle, setNbTitle] = useState<string>('');
+  const [nbStatus, setNbStatus] = useState<NotebookJobStatus>('kalan-alacak');
+  const [nbAmount, setNbAmount] = useState<string>('');
+  const [nbNote, setNbNote] = useState<string>('');
   const [vehicleFilter, setVehicleFilter] = useState<'all' | VehicleSubCategory>('all');
   const [accountingYearFilter, setAccountingYearFilter] = useState<string>('all');
   const [incomeYearFilter, setIncomeYearFilter] = useState<string>('all');
@@ -418,6 +456,39 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
     [reconciledInvoices, invoiceYearFilter, invoiceStatusFilter]
   );
 
+  // 4b) Handwritten Notebook Missing Jobs & Field Notes stats
+  const notebookStats = useMemo(() => {
+    const jobs = store.notebookJobs;
+    const collectedTotal = jobs.reduce((s, j) => s + j.collectedAmount, 0);
+    const collectedCount = jobs.filter((j) => j.status === 'tahsil-edildi').length;
+    const pendingTotal = jobs.reduce((s, j) => s + j.remainingReceivable, 0);
+    const pendingCount = jobs.filter((j) => j.remainingReceivable > 0.01).length;
+    const warningCount = jobs.filter((j) => j.status === 'is-yapma').length;
+    const courtCount = jobs.filter((j) => j.status === 'mahkeme').length;
+    const zeroCount = jobs.filter((j) => j.status === 'bedelsiz').length;
+    return {
+      countAll: jobs.length,
+      collectedTotal,
+      collectedCount,
+      pendingTotal,
+      pendingCount,
+      warningCount,
+      courtCount,
+      zeroCount,
+    };
+  }, [store.notebookJobs]);
+
+  const filteredNotebookJobs = useMemo(
+    () =>
+      notebookFilter === 'all'
+        ? store.notebookJobs
+        : store.notebookJobs.filter((j) => j.status === notebookFilter),
+    [store.notebookJobs, notebookFilter]
+  );
+
+  const totalPendingAllReceivables = invoiceGlobalStats.pendingAll + notebookStats.pendingTotal;
+  const totalPendingAllCount = invoiceGlobalStats.pendingCount + notebookStats.pendingCount;
+
   // 5) Comprehensive Annual Analysis (2026 / 2025 / All)
   const annualAnalysis = useMemo(() => {
     const matchYear = (dateIso: string) =>
@@ -426,20 +497,36 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
     const yearRecs = reconciledInvoices.filter((r) => matchYear(r.invoice.dateIso));
     const yearIncomes = store.incomeEntries.filter((inc) => matchYear(inc.dateIso));
     const yearAccounting = store.accountingPayments.filter((p) => matchYear(p.dateIso));
+    const yearNotebookPendingJobs = store.notebookJobs.filter(
+      (j) => j.remainingReceivable > 0.01 && matchYear(j.dateIso)
+    );
 
     const invoicedGross = yearRecs.reduce((s, r) => s + r.invoice.grossAmount, 0);
     const invoicedNet = yearRecs.reduce((s, r) => s + r.invoice.netAmount, 0);
     const invoicedVat = yearRecs.reduce((s, r) => s + r.invoice.vatAmount, 0);
-    const pendingReceivables = yearRecs.reduce((s, r) => s + r.remainingAmount, 0);
+    const invoicePendingReceivables = yearRecs.reduce((s, r) => s + r.remainingAmount, 0);
+    const notebookPendingReceivables = yearNotebookPendingJobs.reduce(
+      (s, j) => s + j.remainingReceivable,
+      0
+    );
+    const pendingReceivables = invoicePendingReceivables + notebookPendingReceivables;
     const pendingList = yearRecs.filter((r) => r.remainingAmount > 0.01);
 
-    const cashCollected = yearIncomes.reduce((s, inc) => s + inc.amount, 0);
+    const bankCollected = yearIncomes
+      .filter((inc) => !inc.isUninvoiced)
+      .reduce((s, inc) => s + inc.amount, 0);
+    const uninvoicedCollected = yearIncomes
+      .filter((inc) => inc.isUninvoiced)
+      .reduce((s, inc) => s + inc.amount, 0);
+    const uninvoicedCount = yearIncomes.filter((inc) => inc.isUninvoiced).length;
+    const cashCollected = bankCollected + uninvoicedCollected;
     const accountingTotal = yearAccounting.reduce((s, p) => s + p.amount, 0);
     const netCashAfterAccounting = cashCollected - accountingTotal;
     const potentialNetWithPending = netCashAfterAccounting + pendingReceivables;
     const accountingRatioOfGross = invoicedGross > 0 ? (accountingTotal / invoicedGross) * 100 : 0;
     const accountingRatioOfNet = invoicedNet > 0 ? (accountingTotal / invoicedNet) * 100 : 0;
-    const collectionRatePct = invoicedGross > 0 ? ((invoicedGross - pendingReceivables) / invoicedGross) * 100 : 0;
+    const collectionRatePct =
+      invoicedGross > 0 ? ((invoicedGross - invoicePendingReceivables) / invoicedGross) * 100 : 0;
 
     // Monthly timeline (12 months for specific year, or sorted active YYYY-MM for 'all')
     interface MonthlyRow {
@@ -577,8 +664,14 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
       invoicedGross,
       invoicedNet,
       invoicedVat,
+      invoicePendingReceivables,
+      notebookPendingReceivables,
       pendingReceivables,
       pendingList,
+      yearNotebookPendingJobs,
+      bankCollected,
+      uninvoicedCollected,
+      uninvoicedCount,
       cashCollected,
       accountingTotal,
       netCashAfterAccounting,
@@ -595,7 +688,7 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
       activeInvoiceMonths,
       avgInvoiceAmount,
     };
-  }, [analysisYear, reconciledInvoices, store.incomeEntries, store.accountingPayments]);
+  }, [analysisYear, reconciledInvoices, store.incomeEntries, store.accountingPayments, store.notebookJobs]);
 
   const updateStore = (next: IzgorenHaritaStore) => {
     setStore(next);
@@ -759,6 +852,95 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
       hasCustomInvoiceUpload: true,
       lastUpdatedIso: new Date().toISOString(),
     });
+  };
+
+  const handleAddNotebookJob = (e: FormEvent) => {
+    e.preventDefault();
+    const title = nbTitle.trim();
+    if (!title) return;
+    const cleaned = nbAmount.replace(/\./g, '').replace(',', '.').trim();
+    const parsedVal = cleaned ? Number.parseFloat(cleaned) : 0;
+    const amountVal = Number.isFinite(parsedVal) && parsedVal > 0 ? Math.round(parsedVal * 100) / 100 : 0;
+    const nextLineNo =
+      store.notebookJobs.reduce((max, j) => Math.max(max, j.lineNo), 21) + 1;
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const [y, m, d] = todayIso.split('-');
+    const trDate = `${d}.${m}.${y}`;
+
+    const jobId = `defter-job-${Date.now()}`;
+    const linkedIncomeId =
+      nbStatus === 'tahsil-edildi' && amountVal > 0 ? `gelir-defter-${Date.now()}` : undefined;
+
+    const newJob: NotebookJobNote = {
+      id: jobId,
+      lineNo: nextLineNo,
+      title,
+      deliveryDate: trDate,
+      dateIso: todayIso,
+      collectedAmount: nbStatus === 'tahsil-edildi' ? amountVal : 0,
+      remainingReceivable: nbStatus === 'kalan-alacak' ? amountVal : 0,
+      status: nbStatus,
+      note: nbNote.trim() || 'Defter notu olarak eklendi.',
+      linkedIncomeId,
+    };
+
+    let nextIncomes = store.incomeEntries;
+    if (linkedIncomeId && amountVal > 0) {
+      const incEntry: BusinessIncomeEntry = {
+        id: linkedIncomeId,
+        date: trDate,
+        dateIso: todayIso,
+        sender: `Defter Kaydı · ${title}`,
+        bank: 'Defter Notu (Faturasız)',
+        description: `${title} (Defter #${nextLineNo})`,
+        amount: amountVal,
+        isUninvoiced: true,
+        sourceKind: 'defter',
+      };
+      nextIncomes = mergeBusinessIncomes(store.incomeEntries, [incEntry]).merged;
+    }
+
+    updateStore({
+      ...store,
+      notebookJobs: [...store.notebookJobs, newJob],
+      incomeEntries: nextIncomes,
+      hasCustomNotebookEdit: true,
+      hasCustomIncomeUpload: linkedIncomeId ? true : store.hasCustomIncomeUpload,
+      lastUpdatedIso: new Date().toISOString(),
+    });
+    setNbTitle('');
+    setNbAmount('');
+    setNbNote('');
+    setShowAddNotebookForm(false);
+  };
+
+  const handleDeleteNotebookJob = (job: NotebookJobNote) => {
+    const nextJobs = store.notebookJobs.filter((j) => j.id !== job.id);
+    const nextIncomes = job.linkedIncomeId
+      ? store.incomeEntries.filter((inc) => inc.id !== job.linkedIncomeId)
+      : store.incomeEntries;
+    updateStore({
+      ...store,
+      notebookJobs: nextJobs,
+      incomeEntries: nextIncomes,
+      hasCustomNotebookEdit: true,
+      hasCustomIncomeUpload: job.linkedIncomeId ? true : store.hasCustomIncomeUpload,
+      lastUpdatedIso: new Date().toISOString(),
+    });
+  };
+
+  const handleResetNotebookDefaults = () => {
+    const notebookIncomes = DEFAULT_INCOME_ENTRIES.filter((x) => x.sourceKind === 'defter');
+    const nonNotebookIncomes = store.incomeEntries.filter((x) => x.sourceKind !== 'defter');
+    const mergedIncomes = mergeBusinessIncomes(nonNotebookIncomes, notebookIncomes).merged;
+    updateStore({
+      ...store,
+      notebookJobs: DEFAULT_NOTEBOOK_JOBS,
+      incomeEntries: mergedIncomes,
+      hasCustomNotebookEdit: false,
+      lastUpdatedIso: new Date().toISOString(),
+    });
+    setNotebookFilter('all');
   };
 
   const handleResetAccountingDefaults = () => {
@@ -1030,17 +1212,17 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
           </div>
 
           <div className="rounded-xl border border-black/10 p-3 space-y-1">
-            <p className="text-[11px] font-semibold opacity-65">Tahsil Edilen &amp; Alacak</p>
+            <p className="text-[11px] font-semibold opacity-65">Toplam Gelir &amp; Açık Alacak</p>
             <p className="font-mono text-base sm:text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
               {formatTRY(totalIncome)}
             </p>
             <p className="text-[11px] opacity-75">
-              {invoiceGlobalStats.pendingAll > 0.01 ? (
+              {totalPendingAllReceivables > 0.01 ? (
                 <span className="font-semibold text-amber-700 dark:text-amber-400">
-                  Açık Alacak: {formatTRY(invoiceGlobalStats.pendingAll)} ({invoiceGlobalStats.pendingCount} fatura)
+                  Açık Alacak: {formatTRY(totalPendingAllReceivables)} ({totalPendingAllCount} kayıt)
                 </span>
               ) : (
-                <span>Tüm faturalar tahsil edildi (%100)</span>
+                <span>Tüm fatura ve defter alacakları tahsil edildi</span>
               )}
             </p>
           </div>
@@ -1056,7 +1238,7 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
           </div>
 
           <div className="rounded-xl border border-black/10 p-3 space-y-1">
-            <p className="text-[11px] font-semibold opacity-65">Net Durum (Tahsilat − Gider)</p>
+            <p className="text-[11px] font-semibold opacity-65">Net Durum (Gelir − Gider)</p>
             <p
               className={`font-mono text-base sm:text-lg font-bold tabular-nums ${
                 netPosition >= 0
@@ -1067,8 +1249,8 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
               {formatTRY(netPosition, true)}
             </p>
             <p className="text-[11px] opacity-65">
-              {invoiceGlobalStats.pendingAll > 0.01
-                ? `Alacak dahil: ${formatTRY(netPosition + invoiceGlobalStats.pendingAll, true)}`
+              {totalPendingAllReceivables > 0.01
+                ? `Alacak dahil: ${formatTRY(netPosition + totalPendingAllReceivables, true)}`
                 : `Hesaplanan KDV: ${formatTRY(invoiceGlobalStats.vatAll)}`}
             </p>
           </div>
@@ -1132,12 +1314,15 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
             </p>
           </div>
           <div className="rounded-xl border border-black/10 p-3">
-            <p className="text-[11px] opacity-65">Banka Tahsilatı &amp; Oran</p>
+            <p className="text-[11px] opacity-65">Toplam Gerçekleşen Gelir</p>
             <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-400">
               {formatTRY(annualAnalysis.cashCollected)}
             </p>
             <p className="text-[10.5px] opacity-65">
-              Tahsilat oranı %{annualAnalysis.collectionRatePct.toFixed(1)} · {annualAnalysis.incomeCount} transfer
+              Banka: {formatTRY(annualAnalysis.bankCollected)}
+              {annualAnalysis.uninvoicedCollected > 0
+                ? ` + Defter: ${formatTRY(annualAnalysis.uninvoicedCollected)}`
+                : ` · %${annualAnalysis.collectionRatePct.toFixed(1)}`}
             </p>
           </div>
           <div className="rounded-xl border border-black/10 p-3">
@@ -1151,12 +1336,12 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
           </div>
         </div>
 
-        {/* Pending Receivable Alert Banner */}
-        {annualAnalysis.pendingList.length > 0 && (
+        {/* Pending Receivable Alert Banner (Invoices + Notebook Open Balances) */}
+        {(annualAnalysis.pendingList.length > 0 || annualAnalysis.yearNotebookPendingJobs.length > 0) && (
           <div className="rounded-xl border border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold text-amber-900 dark:text-amber-300">
-                Tahsilat Bekleyen Açık Fatura ({annualAnalysis.pendingList.length} adet)
+                Tahsilat Bekleyen Açık Alacaklar ({annualAnalysis.pendingList.length + annualAnalysis.yearNotebookPendingJobs.length} kayıt)
               </p>
               <span className="font-mono text-xs sm:text-sm font-bold tabular-nums text-amber-900 dark:text-amber-300">
                 {formatTRY(annualAnalysis.pendingReceivables)}
@@ -1166,6 +1351,12 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
               <p key={r.invoice.id} className="text-[11.5px] opacity-85 leading-snug">
                 <span className="font-mono font-semibold">{r.invoice.invoiceNo}</span> ({r.invoice.date}) — {r.invoice.serviceDescription} · Kalan:{' '}
                 <span className="font-mono font-bold">{formatTRY(r.remainingAmount)}</span>
+              </p>
+            ))}
+            {annualAnalysis.yearNotebookPendingJobs.map((j) => (
+              <p key={j.id} className="text-[11.5px] opacity-85 leading-snug">
+                <span className="font-mono font-semibold">Defter #{j.lineNo}</span> — {j.title} · Kalan Bakiye:{' '}
+                <span className="font-mono font-bold">{formatTRY(j.remainingReceivable)}</span>
               </p>
             ))}
           </div>
@@ -1270,7 +1461,7 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
                 </p>
               )}
               <p>
-                <span className="font-bold">Müşteri Yoğunlaşması:</span> Tüm faturalar tek kurumsal müşteri ({BUSINESS_PROFILE.primaryCustomer}) adına kesilmiştir; düzenli nakit akışı güçlü olmakla birlikte yeni müşteri çeşitlendirmesi riski azaltır.
+                <span className="font-bold">Müşteri Dağılımı:</span> Tüm e-Arşiv faturalar {BUSINESS_PROFILE.primaryCustomer} adına kesilmiş olup, defterdeki {annualAnalysis.uninvoicedCount} faturasız iş ({formatTRY(annualAnalysis.uninvoicedCollected)}) Eskişehir, Erdek, Karapınar ve Balıkesir Esenli dış işlerinden gelmiştir.
               </p>
             </div>
           </div>
@@ -1539,7 +1730,268 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
         )}
       </section>
 
-      {/* Section 1: Credit Card Vehicle, Fuel & HGS Breakdown */}
+      {/* Section 1B: İş Defteri & Eksik Notlar (IMG_0502 — 9 Missing Records) */}
+      <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1 min-w-0">
+            <h3 className="font-serif text-base sm:text-lg font-bold tracking-tight">
+              İş Defteri &amp; Eksik Notlar ({store.notebookJobs.length} Kayıt)
+            </h3>
+            <p className="text-xs opacity-75">
+              El yazısı defterinizdeki 21 satırdan 12&apos;si e-Arşiv faturalarla eşleşti; eksik kalan faturasız gelirler ({formatTRY(notebookStats.collectedTotal)}), açık bakiyeler ({formatTRY(notebookStats.pendingTotal)}), mahkeme ve &ldquo;İş yapma&rdquo; uyarıları burada takip edilir.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowNotebookPhoto((prev) => !prev)}
+              className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer"
+            >
+              {showNotebookPhoto ? 'Fotoğrafı Gizle' : 'Defter Fotoğrafı'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddNotebookForm((prev) => !prev)}
+              className="kindle-btn-primary min-h-[36px] px-3 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer"
+            >
+              {showAddNotebookForm ? 'Formu Kapat' : '+ Defter Notu'}
+            </button>
+            {store.hasCustomNotebookEdit && (
+              <button
+                type="button"
+                onClick={handleResetNotebookDefaults}
+                title="Varsayılan defter kayıtlarına dön"
+                aria-label="Varsayılan defter kayıtlarına dön"
+                className="kindle-btn-secondary w-9 h-9 rounded-lg inline-flex items-center justify-center cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <div className="rounded-xl border border-black/10 p-2.5">
+            <p className="text-[11px] opacity-65">Faturasız Tahsilat</p>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-400">
+              {formatTRY(notebookStats.collectedTotal)}
+            </p>
+            <p className="text-[10.5px] opacity-65">{notebookStats.collectedCount} iş (gelirlere eklendi)</p>
+          </div>
+          <div className="rounded-xl border border-black/10 p-2.5">
+            <p className="text-[11px] opacity-65">Defter Kalan Alacak</p>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5 text-amber-700 dark:text-amber-400">
+              {formatTRY(notebookStats.pendingTotal)}
+            </p>
+            <p className="text-[10.5px] opacity-65">{notebookStats.pendingCount} açık bakiye</p>
+          </div>
+          <div className="rounded-xl border border-black/10 p-2.5">
+            <p className="text-[11px] opacity-65">Mahkeme / Bedelsiz</p>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5">
+              {notebookStats.courtCount + notebookStats.zeroCount} iş
+            </p>
+            <p className="text-[10.5px] opacity-65">
+              {notebookStats.courtCount} mahkeme · {notebookStats.zeroCount} şantiye/bedelsiz
+            </p>
+          </div>
+          <div className="rounded-xl border border-rose-500/30 bg-rose-50/40 dark:bg-rose-950/20 p-2.5">
+            <p className="text-[11px] font-semibold text-rose-800 dark:text-rose-300">İş Yapma Uyarısı</p>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5 text-rose-700 dark:text-rose-400">
+              {notebookStats.warningCount} kayıt
+            </p>
+            <p className="text-[10.5px] opacity-75">Nova Arsa · Halil Yalın</p>
+          </div>
+        </div>
+
+        {/* Collapsible Handwritten Notebook Photo Reference */}
+        {showNotebookPhoto && (
+          <div className="rounded-xl border border-black/10 p-2.5 bg-black/[0.02] space-y-1.5">
+            <p className="text-[11px] font-semibold opacity-70">
+              Orijinal El Yazısı Defter Sayfası (1–21 nolu işler · Teslimat &amp; Tutar notları)
+            </p>
+            <img
+              src={NOTEBOOK_IMAGE_PATH}
+              alt="İzgören Harita el yazısı iş defteri notları"
+              className="w-full max-h-[540px] object-contain rounded-lg border border-black/10 bg-white"
+            />
+          </div>
+        )}
+
+        {/* Quick Add Notebook Job / Note Form */}
+        {showAddNotebookForm && (
+          <form
+            onSubmit={handleAddNotebookJob}
+            className="rounded-xl border border-black/10 p-3.5 grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-end"
+          >
+            <label className="space-y-1 text-xs sm:col-span-2">
+              <span className="font-semibold opacity-75 block">Proje / Parsel / Müşteri</span>
+              <input
+                type="text"
+                value={nbTitle}
+                onChange={(e) => setNbTitle(e.target.value)}
+                placeholder="Örn. MKP Güvem 5 Parsel veya Müşteri Adı"
+                required
+                className="w-full min-h-[38px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 text-xs"
+              />
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-semibold opacity-75 block">Durum</span>
+              <select
+                value={nbStatus}
+                onChange={(e) => setNbStatus(e.target.value as NotebookJobStatus)}
+                className="w-full min-h-[38px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 text-xs"
+              >
+                <option value="tahsil-edildi">Faturasız Tahsilat</option>
+                <option value="kalan-alacak">Kalan Alacak</option>
+                <option value="mahkeme">Mahkeme</option>
+                <option value="bedelsiz">Bedelsiz / Şantiye</option>
+                <option value="is-yapma">İş Yapma Uyarısı</option>
+              </select>
+            </label>
+            <label className="space-y-1 text-xs">
+              <span className="font-semibold opacity-75 block">Tutar / Kalan (TL)</span>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={nbAmount}
+                onChange={(e) => setNbAmount(e.target.value)}
+                placeholder="0"
+                className="w-full min-h-[38px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 font-mono text-xs"
+              />
+            </label>
+            <label className="space-y-1 text-xs sm:col-span-3">
+              <span className="font-semibold opacity-75 block">Not</span>
+              <input
+                type="text"
+                value={nbNote}
+                onChange={(e) => setNbNote(e.target.value)}
+                placeholder="Teslimat, mahkeme veya ödeme notu..."
+                className="w-full min-h-[36px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 text-xs"
+              />
+            </label>
+            <button
+              type="submit"
+              className="kindle-btn-primary min-h-[38px] px-3 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span>Kaydet</span>
+            </button>
+          </form>
+        )}
+
+        {/* Notebook Filter Chips */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: `Tümü (${notebookStats.countAll})` },
+              { id: 'tahsil-edildi', label: `Faturasız Tahsilat (${notebookStats.collectedCount})` },
+              { id: 'kalan-alacak', label: `Kalan Alacak (${notebookStats.pendingCount})` },
+              { id: 'mahkeme', label: `Mahkeme (${notebookStats.courtCount})` },
+              { id: 'bedelsiz', label: `Şantiye / 0 TL (${notebookStats.zeroCount})` },
+              { id: 'is-yapma', label: `İş Yapma (${notebookStats.warningCount})` },
+            ] as { id: 'all' | NotebookJobStatus; label: string }[]
+          ).map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setNotebookFilter(f.id)}
+              className={`min-h-[32px] px-2.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                notebookFilter === f.id ? 'kindle-btn-active' : 'kindle-btn-secondary'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Notebook Entries Table */}
+        <div className="overflow-x-auto -mx-4 sm:-mx-5 px-4 sm:px-5">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr className="border-b border-black/10 text-[11px] opacity-65">
+                <th className="py-2 pr-3 font-semibold whitespace-nowrap">Defter #</th>
+                <th className="py-2 px-2.5 font-semibold">İş / Parsel &amp; Not</th>
+                <th className="py-2 px-2 font-semibold whitespace-nowrap">Durum</th>
+                <th className="py-2 px-2 font-semibold text-right whitespace-nowrap">Tutar / Alacak</th>
+                <th className="py-2 pl-1 font-semibold text-right w-8" />
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/10">
+              {filteredNotebookJobs.map((job) => (
+                <tr
+                  key={job.id}
+                  className={
+                    job.status === 'is-yapma'
+                      ? 'bg-rose-50/40 dark:bg-rose-950/15 hover:bg-rose-50/70 dark:hover:bg-rose-950/25'
+                      : 'hover:bg-black/[0.02]'
+                  }
+                >
+                  <td className="py-2.5 pr-3 font-mono text-xs font-bold tabular-nums whitespace-nowrap opacity-80">
+                    #{job.lineNo}
+                    {job.deliveryDate && (
+                      <div className="text-[10.5px] font-normal opacity-70">{job.deliveryDate}</div>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-2.5 min-w-0">
+                    <div className="font-semibold leading-snug break-words">{job.title}</div>
+                    <div className="text-[11px] opacity-70 break-words">{job.note}</div>
+                  </td>
+                  <td className="py-2.5 px-2 whitespace-nowrap">
+                    {job.status === 'tahsil-edildi' ? (
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        Faturasız Gelir
+                      </span>
+                    ) : job.status === 'kalan-alacak' ? (
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                        Kalan Alacak
+                      </span>
+                    ) : job.status === 'mahkeme' ? (
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-300">
+                        Mahkeme
+                      </span>
+                    ) : job.status === 'is-yapma' ? (
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-bold bg-rose-100 text-rose-900 dark:bg-rose-950/70 dark:text-rose-300">
+                        İş Yapma
+                      </span>
+                    ) : (
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-200/80 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                        Şantiye / 0 TL
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-2.5 px-2 text-right font-mono font-bold tabular-nums whitespace-nowrap">
+                    {job.collectedAmount > 0 ? (
+                      <span className="text-emerald-700 dark:text-emerald-400">
+                        +{formatTRY(job.collectedAmount)}
+                      </span>
+                    ) : job.remainingReceivable > 0 ? (
+                      <span className="text-amber-700 dark:text-amber-400">
+                        {formatTRY(job.remainingReceivable)}
+                      </span>
+                    ) : (
+                      <span className="opacity-50">0,00 TL</span>
+                    )}
+                  </td>
+                  <td className="py-2.5 pl-1 text-right">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteNotebookJob(job)}
+                      aria-label="Defter kaydını sil"
+                      title="Sil"
+                      className="w-7 h-7 rounded-md inline-flex items-center justify-center opacity-50 hover:opacity-100 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Section 2: Credit Card Vehicle, Fuel & HGS Breakdown */}
       <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
@@ -2130,7 +2582,14 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
                       {inc.date}
                     </td>
                     <td className="py-2.5 px-2.5 min-w-0">
-                      <div className="font-semibold leading-snug break-words">{inc.description}</div>
+                      <div className="font-semibold leading-snug break-words flex flex-wrap items-center gap-1.5">
+                        <span>{inc.description}</span>
+                        {inc.isUninvoiced && (
+                          <span className="inline-block px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300">
+                            Faturasız · Defter
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] opacity-65 break-words">
                         {inc.sender} · {inc.bank}
                       </div>

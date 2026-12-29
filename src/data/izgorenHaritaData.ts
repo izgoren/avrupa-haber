@@ -33,6 +33,28 @@ export interface BusinessIncomeEntry {
   amount: number; // positive TL received
   balanceAfter?: number;
   sourceFileName?: string;
+  isUninvoiced?: boolean;
+  sourceKind?: 'banka' | 'defter' | 'manuel';
+}
+
+export type NotebookJobStatus =
+  | 'tahsil-edildi'
+  | 'kalan-alacak'
+  | 'mahkeme'
+  | 'bedelsiz'
+  | 'is-yapma';
+
+export interface NotebookJobNote {
+  id: string;
+  lineNo: number; // Notebook row number (e.g. 6, 8, 12, 14, 16, 17, 18, 19, 21)
+  title: string;
+  deliveryDate?: string; // DD.MM.YYYY
+  dateIso: string; // YYYY-MM-DD for year filtering
+  collectedAmount: number; // TL received (faturasız/direkt)
+  remainingReceivable: number; // TL open balance (kalan alacak)
+  status: NotebookJobStatus;
+  note: string;
+  linkedIncomeId?: string;
 }
 
 export type InvoiceProjectCategory = 'kamulastirma' | 'ifraz-tevhid' | 'olcum' | 'diger';
@@ -69,9 +91,12 @@ export interface IzgorenHaritaStore {
   accountingPayments: AccountingPayment[];
   incomeEntries: BusinessIncomeEntry[];
   invoices: BusinessInvoice[];
+  notebookJobs: NotebookJobNote[];
   hasCustomAccountingUpload: boolean;
   hasCustomIncomeUpload: boolean;
   hasCustomInvoiceUpload: boolean;
+  hasCustomNotebookEdit?: boolean;
+  notebookHydratedV1?: boolean;
   lastUpdatedIso?: string;
 }
 
@@ -272,7 +297,7 @@ export const DEFAULT_ACCOUNTING_PAYMENTS: AccountingPayment[] = [
  * Verified incoming business revenues from Gökçe Harita ve Ticaret Ltd. Şti.
  * Extracted from gelir_a29fcc3a.pdf (Period: 29.12.2025 – 29.12.2026, 16 transfers, total 411.600,00 TL)
  */
-export const DEFAULT_INCOME_ENTRIES: BusinessIncomeEntry[] = [
+const RAW_DEFAULT_INCOME_ENTRIES: BusinessIncomeEntry[] = [
   {
     id: 'gelir-gokce-2026-10-06-01',
     date: '06.10.2026',
@@ -448,6 +473,166 @@ export const DEFAULT_INCOME_ENTRIES: BusinessIncomeEntry[] = [
     amount: 18000.0,
     balanceAfter: 22559.63,
     sourceFileName: 'gelir_a29fcc3a.pdf',
+    sourceKind: 'banka',
+  },
+  // --- Defter notlarından (IMG_0502) eklenen faturasız / Gökçe dışı tahsilatlar (4 kayıt · 112.595,00 TL) ---
+  {
+    id: 'gelir-defter-balikesir-esenli-19',
+    date: '15.11.2026',
+    dateIso: '2026-11-15',
+    sender: 'Defter Kaydı · Balıkesir Esenli',
+    bank: 'Defter Notu (Faturasız)',
+    description: 'BALIKESİR ESENLİ 700 M² ALIM (Defter #19)',
+    amount: 25000.0,
+    isUninvoiced: true,
+    sourceKind: 'defter',
+    sourceFileName: 'IMG_0502_546a8b7b.jpeg',
+  },
+  {
+    id: 'gelir-defter-karapinar-yakupboz-17',
+    date: '28.09.2026',
+    dateIso: '2026-09-28',
+    sender: 'Yakup Boz · MKP Karapınar',
+    bank: 'Defter Notu (Faturasız)',
+    description: 'MKP KARAPINAR 0/674 — YAKUP BOZ (Ödedi · Defter #17)',
+    amount: 20000.0,
+    isUninvoiced: true,
+    sourceKind: 'defter',
+    sourceFileName: 'IMG_0502_546a8b7b.jpeg',
+  },
+  {
+    id: 'gelir-defter-erdek-zeytinli-14',
+    date: '06.09.2026',
+    dateIso: '2026-09-06',
+    sender: 'Defter Kaydı · Balıkesir Erdek',
+    bank: 'Defter Notu (Faturasız)',
+    description: 'B. ERDEK 209/45 (ZEYTİNLİ) (Defter #14)',
+    amount: 12000.0,
+    isUninvoiced: true,
+    sourceKind: 'defter',
+    sourceFileName: 'IMG_0502_546a8b7b.jpeg',
+  },
+  {
+    id: 'gelir-defter-eskisehir-06',
+    date: '15.06.2026',
+    dateIso: '2026-06-15',
+    sender: 'Defter Kaydı · Eskişehir',
+    bank: 'Defter Notu (Faturasız)',
+    description: 'ESKİŞEHİR — FATURASIZ (3 KALEM · Defter #6)',
+    amount: 55595.0,
+    isUninvoiced: true,
+    sourceKind: 'defter',
+    sourceFileName: 'IMG_0502_546a8b7b.jpeg',
+  },
+];
+
+export const DEFAULT_INCOME_ENTRIES: BusinessIncomeEntry[] = [
+  ...RAW_DEFAULT_INCOME_ENTRIES,
+].sort((a, b) => b.dateIso.localeCompare(a.dateIso));
+
+export const NOTEBOOK_IMAGE_PATH = '/assets/aistudio/IMG_0502_546a8b7b.jpeg';
+
+/**
+ * Missing jobs, non-invoiced incomes, pending balances, court cases, and "İş Yapma" warnings
+ * transcribed from Serdar Yılmaz's handwritten İzgören Harita notebook (IMG_0502_546a8b7b.jpeg).
+ * Items #1-5, #7, #9-11, #13, #15, #20 are already matched with e-Arşiv invoices DAP#03–DAP#14.
+ */
+export const DEFAULT_NOTEBOOK_JOBS: NotebookJobNote[] = [
+  {
+    id: 'defter-job-06',
+    lineNo: 6,
+    title: 'Eskişehir (Faturasız · 3 Kalem)',
+    dateIso: '2026-06-15',
+    collectedAmount: 55595.0,
+    remainingReceivable: 0,
+    status: 'tahsil-edildi',
+    note: 'Faturasız tahsilat (defterde 3 kalem / 55.595 TL olarak işaretli). Gelirlere eklendi.',
+    linkedIncomeId: 'gelir-defter-eskisehir-06',
+  },
+  {
+    id: 'defter-job-08',
+    lineNo: 8,
+    title: 'MKP Kestelek (Şantiye)',
+    dateIso: '2026-08-01',
+    collectedAmount: 0,
+    remainingReceivable: 0,
+    status: 'bedelsiz',
+    note: 'Şantiye işi — teslimat/tutar 0 TL (bedelsiz / tahsilat yok).',
+  },
+  {
+    id: 'defter-job-12',
+    lineNo: 12,
+    title: 'MKP Güvem (5 Parsel)',
+    dateIso: '2026-09-29',
+    collectedAmount: 0,
+    remainingReceivable: 10820.0,
+    status: 'kalan-alacak',
+    note: 'Defterde kurşun kalemle "Kalan 10.820 TL" bakiye alacak olarak kayıtlı.',
+  },
+  {
+    id: 'defter-job-14',
+    lineNo: 14,
+    title: 'B. Erdek 209/45 (Zeytinli)',
+    deliveryDate: '06.09.2026',
+    dateIso: '2026-09-06',
+    collectedAmount: 12000.0,
+    remainingReceivable: 0,
+    status: 'tahsil-edildi',
+    note: 'Teslimat 06.09.2026 · 12.000 TL (faturasız/Gökçe dışı). Gelirlere eklendi.',
+    linkedIncomeId: 'gelir-defter-erdek-zeytinli-14',
+  },
+  {
+    id: 'defter-job-16',
+    lineNo: 16,
+    title: 'B. Erdek Ormanlı Otel (105/7, 8, 18)',
+    dateIso: '2026-09-20',
+    collectedAmount: 0,
+    remainingReceivable: 0,
+    status: 'mahkeme',
+    note: 'Mahkeme sürecinde — mevcut tahsilat 0 TL.',
+  },
+  {
+    id: 'defter-job-17',
+    lineNo: 17,
+    title: 'MKP Karapınar 0/674 (Yakup Boz)',
+    deliveryDate: '28.09.2026',
+    dateIso: '2026-09-28',
+    collectedAmount: 20000.0,
+    remainingReceivable: 0,
+    status: 'tahsil-edildi',
+    note: 'Teslimat 28.09.2026 · Yakup Boz 20.000 TL ödedi (faturasız). Gelirlere eklendi.',
+    linkedIncomeId: 'gelir-defter-karapinar-yakupboz-17',
+  },
+  {
+    id: 'defter-job-18',
+    lineNo: 18,
+    title: 'İznik Elbeyli (Nova Arsa)',
+    dateIso: '2026-10-15',
+    collectedAmount: 0,
+    remainingReceivable: 0,
+    status: 'is-yapma',
+    note: 'UYARI: Defterde "iş yapma" olarak işaretli · Tahsilat 0 TL.',
+  },
+  {
+    id: 'defter-job-19',
+    lineNo: 19,
+    title: 'Balıkesir Esenli 700 m² Alım',
+    dateIso: '2026-11-15',
+    collectedAmount: 25000.0,
+    remainingReceivable: 0,
+    status: 'tahsil-edildi',
+    note: 'Kırmızı kalemle işlenen 700 m² alım işi · 25.000 TL (faturasız). Gelirlere eklendi.',
+    linkedIncomeId: 'gelir-defter-balikesir-esenli-19',
+  },
+  {
+    id: 'defter-job-21',
+    lineNo: 21,
+    title: 'Çanakkale (Halil Yalın)',
+    dateIso: '2026-12-28',
+    collectedAmount: 0,
+    remainingReceivable: 0,
+    status: 'is-yapma',
+    note: 'UYARI (!): "Halil Yalın — iş yapma" (defterde silik 25.000 TL notu, tahsilat 0 TL).',
   },
 ];
 
@@ -889,6 +1074,7 @@ export function reconcileInvoicesWithIncomes(
     // 2a. Explicit invoiceNo mentioned inside bank description
     const byNo = incomes.find(
       (inc) =>
+        !inc.isUninvoiced &&
         !claimedIncomeIds.has(inc.id) &&
         inv.invoiceNo &&
         inc.description.toUpperCase().includes(inv.invoiceNo.toUpperCase())
@@ -899,9 +1085,10 @@ export function reconcileInvoicesWithIncomes(
       continue;
     }
 
-    // 2b. Exact gross amount match within +/- 45 days on unclaimed transfer
+    // 2b. Exact gross amount match within +/- 45 days on unclaimed bank transfer
     const invTime = new Date(inv.dateIso).getTime();
     const byAmountAndDate = incomes.find((inc) => {
+      if (inc.isUninvoiced) return false;
       if (claimedIncomeIds.has(inc.id)) return false;
       if (Math.abs(inc.amount - inv.grossAmount) > 0.01) return false;
       const incTime = new Date(inc.dateIso).getTime();
