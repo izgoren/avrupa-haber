@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.97';
+export const APP_VERSION = '2.7.99';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Ekstrelerde yaklaşan ödemeler kırmızı, süresi geçen ödemeler mor renkle ayrıştırıldı; Dersler girişindeki özel erişim butonu parmak izi ikonu ve altında Şifre etiketiyle güncellendi.',
+  'Sonraki 2 ayın tahmini ekstre alanından PDF Yükle butonu kaldırıldı; ay bittiğinde yeni dönem otomatik eklenip her kart için kesim ve son ödeme tarihleri gösterilir.',
 ];
 
 interface AboutSheetProps {

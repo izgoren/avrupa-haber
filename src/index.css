@@ -852,6 +852,113 @@ html.app-hidden .animate-pusula-marquee {
   .kindle-reader .due-overdue-bar {
     border-left: 4px solid #6d28d9;
   }
+
+  /* Next 2 Months Statement Forecast inside Özel Genel Bakış
+     Estimated (Tahmini) = Yellow / Amber
+     Confirmed PDF Actual (Gerçek Değer) = Emerald */
+  .kindle-reader .forecast-estimated-surface {
+    background-color: #fefce8;
+    border-color: #eab308;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-estimated-surface {
+    background-color: #f4ebd0;
+    border-color: #ca8a04;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-estimated-surface {
+    background-color: #2e2510;
+    border-color: #eab308;
+  }
+
+  .kindle-reader .forecast-estimated-text {
+    color: #92400e;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-estimated-text {
+    color: #78350f;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-estimated-text {
+    color: #fde047;
+  }
+
+  .kindle-reader .forecast-estimated-badge {
+    background-color: #facc15;
+    color: #1c1917;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-estimated-badge {
+    background-color: #eab308;
+    color: #1c1917;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-estimated-badge {
+    background-color: #facc15;
+    color: #1c1917;
+  }
+
+  .kindle-reader .forecast-estimated-row {
+    background-color: rgba(254, 240, 138, 0.32);
+    border-color: rgba(202, 138, 4, 0.35);
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-estimated-row {
+    background-color: rgba(234, 179, 8, 0.16);
+    border-color: rgba(161, 98, 7, 0.35);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-estimated-row {
+    background-color: rgba(250, 204, 21, 0.1);
+    border-color: rgba(250, 204, 21, 0.3);
+  }
+
+  .kindle-reader .forecast-actual-surface {
+    background-color: #ecfdf5;
+    border-color: #059669;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-actual-surface {
+    background-color: #dfece2;
+    border-color: #047857;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-actual-surface {
+    background-color: #122b23;
+    border-color: #34d399;
+  }
+
+  .kindle-reader .forecast-actual-text {
+    color: #047857;
+  }
+
+  .kindle-reader[data-kindle-theme="sepia"] .forecast-actual-text {
+    color: #065f46;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-actual-text {
+    color: #6ee7b7;
+  }
+
+  .kindle-reader .forecast-actual-badge {
+    background-color: #059669;
+    color: #ffffff;
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-actual-badge {
+    background-color: #10b981;
+    color: #052e22;
+  }
+
+  .kindle-reader .forecast-actual-row {
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(5, 150, 105, 0.35);
+  }
+
+  .kindle-reader[data-kindle-theme="night"] .forecast-actual-row {
+    background-color: rgba(52, 211, 153, 0.12);
+    border-color: rgba(52, 211, 153, 0.32);
+  }
 }
 
 @page {

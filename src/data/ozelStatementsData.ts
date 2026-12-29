@@ -1546,6 +1546,383 @@ export function buildInstallmentProjection(
   });
 }
 
+export interface ActualMonthStatementSnapshot {
+  cardId: StatementCardId;
+  monthKey: string; // 'YYYY-MM'
+  statementDate: string; // DD.MM.YYYY
+  dueDate: string; // DD.MM.YYYY
+  currentDebt: number;
+  minPayment: number;
+  installmentTotal: number;
+  cashTotal: number;
+  sourceFileName?: string;
+  updatedAtIso?: string;
+}
+
+export type ActualStatementsByMonth = Record<
+  string,
+  Record<StatementCardId, ActualMonthStatementSnapshot>
+>;
+
+export interface FutureMonthCardForecast {
+  cardId: StatementCardId;
+  bank: string;
+  cardName: string;
+  maskedLast4: string;
+  isActual: boolean;
+  amount: number;
+  committedInstallments: number;
+  estimatedRoutineCash: number;
+  activeInstallmentCount: number;
+  statementDate?: string;
+  dueDate?: string;
+  sourceFileName?: string;
+}
+
+export interface FutureMonthForecast {
+  offset: 1 | 2;
+  monthKey: string; // 'YYYY-MM'
+  monthLabel: string; // e.g. 'Ocak 2027'
+  status: 'estimated' | 'partial' | 'actual';
+  totalAmount: number;
+  actualTotal: number;
+  estimatedTotal: number;
+  committedInstallmentsTotal: number;
+  estimatedRoutineCashTotal: number;
+  actualCardCount: number;
+  estimatedCardCount: number;
+  totalCardCount: number;
+  deltaFromCurrent: number;
+  deltaPctFromCurrent: number;
+  cards: FutureMonthCardForecast[];
+}
+
+const ROUTINE_CASH_CATEGORIES = new Set<ExpenseCategory>([
+  'Market',
+  'Fatura & İletişim',
+  'Akaryakıt',
+  'Dijital Abonelik',
+  'Yeme-İçme & Sosyal',
+  'Araç & Bakım',
+  'Sigorta & BES',
+]);
+
+function round2Money(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+export function getStatementMonthKey(statementDate: string): string {
+  const parts = statementDate.trim().split(/[./-]/);
+  if (parts.length === 3) {
+    if (parts[0].length === 4) {
+      return `${parts[0]}-${parts[1].padStart(2, '0')}`;
+    }
+    return `${parts[2]}-${parts[1].padStart(2, '0')}`;
+  }
+  return '2026-12';
+}
+
+export function shiftMonthKey(monthKey: string, offset: number): string {
+  const [yStr, mStr] = monthKey.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(y) || !Number.isFinite(m)) return monthKey;
+  const totalMonths = y * 12 + (m - 1) + offset;
+  const ny = Math.floor(totalMonths / 12);
+  const nm = ((totalMonths % 12) + 12) % 12;
+  return `${ny}-${String(nm + 1).padStart(2, '0')}`;
+}
+
+export function monthKeyDiff(targetMonthKey: string, sourceMonthKey: string): number {
+  const [ty, tm] = targetMonthKey.split('-').map(Number);
+  const [sy, sm] = sourceMonthKey.split('-').map(Number);
+  if (!Number.isFinite(ty) || !Number.isFinite(tm) || !Number.isFinite(sy) || !Number.isFinite(sm)) {
+    return 1;
+  }
+  return ty * 12 + (tm - 1) - (sy * 12 + (sm - 1));
+}
+
+export function formatMonthKeyLabel(monthKey: string): string {
+  const [yStr, mStr] = monthKey.split('-');
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return monthKey;
+  return `${TR_MONTHS[m - 1]} ${y}`;
+}
+
+export function createStatementSnapshot(
+  card: StatementCardSummary,
+  cardTransactions: StatementTransaction[]
+): ActualMonthStatementSnapshot {
+  const installmentTotal = round2Money(
+    cardTransactions.filter((t) => t.type === 'taksit').reduce((s, t) => s + t.amount, 0)
+  );
+  const cashTotal = round2Money(
+    cardTransactions.filter((t) => t.type === 'pesin').reduce((s, t) => s + t.amount, 0)
+  );
+  return {
+    cardId: card.id,
+    monthKey: getStatementMonthKey(card.statementDate),
+    statementDate: card.statementDate,
+    dueDate: card.dueDate,
+    currentDebt: card.currentDebt,
+    minPayment: card.minPayment,
+    installmentTotal,
+    cashTotal,
+    sourceFileName: card.sourceFileName,
+    updatedAtIso: card.updatedAtIso,
+  };
+}
+
+function parseTrDateParts(raw?: string): { y: number; m: number; d: number } | null {
+  if (!raw) return null;
+  const parts = raw.trim().split(/[./-]/);
+  if (parts.length !== 3) return null;
+  if (parts[0].length === 4) {
+    const y = Number(parts[0]);
+    const m = Number(parts[1]);
+    const d = Number(parts[2]);
+    if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) return { y, m, d };
+    return null;
+  }
+  const d = Number(parts[0]);
+  const m = Number(parts[1]);
+  const y = Number(parts[2]);
+  if (Number.isFinite(y) && Number.isFinite(m) && Number.isFinite(d)) return { y, m, d };
+  return null;
+}
+
+function formatTrDateUtc(utcMs: number): string {
+  const dt = new Date(utcMs);
+  const dd = String(dt.getUTCDate()).padStart(2, '0');
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const yyyy = dt.getUTCFullYear();
+  return `${dd}.${mm}.${yyyy}`;
+}
+
+function projectCardCycleDates(
+  card: StatementCardSummary,
+  targetMonthKey: string,
+  relOffset: number
+): { statementDate: string; dueDate: string } {
+  if (relOffset === 1 && card.nextStatementDate && card.nextDueDate) {
+    const nextStmtMk = getStatementMonthKey(card.nextStatementDate);
+    if (nextStmtMk === targetMonthKey) {
+      return {
+        statementDate: card.nextStatementDate,
+        dueDate: card.nextDueDate,
+      };
+    }
+  }
+
+  const [ty, tm] = targetMonthKey.split('-').map(Number);
+  const baseStmt = parseTrDateParts(card.statementDate);
+  const baseDue = parseTrDateParts(card.dueDate);
+  const nextStmt = parseTrDateParts(card.nextStatementDate);
+  const nextDue = parseTrDateParts(card.nextDueDate);
+
+  const stmtDayRaw = baseStmt?.d ?? nextStmt?.d ?? 15;
+  const daysInTargetMonth = new Date(Date.UTC(ty, tm, 0)).getUTCDate();
+  const stmtDay = Math.min(stmtDayRaw, daysInTargetMonth);
+  const projStmtMs = Date.UTC(ty, tm - 1, stmtDay);
+
+  const gaps: number[] = [];
+  if (baseStmt && baseDue) {
+    const diff = Math.round(
+      (Date.UTC(baseDue.y, baseDue.m - 1, baseDue.d) -
+        Date.UTC(baseStmt.y, baseStmt.m - 1, baseStmt.d)) /
+        86_400_000
+    );
+    if (diff >= 3 && diff <= 20) gaps.push(diff);
+  }
+  if (nextStmt && nextDue) {
+    const diff = Math.round(
+      (Date.UTC(nextDue.y, nextDue.m - 1, nextDue.d) -
+        Date.UTC(nextStmt.y, nextStmt.m - 1, nextStmt.d)) /
+        86_400_000
+    );
+    if (diff >= 3 && diff <= 20) gaps.push(diff);
+  }
+  const gapDays = gaps.length > 0 ? Math.min(...gaps) : 10;
+
+  let projDueMs = projStmtMs + gapDays * 86_400_000;
+  const dueDow = new Date(projDueMs).getUTCDay();
+  if (dueDow === 6) projDueMs += 2 * 86_400_000;
+  else if (dueDow === 0) projDueMs += 1 * 86_400_000;
+
+  return {
+    statementDate: formatTrDateUtc(projStmtMs),
+    dueDate: formatTrDateUtc(projDueMs),
+  };
+}
+
+export function buildNextTwoMonthsForecast(
+  cards: StatementCardSummary[] = STATEMENT_CARDS,
+  transactions: StatementTransaction[] = STATEMENT_TRANSACTIONS,
+  actualSnapshots: ActualStatementsByMonth = {},
+  todayMonthKey?: string
+): FutureMonthForecast[] {
+  if (cards.length === 0) return [];
+
+  // Use the earliest active statement month across cards as baseline, and automatically
+  // advance whenever the calendar rolls into a new month so the next 2 upcoming months stay fresh.
+  let baseMonthKey = getStatementMonthKey(cards[0].statementDate);
+  for (const c of cards) {
+    const mk = getStatementMonthKey(c.statementDate);
+    if (mk < baseMonthKey) baseMonthKey = mk;
+  }
+  if (todayMonthKey && todayMonthKey > baseMonthKey) {
+    baseMonthKey = todayMonthKey;
+  }
+
+  const currentTotalDebt = cards.reduce((s, c) => s + c.currentDebt, 0);
+
+  // Pre-group transactions by cardId
+  const txsByCard = new Map<StatementCardId, StatementTransaction[]>();
+  for (const tx of transactions) {
+    const arr = txsByCard.get(tx.cardId);
+    if (arr) arr.push(tx);
+    else txsByCard.set(tx.cardId, [tx]);
+  }
+
+  const offsets: (1 | 2)[] = [1, 2];
+
+  return offsets.map((offset) => {
+    const targetMonthKey = shiftMonthKey(baseMonthKey, offset);
+    const monthSnapshots = actualSnapshots[targetMonthKey] || {};
+
+    const cardRows: FutureMonthCardForecast[] = cards.map((card) => {
+      const cardMonthKey = getStatementMonthKey(card.statementDate);
+      const cardTxs = txsByCard.get(card.id) || [];
+      const snap = monthSnapshots[card.id];
+      const maskedLast4 = card.maskedNo.replace(/\D/g, '').slice(-4) || card.id.slice(-4);
+
+      if (snap) {
+        return {
+          cardId: card.id,
+          bank: card.bank,
+          cardName: card.cardName,
+          maskedLast4,
+          isActual: true,
+          amount: round2Money(snap.currentDebt),
+          committedInstallments: round2Money(snap.installmentTotal),
+          estimatedRoutineCash: round2Money(snap.cashTotal),
+          activeInstallmentCount: 0,
+          statementDate: snap.statementDate,
+          dueDate: snap.dueDate,
+          sourceFileName: snap.sourceFileName,
+        };
+      }
+
+      if (cardMonthKey === targetMonthKey) {
+        const instSum = round2Money(
+          cardTxs.filter((t) => t.type === 'taksit').reduce((s, t) => s + t.amount, 0)
+        );
+        const cashSum = round2Money(
+          cardTxs.filter((t) => t.type === 'pesin').reduce((s, t) => s + t.amount, 0)
+        );
+        return {
+          cardId: card.id,
+          bank: card.bank,
+          cardName: card.cardName,
+          maskedLast4,
+          isActual: true,
+          amount: round2Money(card.currentDebt),
+          committedInstallments: instSum,
+          estimatedRoutineCash: cashSum,
+          activeInstallmentCount: cardTxs.filter((t) => t.type === 'taksit').length,
+          statementDate: card.statementDate,
+          dueDate: card.dueDate,
+          sourceFileName: card.sourceFileName,
+        };
+      }
+
+      const relOffset = Math.max(1, monthKeyDiff(targetMonthKey, cardMonthKey));
+      const projectedDates = projectCardCycleDates(card, targetMonthKey, relOffset);
+      let committedInstallments = 0;
+      let activeInstallmentCount = 0;
+      let estimatedRoutineCash = 0;
+
+      for (const tx of cardTxs) {
+        if (tx.type === 'taksit') {
+          const rem = tx.remainingInstallments ?? 0;
+          if (relOffset <= rem) {
+            committedInstallments += tx.remainingUnitAmount ?? tx.amount;
+            activeInstallmentCount += 1;
+          }
+        } else if (
+          tx.type === 'pesin' &&
+          tx.amount > 0 &&
+          ROUTINE_CASH_CATEGORIES.has(tx.category)
+        ) {
+          estimatedRoutineCash += tx.amount;
+        }
+      }
+
+      committedInstallments = round2Money(committedInstallments);
+      estimatedRoutineCash = round2Money(estimatedRoutineCash);
+
+      return {
+        cardId: card.id,
+        bank: card.bank,
+        cardName: card.cardName,
+        maskedLast4,
+        isActual: false,
+        amount: round2Money(committedInstallments + estimatedRoutineCash),
+        committedInstallments,
+        estimatedRoutineCash,
+        activeInstallmentCount,
+        statementDate: projectedDates.statementDate,
+        dueDate: projectedDates.dueDate,
+      };
+    });
+
+    cardRows.sort((a, b) => b.amount - a.amount);
+
+    const actualRows = cardRows.filter((r) => r.isActual);
+    const estimatedRows = cardRows.filter((r) => !r.isActual);
+
+    const actualTotal = round2Money(actualRows.reduce((s, r) => s + r.amount, 0));
+    const estimatedTotal = round2Money(estimatedRows.reduce((s, r) => s + r.amount, 0));
+    const totalAmount = round2Money(actualTotal + estimatedTotal);
+    const committedInstallmentsTotal = round2Money(
+      estimatedRows.reduce((s, r) => s + r.committedInstallments, 0)
+    );
+    const estimatedRoutineCashTotal = round2Money(
+      estimatedRows.reduce((s, r) => s + r.estimatedRoutineCash, 0)
+    );
+
+    const status: FutureMonthForecast['status'] =
+      actualRows.length === cardRows.length
+        ? 'actual'
+        : actualRows.length > 0
+        ? 'partial'
+        : 'estimated';
+
+    const deltaFromCurrent = round2Money(totalAmount - currentTotalDebt);
+    const deltaPctFromCurrent =
+      currentTotalDebt > 0 ? (deltaFromCurrent / currentTotalDebt) * 100 : 0;
+
+    return {
+      offset,
+      monthKey: targetMonthKey,
+      monthLabel: formatMonthKeyLabel(targetMonthKey),
+      status,
+      totalAmount,
+      actualTotal,
+      estimatedTotal,
+      committedInstallmentsTotal,
+      estimatedRoutineCashTotal,
+      actualCardCount: actualRows.length,
+      estimatedCardCount: estimatedRows.length,
+      totalCardCount: cardRows.length,
+      deltaFromCurrent,
+      deltaPctFromCurrent,
+      cards: cardRows,
+    };
+  });
+}
+
 function fmtShortTRY(n: number): string {
   return `${new Intl.NumberFormat('tr-TR', {
     minimumFractionDigits: 2,

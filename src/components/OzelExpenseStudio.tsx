@@ -20,8 +20,12 @@ import {
   STATEMENT_CARDS,
   STATEMENT_TRANSACTIONS,
   buildInstallmentProjection,
+  buildNextTwoMonthsForecast,
   buildSpecificInsights,
   computeStatementAggregates,
+  createStatementSnapshot,
+  getStatementMonthKey,
+  type ActualStatementsByMonth,
   type ExpenseCategory,
   type StatementCardId,
   type StatementCardSummary,
@@ -43,6 +47,7 @@ interface OzelExpenseStudioProps {
 interface StoredStatementsPayload {
   cards: StatementCardSummary[];
   transactions: StatementTransaction[];
+  actualSnapshots?: ActualStatementsByMonth;
 }
 
 interface UploadReportItem {
@@ -175,12 +180,14 @@ function getCardDueCountdown(
 function loadStoredStatements(): {
   cards: StatementCardSummary[];
   transactions: StatementTransaction[];
+  actualSnapshots: ActualStatementsByMonth;
   hasCustomUploads: boolean;
 } {
   if (typeof window === 'undefined') {
     return {
       cards: STATEMENT_CARDS,
       transactions: STATEMENT_TRANSACTIONS,
+      actualSnapshots: {},
       hasCustomUploads: false,
     };
   }
@@ -193,9 +200,14 @@ function loadStoredStatements(): {
         parsed.cards.length > 0 &&
         Array.isArray(parsed.transactions)
       ) {
+        const snapshots =
+          parsed.actualSnapshots && typeof parsed.actualSnapshots === 'object'
+            ? parsed.actualSnapshots
+            : {};
         return {
           cards: parsed.cards,
           transactions: parsed.transactions,
+          actualSnapshots: snapshots,
           hasCustomUploads: true,
         };
       }
@@ -206,6 +218,7 @@ function loadStoredStatements(): {
   return {
     cards: STATEMENT_CARDS,
     transactions: STATEMENT_TRANSACTIONS,
+    actualSnapshots: {},
     hasCustomUploads: false,
   };
 }
@@ -237,6 +250,9 @@ export function OzelExpenseStudio({
   const initialData = useMemo(() => loadStoredStatements(), []);
   const [cards, setCards] = useState<StatementCardSummary[]>(initialData.cards);
   const [transactions, setTransactions] = useState<StatementTransaction[]>(initialData.transactions);
+  const [actualSnapshots, setActualSnapshots] = useState<ActualStatementsByMonth>(
+    initialData.actualSnapshots
+  );
   const [hasCustomUploads, setHasCustomUploads] = useState<boolean>(initialData.hasCustomUploads);
 
   const [activeTab, setActiveTab] = useState<OzelTab>('ozet');
@@ -265,10 +281,19 @@ export function OzelExpenseStudio({
     return () => document.removeEventListener('visibilitychange', syncDay);
   }, []);
 
+  const todayMonthKey = useMemo(() => {
+    const dt = new Date(todayUtcMs);
+    return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}`;
+  }, [todayUtcMs]);
+
   const agg = useMemo(() => computeStatementAggregates(cards, transactions), [cards, transactions]);
   const projection = useMemo(
     () => buildInstallmentProjection(cards, transactions),
     [cards, transactions]
+  );
+  const nextTwoMonthsForecast = useMemo(
+    () => buildNextTwoMonthsForecast(cards, transactions, actualSnapshots, todayMonthKey),
+    [cards, transactions, actualSnapshots, todayMonthKey]
   );
   const insights = useMemo(() => buildSpecificInsights(cards, transactions), [cards, transactions]);
   const cardById = useMemo(() => new Map(cards.map((c) => [c.id, c])), [cards]);
@@ -360,12 +385,14 @@ export function OzelExpenseStudio({
 
   const persistStatements = (
     nextCards: StatementCardSummary[],
-    nextTransactions: StatementTransaction[]
+    nextTransactions: StatementTransaction[],
+    nextSnapshots: ActualStatementsByMonth
   ) => {
     try {
       const payload: StoredStatementsPayload = {
         cards: nextCards,
         transactions: nextTransactions,
+        actualSnapshots: nextSnapshots,
       };
       window.localStorage.setItem(STATEMENTS_STORAGE_KEY, JSON.stringify(payload));
     } catch {
@@ -387,6 +414,10 @@ export function OzelExpenseStudio({
 
     let workingCards = [...cards];
     let workingTxs = [...transactions];
+    const workingSnapshots: ActualStatementsByMonth = {};
+    for (const [mKey, bucket] of Object.entries(actualSnapshots)) {
+      workingSnapshots[mKey] = { ...bucket };
+    }
     const nextPaid = { ...paidCards };
     let paidChanged = false;
     const reports: UploadReportItem[] = [];
@@ -404,17 +435,35 @@ export function OzelExpenseStudio({
       try {
         const res = await parseStatementPdf(file, workingCards);
         const existingIdx = workingCards.findIndex((c) => c.id === res.card.id);
+        const newMonthKey = getStatementMonthKey(res.card.statementDate);
+        const newSnap = createStatementSnapshot(res.card, res.transactions);
+
+        workingSnapshots[newMonthKey] = {
+          ...(workingSnapshots[newMonthKey] || {}),
+          [res.card.id]: newSnap,
+        };
 
         if (existingIdx >= 0) {
           const prevCard = workingCards[existingIdx];
-          workingCards[existingIdx] = res.card;
-          workingTxs = [
-            ...workingTxs.filter((t) => t.cardId !== res.card.id),
-            ...res.transactions,
-          ];
-          if (prevCard.statementDate !== res.card.statementDate) {
-            nextPaid[res.card.id] = false;
-            paidChanged = true;
+          const prevMonthKey = getStatementMonthKey(prevCard.statementDate);
+          if (!workingSnapshots[prevMonthKey]?.[prevCard.id]) {
+            const prevCardTxs = workingTxs.filter((t) => t.cardId === prevCard.id);
+            workingSnapshots[prevMonthKey] = {
+              ...(workingSnapshots[prevMonthKey] || {}),
+              [prevCard.id]: createStatementSnapshot(prevCard, prevCardTxs),
+            };
+          }
+
+          if (newMonthKey >= prevMonthKey) {
+            workingCards[existingIdx] = res.card;
+            workingTxs = [
+              ...workingTxs.filter((t) => t.cardId !== res.card.id),
+              ...res.transactions,
+            ];
+            if (prevCard.statementDate !== res.card.statementDate) {
+              nextPaid[res.card.id] = false;
+              paidChanged = true;
+            }
           }
           reports.push({
             fileName: file.name,
@@ -454,8 +503,9 @@ export function OzelExpenseStudio({
     if (hadSuccess) {
       setCards(workingCards);
       setTransactions(workingTxs);
+      setActualSnapshots(workingSnapshots);
       setHasCustomUploads(true);
-      persistStatements(workingCards, workingTxs);
+      persistStatements(workingCards, workingTxs, workingSnapshots);
       if (paidChanged) {
         setPaidCards(nextPaid);
         try {
@@ -473,6 +523,7 @@ export function OzelExpenseStudio({
   const handleResetToDefaults = () => {
     setCards(STATEMENT_CARDS);
     setTransactions(STATEMENT_TRANSACTIONS);
+    setActualSnapshots({});
     setHasCustomUploads(false);
     setUploadReports([]);
     setSelectedCardFilter('all');
@@ -872,6 +923,167 @@ export function OzelExpenseStudio({
                             {due.label}
                           </span>
                         </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              )}
+
+              {/* Next 2 Months Statement Forecast (Yellow = Estimated, Emerald = Real PDF) */}
+              {nextTwoMonthsForecast.length > 0 && (
+                <section
+                  aria-label="Tahmini gelecek sonraki 2 ayın ekstresi"
+                  className="kindle-page rounded-xl border p-4 sm:p-5 space-y-3.5"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-serif text-sm sm:text-base font-bold">
+                        Sonraki 2 Ayın Ekstresi
+                      </h2>
+                      <span className="forecast-estimated-badge px-2 py-0.5 rounded font-mono text-[10px] font-extrabold tracking-wide">
+                        Sarı = Tahmini
+                      </span>
+                    </div>
+                    <p className="text-[11px] opacity-70">
+                      Ay bittiğinde yeni dönem otomatik eklenir; üstten ilgili ayın PDF ekstresi
+                      yüklendiğinde gerçek değere döner.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                    {nextTwoMonthsForecast.map((month) => {
+                      const isAllActual = month.status === 'actual';
+                      const isPartial = month.status === 'partial';
+                      return (
+                        <article
+                          key={month.monthKey}
+                          className={`rounded-xl border-2 p-3.5 sm:p-4 space-y-3 ${
+                            isAllActual
+                              ? 'forecast-actual-surface'
+                              : 'forecast-estimated-surface'
+                          }`}
+                        >
+                          {/* Month Header */}
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-serif text-base font-bold">
+                                  {month.monthLabel}
+                                </h3>
+                                <span className="font-mono text-[11px] opacity-65 tabular-nums">
+                                  +{month.offset} Ay
+                                </span>
+                              </div>
+                              <p
+                                className={`font-mono text-xl sm:text-2xl font-bold tabular-nums tracking-tight mt-0.5 ${
+                                  isAllActual
+                                    ? 'forecast-actual-text'
+                                    : 'forecast-estimated-text'
+                                }`}
+                              >
+                                {formatTRY(month.totalAmount)}
+                              </p>
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                              {isAllActual ? (
+                                <span className="forecast-actual-badge px-2 py-0.5 rounded font-mono text-[11px] font-extrabold tabular-nums">
+                                  Gerçek PDF ({month.actualCardCount}/{month.totalCardCount})
+                                </span>
+                              ) : isPartial ? (
+                                <>
+                                  <span className="forecast-actual-badge px-2 py-0.5 rounded font-mono text-[10px] font-extrabold tabular-nums">
+                                    Gerçek: {month.actualCardCount}
+                                  </span>
+                                  <span className="forecast-estimated-badge px-2 py-0.5 rounded font-mono text-[10px] font-extrabold tabular-nums">
+                                    Tahmini: {month.estimatedCardCount}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="forecast-estimated-badge px-2 py-0.5 rounded font-mono text-[11px] font-extrabold">
+                                  Tahmini Ekstre
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Composition & Delta Summary */}
+                          <div className="text-[11px] space-y-0.5 tabular-nums">
+                            <p className="font-medium opacity-85">
+                              Bu aya göre{' '}
+                              <strong className="font-mono">
+                                {month.deltaPctFromCurrent > 0 ? '+' : ''}
+                                {month.deltaPctFromCurrent.toFixed(1)}% (
+                                {formatTRY(month.deltaFromCurrent, true)})
+                              </strong>
+                            </p>
+                            {isAllActual ? (
+                              <p className="forecast-actual-text font-semibold">
+                                Tüm kartların bu aya ait gerçek PDF ekstresi doğrulandı.
+                              </p>
+                            ) : isPartial ? (
+                              <p className="opacity-80 font-mono">
+                                Gerçek PDF {formatTRY(month.actualTotal)} + Tahmini{' '}
+                                {formatTRY(month.estimatedTotal)}
+                              </p>
+                            ) : (
+                              <p className="opacity-80 font-mono">
+                                Kesin taksit {formatTRY(month.committedInstallmentsTotal)} +
+                                Tahmini rutin {formatTRY(month.estimatedRoutineCashTotal)}
+                              </p>
+                            )}
+                          </div>
+
+                          {/* Per-Card Breakdown with Kesim & Son Ödeme Dates */}
+                          <div className="pt-2 border-t border-black/10 space-y-1.5">
+                            {month.cards.map((row) => (
+                              <div
+                                key={`${month.monthKey}-${row.cardId}`}
+                                className={`rounded-lg border px-2.5 py-2 flex items-center justify-between gap-2 text-xs ${
+                                  row.isActual
+                                    ? 'forecast-actual-row'
+                                    : 'forecast-estimated-row'
+                                }`}
+                              >
+                                <div className="min-w-0 space-y-0.5">
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="font-semibold truncate">
+                                      {row.bank} · {row.maskedLast4}
+                                    </span>
+                                    <span
+                                      className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold leading-none shrink-0 ${
+                                        row.isActual
+                                          ? 'forecast-actual-badge'
+                                          : 'forecast-estimated-badge'
+                                      }`}
+                                    >
+                                      {row.isActual ? 'Gerçek PDF' : 'Tahmini'}
+                                    </span>
+                                  </div>
+                                  <p className="text-[10px] font-mono font-semibold tabular-nums opacity-85 truncate">
+                                    Kesim: {row.statementDate || '-'} · Son Ödeme:{' '}
+                                    {row.dueDate || '-'}
+                                  </p>
+                                  {!row.isActual && (
+                                    <p className="text-[10px] opacity-65 font-mono tabular-nums truncate">
+                                      Taksit {formatTRY(row.committedInstallments)} · Rutin{' '}
+                                      {formatTRY(row.estimatedRoutineCash)}
+                                    </p>
+                                  )}
+                                </div>
+                                <span
+                                  className={`font-mono font-bold tabular-nums whitespace-nowrap shrink-0 ${
+                                    row.isActual
+                                      ? 'forecast-actual-text'
+                                      : 'forecast-estimated-text'
+                                  }`}
+                                >
+                                  {formatTRY(row.amount)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </article>
                       );
                     })}
                   </div>
