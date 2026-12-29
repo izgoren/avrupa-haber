@@ -1,10 +1,10 @@
-import imgEnWeek1 from '../assets/images/story_en_week1_village_1798403857333.jpg';
-import imgEnWeek2 from '../assets/images/story_en_week2_hospital_1798403858501.jpg';
+import imgEnWeek1 from '../assets/images/story_en_week1_mosque_1798527405765.jpg';
+import imgEnWeek2 from '../assets/images/story_en_week2_hospital_kizilay_1798527408809.jpg';
 import imgEnWeek3 from '../assets/images/story_en_week3_city_1798403859134.jpg';
-import imgEnLongScene1 from '../assets/images/story_en_long_village_morning_1798457307200.jpg';
+import imgEnLongScene1 from '../assets/images/story_en_long_village_mosque_1798527410757.jpg';
 import imgEnLongScene2 from '../assets/images/story_en_long_school_class_1798457305080.jpg';
-import imgEnLongScene3 from '../assets/images/story_en_long_town_hospital_1798457309108.jpg';
-import imgEnLongScene4 from '../assets/images/story_en_long_creative_city_1798457309627.jpg';
+import imgEnLongScene3 from '../assets/images/story_en_long_hospital_kizilay_1798527409672.jpg';
+import imgEnLongScene4 from '../assets/images/story_en_long_city_mosque_1798527408032.jpg';
 import imgEnLongScene5 from '../assets/images/story_en_long_evening_home_1798457310186.jpg';
 import imgArWeek1 from '../assets/images/story_ar_week1_sea_1798403858946.jpg';
 import imgArWeek2 from '../assets/images/story_ar_week2_garden_1798403860318.jpg';
@@ -69,7 +69,7 @@ export const DR_MAC1_STORIES: DrMacStory[] = [
       'Belirti eki (the), tekil ve çoğul isim cümleleri (is / are), iki sıfatı veya iki özneyi “and” ile bağlama.',
     imageSrc: imgEnWeek1,
     imageAlt:
-      'Güneşli yeşil bir köy, temiz bahçeli taş bir ev, yakında bir okul ve bahçede gülümseyen çocuklar',
+      'Güneşli yeşil bir köy, arka planda beyaz taş cami, temiz bahçeli ev, yakında bir okul ve bahçede gülümseyen çocuklar',
     sceneCaption: 'Köyde güneşli bir sabah: temiz bahçe, yakın okul ve mutlu çocuklar.',
     vocab: [
       { word: 'village', tr: 'köy' },
@@ -140,16 +140,16 @@ export const DR_MAC1_STORIES: DrMacStory[] = [
   {
     id: 'en-story-w1-2',
     variant: 'dr-mac',
-    weekScopeLabel: '1–2. Hafta (Kümülatif)',
+    weekScopeLabel: '2. Hafta',
     chapterNo: 2,
     titleTarget: 'The Doctor, the Teacher, and the Hospital',
     titleTr: 'Doktor, Öğretmen ve Hastane',
-    subtitle: '1–2. Hafta Kümülatif · the + a / an + Soru Cümlesi',
+    subtitle: '2. Hafta · the + a / an + Soru Cümlesi',
     grammarSummary:
       '1. hafta isim cümlelerine ek olarak belirtisizlik eki (a / an) ve yardımcı fiili başa alarak soru sorma (Is / Are ...?).',
     imageSrc: imgEnWeek2,
     imageAlt:
-      'Temiz bir hastane ve yakınındaki okul önünde gülümseyen doktor, öğretmen ve mühendis',
+      'Kızılay amblemli temiz bir hastane, arka planda cami ve okul önünde gülümseyen doktor, öğretmen ve mühendis',
     sceneCaption: 'Köyden kasabaya yolculuk: doktor, öğretmen, mühendis ve yeni hastane.',
     vocab: [
       { word: 'hospital', tr: 'hastane' },
@@ -361,7 +361,7 @@ export const DR_MAC1_STORIES: DrMacStory[] = [
         titleTr: 'Doktor, Hemşire ve Dişçi',
         imageSrc: imgEnLongScene3,
         imageAlt:
-          'Çiçekli temiz bir kasaba hastanesi avlusunda uzun boylu güler yüzlü doktor, nazik hemşire, neşeli dişçi ve iki küçük kardeş',
+          'Kızılay amblemli çiçekli temiz bir kasaba hastanesi avlusunda uzun boylu güler yüzlü doktor, nazik hemşire, neşeli dişçi ve iki küçük kardeş',
         caption:
           'Kasaba hastanesinin çiçekli bahçesinde cömert doktor, nazik hemşire ve güler yüzlü dişçi çocukları karşılıyor.',
       },
@@ -717,11 +717,11 @@ export const DR_MAC2_STORIES: DrMacStory[] = [
   {
     id: 'ar-story-w1-2',
     variant: 'dr-mac-2',
-    weekScopeLabel: '1–2. Hafta (Kümülatif)',
+    weekScopeLabel: '2. Hafta',
     chapterNo: 2,
     titleTarget: 'حَدِيقَةُ الْمَدْرَسَةِ وَقَلَمُ الطِّفْلِ',
     titleTr: 'Okulun Bahçesi ve Çocuğun Kalemi',
-    subtitle: '1–2. Hafta Kümülatif · İsim Cümlesi + İsim Tamlaması (İzafet)',
+    subtitle: '2. Hafta · İsim Cümlesi + İsim Tamlaması (İzafet)',
     grammarSummary:
       '1. hafta isim/sıfat yapılarına ek olarak 2. hafta isim tamlaması: muzaf “الـ” almaz, muzafun ileyh kesralı (i) okunur.',
     imageSrc: imgArWeek2,
@@ -787,11 +787,11 @@ export const DR_MAC2_STORIES: DrMacStory[] = [
   {
     id: 'ar-story-w1-3',
     variant: 'dr-mac-2',
-    weekScopeLabel: '1–3. Hafta (Kümülatif)',
+    weekScopeLabel: '3. Hafta',
     chapterNo: 3,
     titleTarget: 'أَيْنَ السَّمَكُ الْأَحْمَرُ؟',
     titleTr: 'Kırmızı Balık Nerede?',
-    subtitle: '1–3. Hafta Kümülatif · Soru Edatları ve لَيْسَ (Değildir)',
+    subtitle: '3. Hafta · Soru Edatları ve لَيْسَ (Değildir)',
     grammarSummary:
       '1–2. hafta konularına ek olarak 3. hafta soru edatları (هَلْ، أَيْنَ، مَنْ، كَيْفَ، كَمْ، أَيُّ) ve olumsuzluk fiili (لَيْسَ / لَيْسَتْ).',
     imageSrc: imgArWeek1,

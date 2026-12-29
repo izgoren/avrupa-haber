@@ -64,6 +64,8 @@ interface UploadReportItem {
 
 const PAID_STORAGE_KEY = 'avrupa-pusula:ozel-paid-cards-2026-12';
 const STATEMENTS_STORAGE_KEY = 'avrupa-pusula:ozel-statements-store-v1';
+const SALARY_DAY_STORAGE_KEY = 'avrupa-pusula:ozel-salary-day-v1';
+const CUTOFF_APPLIED_STORAGE_KEY = 'avrupa-pusula:ozel-cutoff-applied-v1';
 
 const KINDLE_THEME_LABELS: Record<KindleTheme, string> = {
   paper: 'Kağıt',
@@ -241,6 +243,64 @@ function loadPaidCards(): Record<StatementCardId, boolean> {
   return {};
 }
 
+function loadSalaryDay(): number {
+  if (typeof window === 'undefined') return 15;
+  try {
+    const raw = Number(window.localStorage.getItem(SALARY_DAY_STORAGE_KEY));
+    if (Number.isInteger(raw) && raw >= 1 && raw <= 28) return raw;
+  } catch {
+    // ignore
+  }
+  return 15;
+}
+
+function loadAppliedCutoffs(): Record<StatementCardId, boolean> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = window.localStorage.getItem(CUTOFF_APPLIED_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const result: Record<StatementCardId, boolean> = {};
+      for (const [k, v] of Object.entries(parsed)) {
+        result[k] = Boolean(v);
+      }
+      return result;
+    }
+  } catch {
+    // ignore
+  }
+  return {};
+}
+
+function extractTrDay(dateStr?: string): number | null {
+  if (!dateStr) return null;
+  const m = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(dateStr.trim());
+  if (!m) return null;
+  const day = Number(m[1]);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+}
+
+function wrapSafeMonthDay(day: number): number {
+  const mod = (((day - 1) % 28) + 28) % 28;
+  return mod + 1;
+}
+
+function inferCardGraceDays(card: StatementCardSummary): number {
+  const nextStmt = parseDateToUtcDayMs(card.nextStatementDate);
+  const nextDue = parseDateToUtcDayMs(card.nextDueDate);
+  if (nextStmt !== null && nextDue !== null) {
+    const diff = Math.round((nextDue - nextStmt) / 86_400_000);
+    if (diff >= 4 && diff <= 12) return diff;
+  }
+  const stmt = parseDateToUtcDayMs(card.statementDate);
+  const due = parseDateToUtcDayMs(card.dueDateIso) ?? parseDateToUtcDayMs(card.dueDate);
+  if (stmt !== null && due !== null) {
+    const diff = Math.round((due - stmt) / 86_400_000);
+    if (diff >= 4 && diff <= 12) return diff;
+  }
+  return 10;
+}
+
 export function OzelExpenseStudio({
   onLock,
   onExitDers,
@@ -263,6 +323,10 @@ export function OzelExpenseStudio({
   const [sortBy, setSortBy] = useState<'amount-desc' | 'date-desc'>('amount-desc');
   const [paidCards, setPaidCards] = useState<Record<StatementCardId, boolean>>(() =>
     loadPaidCards()
+  );
+  const [salaryDay, setSalaryDay] = useState<number>(() => loadSalaryDay());
+  const [appliedCutoffs, setAppliedCutoffs] = useState<Record<StatementCardId, boolean>>(() =>
+    loadAppliedCutoffs()
   );
 
   const [isParsingPdf, setIsParsingPdf] = useState<boolean>(false);
@@ -302,6 +366,76 @@ export function OzelExpenseStudio({
     () => [...cards].sort((a, b) => a.dueDateIso.localeCompare(b.dueDateIso)),
     [cards]
   );
+
+  // Salary-aligned statement cut-off optimizer ranked from most-used card forward
+  const cutoffPlan = useMemo(() => {
+    const txCountByCard = new Map<StatementCardId, number>();
+    for (const tx of transactions) {
+      txCountByCard.set(tx.cardId, (txCountByCard.get(tx.cardId) || 0) + 1);
+    }
+    const ranked = [...cards].sort((a, b) => {
+      const countDiff = (txCountByCard.get(b.id) || 0) - (txCountByCard.get(a.id) || 0);
+      if (countDiff !== 0) return countDiff;
+      return Math.max(b.currentDebt, b.previousBalance) - Math.max(a.currentDebt, a.previousBalance);
+    });
+
+    const step = ranked.length <= 5 ? 3 : 2;
+    return ranked.map((card, index) => {
+      const txCount = txCountByCard.get(card.id) || 0;
+      const graceDays = inferCardGraceDays(card);
+      const currentCutoffDay = extractTrDay(card.statementDate);
+      const currentDueDay = extractTrDay(card.dueDate);
+      const targetDueDay = wrapSafeMonthDay(salaryDay + 3 + index * step);
+      const recommendedCutoffDay = wrapSafeMonthDay(targetDueDay - graceDays);
+      const bestSpendStartDay = wrapSafeMonthDay(recommendedCutoffDay + 1);
+
+      let reasonNote = `Maaştan ${3 + index * step} gün sonra ödeme · Ayın ${bestSpendStartDay}'inden sonra ~${30 + graceDays} gün vade`;
+      if (card.monthlyInterestRate >= 4) {
+        reasonNote = `En yüksek faiz (%${card.monthlyInterestRate.toFixed(2)}) · ${graceDays} gün vade ile maaş sonrası güvenli kapanış`;
+      } else if (card.interestAndFees > 0) {
+        reasonNote = `Önceki dönem ${formatTRY(card.interestAndFees)} faiz oluştu · Maaş sonrası tek seferde kapanır`;
+      } else if (card.minPaymentRatePct >= 100) {
+        reasonNote = `Asgari %100 kart · Maaş sonrası pencerede risksiz tam ödeme`;
+      } else if (index === 0) {
+        reasonNote = `Ana kart · Maaştan 3 gün sonra güvenli ödeme, ayın ${bestSpendStartDay}'i sonrası ~40 gün vade`;
+      }
+
+      return {
+        rank: index + 1,
+        card,
+        txCount,
+        graceDays,
+        currentCutoffDay,
+        currentDueDay,
+        recommendedCutoffDay,
+        targetDueDay,
+        bestSpendStartDay,
+        reasonNote,
+      };
+    });
+  }, [cards, transactions, salaryDay]);
+
+  const handleSalaryDayChange = (nextDay: number) => {
+    const clamped = Math.max(1, Math.min(28, Math.round(nextDay)));
+    setSalaryDay(clamped);
+    try {
+      window.localStorage.setItem(SALARY_DAY_STORAGE_KEY, String(clamped));
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleCutoffApplied = (cardId: StatementCardId) => {
+    setAppliedCutoffs((prev) => {
+      const next = { ...prev, [cardId]: !prev[cardId] };
+      try {
+        window.localStorage.setItem(CUTOFF_APPLIED_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const dueCountdownByCardId = useMemo(() => {
     const map = new Map<StatementCardId, DueCountdownInfo>();
@@ -2065,6 +2199,96 @@ export function OzelExpenseStudio({
                   );
                 })}
               </div>
+
+              {/* Salary-Aligned Statement Cut-Off Date Planner */}
+              <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="font-serif text-base sm:text-lg font-bold tracking-tight">
+                      Maaş Gününe Göre Kesim Tarihi Düzeni
+                    </h3>
+                    <p className="text-xs opacity-75 leading-relaxed">
+                      Kartlarınız en çok kullandığınızdan aza doğru sıralandı. Tüm son ödemeler maaş
+                      gününden 3 gün sonrasından başlayarak kademeli dizilir.
+                    </p>
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 shrink-0 text-xs font-semibold">
+                    <span className="opacity-75">Maaş Günü:</span>
+                    <select
+                      aria-label="Maaş günü seç"
+                      value={salaryDay}
+                      onChange={(e) => handleSalaryDayChange(Number(e.target.value))}
+                      className="min-h-[38px] px-2.5 rounded-lg border border-black/15 bg-white text-slate-900 font-mono text-xs font-bold cursor-pointer"
+                    >
+                      {Array.from({ length: 28 }, (_, idx) => idx + 1).map((day) => (
+                        <option key={day} value={day}>
+                          Her ayın {day}&apos;i
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="overflow-x-auto -mx-4 sm:-mx-5 px-4 sm:px-5">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead>
+                      <tr className="border-b border-black/10 text-[11px] opacity-65">
+                        <th className="py-2 pr-3 font-semibold">Sıra &amp; Kart</th>
+                        <th className="py-2 px-2.5 font-semibold whitespace-nowrap">Mevcut</th>
+                        <th className="py-2 px-2.5 font-semibold whitespace-nowrap">Önerilen Kesim</th>
+                        <th className="py-2 px-2.5 font-semibold whitespace-nowrap">Yeni Son Ödeme</th>
+                        <th className="py-2 pl-2.5 font-semibold text-right whitespace-nowrap">Durum</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-black/10">
+                      {cutoffPlan.map((row) => {
+                        const isApplied = Boolean(appliedCutoffs[row.card.id]);
+                        return (
+                          <tr
+                            key={row.card.id}
+                            className={isApplied ? 'opacity-60' : 'hover:bg-black/[0.02]'}
+                          >
+                            <td className="py-2.5 pr-3">
+                              <div className="font-semibold">
+                                #{row.rank} · {row.card.bank} ({row.card.maskedNo.slice(-4)})
+                              </div>
+                              <div className="text-[11px] opacity-70">
+                                {row.txCount} işlem · {formatTRY(row.card.currentDebt)} · {row.reasonNote}
+                              </div>
+                            </td>
+                            <td className="py-2.5 px-2.5 font-mono text-xs tabular-nums whitespace-nowrap opacity-75">
+                              {row.currentCutoffDay ?? '—'} → {row.currentDueDay ?? '—'}
+                            </td>
+                            <td className="py-2.5 px-2.5 font-mono text-xs sm:text-sm font-bold tabular-nums whitespace-nowrap text-teal-800 dark:text-teal-300">
+                              Ayın {row.recommendedCutoffDay}&apos;i
+                            </td>
+                            <td className="py-2.5 px-2.5 font-mono text-xs sm:text-sm font-semibold tabular-nums whitespace-nowrap">
+                              Ayın {row.targetDueDay}&apos;i
+                              <span className="block text-[10px] font-normal opacity-65">
+                                (+{row.graceDays} gün)
+                              </span>
+                            </td>
+                            <td className="py-2.5 pl-2.5 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                onClick={() => toggleCutoffApplied(row.card.id)}
+                                aria-pressed={isApplied}
+                                className={`min-h-[34px] px-2.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                                  isApplied ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                                }`}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                                <span>{isApplied ? 'Güncellendi' : 'İşaretle'}</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
           )}
         </div>

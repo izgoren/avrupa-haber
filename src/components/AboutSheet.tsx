@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.7.99';
+export const APP_VERSION = '2.8.1';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Sonraki 2 ayın tahmini ekstre alanından PDF Yükle butonu kaldırıldı; ay bittiğinde yeni dönem otomatik eklenip her kart için kesim ve son ödeme tarihleri gösterilir.',
+  'Ödeme Planı sekmesine maaş gününe (varsayılan 15) göre en çok kullanılan karttan ileriye doğru kademeli kesim tarihi düzenleme tablosu eklendi.',
 ];
 
 interface AboutSheetProps {

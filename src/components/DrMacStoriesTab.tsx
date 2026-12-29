@@ -4,14 +4,17 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Download,
   Eye,
   EyeOff,
+  FileText,
   Pause,
   Play,
   Volume2,
 } from './Icons';
 import { getStoriesForVariant, type DrMacStory } from '../data/drMacStories';
 import type { DrMacDeckVariant } from '../utils/drMacVectorStore';
+import { exportStoriesToPdf } from '../utils/storyPdfExport';
 
 interface DrMacStoriesTabProps {
   variant?: DrMacDeckVariant;
@@ -174,6 +177,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
   const [activeSentenceId, setActiveSentenceId] = useState<string | null>(null);
   const [activeAudioLang, setActiveAudioLang] = useState<'target' | 'tr' | null>(null);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
+  const [exportingPdfScope, setExportingPdfScope] = useState<'single' | 'all' | null>(null);
 
   const cancelReadingRef = useRef<boolean>(false);
   const playNonceRef = useRef<number>(0);
@@ -688,9 +692,23 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
     );
   };
 
+  const handleExportPdf = async (scope: 'single' | 'all') => {
+    if (exportingPdfScope) return;
+    setExportingPdfScope(scope);
+    try {
+      const list = scope === 'all' ? stories : [activeStory];
+      await exportStoriesToPdf(list, {
+        includeReading: showReading,
+        includeTurkish: !hideTurkish,
+      });
+    } finally {
+      setExportingPdfScope(null);
+    }
+  };
+
   return (
     <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 pb-safe">
-      {/* Chapter Selector Strip (Weekly Cumulative + Long Illustrated Story) */}
+      {/* Chapter Selector Strip */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           {stories.map((story) => {
@@ -715,9 +733,21 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
           })}
         </div>
 
-        <p className="text-xs font-serif opacity-75 tabular-nums whitespace-nowrap">
-          Kümülatif Hikayeler · {doneCount}/{stories.length} okundu
-        </p>
+        <div className="flex items-center justify-between sm:justify-end gap-2">
+          <p className="text-xs font-serif opacity-75 tabular-nums whitespace-nowrap">
+            Hikayeler · {doneCount}/{stories.length} okundu
+          </p>
+          <button
+            type="button"
+            disabled={exportingPdfScope !== null}
+            onClick={() => void handleExportPdf('all')}
+            title="Bu kurdaki tüm resimli hikayeleri tek PDF dosyası olarak dışarı aktar"
+            className="kindle-btn-secondary min-h-[36px] px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 disabled:opacity-55 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+          >
+            <FileText className="w-3.5 h-3.5 shrink-0" />
+            <span>{exportingPdfScope === 'all' ? 'PDF Hazırlanıyor…' : 'Tümünü PDF'}</span>
+          </button>
+        </div>
       </div>
 
       {/* Main Illustrated Storybook Card */}
@@ -825,7 +855,7 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
               </button>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setShowReading((v) => !v)}
@@ -851,6 +881,16 @@ export function DrMacStoriesTab({ variant = 'dr-mac' }: DrMacStoriesTabProps) {
                     <span>TR Gizle</span>
                   </>
                 )}
+              </button>
+              <button
+                type="button"
+                disabled={exportingPdfScope !== null}
+                onClick={() => void handleExportPdf('single')}
+                title="Bu hikayeyi resimleri ve kelime listesiyle PDF olarak dışarı aktar"
+                className="kindle-btn-secondary min-h-[42px] px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-55 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+              >
+                <Download className="w-3.5 h-3.5 shrink-0" />
+                <span>{exportingPdfScope === 'single' ? 'Hazırlanıyor…' : 'PDF İndir'}</span>
               </button>
             </div>
           </div>

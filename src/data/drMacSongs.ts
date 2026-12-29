@@ -121,60 +121,6 @@ export const DR_MAC_BUILTIN_SONGS: DrMacSong[] = [
       },
     ],
   },
-  {
-    id: 'song-cumulative-2-3',
-    week: 0,
-    group: 'kumulatif',
-    badge: 'Kümülatif · 2–3. Hafta',
-    title: 'The Final Countdown (2–3. Hafta Tam Bölüm)',
-    artist: 'Europe',
-    bpm: 112,
-    beatsPerMeasure: 4,
-    beatStyle: 'rock',
-    youtubeId: '9jK-NcRmVcw',
-    youtubeUrl: 'https://www.youtube.com/watch?v=9jK-NcRmVcw',
-    note: '2. ve 3. haftanın bölümlerini tek akışta ritimle kesintisiz söyleme pratiği.',
-    lines: [
-      {
-        en: "We're leavin' together",
-        speakText: "We're leaving together",
-        tr: 'Birlikte ayrılıyoruz.',
-      },
-      {
-        en: "But still it's farewell",
-        tr: 'Ama yine de bu bir veda',
-      },
-      {
-        en: "And maybe we'll come back",
-        tr: 'Ve belki geri döneriz.',
-      },
-      {
-        en: 'To Earth, who can tell?',
-        tr: "Dünya'ya, kim bilir?",
-      },
-      {
-        en: 'I guess there is no one to blame',
-        tr: 'Sanırım kimseyi suçlamaya gerek yok',
-      },
-      {
-        en: "We're leaving ground (leaving ground)",
-        speakText: "We're leaving ground, leaving ground",
-        tr: 'Yerden ayrılıyoruz (yerden ayrılıyoruz)',
-      },
-      {
-        en: 'Will things ever be the same again?',
-        tr: 'Her şey eskisi gibi olacak mı?',
-      },
-      {
-        en: "It's the final countdown",
-        tr: 'Bu son geri sayım',
-      },
-      {
-        en: 'The final countdown',
-        tr: 'Son geri sayım',
-      },
-    ],
-  },
 ];
 
 const CUSTOM_SONGS_KEY = 'pusula_drmac1_custom_songs_v1';

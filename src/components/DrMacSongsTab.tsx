@@ -123,14 +123,37 @@ export function DrMacSongsTab() {
     []
   );
 
-  const cumulativeSongs = useMemo(
-    () => DR_MAC_BUILTIN_SONGS.filter((s) => s.group === 'kumulatif'),
-    []
-  );
+  // Single cumulative song combining Week 1 through the latest added week (including custom added songs)
+  const cumulativeSongs = useMemo<DrMacSong[]>(() => {
+    const orderedSources = [...weeklySongs, ...customSongs]
+      .filter((s) => s.lines.length > 0)
+      .sort((a, b) => a.week - b.week);
+    if (orderedSources.length < 2) return [];
+    const firstWeek = orderedSources[0].week || 1;
+    const lastWeek = orderedSources[orderedSources.length - 1].week || orderedSources.length;
+    const uniqueArtists = Array.from(new Set(orderedSources.map((s) => s.artist).filter(Boolean)));
+    const combinedLines = orderedSources.flatMap((s) => s.lines);
+    return [
+      {
+        id: 'song-cumulative-all',
+        week: 0,
+        group: 'kumulatif',
+        badge: `Kümülatif · ${firstWeek}–${lastWeek}. Hafta`,
+        title: `Tüm Şarkılar (${firstWeek}–${lastWeek}. Hafta Toplam)`,
+        artist: uniqueArtists.join(' & ') || 'Dr.Mac1',
+        bpm: 96,
+        beatsPerMeasure: 4,
+        beatStyle: 'rock',
+        youtubeUrl: orderedSources[orderedSources.length - 1]?.youtubeUrl || '',
+        note: `${firstWeek}. haftadan ${lastWeek}. haftaya kadar eklenen tüm şarkı satırlarını tek akışta ritimle tekrar edin.`,
+        lines: combinedLines,
+      },
+    ];
+  }, [weeklySongs, customSongs]);
 
   const allSongs = useMemo<DrMacSong[]>(
-    () => [...weeklySongs, ...cumulativeSongs, ...customSongs],
-    [weeklySongs, cumulativeSongs, customSongs]
+    () => [...cumulativeSongs, ...weeklySongs, ...customSongs],
+    [cumulativeSongs, weeklySongs, customSongs]
   );
 
   const activeSong = useMemo<DrMacSong>(
@@ -649,7 +672,7 @@ export function DrMacSongsTab() {
                 ))}
               </optgroup>
               {cumulativeSongs.length > 0 && (
-                <optgroup label="Kümülatif Bölümler">
+                <optgroup label="Kümülatif Bölüm">
                   {cumulativeSongs.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.badge} — {s.title}

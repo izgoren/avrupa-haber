@@ -165,28 +165,26 @@ export function DrMacDailyVoiceDrill({
       }))
       .filter((g) => g.words.length > 0);
 
-    // Cumulative lessons (e.g. Kümülatif: 1–2. Ders) listed first when 2+ lessons exist
+    // Single cumulative lesson combining Lesson 1 through the latest added lesson
     if (lessonWordGroups.length >= 2) {
-      for (let endIdx = lessonWordGroups.length - 1; endIdx >= 1; endIdx--) {
-        const seen = new Set<string>();
-        const combined: DrMacWordEntry[] = [];
-        for (let i = 0; i <= endIdx; i++) {
-          for (const w of lessonWordGroups[i].words) {
-            if (!seen.has(w.id)) {
-              seen.add(w.id);
-              combined.push(w);
-            }
+      const seen = new Set<string>();
+      const combined: DrMacWordEntry[] = [];
+      for (const group of lessonWordGroups) {
+        for (const w of group.words) {
+          if (!seen.has(w.id)) {
+            seen.add(w.id);
+            combined.push(w);
           }
         }
-        const firstNo = lessonWordGroups[0].lesson.lessonNo || 1;
-        const lastNo = lessonWordGroups[endIdx].lesson.lessonNo || endIdx + 1;
-        opts.push({
-          id: `cumulative:${lastNo}`,
-          label: `Kümülatif: ${firstNo}–${lastNo}. Ders (${combined.length} kelime)`,
-          shortLabel: `${firstNo}–${lastNo}. Ders (Kümülatif)`,
-          words: combined,
-        });
       }
+      const firstNo = lessonWordGroups[0].lesson.lessonNo || 1;
+      const lastNo = lessonWordGroups[lessonWordGroups.length - 1].lesson.lessonNo || lessonWordGroups.length;
+      opts.push({
+        id: `cumulative:${lastNo}`,
+        label: `Kümülatif: ${firstNo}–${lastNo}. Ders (${combined.length} kelime)`,
+        shortLabel: `${firstNo}–${lastNo}. Ders (Kümülatif)`,
+        words: combined,
+      });
     }
 
     for (const { lesson, words } of lessonWordGroups) {

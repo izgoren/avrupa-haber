@@ -1489,53 +1489,50 @@ export function DrMacVocabStudio({
   // Lessons (1. Ders, 2. Ders, 3. Ders, ...)
   const lessons = useMemo<DrMacLesson[]>(() => store?.lessons || [], [store]);
 
-  // Progressive virtual cumulative lessons for Dr.Mac1 & Dr.Mac2 (e.g. 1–3. Ders, 1–2. Ders), newest first
+  // Single cumulative lesson combining all added lessons from Lesson 1 to the latest added lesson
   const cumulativeLessonsVirtual = useMemo<DrMacLesson[]>(() => {
     if (lessons.length <= 1) return [];
-    const list: DrMacLesson[] = [];
-    for (let count = lessons.length; count >= 2; count--) {
-      const slice = lessons.slice(0, count);
-      const seen = new Set<string>();
-      const wordIds: string[] = [];
-      const pairs: [string, string][] = [];
-      for (const lesson of slice) {
-        for (const id of lesson.wordIds) {
-          if (!seen.has(id)) {
-            seen.add(id);
-            wordIds.push(id);
-          }
-        }
-        if (lesson.pairs) {
-          pairs.push(...lesson.pairs);
+    const seen = new Set<string>();
+    const wordIds: string[] = [];
+    const pairs: [string, string][] = [];
+    for (const lesson of lessons) {
+      for (const id of lesson.wordIds) {
+        if (!seen.has(id)) {
+          seen.add(id);
+          wordIds.push(id);
         }
       }
-      const firstNo = slice[0].lessonNo;
-      const lastNo = slice[slice.length - 1].lessonNo;
-      const isLatest = count === lessons.length;
-      list.push({
-        id: isLatest ? ALL_LESSONS_ID : `${CUMULATIVE_PREFIX}${count}`,
+      if (lesson.pairs) {
+        pairs.push(...lesson.pairs);
+      }
+    }
+    const firstNo = lessons[0].lessonNo;
+    const lastNo = lessons[lessons.length - 1].lessonNo;
+    return [
+      {
+        id: ALL_LESSONS_ID,
         lessonNo: 0,
         title: `${firstNo}–${lastNo}. Ders`,
-        subtitle: isLatest ? 'Kümülatif (Tümü)' : 'Kümülatif',
-        note: `${firstNo}. dersten ${lastNo}. derse kadar kelimeler birlikte çalışılır.`,
+        subtitle: 'Kümülatif (Tümü)',
+        note: `${firstNo}. dersten ${lastNo}. derse kadar eklenen tüm kelimeler birlikte çalışılır.`,
         wordIds,
         pairs,
-      });
-    }
-    return list;
+      },
+    ];
   }, [lessons]);
 
-  // Latest cumulative lesson covering all added lessons in Dr.Mac1 (e.g. 1–3. Ders)
+  // Single cumulative lesson covering all added lessons from Lesson 1 onward
   const allAddedLessonsVirtual = cumulativeLessonsVirtual[0] || null;
 
   const findLessonById = useCallback(
     (id: string | null | undefined): DrMacLesson | null => {
       if (!id) return null;
-      const cumHit = cumulativeLessonsVirtual.find((c) => c.id === id);
-      if (cumHit) return cumHit;
+      if (isCumulativeLessonId(id)) {
+        return allAddedLessonsVirtual;
+      }
       return lessons.find((l) => l.id === id) || null;
     },
-    [cumulativeLessonsVirtual, lessons]
+    [allAddedLessonsVirtual, lessons]
   );
 
   const wordLessonTitleMap = useMemo<Map<string, string>>(() => {
@@ -2453,7 +2450,7 @@ export function DrMacVocabStudio({
         }`}
       >
         {cumulativeLessonsVirtual.length > 0 && (
-          <optgroup label="Kümülatif Dersler">
+          <optgroup label="Kümülatif Ders">
             {cumulativeLessonsVirtual.map((cum) => (
               <option key={cum.id} value={cum.id}>
                 Kümülatif: {cum.title} ({cum.wordIds.length})

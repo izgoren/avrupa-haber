@@ -77,13 +77,6 @@ const WEEK_OPTIONS: {
     group: 'kumulatif',
   },
   {
-    id: 'kumulatif-1-2',
-    label: 'Kümülatif: 1–2. Hafta',
-    heading: '1–2. Hafta (Kümülatif · 1. ve 2. Video)',
-    videoTopic: 'İsim Cümlesi (the) + Belirtisizlik Eki (a / an) + Soru Cümlesi',
-    group: 'kumulatif',
-  },
-  {
     id: 'hafta-3',
     label: '3. Hafta — Olumsuz Cümle',
     heading: '3. Hafta (1. Kur · 3. Video)',
@@ -125,20 +118,6 @@ const ARABIC_WEEK_OPTIONS: {
     label: 'Kümülatif: 1–4. Hafta',
     heading: '1–4. Hafta (Kümülatif · Arapça 1. Kur)',
     videoTopic: 'İsim Cümlesi + İsim Tamlaması + Soru Edatları + Mazi Fiiller & Yer-Yön',
-    group: 'kumulatif',
-  },
-  {
-    id: 'kumulatif-1-3',
-    label: 'Kümülatif: 1–3. Hafta',
-    heading: '1–3. Hafta (Kümülatif · 1., 2. ve 3. Ders)',
-    videoTopic: 'İsim Cümlesi + İsim Tamlaması + Soru Edatları & Leyse (لَيْسَ)',
-    group: 'kumulatif',
-  },
-  {
-    id: 'kumulatif-1-2',
-    label: 'Kümülatif: 1–2. Hafta',
-    heading: '1–2. Hafta (Kümülatif · 1. ve 2. Ders)',
-    videoTopic: 'İsim Cümlesi + Sıfat Tamlaması + İsim Tamlaması (İzafet)',
     group: 'kumulatif',
   },
   {
@@ -922,13 +901,13 @@ export function DrMacSentenceStudio({
             onChange={(e) => {
               const next = e.target.value as SentenceWeekScope;
               setWeekScope(next);
-              if (next === 'kumulatif-1-3' || next === 'kumulatif-1-2' || next === 'sozluk') {
+              if (next === 'kumulatif-1-4' || next === 'kumulatif-1-3' || next === 'sozluk') {
                 setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
               }
             }}
             className="h-8 max-w-full min-w-[210px] sm:min-w-[250px] px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
           >
-            <optgroup label="Kümülatif Dersler">
+            <optgroup label="Kümülatif Ders">
               {visibleWeekOptions.filter((w) => w.group === 'kumulatif').map((opt) => (
                 <option key={opt.id} value={opt.id}>
                   {opt.label}
