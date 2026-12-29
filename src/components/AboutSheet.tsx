@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.8.6';
+export const APP_VERSION = '2.9.0';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'İzgören Harita defter notlarındaki eksik 9 iş kaydı (4 faturasız gelir · 112.595 TL, MKP Güvem 10.820 TL kalan alacak, mahkeme ve "İş yapma" uyarıları) sisteme ve yıllık analize işlendi.',
+  'Uygulama kararlı hale getirildi ve bazı önemli gördüğümüz güncellemeler yapılmıştır.',
 ];
 
 interface AboutSheetProps {

@@ -122,6 +122,20 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
+              urlPattern: /\/data\/vectors\/.*\.json$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'course-vectors-cache-v2',
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /\/data\/dsi2026\/.*\.json$/i,
               handler: 'CacheFirst',
               options: {

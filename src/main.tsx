@@ -38,6 +38,7 @@ try {
                 (name) =>
                   name.includes('api-data-cache') ||
                   name.includes('news-api-cache') ||
+                  (name.startsWith('course-vectors-cache') && name !== 'course-vectors-cache-v2') ||
                   (name.startsWith('drmac-audio-pack-cache-') && name !== 'drmac-audio-pack-cache-v9')
               )
               .map((name) => caches.delete(name))

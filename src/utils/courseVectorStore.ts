@@ -64,7 +64,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Bina ve Yapım Bilgisi — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Bina ve Yapım Kitabı (7 Ünite + Sözlük)',
     dataPath: 'data/vectors/bina-yapim.json',
-    sourcePdf: 'assets/aistudio/B_NA_VE_YAPIM_B_LG_S__-_Kitap_624f76ef.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kavram, kanun veya yapı elemanı arayın (ör. radye temel, parçalı blok, 4708, tünel kalıp)...',
     quickChips: [
@@ -83,7 +83,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Bankalarda Kredi Yönetimi — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Bankalarda Kredi Yönetimi Kitabı (8 Ünite)',
     dataPath: 'data/vectors/banka-kredi.json',
-    sourcePdf: 'assets/aistudio/BANKALARDA_KRED__Y_NET_M__-_Kitap_1b25b4a1.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kavram, kanun veya kredi türü arayın (ör. cari rasyo, spot kredi, akreditif, Basel III)...',
     quickChips: [
@@ -102,7 +102,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Hukukun Temel Kavramları — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Hukukun Temel Kavramları Kitabı (8 Ünite + Sözlük)',
     dataPath: 'data/vectors/hukuk-temel.json',
-    sourcePdf: 'assets/aistudio/HUKUKUN_TEMEL_KAVRAMLARI_-_Kitap_e14ea63e.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Hukuk kavramı, yaptırım veya mahkeme arayın (ör. mutlak butlan, cebri icra, iyiniyet, istinaf)...',
     quickChips: [
@@ -121,7 +121,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Atatürk İlkeleri ve İnkılap Tarihi I — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Atatürk İlkeleri ve İnkılap Tarihi I Kitabı (8 Ünite)',
     dataPath: 'data/vectors/ataturk-ilkeleri.json',
-    sourcePdf: 'assets/aistudio/ATAT_RK__LKELER__VE__NKILAP_TAR_H__I_-_Kitap_3b9c4c51.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kongre, antlaşma veya kavram arayın (ör. Mondros, Amasya Genelgesi, Misak-ı Millî, Lozan, Montrö)...',
     quickChips: [
@@ -140,7 +140,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'İktisada Giriş — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'İktisada Giriş Kitabı (8 Ünite + Sözlük)',
     dataPath: 'data/vectors/iktisada-giris.json',
-    sourcePdf: 'assets/aistudio/_KT_SADA_G_R___-_Kitap_0f2b34f3.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kavram, eğri veya politika arayın (ör. fırsat maliyeti, esneklik, GSYİH, çoğaltan, tam rekabet)...',
     quickChips: [
@@ -159,7 +159,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Genel İşletme — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Genel İşletme Kitabı (8 Ünite)',
     dataPath: 'data/vectors/genel-isletme.json',
-    sourcePdf: 'assets/aistudio/GENEL___LETME_-_Kitap_f20debf5.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kavram, fonksiyon veya analiz arayın (ör. üretim faktörleri, açık sistem, sosyal sorumluluk, pazarlama karması)...',
     quickChips: [
@@ -178,7 +178,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Davranış Bilimleri I — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Davranış Bilimleri I Kitabı (8 Ünite)',
     dataPath: 'data/vectors/davranis-bilimleri.json',
-    sourcePdf: 'assets/aistudio/DAVRANI__B_L_MLER__I_-_Kitap_c2b265e2.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kuram, sosyolog veya kavram arayın (ör. sosyolojik imgelem, anomi, etnosantrizm, kast sistemi, kırık camlar)...',
     quickChips: [
@@ -197,7 +197,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'Genel Muhasebe I — Anadolu Üniversitesi AÖF Ders Kitabı',
     shortLabel: 'Genel Muhasebe I Kitabı (8 Ünite + Sözlük)',
     dataPath: 'data/vectors/genel-muhasebe.json',
-    sourcePdf: 'assets/aistudio/GENEL_MUHASEBE_I_-_Kitap_8f68a040.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'Kavram, hesap kodu veya tablo arayın (ör. temel muhasebe eşitliği, bilanço, 102 Bankalar, kesin mizan, devamlı envanter)...',
     quickChips: [
@@ -216,7 +216,7 @@ export const COURSE_VECTOR_CATALOG: Partial<Record<CourseId, CourseVectorCatalog
     bookTitle: 'İngilizce I — AÖF Çıkmış Sınav Soruları & Konu Vektör İndeksi',
     shortLabel: 'İngilizce I Vektör İndeksi (8 Ünite + 459 Soru + Sözlük)',
     dataPath: 'data/vectors/ingilizce-1.json',
-    sourcePdf: 'assets/aistudio/_NG_L_ZCE_I_-___km___S_nav_Sorular___11__b1e06051.pdf',
+    sourcePdf: '',
     searchPlaceholder:
       'İngilizce kalıp, zaman veya kelime arayın (ör. simple present, what time, soap opera, there are, how often, possessive)...',
     quickChips: [
@@ -638,6 +638,20 @@ export async function loadCourseVectorStore(courseId: CourseId): Promise<CourseV
         throw new Error(`Kitap vektör verisi yüklenemedi (${res.status}).`);
       }
       const data = (await res.json()) as CourseVectorStore;
+      if (Array.isArray(data.chunks) && Array.isArray(data.units)) {
+        const unitMap = new Map<number, string>();
+        for (const u of data.units) {
+          unitMap.set(u.unitNo, u.title);
+        }
+        for (const chunk of data.chunks) {
+          if (!chunk.unitTitle) {
+            chunk.unitTitle = unitMap.get(chunk.unitNo) || (chunk.unitNo === 0 ? 'Sözlük' : `Ünite ${chunk.unitNo}`);
+          }
+          if (!chunk.section) {
+            chunk.section = chunk.unitNo === 0 ? 'Sözlük' : `Ünite ${chunk.unitNo}`;
+          }
+        }
+      }
       vectorStoreCache.set(courseId, data);
       vectorStorePromises.delete(courseId);
       return data;

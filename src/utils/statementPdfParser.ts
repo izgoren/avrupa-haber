@@ -1,4 +1,3 @@
-import { getDocumentProxy } from 'unpdf';
 import type {
   ExpenseCategory,
   StatementCardSummary,
@@ -321,6 +320,7 @@ function cleanMerchantGroup(raw: string): string {
 }
 
 async function extractPdfRows(data: Uint8Array): Promise<PdfRow[]> {
+  const { getDocumentProxy } = await import('unpdf');
   const pdf = await getDocumentProxy(data);
   const allRows: PdfRow[] = [];
 

@@ -17,7 +17,6 @@ import {
   DEFAULT_INCOME_ENTRIES,
   DEFAULT_INVOICES,
   DEFAULT_NOTEBOOK_JOBS,
-  NOTEBOOK_IMAGE_PATH,
   extractVehicleExpenses,
   mergeAccountingPayments,
   mergeBusinessIncomes,
@@ -1747,7 +1746,7 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
               onClick={() => setShowNotebookPhoto((prev) => !prev)}
               className="kindle-btn-secondary min-h-[36px] px-3 rounded-lg text-xs font-semibold whitespace-nowrap cursor-pointer"
             >
-              {showNotebookPhoto ? 'Fotoğrafı Gizle' : 'Defter Fotoğrafı'}
+              {showNotebookPhoto ? 'Vektör Özeti Gizle' : 'Defter Özeti (Vektör)'}
             </button>
             <button
               type="button"
@@ -1804,17 +1803,65 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
           </div>
         </div>
 
-        {/* Collapsible Handwritten Notebook Photo Reference */}
+        {/* Collapsible Lightweight Vector Notebook Summary */}
         {showNotebookPhoto && (
-          <div className="rounded-xl border border-black/10 p-2.5 bg-black/[0.02] space-y-1.5">
-            <p className="text-[11px] font-semibold opacity-70">
-              Orijinal El Yazısı Defter Sayfası (1–21 nolu işler · Teslimat &amp; Tutar notları)
-            </p>
-            <img
-              src={NOTEBOOK_IMAGE_PATH}
-              alt="İzgören Harita el yazısı iş defteri notları"
-              className="w-full max-h-[540px] object-contain rounded-lg border border-black/10 bg-white"
-            />
+          <div className="rounded-xl border border-black/10 p-3 bg-black/[0.02] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-semibold opacity-75">
+                İş Defteri Vektör Özeti (21 Satır · Sıfır PDF / Görsel Yükü)
+              </p>
+              <span className="text-[10px] font-mono opacity-60">21 / 21 işlendi</span>
+            </div>
+            <svg
+              viewBox="0 0 640 132"
+              role="img"
+              aria-label="İzgören Harita 21 satır iş defteri vektör dağılımı"
+              className="w-full h-auto rounded-lg border border-black/10 bg-white dark:bg-slate-900/70"
+            >
+              <text x="16" y="24" fontSize="11" fontWeight="700" fill="currentColor" opacity="0.75">
+                21 Satır Defter Kaydı Dağılımı
+              </text>
+              {/* Proportional stacked horizontal bar (total width 608px for 21 rows) */}
+              <rect x="16" y="36" width="347" height="22" rx="4" fill="#0f766e" />
+              <rect x="366" y="36" width="115" height="22" rx="4" fill="#059669" />
+              <rect x="484" y="36" width="29" height="22" rx="4" fill="#d97706" />
+              <rect x="516" y="36" width="56" height="22" rx="4" fill="#64748b" />
+              <rect x="575" y="36" width="49" height="22" rx="4" fill="#e11d48" />
+
+              <text x="189" y="51" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#ffffff">
+                12 Faturalı (e-Arşiv)
+              </text>
+              <text x="423" y="51" textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#ffffff">
+                4 Faturasız
+              </text>
+              <text x="498" y="51" textAnchor="middle" fontSize="10" fontWeight="700" fill="#ffffff">
+                1
+              </text>
+              <text x="544" y="51" textAnchor="middle" fontSize="10" fontWeight="700" fill="#ffffff">
+                2
+              </text>
+              <text x="599" y="51" textAnchor="middle" fontSize="10" fontWeight="700" fill="#ffffff">
+                2
+              </text>
+
+              {/* Vector legend */}
+              <g fontSize="10.5" fill="currentColor" opacity="0.82">
+                <rect x="16" y="76" width="10" height="10" rx="2" fill="#0f766e" />
+                <text x="31" y="85">12 Faturalı İş (DAP#03–#14 · 387.600 TL)</text>
+
+                <rect x="278" y="76" width="10" height="10" rx="2" fill="#059669" />
+                <text x="293" y="85">4 Faturasız Gelir (112.595 TL)</text>
+
+                <rect x="488" y="76" width="10" height="10" rx="2" fill="#d97706" />
+                <text x="503" y="85">1 Kalan (10.820 TL)</text>
+
+                <rect x="16" y="100" width="10" height="10" rx="2" fill="#64748b" />
+                <text x="31" y="109">2 Mahkeme / Şantiye (0 TL · Erdek Otel, Kestelek)</text>
+
+                <rect x="330" y="100" width="10" height="10" rx="2" fill="#e11d48" />
+                <text x="345" y="109">2 İş Yapma Uyarısı (Nova Arsa, Halil Yalın)</text>
+              </g>
+            </svg>
           </div>
         )}
 
