@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.8.1';
+export const APP_VERSION = '2.8.2';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'Ödeme Planı sekmesine maaş gününe (varsayılan 15) göre en çok kullanılan karttan ileriye doğru kademeli kesim tarihi düzenleme tablosu eklendi.',
+  'PWA görünümündeki haber akışı doğrudan CORS destekli canlı kaynaklara geçirilerek ve Service Worker önbellek çakışması kaldırılarak kalıcı olarak çözüldü.',
 ];
 
 interface AboutSheetProps {

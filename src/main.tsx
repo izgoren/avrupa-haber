@@ -12,6 +12,11 @@ const LEGACY_NEWS_CACHE_KEYS = [
   'pusula_fb_bursa_v1',
   'pusula_fb_overview_v2',
   'pusula_fb_bursa_v2',
+  'pusula_fb_overview_v3',
+  'pusula_fb_bursa_v3',
+  'pusula_fb_overview_v4',
+  'pusula_fb_bursa_v4',
+  'pusula_fb_us_regions_v1',
   'pusula_fb_markets_v1',
 ];
 

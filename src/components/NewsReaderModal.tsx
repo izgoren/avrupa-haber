@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowLeft, BookOpen, ExternalLink } from './Icons';
 import type { ArticleReaderContent, NewsItem } from '../types';
 import { formatRelativeTimeTr, isSafeHttpUrl } from '../utils/formatters';
-import { fetchApiJson } from '../utils/api';
+import { fetchApiJson, shouldTryBackendApi } from '../utils/api';
 import { resolveNewsImage } from '../utils/newsImages';
 
 interface NewsReaderModalProps {
@@ -27,7 +27,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
   useEffect(() => {
     setArticle(null);
     setFailedImgKey(null);
-    if (!item || !isSafeHttpUrl(item.link)) return;
+    if (!item || !isSafeHttpUrl(item.link) || !shouldTryBackendApi()) return;
 
     let cancelled = false;
     setLoading(true);

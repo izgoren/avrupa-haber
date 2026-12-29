@@ -48,6 +48,11 @@ import {
   fetchOverviewDirect,
   fetchPrayerTimesDirect,
   fetchUsRegionalNewsDirect,
+  readCachedOverviewSnapshot,
+  readCachedUsNewsSnapshot,
+  saveOverviewSnapshot,
+  saveUsNewsSnapshot,
+  shouldTryBackendApi,
   type BistSnapshotBundle,
 } from './utils/api';
 import { computePrayerCountdown } from './utils/formatters';
@@ -83,15 +88,33 @@ export default function App() {
     return 'light';
   });
 
-  // Overview & region news state
-  const [allNews, setAllNews] = useState<NewsItem[]>([]);
-  const [europeNews, setEuropeNews] = useState<NewsItem[]>([]);
-  const [emlakNews, setEmlakNews] = useState<NewsItem[]>([]);
-  const [countryNews, setCountryNews] = useState<NewsItem[]>([]);
-  const [overviewAgencies, setOverviewAgencies] = useState<string[]>([]);
-  const [overviewLoading, setOverviewLoading] = useState<boolean>(true);
-  const [usNews, setUsNews] = useState<UsRegionalNewsItem[]>([]);
-  const [usNewsLoading, setUsNewsLoading] = useState<boolean>(true);
+  // Overview & region news state (hydrated immediately from last verified snapshot in PWA mode)
+  const initialOverviewSnapshotRef = useRef(readCachedOverviewSnapshot());
+  const initialUsSnapshotRef = useRef(readCachedUsNewsSnapshot());
+  const [allNews, setAllNews] = useState<NewsItem[]>(
+    () => initialOverviewSnapshotRef.current?.allItems ?? []
+  );
+  const [europeNews, setEuropeNews] = useState<NewsItem[]>(
+    () => initialOverviewSnapshotRef.current?.europeItems ?? []
+  );
+  const [emlakNews, setEmlakNews] = useState<NewsItem[]>(
+    () => initialOverviewSnapshotRef.current?.emlakItems ?? []
+  );
+  const [countryNews, setCountryNews] = useState<NewsItem[]>(
+    () => initialOverviewSnapshotRef.current?.countryHighlights ?? []
+  );
+  const [overviewAgencies, setOverviewAgencies] = useState<string[]>(
+    () => initialOverviewSnapshotRef.current?.agencies ?? []
+  );
+  const [overviewLoading, setOverviewLoading] = useState<boolean>(
+    () => (initialOverviewSnapshotRef.current?.allItems?.length ?? 0) === 0
+  );
+  const [usNews, setUsNews] = useState<UsRegionalNewsItem[]>(
+    () => initialUsSnapshotRef.current
+  );
+  const [usNewsLoading, setUsNewsLoading] = useState<boolean>(
+    () => initialUsSnapshotRef.current.length === 0
+  );
 
   // Markets state
   const [markets, setMarkets] = useState<MarketRates | null>(null);
@@ -287,32 +310,38 @@ export default function App() {
     setOverviewLoading(true);
     try {
       let data: {
-        allItems?: NewsItem[];
+        allItems: NewsItem[];
         europeItems: NewsItem[];
-        emlakItems?: NewsItem[];
+        emlakItems: NewsItem[];
         countryHighlights: NewsItem[];
-        agencies?: string[];
+        agencies: string[];
+        updatedAt?: string;
       } | null = null;
-      try {
-        const apiData = await fetchApiJson<{
-          allItems?: NewsItem[];
-          europeItems?: NewsItem[];
-          emlakItems?: NewsItem[];
-          countryHighlights?: NewsItem[];
-          agencies?: string[];
-        }>(force ? '/api/news/overview?refresh=1' : '/api/news/overview', 12000);
-        const apiCount = (apiData.allItems?.length || 0) + (apiData.europeItems?.length || 0);
-        if (apiCount > 0) {
-          data = {
-            allItems: apiData.allItems || apiData.europeItems || [],
-            europeItems: apiData.europeItems || [],
-            emlakItems: apiData.emlakItems || [],
-            countryHighlights: apiData.countryHighlights || [],
-            agencies: apiData.agencies || [],
-          };
+      if (shouldTryBackendApi()) {
+        try {
+          const apiData = await fetchApiJson<{
+            allItems?: NewsItem[];
+            europeItems?: NewsItem[];
+            emlakItems?: NewsItem[];
+            countryHighlights?: NewsItem[];
+            agencies?: string[];
+            updatedAt?: string;
+          }>(force ? '/api/news/overview?refresh=1' : '/api/news/overview', 10000);
+          const apiCount = (apiData.allItems?.length || 0) + (apiData.europeItems?.length || 0);
+          if (apiCount > 0) {
+            data = {
+              allItems: apiData.allItems || apiData.europeItems || [],
+              europeItems: apiData.europeItems || [],
+              emlakItems: apiData.emlakItems || [],
+              countryHighlights: apiData.countryHighlights || [],
+              agencies: apiData.agencies || [],
+              updatedAt: apiData.updatedAt || new Date().toISOString(),
+            };
+            saveOverviewSnapshot(data);
+          }
+        } catch {
+          // fallback to direct CORS news feeds below
         }
-      } catch {
-        // fallback below
       }
 
       if (!data) {
@@ -346,16 +375,19 @@ export default function App() {
     setUsNewsLoading(true);
     try {
       let items: UsRegionalNewsItem[] = [];
-      try {
-        const res = await fetchApiJson<{ items?: UsRegionalNewsItem[] }>(
-          force ? '/api/news/us-regions?refresh=1' : '/api/news/us-regions',
-          18000
-        );
-        if (Array.isArray(res.items) && res.items.length > 0) {
-          items = res.items;
+      if (shouldTryBackendApi()) {
+        try {
+          const res = await fetchApiJson<{ items?: UsRegionalNewsItem[] }>(
+            force ? '/api/news/us-regions?refresh=1' : '/api/news/us-regions',
+            15000
+          );
+          if (Array.isArray(res.items) && res.items.length > 0) {
+            items = res.items;
+            saveUsNewsSnapshot(items);
+          }
+        } catch {
+          // fallback to direct CORS US feeds below
         }
-      } catch {
-        // fallback below
       }
       if (items.length === 0) {
         items = await fetchUsRegionalNewsDirect(force);
@@ -897,6 +929,9 @@ export default function App() {
             newsLoading={overviewLoading}
             usNews={usNews}
             usNewsLoading={usNewsLoading}
+            onRefreshNews={() => {
+              void refreshNewsFeeds().then(markUpdated);
+            }}
             onRefreshUsNews={() => {
               void fetchUsRegions(true);
             }}

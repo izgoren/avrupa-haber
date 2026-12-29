@@ -2976,6 +2976,7 @@ async function startServer() {
   });
 
   app.get('/api/news', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
       const regionParam = typeof req.query.region === 'string' ? req.query.region.toLowerCase() : 'avrupa';
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
@@ -3016,6 +3017,7 @@ async function startServer() {
   });
 
   app.get('/api/news/overview', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
       const featuredRegions = [
@@ -3053,14 +3055,20 @@ async function startServer() {
       const mergedAll = deduplicateSimilarNews(results.flatMap((r) => r.items.slice(0, 8)));
       const interleavedAll = interleaveByAgency(mergedAll, 40);
 
-      // Enrich unique articles across all visible sections so europe/emlak/country rows also get real photos
+      // Enrich unique articles across all visible sections, bounded to 4.5s so cold starts stay fast in PWA
       const uniqueByLink = new Map<string, NewsItem>();
       for (const item of [...interleavedAll, ...europeSlice, ...emlakSlice, ...countryHighlights]) {
         if (!uniqueByLink.has(item.link)) {
           uniqueByLink.set(item.link, item);
         }
       }
-      const enrichedPool = await enrichItemsWithOgImages(Array.from(uniqueByLink.values()), 48);
+      const uniquePool = Array.from(uniqueByLink.values());
+      const enrichPromise = enrichItemsWithOgImages(uniquePool, 48).catch(() => uniquePool);
+      const enrichedPool = await Promise.race<NewsItem[]>([
+        enrichPromise,
+        new Promise<NewsItem[]>((resolve) => setTimeout(() => resolve(uniquePool), 4500)),
+      ]);
+
       const imgCountByUrl = new Map<string, number>();
       for (const item of enrichedPool) {
         if (item.imageUrl) {
@@ -3104,6 +3112,7 @@ async function startServer() {
   });
 
   app.get('/api/news/topic', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
       const rawQuery = typeof req.query.q === 'string' ? req.query.q : '';
       const safeQuery = sanitizeTopicQuery(rawQuery);
@@ -3124,6 +3133,7 @@ async function startServer() {
   });
 
   app.get('/api/news/us-regions', async (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     try {
       const force = req.query.refresh === '1' || req.query.refresh === 'true';
       const items = await fetchUsRegionalNews(force);

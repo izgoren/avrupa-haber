@@ -39,6 +39,7 @@ interface OverviewTabProps {
   countryNews: NewsItem[];
   agencies: string[];
   newsLoading: boolean;
+  onRefreshNews?: () => void;
   usNews: UsRegionalNewsItem[];
   usNewsLoading: boolean;
   onRefreshUsNews: () => void;
@@ -76,6 +77,7 @@ export function OverviewTab({
   allNews,
   europeNews,
   newsLoading,
+  onRefreshNews,
   usNews,
   usNewsLoading,
   bursaData,
@@ -638,9 +640,18 @@ export function OverviewTab({
               </div>
             </>
           ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-sm text-slate-500 dark:text-slate-400 gap-2">
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-sm text-slate-500 dark:text-slate-400 gap-3">
               <Newspaper className="w-6 h-6 text-slate-400" />
               <p>Bu bölümdeki haberler güncelleniyor.</p>
+              {onRefreshNews && (
+                <button
+                  type="button"
+                  onClick={onRefreshNews}
+                  className="h-9 px-4 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
+                >
+                  Haberleri Yenile
+                </button>
+              )}
             </div>
           )}
         </section>

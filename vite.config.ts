@@ -87,7 +87,7 @@ export default defineConfig(() => {
           cleanupOutdatedCaches: true,
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/^\/api\//, /\/audio\//],
+          navigateFallbackDenylist: [/\/api\//, /\/audio\//],
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2}'],
           globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**'],
           runtimeCaching: [
@@ -110,11 +110,15 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
+              urlPattern: /\/api\/news(?:\/.*|\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
               urlPattern: /\.(?:m3u8|ts)(?:\?.*)?$/i,
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/(?:api\.rss2json\.com|api\.allorigins\.win|api\.codetabs\.com|scanner\.tradingview\.com)\/.*/i,
+              urlPattern: /^https:\/\/(?:rss\.dw\.com|www\.sozcu\.com\.tr|www\.cumhuriyet\.com\.tr|www\.cnnturk\.com|www\.sabah\.com\.tr|www\.bursahakimiyet\.com\.tr|rss\.nytimes\.com|abc7ny\.com|abc7\.com|abc7news\.com|wjla\.com|search\.cnbc\.com|feedrapp\.info|api\.rss2json\.com|api\.allorigins\.win|api\.codetabs\.com|scanner\.tradingview\.com|api\.mymemory\.translated\.net|translate\.googleapis\.com)\/.*/i,
               handler: 'NetworkOnly',
             },
             {
@@ -132,26 +136,11 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/api\/news\/.*/i,
-              handler: 'NetworkFirst',
-              options: {
-                cacheName: 'news-api-cache-v1',
-                networkTimeoutSeconds: 9,
-                expiration: {
-                  maxEntries: 20,
-                  maxAgeSeconds: 60 * 5,
-                },
-                cacheableResponse: {
-                  statuses: [200],
-                },
-              },
-            },
-            {
               urlPattern: /\/api\/.*/i,
               handler: 'NetworkFirst',
               options: {
-                cacheName: 'api-data-cache-v2',
-                networkTimeoutSeconds: 6,
+                cacheName: 'api-data-cache-v3',
+                networkTimeoutSeconds: 10,
                 expiration: {
                   maxEntries: 30,
                   maxAgeSeconds: 60 * 10,
