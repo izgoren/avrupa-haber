@@ -1,4 +1,4 @@
-// Compact vectorized DSİ 2026 payroll dataset (31 unique bordros extracted & deduplicated from 35 PDFs — source PDFs removed)
+// Compact vectorized DSİ 2026 payroll dataset (32 unique bordros — source PDFs & images removed)
 
 export type DsiPayrollKind = 'maas' | 'ikramiye' | 'ek-ikramiye' | 'seyyar' | 'fazla-mesai';
 
@@ -35,7 +35,7 @@ export const DSI_EMPLOYEE_PROFILE = {
   registryNo: 'Y-33822',
   bankAccountNo: '1027302',
   year: 2026,
-  sourceRecordCount: 31,
+  sourceRecordCount: 32,
   dedupedDuplicateCount: 4,
 };
 
@@ -170,6 +170,30 @@ const RAW_DSI_2026_VECTORS: RawDsiTuple[] = [
     3264.7,
     2544.85,
     11322.57,
+    0,
+    0,
+    0,
+    0
+  ],
+  [
+    "ek-ikramiye",
+    "15.03.2026",
+    "14.04.2026",
+    "2026-03-15",
+    "2026-03",
+    2527.36,
+    93828.24,
+    42844.25,
+    50983.99,
+    12889.54,
+    10614.91,
+    758.21,
+    0,
+    0,
+    574.15,
+    0,
+    0,
+    0,
     0,
     0,
     0,

@@ -67,6 +67,8 @@ export function DsiGelirleriSection({
     let maasCount = 0;
     let ikramiyeNet = 0;
     let ikramiyeCount = 0;
+    let ikramiye13Count = 0;
+    let ekIkramiye30Count = 0;
     let seyyarNet = 0;
     let seyyarCount = 0;
     let seyyarDays = 0;
@@ -89,6 +91,8 @@ export function DsiGelirleriSection({
       } else if (e.kind === 'ikramiye' || e.kind === 'ek-ikramiye') {
         ikramiyeNet += e.netAmount;
         ikramiyeCount += 1;
+        if (e.kind === 'ikramiye') ikramiye13Count += 1;
+        else ekIkramiye30Count += 1;
       } else if (e.kind === 'seyyar') {
         seyyarNet += e.netAmount;
         seyyarCount += 1;
@@ -113,6 +117,8 @@ export function DsiGelirleriSection({
       maasCount,
       ikramiyeNet,
       ikramiyeCount,
+      ikramiye13Count,
+      ekIkramiye30Count,
       seyyarNet,
       seyyarCount,
       seyyarDays,
@@ -192,7 +198,7 @@ export function DsiGelirleriSection({
               {formatTRY(stats.ikramiyeNet)}
             </p>
             <p className="text-[11px] opacity-65">
-              {stats.ikramiyeCount} bordro (4×13g + 1×30g)
+              {stats.ikramiyeCount} bordro ({stats.ikramiye13Count}×13g + {stats.ekIkramiye30Count}×30g)
             </p>
           </div>
 
