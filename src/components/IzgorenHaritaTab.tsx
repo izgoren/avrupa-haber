@@ -36,6 +36,8 @@ import {
   parseEarsivInvoicePdf,
   parseIzgorenBankPdf,
 } from '../utils/statementPdfParser';
+import { DEFAULT_DSI_PAYROLLS } from '../data/dsiGelirleriData';
+import { DsiGelirleriSection } from './DsiGelirleriSection';
 
 const IZGOREN_STORAGE_KEY = 'avrupa-pusula:izgoren-harita-store-v1';
 
@@ -199,6 +201,7 @@ function saveIzgorenStore(store: IzgorenHaritaStore): void {
 }
 
 export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps) {
+  const [subSection, setSubSection] = useState<'izgoren' | 'dsi'>('izgoren');
   const [store, setStore] = useState<IzgorenHaritaStore>(() => loadIzgorenStore());
   const [analysisYear, setAnalysisYear] = useState<string>('2026');
   const [invoiceYearFilter, setInvoiceYearFilter] = useState<string>('all');
@@ -487,6 +490,21 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
 
   const totalPendingAllReceivables = invoiceGlobalStats.pendingAll + notebookStats.pendingTotal;
   const totalPendingAllCount = invoiceGlobalStats.pendingCount + notebookStats.pendingCount;
+
+  const izgoren2026PendingReceivables = useMemo(() => {
+    const inv2026 = reconciledInvoices
+      .filter((r) => r.invoice.dateIso.startsWith('2026'))
+      .reduce((s, r) => s + r.remainingAmount, 0);
+    const nb2026 = store.notebookJobs
+      .filter((j) => j.remainingReceivable > 0.01 && j.dateIso.startsWith('2026'))
+      .reduce((s, j) => s + j.remainingReceivable, 0);
+    return inv2026 + nb2026;
+  }, [reconciledInvoices, store.notebookJobs]);
+
+  const dsi2026NetTotal = useMemo(
+    () => DEFAULT_DSI_PAYROLLS.reduce((s, e) => s + e.netAmount, 0),
+    []
+  );
 
   // 5) Comprehensive Annual Analysis (2026 / 2025 / All)
   const annualAnalysis = useMemo(() => {
@@ -1156,8 +1174,50 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
         </section>
       )}
 
-      {/* Top Executive Summary: İzgören Harita */}
-      <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-4">
+      {/* Sub-section Switcher: İzgören Harita | DSİ Gelirleri */}
+      <nav
+        aria-label="İzgören Harita alt sekmeleri"
+        className="kindle-page rounded-xl border p-2 flex flex-wrap items-center justify-between gap-2"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSubSection('izgoren')}
+            aria-pressed={subSection === 'izgoren'}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              subSection === 'izgoren' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+            }`}
+          >
+            İzgören Harita · Muhasebe &amp; Faturalar
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubSection('dsi')}
+            aria-pressed={subSection === 'dsi'}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer flex items-center gap-2 ${
+              subSection === 'dsi' ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+            }`}
+          >
+            <span>DSİ Gelirleri</span>
+            <span className="font-mono text-[11px] tabular-nums opacity-85">
+              {formatTRY(dsi2026NetTotal)}
+            </span>
+          </button>
+        </div>
+        <span className="text-[11px] opacity-65 px-2 hidden sm:inline">
+          2026 Toplam Gelir: {formatTRY(dsi2026NetTotal + incomeStats.total2026)}
+        </span>
+      </nav>
+
+      {subSection === 'dsi' ? (
+        <DsiGelirleriSection
+          izgoren2026Income={incomeStats.total2026}
+          izgoren2026PendingReceivables={izgoren2026PendingReceivables}
+        />
+      ) : (
+        <>
+          {/* Top Executive Summary: İzgören Harita */}
+          <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <h2 className="font-serif text-lg sm:text-xl font-bold tracking-tight">
@@ -2678,6 +2738,8 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
