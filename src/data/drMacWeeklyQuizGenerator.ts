@@ -286,7 +286,31 @@ function generateWeek1(rng: () => number): RawQuestion[] {
     prompt: 'Belirli bir nesneden bahsederken ismin başına hangi ek getirilir?',
     correct: 'the',
     distractors: ['a', 'an', 'do'],
-    explanation: '"the" belirti eki, bilinen ve belirli bir varlığı gösterir.',
+    explanation: 'Kural 101: "the" belirti eki, bilinen ve belirli bir varlığı gösterir; özel isimler (Peter) ve zamirler (I, you) "the" almaz.',
+  });
+
+  qs.push({
+    kind: 'error',
+    prompt: '1. Hafta "I" zamiri ve "the" kurallarına göre hangi cümle yanlıştır?',
+    correct: 'The Peter is old.',
+    distractors: [
+      'Peter is old.',
+      'Peter and Thomas are old.',
+      'The garden and the house are dirty.',
+    ],
+    explanation: 'Kural 101: Özel isimler ("Peter") zaten belirli olduğundan başına "the" eklenmez.',
+  });
+
+  qs.push({
+    kind: 'choice',
+    prompt: '"Öğretmen yaşlıdır." ve "Çocuk yaşlıdır." cümlelerinin doğru İngilizcesi hangisidir?',
+    correct: 'The teacher is old. / The child is old.',
+    distractors: [
+      'Teacher is old. / Child is old.',
+      'The teacher are old. / The child are old.',
+      'The teacher is the old. / The child is the old.',
+    ],
+    explanation: 'Kurallar 101–103: Özneler belirli ("the" alır), ardından "is" gelir, sıfat yüklemler belirsiz olur.',
   });
 
   return qs;
@@ -1048,7 +1072,53 @@ function generateWeek4(rng: () => number): RawQuestion[] {
       quote: `"There are three ___ on the table."`,
       correct: tEs.plural,
       distractors: [tEs.en, `${tEs.en}s`, `a ${tEs.en}`],
-      explanation: `"three" çoğul sayıdır; "${tEs.en}" kelimesinin çoğulu "${tEs.plural}" olur.`,
+      explanation: `Kural 402: "three" çoğul sayıdır; "${tEs.en}" kelimesinin çoğulu "${tEs.plural}" olur.`,
+    },
+    {
+      kind: 'choice',
+      prompt: '"Erkek kardeşler öğretmendir." ve "Erkek kardeşler uzaktır." cümlelerinin doğru karşılığı hangisidir?',
+      correct: 'The brothers are teachers. / The brothers are far.',
+      distractors: [
+        'The brothers are teacher. / The brothers are fars.',
+        'The brothers are a teachers. / The brothers are far.',
+        'The brothers is teachers. / The brothers is far.',
+      ],
+      explanation: 'Kural 404: Özne çoğul olunca İSİM yüklem de çoğul olur (teachers), ancak SIFAT yüklem her zaman tekil kalır (far).',
+    },
+    {
+      kind: 'compare',
+      prompt: 'Aşağıdaki (a) ve (b) cümlelerinin farkı nedir?',
+      compareA: 'a) "The children are far."',
+      compareB: 'b) "Children are far."',
+      correct: '(a) belirli çocuklardan, (b) genel/belirsiz olarak çocuklardan bahseder.',
+      distractors: [
+        '(b) cümlesi yanlıştır çünkü "A children" yazılmalıdır.',
+        'Her iki cümle de tekil çocuktan bahseder.',
+        '(a) olumsuz, (b) olumlu cümledir.',
+      ],
+      explanation: 'Kural 406: Çoğul özne belirli ise "the" alır, belirsiz ise ne "the" ne "a" alır (çoğullar asla "a" almaz).',
+    },
+    {
+      kind: 'choice',
+      prompt: 'Sonu "-fe" ile biten ve düzensiz çoğul olan kelimeler hangi seçenekte tamamen doğrudur?',
+      correct: 'knife → knives / wife → wives / mouse → mice / tooth → teeth',
+      distractors: [
+        'knife → knifes / wife → wifes / mouse → mouses / tooth → tooths',
+        'knife → knives / wife → wives / mouse → mices / tooth → teeths',
+        'knife → knifes / wife → wives / mouse → mice / tooth → toothes',
+      ],
+      explanation: 'Kurallar 407–408: -fe bitişlerinde f→v olur (knives, wives); düzensiz çoğullarda mouse→mice, tooth→teeth, foot→feet, fish→fish kullanılır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Doktor hastanede." ve "Kuş arabanın üstünde." cümlelerinin doğru İngilizcesi hangisidir?',
+      correct: 'The doctor is in the hospital. / The bird is on the car.',
+      distractors: [
+        'The doctor is on the hospital. / The bird is under the car.',
+        'The doctor is under the hospital. / The bird is in the car.',
+        'Doctor is in hospital. / Bird is on car.',
+      ],
+      explanation: 'Kural 409: "in" (-de / içinde), "on" (üstünde), "under" (altında), "next to" (yanında), "out of" (dışında).',
     },
   ];
 }
@@ -1142,7 +1212,64 @@ function generateWeek5(rng: () => number): RawQuestion[] {
         `They doesn’t ${v1.v1} ${v1.obj}.`,
         `They not ${v1.v1} ${v1.obj}.`,
       ],
-      explanation: '"They" öznesiyle geniş zaman fiil cümlesi "don’t + V1" ile olumsuz yapılır.',
+      explanation: 'Kural 507: "They" öznesiyle geniş zaman fiil cümlesi "don’t + V1" ile olumsuz yapılır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"O (bayan) ağlar" ve "O (erkek) dener" cümlelerinin doğru İngilizcesi hangisidir?',
+      correct: 'She cries. / He tries.',
+      distractors: [
+        'She crys. / He trys.',
+        'She cry. / He try.',
+        'She cryes. / He tryes.',
+      ],
+      explanation: 'Kural 506: Ünsüz + "y" ile biten fiillerde 3. tekil şahısta "y" düşer ve "-ies" eklenir (cries, tries, studies).',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Oturmaz mısın?" ve "O çalışmaz mı?" olumsuz sorularının doğru İngilizcesi hangisidir?',
+      correct: 'Don’t you sit? / Doesn’t he work?',
+      distractors: [
+        'Aren’t you sit? / Doesn’t he works?',
+        'Doesn’t you sit? / Don’t he work?',
+        'Not you sit? / Isn’t he work?',
+      ],
+      explanation: 'Kural 509: Geniş zamanda olumsuz soru başa "Don’t / Doesn’t" getirerek kurulur ve "Doesn’t" gelince fiildeki -s kalkar.',
+    },
+    {
+      kind: 'choice',
+      prompt: '510 öğe sıralaması kuralına göre "Uzun hemşire uzak hastanede çalışır." cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'The tall nurse works in the far hospital.',
+      distractors: [
+        'The tall nurse in the far hospital works.',
+        'Tall the nurse works in far the hospital.',
+        'The nurse tall works the hospital far in.',
+      ],
+      explanation: 'Kural 510: Fiil cümlesi sırası "Özne + Fiil + Nesne + Dolaylı Tümleç + Zarf Tümleci" biçimindedir.',
+    },
+    {
+      kind: 'compare',
+      prompt: 'Nesnede belirlilik kuralına göre (a) ve (b) arasındaki fark nedir?',
+      compareA: 'a) "The doctor writes the book."',
+      compareB: 'b) "The doctor writes a book."',
+      correct: '(a) belirtili nesne ("Doktor kitabı yazar"), (b) belirtisiz nesne ("Doktor (herhangi) bir kitap yazar") demektir.',
+      distractors: [
+        '(a) çoğul, (b) tekil anlam taşır.',
+        'Her iki cümle tamamen aynı anlamdadır.',
+        '(b) cümlesi yanlıştır çünkü nesne "a" alamaz.',
+      ],
+      explanation: 'Kurallar 511 & 513: Belirtili nesne (-ı/-i/-u/-ü) "the", belirtisiz nesne ("bir ...") ise "a/an" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Çiçekleri seviyorum." ve "Çiçek istiyorum." cümleleri neden geniş zamanla kurulur?',
+      correct: '"I like the flowers." / "I want a flower." — "want" ve "like" geniş zamanla hem geniş hem şimdiki zaman anlamı verir.',
+      distractors: [
+        '"I am liking the flowers." / "I am wanting a flower." yazılmalıdır.',
+        'Sadece geçmiş zamanda kullanılırlar.',
+        'Soru cümlesi olmadan kullanılamazlar.',
+      ],
+      explanation: 'Kural 515: "want" ve "like" fiilleri sadece geniş zaman kipiyle kullanılır ama Türkçede hem geniş hem şimdiki zaman anlamı taşır.',
     },
   ];
 }

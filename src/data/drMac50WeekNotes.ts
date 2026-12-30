@@ -36,12 +36,48 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
   },
   'week-01': {
     summary:
-      'İngilizcede fiil bulunmayan isim cümleleri "be" (am / is / are) yardımcı fiiliyle kurulur. "The" belirti eki, konuşan ve dinleyen tarafından bilinen belirli bir varlığı işaret eder.',
-    rule: 'The + İsim + is / are + Sıfat veya İsim',
+      'İngilizcede fiil bulunmayan isim cümleleri 3 öğeden oluşur: Özne + am / is / are + Yüklem. Özneler belirlidir (özel isim veya zamir değilse başına "the" eklenir), yüklemler belirsiz olur. "Ben" zamiri olan "I" her zaman büyük ve noktasız yazılır; günlük dilde I’m, You’re, He’s, She’s, It’s, We’re, They’re şeklinde kısaltılır.',
+    rule: 'Özne (the + İsim / Zamir / Özel İsim) + am / is / are + Yüklem',
+    rules: [
+      {
+        code: '101',
+        title: 'Belirti Eki (the)',
+        detail:
+          'Özel isimler dışındaki kelimeleri belirli hale getirmek için başına "the" eklenir (The flower = Çiçek). Özel isimler (Peter) ve şahıs zamirleri (I, you, he, she, it, we, they) zaten belirli olduğundan "the" almaz.',
+      },
+      {
+        code: '102',
+        title: 'İsim Cümlesinin 3 Öğesi',
+        detail:
+          'İngilizcede isim cümlelerinde 3 temel öğe vardır: Özne + am / is / are + Yüklem. I → am, He / She / It / tekil özne → is, You / We / They / iki özneden oluşan çoğul özne (Peter and Thomas) → are alır.',
+      },
+      {
+        code: '103',
+        title: 'Belirli Özne + Belirsiz Yüklem',
+        detail:
+          'İsim cümlelerinde özneler belirli olur (the eklenir veya özel isim / zamir olur), ardından am / is / are gelir, yüklemler belirsiz olur. Örnek: The flower | is | dirty — Peter | is | old.',
+      },
+      {
+        code: 'Dikkat',
+        title: 'Kısaltmalar ve Büyük "I" Kuralı',
+        detail:
+          '"Ben" zamiri olan "I" cümle ortasında bile her zaman büyük ve noktasız yazılır (i veya İ değil). Kısaltmalar: I am → I’m, You are → You’re, He/She/It is → He’s/She’s/It’s, We are → We’re, They are → They’re.',
+      },
+    ],
     examples: [
-      { en: 'The house is big.', tr: 'Ev büyüktür.' },
-      { en: 'The coffee is hot.', tr: 'Kahve sıcaktır.' },
-      { en: 'The students are ready.', tr: 'Öğrenciler hazırdır.' },
+      { en: 'I am old. (I’m old.)', tr: 'Ben yaşlıyım.' },
+      { en: 'You are old. (You’re old.)', tr: 'Sen yaşlısın. / Siz yaşlısınız.' },
+      { en: 'He / She / It is old. (He’s / She’s / It’s old.)', tr: 'O (erkek / kız / insan harici varlık) yaşlıdır.' },
+      { en: 'We are old. / They are old.', tr: 'Biz yaşlıyız. / Onlar yaşlıdır.' },
+      { en: 'Peter is old. / Peter and Thomas are old.', tr: 'Peter yaşlıdır. / Peter ile Thomas yaşlıdırlar.' },
+      { en: 'The flower is dirty. / The garden is dirty.', tr: 'Çiçek kirlidir. / Bahçe kirlidir.' },
+      { en: 'The garden and the house are dirty.', tr: 'Bahçe ve ev kirlidir.' },
+    ],
+    exercises: [
+      { tr: 'Sen gençsin. (genç = young)', en: 'You are young. / You’re young.', note: '102 · You + are' },
+      { tr: 'Ben gencim. (genç = young)', en: 'I am young. / I’m young.', note: '102 · Büyük noktasız "I" + am' },
+      { tr: 'Öğretmen yaşlıdır. (öğretmen = teacher)', en: 'The teacher is old.', note: '101–103 · Belirli özne "The teacher" + is + sıfat' },
+      { tr: 'Çocuk yaşlıdır. (çocuk = child)', en: 'The child is old.', note: '101–103 · Belirli özne "The child" + is + sıfat' },
     ],
   },
   'week-02': {
@@ -113,38 +149,221 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
   },
   'week-03': {
     summary:
-      'İsim cümlelerini olumsuz yapmak için yardımcı fiilden (am / is / are) hemen sonra "not" eklenir (I’m not, isn’t, aren’t). Olumsuz sorularda ayrı yazılırsa "not" özneden sonra ("Are you not young?"), bitişik yazılırsa "isn’t / aren’t" özneden önce ("Aren’t you young?") gelir. "Yes" ve "No" cümle başında kullanılır ("Yes, I am a teacher.").',
-    rule: 'Olumsuz: Özne + am/is/are + not  •  Olumsuz Soru: Is he not...? = Isn’t he...?  •  Are you not...? = Aren’t you...?',
+      'İsim cümlelerini olumsuz yapmak için yardımcı fiilden (am / is / are) hemen sonra "not" eklenir (I’m not, isn’t, aren’t). Olumsuz sorularda "is / are" sonuna "n’t" eklenir (Isn’t he...?, Aren’t you...?), ancak "ben" çekiminde "not" özneden sonra gelir (Am I not young?). "Yes" ve "No" cümle başında kullanılır.',
+    rule: 'Olumsuz: Özne + am/is/are + not  •  Olumsuz Soru: Isn’t / Aren’t + Özne...?  •  Am I not...?',
+    rules: [
+      {
+        code: '301',
+        title: 'am / is / are + not ile Olumsuz Yapma',
+        detail:
+          'İsim cümleleri "am, is, are" yardımcı fiillerinden sonra "not" getirilerek olumsuz yapılır. I am not (I’m not), You/We/They are not (aren’t), He/She/It is not (isn’t).',
+      },
+      {
+        code: '302',
+        title: '"not" Ekinin Konumu',
+        detail:
+          'Olumsuz cümlelerde yardımcı fiilden hemen sonra "not" eki gelir ("He is not lazy", asla "He not is lazy" değildir).',
+      },
+      {
+        code: '303',
+        title: 'Türkçe Ek – İngilizce Yardımcı Fiil Eşleşmesi',
+        detail:
+          'Türkçedeki "Benim, sensin, odur, biziz, sizsiniz, onlardırlar" belirtme eklerinin İngilizce karşılığı olan am / is / are yardımcı fiillerinden hemen sonra "not" eklenir.',
+      },
+      {
+        code: '304',
+        title: 'Soru Cümlelerinde Olumsuzluk (Am I not istisnası!)',
+        detail:
+          'Olumsuz soru yaparken is / are arkasına "n’t" eklenir (Isn’t he young?, Aren’t you young?). Ancak "ben" çekiminde "amn’t" yoktur; "not" özneden sonra gelir: "Am I not young?" (Ben genç değil miyim?). Ayrı yazılışta tüm öznelerde "not" özneden sonra gelebilir (Are you not young?).',
+      },
+      {
+        code: '305',
+        title: '"Yes" ve "No" Kullanımı',
+        detail:
+          '"Yes" (evet) ile "no" (hayır) kelimeleri cümlelerin başında kullanılır ve virgülden sonra tam cümle gelir. Örnek: "Yes, I am a teacher." (Evet, ben öğretmenim.)',
+      },
+    ],
     examples: [
+      { en: 'I am not lazy. (I’m not lazy.)', tr: 'Ben tembel değilim.' },
+      { en: 'You aren’t lazy. / He isn’t lazy.', tr: 'Sen tembel değilsin. / O tembel değildir.' },
+      { en: 'Am I not young? / Aren’t you young? / Isn’t he young?', tr: 'Ben genç değil miyim? / Sen genç değil misin? / O genç değil mi?' },
+      { en: 'Yes, I am a teacher. / No, the school is not near.', tr: 'Evet, ben öğretmenim. / Hayır, okul yakın değildir.' },
       { en: 'The worker is not sad. / The fireman is not a dentist.', tr: 'İşçi üzgün değildir. / İtfaiyeci dişçi değildir.' },
-      { en: 'The house and the garden aren’t far. / The brush and the box aren’t dirty.', tr: 'Ev ile bahçe uzak değildirler. / Fırça ile kutu kirli değildirler.' },
-      { en: 'Isn’t the flower thin? / Aren’t the brother and the sister serious?', tr: 'Çiçek ince değil mi? / Erkek kardeş ile kız kardeş ciddi değiller mi?' },
-      { en: 'Yes, the village is poor. / No, the school is not near.', tr: 'Evet, köy fakirdir. / Hayır, okul yakın değildir.' },
-      { en: 'Isn’t the dentist a teacher? / Isn’t the nurse thin and shy?', tr: 'Dişçi öğretmen değil midir? / Hemşire ince ve utangaç değil midir?' },
-      { en: 'The box is not thick and long. / The engineer isn’t serious and creative.', tr: 'Kutu kalın ve uzun değildir. / Mühendis ciddi ve yaratıcı değildir.' },
-      { en: 'Isn’t the doctor intelligent and generous? / Isn’t the class sad and lazy?', tr: 'Doktor zeki ve cömert değil midir? / Sınıf üzgün ve tembel değil midir?' },
-      { en: 'Aren’t the fireman and the teacher handsome and tall? / The class isn’t a hospital.', tr: 'İtfaiyeci ile öğretmen yakışıklı ve uzun değil mi? / Sınıf hastane değildir.' },
-      { en: 'Am I not generous? / Is he an engineer?', tr: 'Ben cömert değil miyim? / O mühendis mi?' },
+      { en: 'The house and the garden aren’t far.', tr: 'Ev ile bahçe uzak değildirler.' },
+      { en: 'Aren’t you ready? / Am I not generous?', tr: 'Hazır değil misin? / Ben cömert değil miyim?' },
+    ],
+    exercises: [
+      { tr: 'Ben gencim.', en: 'I am young.', note: '301 · Olumlu isim cümlesi' },
+      { tr: 'Ben genç değilim.', en: 'I am not young. / I’m not young.', note: '301–302 · am + not' },
+      { tr: 'Siz gençsiniz.', en: 'You are young.', note: '301 · Olumlu isim cümlesi' },
+      { tr: 'Siz genç değilsiniz.', en: 'You are not young. / You aren’t young.', note: '301–302 · are + not' },
+      { tr: 'Ben çocuk muyum?', en: 'Am I a child?', note: '304 · Olumlu soru + isim yüklemde "a"' },
+      { tr: 'Ben çocuk değil miyim?', en: 'Am I not a child?', note: '304 · "ben" çekiminde "not" özneden sonra!' },
+      { tr: 'Sen çocuk musun?', en: 'Are you a child?', note: '304 · Olumlu soru' },
+      { tr: 'Sen çocuk değil misin?', en: 'Aren’t you a child?', note: '304 · Bitişik olumsuz soru (veya Are you not a child?)' },
     ],
   },
   'week-04': {
     summary:
-      'Sayılabilen isimleri çoğul yapmak için genellikle sonuna "-s" (s, sh, ch, x, o bitişlerinde "-es") eklenir. Çoğul öznelerde "a / an" kullanılmaz ve yardımcı fiil "are" olur.',
-    rule: 'Tekil + -s / -es  •  Çoğul Özne + are + ...',
+      'İngilizcede çoğullar genel olarak "-s" (z, s, sh, x bitişlerinde "-es"; ünsüz+y bitişlerinde "-ies"; -fe bitişlerinde "-ves") ile yapılır; ayrıca man→men, child→children gibi düzensiz çoğullar vardır. Özne çoğul olunca isim yüklem de çoğul olur ama sıfat yüklem her zaman tekil kalır. Çoğul kelimeler asla "a" almaz. Yer edatları (in, on, under, next to, out of) Türkçeye genelde isim tamlamasıyla çevrilir.',
+    rule: 'Çoğul: -s / -es / -ies / -ves  •  İsim yüklem çoğul, Sıfat yüklem tekil  •  Edat: in / on / under + the + İsim',
+    rules: [
+      {
+        code: '401',
+        title: 'Temel Çoğul Eki (-s)',
+        detail:
+          'İngilizcede kelimelerin çoğulları sonuna "-s" eklenerek yapılır: book → books, teacher → teachers ("I am a teacher" → "We are teachers").',
+      },
+      {
+        code: '402',
+        title: 'z, s, sh, x Bitişlerinde "-es"',
+        detail:
+          'Sonu z, s, sh, x (ve ch) harfleriyle biten kelimelere okunuşu kolaylaştırmak için "-es" eklenir: brush → brushes, box → boxes, bus → buses, class → classes.',
+      },
+      {
+        code: '403',
+        title: 'Ünsüz + "y" Bitişlerinde "-ies"',
+        detail:
+          'Sonu "y" ile biten ve "y"den önce ünsüz harf bulunan kelimelerde "y" harfi "ie"ye dönüşür ve "-s" alır: city → cities, story → stories, baby → babies, country → countries.',
+      },
+      {
+        code: '404',
+        title: 'Çoğul Öznede İsim vs Sıfat Yüklem',
+        detail:
+          'Özneler çoğul olduğunda İSİM yüklemler de çoğul yapılır ("The sisters are students"), ancak SIFAT yüklemler her zaman tekil kalır ("The sisters are tall", asla "talls" olmaz!).',
+      },
+      {
+        code: '405',
+        title: 'Tekil Öznede "the"',
+        detail:
+          'Tekil kelimeler özne olduklarında belirli hale gelmek için başlarına "the" alırlar: "The man is tall." (Adam uzundur.)',
+      },
+      {
+        code: '406',
+        title: 'Çoğul Öznede Belirlilik ve Belirsizlik',
+        detail:
+          'Çoğul özneler belirli ise başına "the" alır ("The flowers are clean" = Belirli çiçekler temizdir), belirsiz/genel ise ne "the" ne "a" alır ("Flowers are clean" = Çiçekler temizdir). Çoğul kelimeler ASLA "a" almaz.',
+      },
+      {
+        code: '407',
+        title: 'Sonu "-fe" ile Biten Kelimeler (-ves)',
+        detail:
+          'Sonu "fe" ile biten kelimelerde "f" harfi "v"ye dönüşür ve "-s" eklenir: knife → knives (bıçaklar), wife → wives (eşler).',
+      },
+      {
+        code: '408',
+        title: 'Düzensiz Çoğullar (Ezber Listesi)',
+        detail:
+          'Kurala uymayan düzensiz çoğullar: man → men, woman → women, person → people, foot → feet, fish → fish, louse → lice, mouse → mice, child → children, tooth → teeth.',
+      },
+      {
+        code: '409',
+        title: 'Dolaylı Tümleç Edatları (in, on, under, next to, out of)',
+        detail:
+          'Yer bildiren edatlar Türkçeye genelde isim tamlamasıyla çevrilir: on the car (arabanın üstünde), under the car (arabanın altında), under the cat (kedinin altında). "in" edatı hem tamlamayla hem "-de/-da" ile çevrilebilir: in the car (arabada / arabanın içinde).',
+      },
+    ],
     examples: [
-      { en: 'The books are on the table.', tr: 'Kitaplar masanın üzerindedir.' },
-      { en: 'Two boxes are heavy.', tr: 'İki kutu ağırdır.' },
-      { en: 'These apples are fresh.', tr: 'Bu elmalar tazedir.' },
+      { en: 'The sister is a student. → The sisters are students.', tr: 'Kız kardeş öğrencidir. → Kız kardeşler öğrencidir (isim yüklem çoğul).' },
+      { en: 'The sisters are tall.', tr: 'Kız kardeşler uzundur (sıfat yüklem tekil kalır).' },
+      { en: 'The flowers are clean. / Flowers are clean.', tr: '(Belirli) Çiçekler temizdir. / (Genel) Çiçekler temizdir.' },
+      { en: 'knife → knives • man → men • child → children • tooth → teeth', tr: 'Düzensiz ve -fe çoğul dönüşümleri.' },
+      { en: 'The book is on the car. / The cat is in the house.', tr: 'Kitap arabanın üstündedir. / Kedi evdedir (evin içindedir).' },
+      { en: 'Lies have short legs.', tr: 'Yalanların kısa bacakları vardır. (4. Hafta Atasözü)' },
+    ],
+    exercises: [
+      { tr: 'çiçekler / bahçeler / okullar / hastaneler', en: 'flowers / gardens / schools / hospitals', note: '401 · Temel -s kuralı' },
+      { tr: 'sınıflar', en: 'classes', note: '402 · -s ile bittiği için -es eklenir' },
+      { tr: 'ülkeler', en: 'countries', note: '403 · ünsüz + y → -ies' },
+      { tr: 'Erkek kardeşler öğretmendir.', en: 'The brothers are teachers.', note: '404 · İsim yüklem de çoğul olur' },
+      { tr: 'Erkek kardeşler uzaktır.', en: 'The brothers are far.', note: '404 · Sıfat yüklem tekil kalır' },
+      { tr: '(Belirli) çocuklar uzaktır.', en: 'The children are far.', note: '406 & 408 · Belirli çoğul + düzensiz "children"' },
+      { tr: 'Çocuklar uzaktır. (genel)', en: 'Children are far.', note: '406 · Belirsiz çoğulda "the" ve "a" yok' },
+      { tr: 'elmanın üstünde / elmanın altında / köpeğin altında / elmada', en: 'on the apple / under the apple / under the dog / in the apple', note: '409 · Yer edatları' },
+      { tr: 'Doktor hastanede.', en: 'The doctor is in the hospital.', note: '409 · "in" = -de / içinde' },
+      { tr: 'Kuş arabanın üstünde.', en: 'The bird is on the car.', note: '409 · "on" = üstünde' },
     ],
   },
   'week-05': {
     summary:
-      'Emir kipi doğrudan fiilin yalın haliyle başlar (olumsuzda "Don’t + fiil"). Geniş zaman ise alışkanlıkları ve genel gerçekleri anlatır; "he / she / it" öznelerinde fiile "-s" takısı gelir.',
-    rule: 'Emir: (Don’t) + Fiil  •  Geniş Zaman: Özne + Fiil(-s)',
+      'Fiilin en yalın hali emir kipidir (work = çalış / çalışınız); başına "don’t" konursa yasaklama olur (Don’t work). Geniş zamanda I/You/We/They yalın fiil, He/She/It ise -s / -es / -ies alır. Olumsuzda don’t/doesn’t, soruda Do/Does, olumsuz soruda Don’t/Doesn’t kullanılır ve does/doesn’t gelince fiildeki -s kalkar! Fiil cümlesinde öğe sırası Özne + Fiil + Nesne + Dolaylı Tümleç + Zarf Tümleci şeklindedir. "want" ve "like" geniş zamanla kurulup hem geniş hem şimdiki zaman anlamı verir.',
+    rule: 'Emir: (Don’t) + V1  •  Geniş Zaman: Özne + Fiil(-s) + Nesne + Dolaylı Tümleç + Zarf  •  Soru/Olumsuz: Do/Does + V1',
+    rules: [
+      {
+        code: '501–502',
+        title: 'Emir Kipi ve Yasaklama Kipi',
+        detail:
+          'Fiilin en yalın hali emir kipidir (work, sit, eat, do) ve tekil/çoğul aynıdır (work = çalış / çalışınız). Yasaklama için başına "Don’t" eklenir: Don’t work (Çalışma/Çalışmayınız), Don’t sit, Don’t eat, Don’t do.',
+      },
+      {
+        code: '503–504',
+        title: 'Geniş Zaman ve 3. Tekil Şahısta "-s"',
+        detail:
+          'Geniş zaman (-er/-ar) için ayrı ek yoktur; I/You/We/They öznelerinde fiil yalın kalır (I work, I go). 3. tekil şahısta (He / She / It) fiilin sonuna "-s" eklenir: He works, She works.',
+      },
+      {
+        code: '505–506',
+        title: 'Fiillerde "-es" ve "-ies" Yazım Kuralları',
+        detail:
+          'Sesli harfle biten (do → does, go → goes) veya "s" gelince okunuşu zorlaşan (ch, sh, s, x, z) fiillere "-es" eklenir (teach → He teaches). Ünsüz + "y" ile bitenlerde "y" düşer, "-ies" gelir: cry → he cries, try → she tries, study → he studies.',
+      },
+      {
+        code: '507',
+        title: 'Geniş Zamanda Olumsuz (don’t / doesn’t)',
+        detail:
+          'Fiilin başına I/You/We/They için "don’t", He/She/It için "doesn’t" gelir. DİKKAT: "doesn’t" gelince fiilin sonundaki "-s" takısı kalkar! (He doesn’t work — asla "He doesn’t works" değil!)',
+      },
+      {
+        code: '508–509',
+        title: 'Geniş Zamanda Olumlu ve Olumsuz Soru',
+        detail:
+          'Olumlu soru için cümlenin başına "Do / Does" gelir (Do you go?, Does he work?). Olumsuz soru için başa "Don’t / Doesn’t" gelir: Don’t you work?, Don’t you sit? (Oturmaz mısın?), Doesn’t he play?',
+      },
+      {
+        code: '510',
+        title: 'Fiil Cümlelerinde Öğe Sıralaması',
+        detail:
+          'İngilizce fiil cümlelerinde sabit sıra: Özne + Fiil + Nesne + Dolaylı Tümleç + Zarf Tümleci. Örnek: The teacher (Özne) + writes (Fiil) + the book (Nesne) + in the office (Dolaylı Tümleç) + today (Zarf Tümleci).',
+      },
+      {
+        code: '511–512',
+        title: 'Fiil Cümlelerinde "a" ile "the" (Tekil ve Çoğul)',
+        detail:
+          '"The" belirli isimlerde (sıfatlarda değil), "a" belirsiz/herhangi bir tekil isimde kullanılır: The teacher walks (Öğretmen yürür) vs A teacher walks ((Herhangi) bir öğretmen yürür). Çoğul isimler belirli ise "the" alır (The doctors write), belirsiz ise asla "a" almaz (Doctors write).',
+      },
+      {
+        code: '513–514',
+        title: 'Nesnede, Öznede ve Dolaylı Tümleçte Belirlilik',
+        detail:
+          'Türkçede belirtisiz nesne ("Bir kitap yazarım") → "a" (I write a book); belirtili nesne (-ı/-i/-u/-ü almış: "Kitabı yazarım") → "the" (I write the book). Özne, dolaylı tümleç ve zarf tümlecinde Türkçede ayrım olmadığı için varsayılan "the" eklenir (The dentist sleeps in the house); özellikle "herhangi/belirsiz" denmişse "a" kullanılır (A dentist sleeps in a house).',
+      },
+      {
+        code: '515',
+        title: '"want" ve "like" Fiillerinin İkili Anlamı',
+        detail:
+          '"want" (istemek) ve "like" (sevmek) fiilleri sadece geniş zaman kipiyle kullanılır ama Türkçede hem geniş hem şimdiki zaman anlamı taşır: "I want a book" = Kitap isterim / Kitap istiyorum. "I like football" = Futbol severim / Futbol seviyorum.',
+      },
+    ],
     examples: [
-      { en: 'Open the window, please.', tr: 'Lütfen pencereyi aç.' },
-      { en: 'Don’t forget your key.', tr: 'Anahtarını unutma.' },
-      { en: 'She drinks tea every morning.', tr: 'O her sabah çay içer.' },
+      { en: 'Work! / Don’t work! • Sit! / Don’t sit!', tr: 'Çalış(ınız)! / Çalışma(yınız)! • Otur(unuz)! / Oturma(yınız)!' },
+      { en: 'She works. / He teaches. / She goes. / He cries.', tr: 'O çalışır. / O öğretir. / O gider. / O ağlar.' },
+      { en: 'I don’t go. / He doesn’t go. / Does she work?', tr: 'Ben gitmem. / O gitmez. / O çalışır mı?' },
+      { en: 'Don’t you sit? / Don’t they like tennis? / Doesn’t he play?', tr: 'Oturmaz mısın? / Onlar tenis sevmez mi? / O oynamaz mı?' },
+      { en: 'The teacher writes the book in the office today.', tr: 'Öğretmen kitabı bugün ofiste yazar.' },
+      { en: 'The dentist sleeps in the house. / A dentist sleeps in a house.', tr: 'Dişçi evde uyur. / (Belirsiz) bir dişçi (herhangi) bir evde uyur.' },
+      { en: 'I want a book. / I like the flowers.', tr: 'Kitap isterim (istiyorum). / Çiçekleri severim (seviyorum).' },
+    ],
+    exercises: [
+      { tr: 'Siz çalışırsınız. / O (bayan) çalışır.', en: 'You work. / She works.', note: '503–504 · 3. tekil şahısta -s' },
+      { tr: 'O (bayan) ağlar. / O (erkek) dener.', en: 'She cries. / He tries.', note: '506 · ünsüz + y → -ies' },
+      { tr: 'Ben gitmem. / Sen gitmezsin. / O gitmez.', en: 'I don’t go. / You don’t go. / He doesn’t go.', note: '507 · doesn’t gelince -es kalkar' },
+      { tr: 'Ben gider miyim? / Sen gider misin? / O gider mi?', en: 'Do I go? / Do you go? / Does he go?', note: '508 · Do / Does + yalın fiil' },
+      { tr: 'O çalışmaz mı? / Onlar tenis sevmez mi? / Sen oturmaz mısın?', en: 'Doesn’t he work? / Don’t they like tennis? / Don’t you sit?', note: '509 · Olumsuz soru' },
+      { tr: 'Hemşire hastanede çalışır.', en: 'The nurse works in the hospital.', note: '510 · Özne + Fiil + Dolaylı Tümleç' },
+      { tr: 'Uzun hemşire uzak hastanede çalışır.', en: 'The tall nurse works in the far hospital.', note: '510 · Sıfatlar ismin önüne gelir' },
+      { tr: 'Doktor kitabı yazar. / (Belirsiz) bir doktor (herhangi) bir kitap yazar.', en: 'The doctor writes the book. / A doctor writes a book.', note: '511–513 · a vs the' },
+      { tr: 'Dişçiler uyur. / (Belirsiz) Dişçiler uyur.', en: 'The dentists sleep. / Dentists sleep.', note: '512 · Çoğul belirsizde "a" yok' },
+      { tr: 'Çiçekleri seviyorum. / Çiçek istiyorum.', en: 'I like the flowers. / I want a flower.', note: '515 · want/like geniş zamanla şimdiki anlam verir' },
     ],
   },
   'week-06': {

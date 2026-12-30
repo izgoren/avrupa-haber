@@ -60,9 +60,11 @@ import { DrMacSongsTab } from './DrMacSongsTab';
 import { DrMacDialoguesTab } from './DrMacDialoguesTab';
 import { DrMacStoriesTab } from './DrMacStoriesTab';
 import { DrMacWordMatchGame } from './DrMacWordMatchGame';
+import { DrMacKonuTab } from './DrMacKonuTab';
 
 type StudyMode =
   | 'kart'
+  | 'konu'
   | 'akis'
   | 'cumle'
   | 'konusma'
@@ -2628,6 +2630,7 @@ export function DrMacVocabStudio({
     }
     if (nextMode !== 'sozluk') setLexiconAutoFlow(false);
     if (
+      nextMode === 'konu' ||
       nextMode === 'sozluk' ||
       nextMode === 'kurallar' ||
       nextMode === 'konusma' ||
@@ -2737,6 +2740,7 @@ export function DrMacVocabStudio({
           {(
             [
               { id: 'kart', label: 'Ezber' },
+              { id: 'konu', label: 'Konu' },
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
@@ -2804,6 +2808,7 @@ export function DrMacVocabStudio({
       {/* Whisper-Thin Progress Thread */}
       {!loading &&
         store &&
+        mode !== 'konu' &&
         mode !== 'sozluk' &&
         mode !== 'cumle' &&
         mode !== 'kurallar' &&
@@ -2822,9 +2827,10 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Konu, Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
+          mode === 'konu' ||
           mode === 'sozluk' ||
           mode === 'cumle' ||
           mode === 'kurallar' ||
@@ -4123,6 +4129,14 @@ export function DrMacVocabStudio({
               </>
             )}
 
+            {/* 4B. KONU SEKMESİ (İNTERAKTİF KONU ANLATIMI, ALIŞTIRMA & TUZAK TESTİ) */}
+            {mode === 'konu' && (
+              <DrMacKonuTab
+                variant={variant}
+                onJumpToMode={(target) => switchMode(target)}
+              />
+            )}
+
             {/* 5. HAFTALIK VİDEO DERSLERİ (DR.MAC1: 50 HAFTA · DR.MAC2: 1. KUR 25 HAFTA) */}
             {mode === 'haftalar' && <DrMacWeeklyVideosTab variant={variant} />}
 
@@ -4436,10 +4450,11 @@ export function DrMacVocabStudio({
         aria-label="Alt menü"
         className="md:hidden kindle-bar shrink-0 border-t pb-safe relative z-20"
       >
-        <div className="grid grid-cols-5 h-[54px] px-1">
+        <div className="grid grid-cols-6 h-[54px] px-1">
           {(
             [
               { id: 'kart' as const, label: 'Ezber', icon: BookOpen },
+              { id: 'konu' as const, label: 'Konu', icon: ScrollText },
               { id: 'akis' as const, label: 'Akış', icon: Play },
               { id: 'cumle' as const, label: 'Cümle', icon: Sparkles },
               { id: 'konusma' as const, label: 'Konuşma', icon: Mic },
