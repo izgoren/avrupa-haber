@@ -4,14 +4,19 @@
 @theme {
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-serif: "Lora", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-serif: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
+    font-weight: 400;
+    font-kerning: normal;
+    font-feature-settings: "kern" 1, "liga" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     scroll-behavior: smooth;
     overflow-x: clip;
     max-width: 100%;
@@ -27,9 +32,27 @@
     width: 100%;
   }
 
-  h1, h2, h3, .font-display {
+  h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
+}
+
+/* İki yazı tipi kuralı: Kindle/Dersler dahil tüm başlıklar kalın başlık fontunda,
+   gövde metinleri sade gövde fontunda ve sayısal alanlar hizalı (tabular) görünür */
+h1.font-serif,
+h2.font-serif,
+h3.font-serif,
+h4.font-serif {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "kern" 1;
 }
 
 .overflow-x-auto {
@@ -39,6 +62,7 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -9,6 +9,7 @@ import {
   Newspaper,
   Pause,
   Play,
+  RefreshCw,
   Volume2,
   VolumeX,
 } from './Icons';
@@ -405,6 +406,22 @@ export function OverviewTab({
               {activeIndex + 1}/{items.length}
             </span>
           )}
+          {onRefreshNews && (
+            <button
+              type="button"
+              onClick={() => {
+                setActiveItemId(null);
+                onRefreshNews();
+              }}
+              disabled={newsLoading}
+              aria-label="Haberleri yenile"
+              title="En güncel haberleri şimdi çek"
+              className="h-7 px-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors disabled:opacity-60"
+            >
+              <RefreshCw className={`w-3 h-3 ${newsLoading ? 'animate-spin' : ''}`} />
+              <span className="hidden sm:inline">Yenile</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setAutoPlay((prev) => !prev)}
@@ -436,7 +453,7 @@ export function OverviewTab({
         >
           {isLoading ? (
             <div className="flex-1 min-h-0 flex flex-col animate-pulse">
-              <div className="h-36 sm:h-44 bg-slate-200 dark:bg-slate-800 shrink-0" />
+              <div className="h-48 sm:h-[264px] md:h-72 bg-slate-200 dark:bg-slate-800 shrink-0" />
               <div className="p-4 space-y-3 flex-1">
                 <div className="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded" />
                 <div className="h-6 w-5/6 bg-slate-200 dark:bg-slate-800 rounded" />
@@ -448,7 +465,7 @@ export function OverviewTab({
           ) : currentItem ? (
             <>
               {/* Hero Image Strip */}
-              <div className="relative h-32 sm:h-44 md:h-48 shrink-0 bg-slate-900 overflow-hidden select-none">
+              <div className="relative h-48 sm:h-[264px] md:h-72 shrink-0 bg-slate-900 overflow-hidden select-none flex items-center justify-center">
                 <img
                   key={`${currentItem.id}-${resolvedImage}`}
                   src={resolvedImage}
@@ -459,7 +476,7 @@ export function OverviewTab({
                   onError={() => {
                     if (!imgFailed) setFailedImgKey(imgKey);
                   }}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-cover object-center"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/15 pointer-events-none" />
 
@@ -516,16 +533,16 @@ export function OverviewTab({
                 {currentUsItem ? (
                   <>
                     {/* Turkish Headline & Summary */}
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <div className="flex items-start gap-2">
                         <span className="mt-1 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60 shrink-0">
                           TR
                         </span>
-                        <h2 className="font-display text-[16.5px] sm:text-lg font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
+                        <h2 className="font-display text-[17.5px] sm:text-[20px] font-bold tracking-tight leading-[1.28] text-slate-900 dark:text-slate-50 [text-wrap:balance]">
                           {currentUsItem.titleTr}
                         </h2>
                       </div>
-                      <p className="text-[14px] sm:text-[14.5px] leading-relaxed text-slate-700 dark:text-slate-200 pl-7">
+                      <p className="font-sans font-normal text-[14.5px] sm:text-[15px] leading-[1.68] text-slate-700 dark:text-slate-200 pl-7">
                         {currentUsItem.summaryTr}
                       </p>
                     </div>
@@ -537,7 +554,7 @@ export function OverviewTab({
                           <span className="mt-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold tracking-wide bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 shrink-0">
                             EN
                           </span>
-                          <h3 className="text-[13.5px] sm:text-sm font-semibold leading-snug text-slate-800 dark:text-slate-100">
+                          <h3 className="font-display text-[14px] sm:text-[15px] font-bold tracking-tight leading-snug text-slate-800 dark:text-slate-100">
                             {currentUsItem.titleEn}
                           </h3>
                         </div>
@@ -559,14 +576,14 @@ export function OverviewTab({
                           <span>{speakingFlowId === currentUsItem.id ? 'Durdur' : 'Dinle'}</span>
                         </button>
                       </div>
-                      <p className="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300 pl-7">
+                      <p className="font-sans font-light sm:font-normal text-[12.5px] sm:text-[13.5px] leading-[1.65] text-slate-600 dark:text-slate-300 pl-7">
                         {currentUsItem.summaryEn}
                       </p>
                     </div>
                   </>
                 ) : (
                   <>
-                    <h2 className="font-display text-[17px] sm:text-xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]">
+                    <h2 className="font-display text-[18px] sm:text-[21px] font-bold tracking-tight leading-[1.26] text-slate-900 dark:text-slate-50 [text-wrap:balance]">
                       {currentItem.title}
                     </h2>
 
@@ -591,13 +608,13 @@ export function OverviewTab({
                       {summaryParagraphs.map((paragraph, idx) => (
                         <p
                           key={idx}
-                          className="text-[14.5px] sm:text-[15px] leading-relaxed text-slate-700 dark:text-slate-200"
+                          className="font-sans font-normal text-[14.5px] sm:text-[15.5px] leading-[1.7] text-slate-700 dark:text-slate-200"
                         >
                           {paragraph}
                         </p>
                       ))}
                       {expanding && (
-                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
+                        <p className="font-sans font-light text-[11px] text-slate-400 dark:text-slate-500">
                           Haber özeti genişletiliyor...
                         </p>
                       )}

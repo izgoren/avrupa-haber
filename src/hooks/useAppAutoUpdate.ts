@@ -87,6 +87,10 @@ export function useAppAutoUpdate({
       localStorage.removeItem('pusula_fb_overview_v4');
       localStorage.removeItem('pusula_fb_bursa_v4');
       localStorage.removeItem('pusula_fb_us_regions_v1');
+      localStorage.removeItem('pusula_news_overview_v5');
+      localStorage.removeItem('pusula_news_overview_v6');
+      localStorage.removeItem('pusula_news_us_v2');
+      localStorage.removeItem('pusula_news_us_v3');
     } catch {
       // ignore storage errors
     }

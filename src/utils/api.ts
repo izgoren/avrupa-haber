@@ -622,10 +622,7 @@ function parseRssXmlDirect(xmlText: string, config: DirectRssFeedConfig): NewsIt
       const dateStr = decodeClientEntities(
         (findByLocal(['pubdate', 'published', 'updated', 'date'])?.textContent || '').trim()
       );
-      const parsedDate = dateStr ? new Date(dateStr) : new Date();
-      const publishedAt = Number.isNaN(parsedDate.getTime())
-        ? new Date().toISOString()
-        : parsedDate.toISOString();
+      const publishedAt = normalizeClientPublishedAt(dateStr);
 
       items.push({
         id: makeClientItemId(config.region, link),
@@ -768,10 +765,9 @@ async function fetchRssViaRss2Json(config: DirectRssFeedConfig): Promise<NewsIte
         sanitizeClientImageUrl(raw.thumbnail) ||
         extractImgFromHtml(raw.content || raw.description || '');
 
-      const parsedDate = raw.pubDate ? new Date(raw.pubDate.replace(' ', 'T') + 'Z') : new Date();
-      const publishedAt = Number.isNaN(parsedDate.getTime())
-        ? new Date().toISOString()
-        : parsedDate.toISOString();
+      const publishedAt = normalizeClientPublishedAt(
+        raw.pubDate ? raw.pubDate.replace(' ', 'T') + 'Z' : ''
+      );
 
       items.push({
         id: makeClientItemId(config.region, link),
@@ -827,20 +823,51 @@ function deduplicateClientNews(items: NewsItem[]): NewsItem[] {
   return out;
 }
 
-function interleaveNews(groups: NewsItem[][], limit: number): NewsItem[] {
+function normalizeClientPublishedAt(rawDateStr: string): string {
+  const now = Date.now();
+  if (!rawDateStr) return new Date(now).toISOString();
+  const parsed = new Date(rawDateStr);
+  let ms = parsed.getTime();
+  if (!Number.isFinite(ms)) return new Date(now).toISOString();
+  // Some Turkish RSS publishers stamp Istanbul (+03:00) local time as GMT (3h in the future)
+  if (ms > now + 10 * 60 * 1000 && ms <= now + 4 * 60 * 60 * 1000) {
+    ms -= 3 * 60 * 60 * 1000;
+  }
+  if (ms > now) {
+    ms = now;
+  }
+  return new Date(ms).toISOString();
+}
+
+function interleaveByFreshness(items: NewsItem[], limit: number): NewsItem[] {
+  const deduped = deduplicateClientNews(items);
+  const sorted = [...deduped].sort(
+    (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
+  );
+
+  const byAgency = new Map<string, NewsItem[]>();
+  for (const item of sorted) {
+    const key = item.source.trim().toLowerCase();
+    const list = byAgency.get(key) ?? [];
+    list.push(item);
+    byAgency.set(key, list);
+  }
+
+  const agencyQueues = Array.from(byAgency.values());
   const out: NewsItem[] = [];
-  let idx = 0;
+  let round = 0;
+
   while (out.length < limit) {
     let added = false;
-    for (const group of groups) {
-      if (idx < group.length) {
-        out.push(group[idx]);
+    for (const queue of agencyQueues) {
+      if (round < queue.length) {
+        out.push(queue[round]);
         added = true;
         if (out.length >= limit) break;
       }
     }
     if (!added) break;
-    idx++;
+    round++;
   }
   return out;
 }
@@ -854,8 +881,8 @@ export interface OverviewApiPayload {
   updatedAt?: string;
 }
 
-const OVERVIEW_SNAPSHOT_KEY = 'pusula_news_overview_v5';
-const US_NEWS_SNAPSHOT_KEY = 'pusula_news_us_v2';
+const OVERVIEW_SNAPSHOT_KEY = 'pusula_news_overview_v6';
+const US_NEWS_SNAPSHOT_KEY = 'pusula_news_us_v3';
 
 export function readCachedOverviewSnapshot(): OverviewApiPayload | null {
   const cached = readCached<OverviewApiPayload>(OVERVIEW_SNAPSHOT_KEY, 0, true);
@@ -1040,43 +1067,45 @@ export async function fetchOverviewDirect(force = false): Promise<OverviewApiPay
     extraProxyItems = bridgeResults.flat();
   }
 
-  const rawEmlakPool = deduplicateClientNews([...sozcuEmlak, ...cnnEkonomi, ...cumhuriyetEkonomi]);
+  const rawEmlakPool = interleaveByFreshness(
+    [...sozcuEmlak, ...cnnEkonomi, ...cumhuriyetEkonomi],
+    24
+  );
   const matchedEmlak = rawEmlakPool.filter((item) => {
     const text = ` ${item.title} ${item.summary} `.toLocaleLowerCase('tr-TR');
     return DIRECT_EMLAK_KEYWORDS.some((kw) => text.includes(kw));
   });
 
   const europeItems = stripRepeatedFeedImages(
-    deduplicateClientNews(
-      interleaveNews([dwEurope, sozcuDunya, cnnDunya, cumhuriyetDunya, sabahDunya, extraProxyItems], 12)
+    interleaveByFreshness(
+      [...sozcuDunya, ...cnnDunya, ...cumhuriyetDunya, ...sabahDunya, ...dwEurope, ...extraProxyItems],
+      12
     )
   ).slice(0, 8);
   const emlakItems = stripRepeatedFeedImages(
     (matchedEmlak.length >= 4 ? matchedEmlak : rawEmlakPool).slice(0, 10)
   );
   const countryHighlights = stripRepeatedFeedImages(
-    deduplicateClientNews(interleaveNews([dwAll, sozcuGundem, cnnTurkiye, cumhuriyetTurkiye], 10))
+    interleaveByFreshness([...sozcuGundem, ...cnnTurkiye, ...cumhuriyetTurkiye, ...dwAll], 10)
   ).slice(0, 8);
   const allItems = stripRepeatedFeedImages(
-    deduplicateClientNews(
-      interleaveNews(
-        [
-          dwEurope,
-          sozcuDunya,
-          cnnTurkiye,
-          cumhuriyetDunya,
-          sozcuGundem,
-          dwAll,
-          cnnDunya,
-          sozcuEmlak,
-          sabahDunya,
-          cumhuriyetTurkiye,
-          cnnEkonomi,
-          cumhuriyetEkonomi,
-          extraProxyItems,
-        ],
-        44
-      )
+    interleaveByFreshness(
+      [
+        ...sozcuDunya,
+        ...cnnTurkiye,
+        ...cumhuriyetDunya,
+        ...sozcuGundem,
+        ...dwAll,
+        ...cnnDunya,
+        ...sozcuEmlak,
+        ...sabahDunya,
+        ...cumhuriyetTurkiye,
+        ...cnnEkonomi,
+        ...cumhuriyetEkonomi,
+        ...dwEurope,
+        ...extraProxyItems,
+      ],
+      44
     )
   );
 
@@ -1177,7 +1206,7 @@ export async function fetchBursaDirect(force = false): Promise<BursaPulseData> {
   const olay = olayRes.status === 'fulfilled' ? olayRes.value : [];
 
   const localNews = stripRepeatedFeedImages(
-    deduplicateClientNews(interleaveNews([hakimiyet, olay], 16))
+    interleaveByFreshness([...hakimiyet, ...olay], 16)
   );
   const stream: BursaEventItem[] = localNews.map((item) => ({
     ...item,
@@ -1494,7 +1523,7 @@ export async function fetchUsRegionalNewsDirect(force = false): Promise<UsRegion
   if (force) {
     memoryCache.delete(US_NEWS_SNAPSHOT_KEY);
   } else {
-    const fresh = readCached<UsRegionalNewsItem[]>(US_NEWS_SNAPSHOT_KEY, 15 * 60 * 1000);
+    const fresh = readCached<UsRegionalNewsItem[]>(US_NEWS_SNAPSHOT_KEY, 5 * 60 * 1000);
     if (fresh && fresh.length > 0) return fresh;
   }
 
@@ -1529,11 +1558,16 @@ export async function fetchUsRegionalNewsDirect(force = false): Promise<UsRegion
       );
       const bucketKey = `${region}:${topic}`;
       const list = buckets.get(bucketKey) ?? [];
-      if (list.length < 3) {
-        list.push({ region, topic, item });
-        buckets.set(bucketKey, list);
-      }
+      list.push({ region, topic, item });
+      buckets.set(bucketKey, list);
     }
+  }
+
+  for (const [bKey, list] of buckets.entries()) {
+    list.sort(
+      (a, b) => new Date(b.item.publishedAt).getTime() - new Date(a.item.publishedAt).getTime()
+    );
+    buckets.set(bKey, list.slice(0, 3));
   }
 
   // Round-robin across all region+topic buckets for balanced coverage

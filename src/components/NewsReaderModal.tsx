@@ -131,12 +131,12 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
 
           <h1
             id="pwa-reader-title"
-            className="font-display text-2xl md:text-3xl font-bold leading-tight text-slate-900 dark:text-slate-50 [text-wrap:balance]"
+            className="font-display text-2xl md:text-3xl font-bold tracking-tight leading-[1.2] text-slate-900 dark:text-slate-50 [text-wrap:balance]"
           >
             {item.title}
           </h1>
 
-          <p className="text-base md:text-lg font-medium leading-relaxed text-slate-700 dark:text-slate-200">
+          <p className="font-sans font-light text-base md:text-[18.5px] leading-[1.68] text-slate-600 dark:text-slate-300">
             {article?.lead && article.lead.length > item.summary.length ? article.lead : item.summary}
           </p>
 
@@ -149,7 +149,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
               onError={() => {
                 if (!imgHidden) setFailedImgKey(imgKey);
               }}
-              className="w-full max-h-[420px] object-cover"
+              className="w-full max-h-[420px] object-cover object-center"
             />
           </div>
 
@@ -165,7 +165,7 @@ export function NewsReaderModal({ item, onClose }: NewsReaderModalProps) {
               {bodyParagraphs.map((paragraph, idx) => (
                 <p
                   key={idx}
-                  className="text-base md:text-[17px] leading-[1.75] text-slate-700 dark:text-slate-300"
+                  className="font-sans font-normal text-[15.5px] md:text-[17px] leading-[1.78] text-slate-700 dark:text-slate-300"
                 >
                   {paragraph}
                 </p>

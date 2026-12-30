@@ -11,9 +11,11 @@ import {
 interface DsiGelirleriSectionProps {
   izgoren2026Income: number;
   izgoren2026PendingReceivables: number;
+  izgoren2025Income: number;
 }
 
-type KindFilter = 'all' | 'maas' | 'ikramiye-all' | 'seyyar' | 'fazla-mesai';
+type YearFilter = '2026' | '2025' | 'all';
+type KindFilter = 'all' | 'maas' | 'ikramiye-all' | 'fark' | 'seyyar' | 'fazla-mesai';
 
 function formatTRY(value: number): string {
   const safe = Number.isFinite(value) ? value : 0;
@@ -38,6 +40,9 @@ function getKindBadgeClass(kind: DsiPayrollKind): string {
     case 'ikramiye':
     case 'ek-ikramiye':
       return 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-300';
+    case 'fark-maas':
+    case 'fark-ikramiye':
+      return 'bg-violet-100 text-violet-900 dark:bg-violet-950/60 dark:text-violet-300';
     case 'seyyar':
       return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-950/60 dark:text-emerald-300';
     case 'fazla-mesai':
@@ -48,11 +53,55 @@ function getKindBadgeClass(kind: DsiPayrollKind): string {
 export function DsiGelirleriSection({
   izgoren2026Income,
   izgoren2026PendingReceivables,
+  izgoren2025Income,
 }: DsiGelirleriSectionProps) {
+  const [yearFilter, setYearFilter] = useState<YearFilter>('2026');
   const [kindFilter, setKindFilter] = useState<KindFilter>('all');
   const [monthFilter, setMonthFilter] = useState<string>('all');
 
-  const entries: DsiPayrollEntry[] = DEFAULT_DSI_PAYROLLS;
+  const handleYearChange = (next: YearFilter) => {
+    setYearFilter(next);
+    setMonthFilter('all');
+    if (next === '2026' && kindFilter === 'fark') {
+      setKindFilter('all');
+    } else if (next === '2025' && kindFilter === 'fazla-mesai') {
+      setKindFilter('all');
+    }
+  };
+
+  // Precomputed 2025 & 2026 totals for YoY comparison
+  const yoySummary = useMemo(() => {
+    let net2025 = 0;
+    let count2025 = 0;
+    let net2026 = 0;
+    let count2026 = 0;
+    for (const e of DEFAULT_DSI_PAYROLLS) {
+      if (e.year === 2025) {
+        net2025 += e.netAmount;
+        count2025 += 1;
+      } else if (e.year === 2026) {
+        net2026 += e.netAmount;
+        count2026 += 1;
+      }
+    }
+    const diff = net2026 - net2025;
+    const pct = net2025 > 0 ? (diff / net2025) * 100 : 0;
+    return {
+      net2025,
+      count2025,
+      net2026,
+      count2026,
+      combinedNet: net2025 + net2026,
+      diff,
+      pct,
+    };
+  }, []);
+
+  const entries: DsiPayrollEntry[] = useMemo(() => {
+    if (yearFilter === 'all') return DEFAULT_DSI_PAYROLLS;
+    const yr = Number(yearFilter);
+    return DEFAULT_DSI_PAYROLLS.filter((e) => e.year === yr);
+  }, [yearFilter]);
 
   const stats = useMemo(() => {
     let totalNet = 0;
@@ -69,6 +118,10 @@ export function DsiGelirleriSection({
     let ikramiyeCount = 0;
     let ikramiye13Count = 0;
     let ekIkramiye30Count = 0;
+    let farkNet = 0;
+    let farkCount = 0;
+    let farkMaasCount = 0;
+    let farkIkrCount = 0;
     let seyyarNet = 0;
     let seyyarCount = 0;
     let seyyarDays = 0;
@@ -93,6 +146,11 @@ export function DsiGelirleriSection({
         ikramiyeCount += 1;
         if (e.kind === 'ikramiye') ikramiye13Count += 1;
         else ekIkramiye30Count += 1;
+      } else if (e.kind === 'fark-maas' || e.kind === 'fark-ikramiye') {
+        farkNet += e.netAmount;
+        farkCount += 1;
+        if (e.kind === 'fark-maas') farkMaasCount += 1;
+        else farkIkrCount += 1;
       } else if (e.kind === 'seyyar') {
         seyyarNet += e.netAmount;
         seyyarCount += 1;
@@ -103,6 +161,8 @@ export function DsiGelirleriSection({
       }
     }
 
+    const monthDivisor = yearFilter === 'all' ? 24 : 12;
+
     return {
       totalNet,
       totalGross,
@@ -112,45 +172,103 @@ export function DsiGelirleriSection({
       totalUnion,
       totalHousing,
       totalStamp,
-      monthlyAvgNet: totalNet / 12,
+      monthlyAvgNet: totalNet / monthDivisor,
       maasNet,
       maasCount,
       ikramiyeNet,
       ikramiyeCount,
       ikramiye13Count,
       ekIkramiye30Count,
+      farkNet,
+      farkCount,
+      farkMaasCount,
+      farkIkrCount,
       seyyarNet,
       seyyarCount,
       seyyarDays,
       mesaiNet,
       mesaiCount,
     };
-  }, [entries]);
+  }, [entries, yearFilter]);
 
-  const monthlySeries = useMemo(() => summarizeDsiByMonth(entries), [entries]);
-  const maxMonthNet = useMemo(
-    () => Math.max(1, ...monthlySeries.map((m) => m.totalNet)),
-    [monthlySeries]
-  );
+  const monthlySeries2025 = useMemo(() => summarizeDsiByMonth(DEFAULT_DSI_PAYROLLS, 2025), []);
+  const monthlySeries2026 = useMemo(() => summarizeDsiByMonth(DEFAULT_DSI_PAYROLLS, 2026), []);
+
+  const activeMonthlySeries = yearFilter === '2025' ? monthlySeries2025 : monthlySeries2026;
+
+  const maxMonthNet = useMemo(() => {
+    if (yearFilter === 'all') {
+      return Math.max(
+        1,
+        ...monthlySeries2025.map((m) => m.totalNet),
+        ...monthlySeries2026.map((m) => m.totalNet)
+      );
+    }
+    return Math.max(1, ...activeMonthlySeries.map((m) => m.totalNet));
+  }, [yearFilter, activeMonthlySeries, monthlySeries2025, monthlySeries2026]);
 
   const filteredEntries = useMemo(() => {
     return entries.filter((e) => {
-      if (monthFilter !== 'all' && e.monthKey !== monthFilter) return false;
+      if (monthFilter !== 'all') {
+        if (yearFilter === 'all') {
+          if (e.monthKey.slice(5, 7) !== monthFilter) return false;
+        } else if (e.monthKey !== monthFilter) {
+          return false;
+        }
+      }
       if (kindFilter === 'maas') return e.kind === 'maas';
       if (kindFilter === 'ikramiye-all') return e.kind === 'ikramiye' || e.kind === 'ek-ikramiye';
+      if (kindFilter === 'fark') return e.kind === 'fark-maas' || e.kind === 'fark-ikramiye';
       if (kindFilter === 'seyyar') return e.kind === 'seyyar';
       if (kindFilter === 'fazla-mesai') return e.kind === 'fazla-mesai';
       return true;
     });
-  }, [entries, kindFilter, monthFilter]);
+  }, [entries, kindFilter, monthFilter, yearFilter]);
 
   const filteredNetSum = useMemo(
     () => filteredEntries.reduce((s, e) => s + e.netAmount, 0),
     [filteredEntries]
   );
 
-  const combined2026Net = stats.totalNet + izgoren2026Income;
-  const combined2026WithPending = combined2026Net + izgoren2026PendingReceivables;
+  const selectedIzgorenIncome =
+    yearFilter === '2026'
+      ? izgoren2026Income
+      : yearFilter === '2025'
+      ? izgoren2025Income
+      : izgoren2026Income + izgoren2025Income;
+
+  const combinedSelectedNet = stats.totalNet + selectedIzgorenIncome;
+  const includePendingInCombined = yearFilter !== '2025' && izgoren2026PendingReceivables > 0.01;
+  const combinedWithPending = combinedSelectedNet + izgoren2026PendingReceivables;
+
+  const dedupedCount =
+    yearFilter === 'all'
+      ? (DSI_EMPLOYEE_PROFILE.dedupedDuplicateCountByYear[2026] ?? 0) +
+        (DSI_EMPLOYEE_PROFILE.dedupedDuplicateCountByYear[2025] ?? 0)
+      : DSI_EMPLOYEE_PROFILE.dedupedDuplicateCountByYear[Number(yearFilter)] ?? 0;
+
+  const yevmiyeBadgeText =
+    yearFilter === '2026'
+      ? 'Yevmiye: 2.185 → 2.757 TL (+%26,2)'
+      : yearFilter === '2025'
+      ? 'Yevmiye: 1.345 → 2.185 TL (+%62,5)'
+      : 'Yevmiye (25–26): 1.345 → 2.757 TL (+%105,0)';
+
+  const yearTitleLabel =
+    yearFilter === 'all' ? '2025–2026 Yılları' : `${yearFilter} Yılı`;
+
+  const yearShortLabel = yearFilter === 'all' ? '2025–2026' : yearFilter;
+
+  const kindButtons: [KindFilter, string][] = [
+    ['all', `Tümü (${entries.length})`],
+    ['maas', `Maaş (${stats.maasCount})`],
+    ['ikramiye-all', `İkramiye (${stats.ikramiyeCount})`],
+    ...(stats.farkCount > 0 ? ([['fark', `TİS Farkı (${stats.farkCount})`]] as [KindFilter, string][]) : []),
+    ['seyyar', `Seyyar (${stats.seyyarCount})`],
+    ...(stats.mesaiCount > 0
+      ? ([['fazla-mesai', `Mesai (${stats.mesaiCount})`]] as [KindFilter, string][])
+      : []),
+  ];
 
   return (
     <div className="space-y-4">
@@ -159,23 +277,128 @@ export function DsiGelirleriSection({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1 min-w-0">
             <h2 className="font-serif text-lg sm:text-xl font-bold tracking-tight">
-              DSİ Gelirleri · 2026 Yılı Bordro Özeti
+              DSİ Gelirleri · {yearTitleLabel} Bordro Özeti
             </h2>
             <p className="text-xs opacity-75 leading-relaxed">
               {DSI_EMPLOYEE_PROFILE.fullName} · {DSI_EMPLOYEE_PROFILE.title} · Sicil{' '}
-              {DSI_EMPLOYEE_PROFILE.registryNo} · {DSI_EMPLOYEE_PROFILE.sourceRecordCount} benzersiz
-              bordro (vektör arşivi · {DSI_EMPLOYEE_PROFILE.dedupedDuplicateCount} kopya elendi)
+              {DSI_EMPLOYEE_PROFILE.registryNo} · {entries.length} benzersiz bordro (vektör arşivi
+              · {dedupedCount} kopya elendi)
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-lg border border-black/10 text-[11px] font-mono font-semibold opacity-80">
-            Yevmiye: 2.185 → 2.757 TL (+%26,2)
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-label="DSİ yıl seçimi"
+              className="inline-flex items-center gap-1 rounded-lg border border-black/10 p-1"
+            >
+              {(
+                [
+                  ['2026', '2026'],
+                  ['2025', '2025'],
+                  ['all', 'Tümü (25–26)'],
+                ] as [YearFilter, string][]
+              ).map(([yr, label]) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => handleYearChange(yr)}
+                  aria-pressed={yearFilter === yr}
+                  className={`min-h-[30px] px-2.5 rounded-md text-[11px] font-bold transition-colors cursor-pointer ${
+                    yearFilter === yr ? 'kindle-btn-primary' : 'kindle-btn-secondary'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <span className="px-2.5 py-1 rounded-lg border border-black/10 text-[11px] font-mono font-semibold opacity-80">
+              {yevmiyeBadgeText}
+            </span>
+          </div>
         </div>
 
-        {/* 4 Primary KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        {/* 2025 vs 2026 Year-over-Year Quick Comparison Bar */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => handleYearChange('2025')}
+            className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+              yearFilter === '2025'
+                ? 'border-teal-600/50 bg-teal-50/40 dark:bg-teal-950/25'
+                : 'border-black/10 hover:bg-black/[0.02]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold opacity-70">2025 DSİ Net</span>
+              <span className="text-[10.5px] font-mono opacity-65">
+                {yoySummary.count2025} bordro
+              </span>
+            </div>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5">
+              {formatTRY(yoySummary.net2025)}
+            </p>
+            <p className="text-[10.5px] opacity-65">
+              Ort: {formatTRY(yoySummary.net2025 / 12)}/ay
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleYearChange('2026')}
+            className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+              yearFilter === '2026'
+                ? 'border-emerald-600/50 bg-emerald-50/40 dark:bg-emerald-950/25'
+                : 'border-black/10 hover:bg-black/[0.02]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold opacity-70">2026 DSİ Net</span>
+              <span className="text-[10.5px] font-mono opacity-65">
+                {yoySummary.count2026} bordro
+              </span>
+            </div>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5 text-emerald-700 dark:text-emerald-400">
+              {formatTRY(yoySummary.net2026)}
+            </p>
+            <p className="text-[10.5px] opacity-65">
+              Ort: {formatTRY(yoySummary.net2026 / 12)}/ay
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleYearChange('all')}
+            className={`text-left rounded-xl border p-3 transition-colors cursor-pointer ${
+              yearFilter === 'all'
+                ? 'border-violet-600/50 bg-violet-50/40 dark:bg-violet-950/25'
+                : 'border-black/10 hover:bg-black/[0.02]'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold opacity-70">2025 → 2026 Artış</span>
+              <span className="text-[10.5px] font-mono font-bold text-emerald-700 dark:text-emerald-400">
+                +%{yoySummary.pct.toLocaleString('tr-TR', { maximumFractionDigits: 1 })}
+              </span>
+            </div>
+            <p className="font-mono text-sm sm:text-base font-bold tabular-nums mt-0.5">
+              +{formatTRY(yoySummary.diff)}
+            </p>
+            <p className="text-[10.5px] opacity-65">
+              2 Yıl Top: {formatTRY(yoySummary.combinedNet)}
+            </p>
+          </button>
+        </div>
+
+        {/* Primary KPI Cards */}
+        <div
+          className={`grid grid-cols-2 ${
+            stats.farkCount > 0 ? 'sm:grid-cols-3 lg:grid-cols-5' : 'lg:grid-cols-4'
+          } gap-2.5 sm:gap-3`}
+        >
           <div className="rounded-xl border border-emerald-600/30 bg-emerald-50/40 dark:bg-emerald-950/20 p-3 space-y-1">
-            <p className="text-[11px] font-semibold opacity-75">2026 DSİ Toplam Net</p>
+            <p className="text-[11px] font-semibold opacity-75">
+              {yearShortLabel} DSİ Toplam Net
+            </p>
             <p className="font-mono text-base sm:text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
               {formatTRY(stats.totalNet)}
             </p>
@@ -198,45 +421,63 @@ export function DsiGelirleriSection({
               {formatTRY(stats.ikramiyeNet)}
             </p>
             <p className="text-[11px] opacity-65">
-              {stats.ikramiyeCount} bordro ({stats.ikramiye13Count}×13g + {stats.ekIkramiye30Count}×30g)
+              {stats.ikramiyeCount} bordro ({stats.ikramiye13Count}×13g + {stats.ekIkramiye30Count}
+              ×30g)
             </p>
           </div>
 
+          {stats.farkCount > 0 && (
+            <div className="rounded-xl border border-violet-600/25 bg-violet-50/35 dark:bg-violet-950/20 p-3 space-y-1">
+              <p className="text-[11px] font-semibold opacity-75">TİS Fark Ödemeleri</p>
+              <p className="font-mono text-base sm:text-lg font-bold tabular-nums text-violet-700 dark:text-violet-300">
+                {formatTRY(stats.farkNet)}
+              </p>
+              <p className="text-[11px] opacity-65">
+                {stats.farkMaasCount} maaş + {stats.farkIkrCount} ikr. farkı
+              </p>
+            </div>
+          )}
+
           <div className="rounded-xl border border-black/10 p-3 space-y-1">
-            <p className="text-[11px] font-semibold opacity-65">Seyyar &amp; Fazla Mesai</p>
+            <p className="text-[11px] font-semibold opacity-65">
+              {stats.mesaiCount > 0 ? 'Seyyar & Fazla Mesai' : 'Seyyar Görev'}
+            </p>
             <p className="font-mono text-base sm:text-lg font-bold tabular-nums">
               {formatTRY(stats.seyyarNet + stats.mesaiNet)}
             </p>
             <p className="text-[11px] opacity-65">
-              {stats.seyyarCount} seyyar ({stats.seyyarDays} gün) · {stats.mesaiCount} mesai
+              {stats.seyyarCount} seyyar ({stats.seyyarDays} gün)
+              {stats.mesaiCount > 0 ? ` · ${stats.mesaiCount} mesai` : ''}
             </p>
           </div>
         </div>
 
-        {/* Combined 2026 Total Income Strip (DSİ + İzgören Harita) */}
+        {/* Combined Total Income Strip (DSİ + İzgören Harita) */}
         <div className="rounded-xl border border-black/10 p-3.5 bg-black/[0.02] flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-[11px] font-semibold opacity-70">
-              2026 Genel Toplam Gelir (DSİ Net + İzgören Harita Gerçekleşen)
+              {yearShortLabel} Genel Toplam Gelir (DSİ Net + İzgören Harita Gerçekleşen)
             </p>
             <p className="text-xs opacity-75">
-              DSİ: <strong className="font-mono">{formatTRY(stats.totalNet)}</strong> + İzgören
-              2026: <strong className="font-mono">{formatTRY(izgoren2026Income)}</strong>
-              {izgoren2026PendingReceivables > 0.01 && (
+              DSİ {yearShortLabel}:{' '}
+              <strong className="font-mono">{formatTRY(stats.totalNet)}</strong> + İzgören{' '}
+              {yearShortLabel}:{' '}
+              <strong className="font-mono">{formatTRY(selectedIzgorenIncome)}</strong>
+              {includePendingInCombined && (
                 <>
                   {' '}
-                  · Açık alacak dahil:{' '}
-                  <strong className="font-mono">{formatTRY(combined2026WithPending)}</strong>
+                  · 2026 açık alacak dahil:{' '}
+                  <strong className="font-mono">{formatTRY(combinedWithPending)}</strong>
                 </>
               )}
             </p>
           </div>
           <div className="text-right">
             <p className="font-mono text-lg sm:text-xl font-bold tabular-nums text-emerald-700 dark:text-emerald-400">
-              {formatTRY(combined2026Net)}
+              {formatTRY(combinedSelectedNet)}
             </p>
             <p className="text-[11px] font-mono opacity-65">
-              Aylık ort: {formatTRY(combined2026Net / 12)}
+              Aylık ort: {formatTRY(combinedSelectedNet / (yearFilter === 'all' ? 24 : 12))}
             </p>
           </div>
         </div>
@@ -252,6 +493,7 @@ export function DsiGelirleriSection({
             <p className="font-mono font-bold tabular-nums mt-0.5 text-rose-700 dark:text-rose-400">
               {formatTRY(stats.totalDeduction)}
             </p>
+            <p className="text-[10px] font-mono opacity-60">Pul: {formatTRY(stats.totalStamp)}</p>
           </div>
           <div className="rounded-lg border border-black/10 p-2.5">
             <p className="text-[10.5px] opacity-65">Gelir Vergisi</p>
@@ -276,12 +518,14 @@ export function DsiGelirleriSection({
         </div>
       </section>
 
-      {/* Lightweight Vector Monthly Stacked Bar Chart */}
+      {/* Lightweight Vector Monthly Chart */}
       <section className="kindle-page rounded-xl border p-4 sm:p-5 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-serif text-base font-bold tracking-tight">
-              Aylık DSİ Net Ödeme Dağılımı (2026 · Vektör Grafik)
+              {yearFilter === 'all'
+                ? '2025 vs 2026 Aylık DSİ Net Karşılaştırması (Vektör Grafik)'
+                : `Aylık DSİ Net Ödeme Dağılımı (${yearFilter} · Vektör Grafik)`}
             </h3>
             <p className="text-xs opacity-70">
               Ay sütununa dokunarak ilgili ayın bordrolarını aşağıda filtreleyebilirsiniz.
@@ -298,140 +542,289 @@ export function DsiGelirleriSection({
           )}
         </div>
 
-        <svg
-          viewBox="0 0 640 205"
-          role="img"
-          aria-label="2026 yılı aylık DSİ net gelir vektör grafiği"
-          className="w-full h-auto rounded-lg border border-black/10 bg-white/70 dark:bg-slate-900/50"
-        >
-          {/* Baseline & horizontal guide lines */}
-          <line x1="20" y1="158" x2="624" y2="158" stroke="currentColor" strokeOpacity="0.18" />
-          <line
-            x1="20"
-            y1="100"
-            x2="624"
-            y2="100"
-            stroke="currentColor"
-            strokeOpacity="0.08"
-            strokeDasharray="3 3"
-          />
-          <line
-            x1="20"
-            y1="42"
-            x2="624"
-            y2="42"
-            stroke="currentColor"
-            strokeOpacity="0.08"
-            strokeDasharray="3 3"
-          />
+        {yearFilter === 'all' ? (
+          <svg
+            viewBox="0 0 640 205"
+            role="img"
+            aria-label="2025 ve 2026 yılları aylık DSİ net gelir karşılaştırma grafiği"
+            className="w-full h-auto rounded-lg border border-black/10 bg-white/70 dark:bg-slate-900/50"
+          >
+            <line x1="20" y1="158" x2="624" y2="158" stroke="currentColor" strokeOpacity="0.18" />
+            <line
+              x1="20"
+              y1="100"
+              x2="624"
+              y2="100"
+              stroke="currentColor"
+              strokeOpacity="0.08"
+              strokeDasharray="3 3"
+            />
+            <line
+              x1="20"
+              y1="42"
+              x2="624"
+              y2="42"
+              stroke="currentColor"
+              strokeOpacity="0.08"
+              strokeDasharray="3 3"
+            />
 
-          {monthlySeries.map((m, idx) => {
-            const colW = 50;
-            const barW = 30;
-            const x = 26 + idx * colW;
-            const maxBarH = 116;
-            const totalH = (m.totalNet / maxMonthNet) * maxBarH;
-            const maasH = (m.maasNet / maxMonthNet) * maxBarH;
-            const ikrH = (m.ikramiyeNet / maxMonthNet) * maxBarH;
-            const seyH = Math.max(0, totalH - maasH - ikrH);
+            {monthlySeries2026.map((m26, idx) => {
+              const m25 = monthlySeries2025[idx];
+              const mm = m26.monthKey.slice(5, 7);
+              const colW = 50;
+              const barW = 16;
+              const gap = 3;
+              const x25 = 24 + idx * colW;
+              const x26 = x25 + barW + gap;
+              const maxBarH = 114;
+              const h25 = (m25.totalNet / maxMonthNet) * maxBarH;
+              const h26 = (m26.totalNet / maxMonthNet) * maxBarH;
+              const y25 = 158 - h25;
+              const y26 = 158 - h26;
+              const isSelected = monthFilter === mm;
 
-            const yMaas = 158 - maasH;
-            const yIkr = yMaas - ikrH;
-            const ySey = yIkr - seyH;
-            const isSelected = monthFilter === m.monthKey;
-
-            return (
-              <g
-                key={m.monthKey}
-                onClick={() =>
-                  setMonthFilter((prev) => (prev === m.monthKey ? 'all' : m.monthKey))
-                }
-                style={{ cursor: 'pointer' }}
-                opacity={monthFilter !== 'all' && !isSelected ? 0.42 : 1}
-              >
-                {isSelected && (
-                  <rect
-                    x={x - 5}
-                    y={18}
-                    width={barW + 10}
-                    height={160}
-                    rx="6"
+              return (
+                <g
+                  key={mm}
+                  onClick={() => setMonthFilter((prev) => (prev === mm ? 'all' : mm))}
+                  style={{ cursor: 'pointer' }}
+                  opacity={monthFilter !== 'all' && !isSelected ? 0.42 : 1}
+                >
+                  {isSelected && (
+                    <rect
+                      x={x25 - 4}
+                      y={18}
+                      width={barW * 2 + gap + 8}
+                      height={160}
+                      rx="6"
+                      fill="currentColor"
+                      fillOpacity="0.06"
+                    />
+                  )}
+                  {h25 > 0.5 && (
+                    <rect x={x25} y={y25} width={barW} height={h25} rx="2" fill="#64748b" />
+                  )}
+                  {h26 > 0.5 && (
+                    <rect x={x26} y={y26} width={barW} height={h26} rx="2" fill="#0f766e" />
+                  )}
+                  <text
+                    x={x25 + barW / 2}
+                    y={Math.max(25, y25 - 4)}
+                    textAnchor="middle"
+                    fontSize="8"
+                    fontWeight="600"
                     fill="currentColor"
-                    fillOpacity="0.06"
-                  />
-                )}
-                {maasH > 0.5 && (
-                  <rect
-                    x={x}
-                    y={yMaas}
-                    width={barW}
-                    height={maasH}
-                    rx="2"
-                    fill="#0f766e"
-                  />
-                )}
-                {ikrH > 0.5 && (
-                  <rect
-                    x={x}
-                    y={yIkr}
-                    width={barW}
-                    height={ikrH}
-                    rx="2"
-                    fill="#d97706"
-                  />
-                )}
-                {seyH > 0.5 && (
-                  <rect
-                    x={x}
-                    y={ySey}
-                    width={barW}
-                    height={Math.max(2, seyH)}
-                    rx="1.5"
-                    fill="#059669"
-                  />
-                )}
-                <text
-                  x={x + barW / 2}
-                  y={Math.max(26, ySey - 5)}
-                  textAnchor="middle"
-                  fontSize="9.5"
-                  fontWeight="700"
-                  fill="currentColor"
-                  opacity="0.82"
+                    opacity="0.68"
+                  >
+                    {formatCompactK(m25.totalNet)}
+                  </text>
+                  <text
+                    x={x26 + barW / 2}
+                    y={Math.max(25, y26 - 4)}
+                    textAnchor="middle"
+                    fontSize="8.5"
+                    fontWeight="700"
+                    fill="currentColor"
+                    opacity="0.9"
+                  >
+                    {formatCompactK(m26.totalNet)}
+                  </text>
+                  <text
+                    x={x25 + barW + gap / 2}
+                    y={173}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight={isSelected ? '700' : '600'}
+                    fill="currentColor"
+                    opacity={isSelected ? 1 : 0.72}
+                  >
+                    {m26.monthLabel}
+                  </text>
+                </g>
+              );
+            })}
+
+            <g fontSize="10" fill="currentColor" opacity="0.82">
+              <rect x="24" y="186" width="9" height="9" rx="2" fill="#64748b" />
+              <text x="38" y="194">
+                2025 DSİ Net ({formatTRY(yoySummary.net2025)})
+              </text>
+              <rect x="260" y="186" width="9" height="9" rx="2" fill="#0f766e" />
+              <text x="274" y="194">
+                2026 DSİ Net ({formatTRY(yoySummary.net2026)})
+              </text>
+            </g>
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 640 205"
+            role="img"
+            aria-label={`${yearFilter} yılı aylık DSİ net gelir vektör grafiği`}
+            className="w-full h-auto rounded-lg border border-black/10 bg-white/70 dark:bg-slate-900/50"
+          >
+            {/* Baseline & horizontal guide lines */}
+            <line x1="20" y1="158" x2="624" y2="158" stroke="currentColor" strokeOpacity="0.18" />
+            <line
+              x1="20"
+              y1="100"
+              x2="624"
+              y2="100"
+              stroke="currentColor"
+              strokeOpacity="0.08"
+              strokeDasharray="3 3"
+            />
+            <line
+              x1="20"
+              y1="42"
+              x2="624"
+              y2="42"
+              stroke="currentColor"
+              strokeOpacity="0.08"
+              strokeDasharray="3 3"
+            />
+
+            {activeMonthlySeries.map((m, idx) => {
+              const colW = 50;
+              const barW = 30;
+              const x = 26 + idx * colW;
+              const maxBarH = 116;
+              const totalH = (m.totalNet / maxMonthNet) * maxBarH;
+              const maasH = (m.maasNet / maxMonthNet) * maxBarH;
+              const ikrH = (m.ikramiyeNet / maxMonthNet) * maxBarH;
+              const farkH = (m.farkNet / maxMonthNet) * maxBarH;
+              const seyH = Math.max(0, totalH - maasH - ikrH - farkH);
+
+              const yMaas = 158 - maasH;
+              const yIkr = yMaas - ikrH;
+              const yFark = yIkr - farkH;
+              const ySey = yFark - seyH;
+              const isSelected = monthFilter === m.monthKey;
+
+              return (
+                <g
+                  key={m.monthKey}
+                  onClick={() =>
+                    setMonthFilter((prev) => (prev === m.monthKey ? 'all' : m.monthKey))
+                  }
+                  style={{ cursor: 'pointer' }}
+                  opacity={monthFilter !== 'all' && !isSelected ? 0.42 : 1}
                 >
-                  {formatCompactK(m.totalNet)}
+                  {isSelected && (
+                    <rect
+                      x={x - 5}
+                      y={18}
+                      width={barW + 10}
+                      height={160}
+                      rx="6"
+                      fill="currentColor"
+                      fillOpacity="0.06"
+                    />
+                  )}
+                  {maasH > 0.5 && (
+                    <rect
+                      x={x}
+                      y={yMaas}
+                      width={barW}
+                      height={maasH}
+                      rx="2"
+                      fill="#0f766e"
+                    />
+                  )}
+                  {ikrH > 0.5 && (
+                    <rect
+                      x={x}
+                      y={yIkr}
+                      width={barW}
+                      height={ikrH}
+                      rx="2"
+                      fill="#d97706"
+                    />
+                  )}
+                  {farkH > 0.5 && (
+                    <rect
+                      x={x}
+                      y={yFark}
+                      width={barW}
+                      height={farkH}
+                      rx="2"
+                      fill="#7c3aed"
+                    />
+                  )}
+                  {seyH > 0.5 && (
+                    <rect
+                      x={x}
+                      y={ySey}
+                      width={barW}
+                      height={Math.max(2, seyH)}
+                      rx="1.5"
+                      fill="#059669"
+                    />
+                  )}
+                  <text
+                    x={x + barW / 2}
+                    y={Math.max(26, ySey - 5)}
+                    textAnchor="middle"
+                    fontSize="9.5"
+                    fontWeight="700"
+                    fill="currentColor"
+                    opacity="0.82"
+                  >
+                    {formatCompactK(m.totalNet)}
+                  </text>
+                  <text
+                    x={x + barW / 2}
+                    y={173}
+                    textAnchor="middle"
+                    fontSize="10"
+                    fontWeight={isSelected ? '700' : '600'}
+                    fill="currentColor"
+                    opacity={isSelected ? 1 : 0.72}
+                  >
+                    {m.monthLabel}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Legend */}
+            {stats.farkCount > 0 ? (
+              <g fontSize="9.5" fill="currentColor" opacity="0.82">
+                <rect x="20" y="186" width="9" height="9" rx="2" fill="#0f766e" />
+                <text x="33" y="194">
+                  Maaş ({formatTRY(stats.maasNet)})
                 </text>
-                <text
-                  x={x + barW / 2}
-                  y={173}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fontWeight={isSelected ? '700' : '600'}
-                  fill="currentColor"
-                  opacity={isSelected ? 1 : 0.72}
-                >
-                  {m.monthLabel}
+                <rect x="176" y="186" width="9" height="9" rx="2" fill="#d97706" />
+                <text x="189" y="194">
+                  İkramiye ({formatTRY(stats.ikramiyeNet)})
+                </text>
+                <rect x="348" y="186" width="9" height="9" rx="2" fill="#7c3aed" />
+                <text x="361" y="194">
+                  TİS Fark ({formatTRY(stats.farkNet)})
+                </text>
+                <rect x="514" y="186" width="9" height="9" rx="2" fill="#059669" />
+                <text x="527" y="194">
+                  Seyyar ({formatTRY(stats.seyyarNet)})
                 </text>
               </g>
-            );
-          })}
-
-          {/* Legend */}
-          <g fontSize="10" fill="currentColor" opacity="0.8">
-            <rect x="24" y="186" width="9" height="9" rx="2" fill="#0f766e" />
-            <text x="38" y="194">
-              Aylık Maaş ({formatTRY(stats.maasNet)})
-            </text>
-            <rect x="228" y="186" width="9" height="9" rx="2" fill="#d97706" />
-            <text x="242" y="194">
-              İkramiye / Ek İkramiye ({formatTRY(stats.ikramiyeNet)})
-            </text>
-            <rect x="466" y="186" width="9" height="9" rx="2" fill="#059669" />
-            <text x="480" y="194">
-              Seyyar &amp; Mesai ({formatTRY(stats.seyyarNet + stats.mesaiNet)})
-            </text>
-          </g>
-        </svg>
+            ) : (
+              <g fontSize="10" fill="currentColor" opacity="0.8">
+                <rect x="24" y="186" width="9" height="9" rx="2" fill="#0f766e" />
+                <text x="38" y="194">
+                  Aylık Maaş ({formatTRY(stats.maasNet)})
+                </text>
+                <rect x="228" y="186" width="9" height="9" rx="2" fill="#d97706" />
+                <text x="242" y="194">
+                  İkramiye / Ek İkramiye ({formatTRY(stats.ikramiyeNet)})
+                </text>
+                <rect x="466" y="186" width="9" height="9" rx="2" fill="#059669" />
+                <text x="480" y="194">
+                  Seyyar &amp; Mesai ({formatTRY(stats.seyyarNet + stats.mesaiNet)})
+                </text>
+              </g>
+            )}
+          </svg>
+        )}
       </section>
 
       {/* Filterable DSİ Payroll Register */}
@@ -439,7 +832,7 @@ export function DsiGelirleriSection({
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 className="font-serif text-base font-bold tracking-tight">
-              2026 DSİ Bordro Listesi ({filteredEntries.length} Kayıt)
+              {yearShortLabel} DSİ Bordro Listesi ({filteredEntries.length} Kayıt)
             </h3>
             <p className="text-xs opacity-70">
               Seçili filtre net toplamı:{' '}
@@ -450,15 +843,7 @@ export function DsiGelirleriSection({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              [
-                ['all', `Tümü (${entries.length})`],
-                ['maas', `Maaş (${stats.maasCount})`],
-                ['ikramiye-all', `İkramiye (${stats.ikramiyeCount})`],
-                ['seyyar', `Seyyar (${stats.seyyarCount})`],
-                ['fazla-mesai', `Mesai (${stats.mesaiCount})`],
-              ] as [KindFilter, string][]
-            ).map(([key, label]) => (
+            {kindButtons.map(([key, label]) => (
               <button
                 key={key}
                 type="button"

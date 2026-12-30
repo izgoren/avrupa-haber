@@ -18,6 +18,8 @@ const LEGACY_NEWS_CACHE_KEYS = [
   'pusula_fb_bursa_v4',
   'pusula_fb_us_regions_v1',
   'pusula_fb_markets_v1',
+  'pusula_news_overview_v5',
+  'pusula_news_us_v2',
 ];
 
 // Clear stale news & runtime caches whenever a new app version boots in PWA mode

@@ -117,11 +117,10 @@ export function MarketsTickerBar({
     const ons = computeBuySell(markets.onsAltinUsd, SPREAD_METAL_SPOT);
     const usd = computeBuySell(markets.usdTry, SPREAD_FX);
     const eur = computeBuySell(markets.eurTry, SPREAD_FX);
-    const gbp = computeBuySell(markets.gbpTry, SPREAD_FX);
-    const chf = computeBuySell(markets.chfTry, SPREAD_FX);
+    const btc = computeBuySell(markets.btcUsd, SPREAD_CRYPTO);
+    const eth = computeBuySell(markets.ethUsd, SPREAD_CRYPTO);
     const gumus = computeBuySell(markets.gramGumusTry, SPREAD_SILVER_GRAM);
     const bist = markets.bist100 ? computeBuySell(markets.bist100.price, SPREAD_BIST) : null;
-    const btc = computeBuySell(markets.btcUsd, SPREAD_CRYPTO);
 
     return [
       {
@@ -165,20 +164,22 @@ export function MarketsTickerBar({
         accent: 'fx' as const,
       },
       {
-        id: 'gbp-try',
-        label: 'STERLİN (GBP/TL)',
-        rawValue: markets.gbpTry,
-        buy: `₺${formatTry(gbp.buy, 2)}`,
-        sell: `₺${formatTry(gbp.sell, 2)}`,
-        accent: 'fx' as const,
+        id: 'btc-usd',
+        label: 'BITCOIN (BTC/USD)',
+        rawValue: markets.btcUsd,
+        buy: `$${formatUsd(btc.buy, 0)}`,
+        sell: `$${formatUsd(btc.sell, 0)}`,
+        changePercent: markets.btcChange24h,
+        accent: 'index' as const,
       },
       {
-        id: 'chf-try',
-        label: 'İSVİÇRE FRANGI',
-        rawValue: markets.chfTry,
-        buy: `₺${formatTry(chf.buy, 2)}`,
-        sell: `₺${formatTry(chf.sell, 2)}`,
-        accent: 'fx' as const,
+        id: 'eth-usd',
+        label: 'ETHEREUM (ETH/USD)',
+        rawValue: markets.ethUsd,
+        buy: `$${formatUsd(eth.buy, 0)}`,
+        sell: `$${formatUsd(eth.sell, 0)}`,
+        changePercent: markets.ethChange24h,
+        accent: 'index' as const,
       },
       {
         id: 'gumus-gram',
@@ -201,15 +202,6 @@ export function MarketsTickerBar({
             },
           ]
         : []),
-      {
-        id: 'btc-usd',
-        label: 'BITCOIN',
-        rawValue: markets.btcUsd,
-        buy: `$${formatUsd(btc.buy, 0)}`,
-        sell: `$${formatUsd(btc.sell, 0)}`,
-        changePercent: markets.btcChange24h,
-        accent: 'index' as const,
-      },
     ];
   }, [markets]);
 

@@ -119,7 +119,7 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
 
           <h2
             id="news-sheet-title"
-            className="font-display text-xl md:text-2xl font-bold leading-snug text-slate-900 dark:text-slate-50 [text-wrap:balance]"
+            className="font-display text-xl md:text-2xl font-bold tracking-tight leading-[1.24] text-slate-900 dark:text-slate-50 [text-wrap:balance]"
           >
             {item.title}
           </h2>
@@ -128,13 +128,13 @@ export function NewsDetailSheet({ item, onClose, onOpenReader }: NewsDetailSheet
             {paragraphs.map((paragraph, idx) => (
               <p
                 key={idx}
-                className="text-[15px] leading-relaxed text-slate-600 dark:text-slate-300"
+                className="font-sans font-normal text-[15px] leading-[1.72] text-slate-600 dark:text-slate-300"
               >
                 {paragraph}
               </p>
             ))}
             {expanding && (
-              <p className="text-xs text-slate-400 dark:text-slate-500">
+              <p className="font-sans font-light text-xs text-slate-400 dark:text-slate-500">
                 Özet genişletiliyor...
               </p>
             )}

@@ -498,7 +498,7 @@ export default function App() {
   });
 
   useEffect(() => {
-    fetchOverview(false).then(markUpdated);
+    fetchOverview(true).then(markUpdated);
     fetchUsRegions(false);
     fetchMarkets(false);
   }, [fetchOverview, fetchUsRegions, fetchMarkets, markUpdated]);

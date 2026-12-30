@@ -1085,8 +1085,18 @@ function parseFeedXml(xml: string, regionKey: string, regionLabel: string, fallb
     const rawPubDate = cleanText(
       extractTag(block, 'pubDate') || extractTag(block, 'updated') || extractTag(block, 'published')
     );
-    const parsedDate = rawPubDate ? new Date(rawPubDate) : new Date();
-    const publishedAt = Number.isNaN(parsedDate.getTime()) ? new Date().toISOString() : parsedDate.toISOString();
+    const nowMs = Date.now();
+    const parsedDate = rawPubDate ? new Date(rawPubDate) : new Date(nowMs);
+    let pubMs = parsedDate.getTime();
+    if (!Number.isFinite(pubMs)) {
+      pubMs = nowMs;
+    } else {
+      if (pubMs > nowMs + 10 * 60 * 1000 && pubMs <= nowMs + 4 * 60 * 60 * 1000) {
+        pubMs -= 3 * 60 * 60 * 1000;
+      }
+      if (pubMs > nowMs) pubMs = nowMs;
+    }
+    const publishedAt = new Date(pubMs).toISOString();
 
     const imageUrl = extractImageFromItem(block);
     const id = makeStableItemId(regionKey, link);

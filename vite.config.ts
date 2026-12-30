@@ -118,7 +118,7 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/(?:rss\.dw\.com|www\.sozcu\.com\.tr|www\.cumhuriyet\.com\.tr|www\.cnnturk\.com|www\.sabah\.com\.tr|www\.bursahakimiyet\.com\.tr|rss\.nytimes\.com|abc7ny\.com|abc7\.com|abc7news\.com|wjla\.com|search\.cnbc\.com|feedrapp\.info|api\.rss2json\.com|api\.allorigins\.win|api\.codetabs\.com|scanner\.tradingview\.com|api\.mymemory\.translated\.net|translate\.googleapis\.com)\/.*/i,
+              urlPattern: /^https:\/\/(?:rss\.dw\.com|www\.sozcu\.com\.tr|www\.cumhuriyet\.com\.tr|www\.cnnturk\.com|www\.sabah\.com\.tr|www\.bursahakimiyet\.com\.tr|www\.olay\.com\.tr|www\.trthaber\.com|feeds\.bbci\.co\.uk|tr\.euronews\.com|news\.google\.com|rss\.nytimes\.com|abc7ny\.com|abc7\.com|abc7news\.com|wjla\.com|search\.cnbc\.com|feedrapp\.info|api\.rss2json\.com|api\.allorigins\.win|api\.codetabs\.com|scanner\.tradingview\.com|api\.mymemory\.translated\.net|translate\.googleapis\.com)\/.*/i,
               handler: 'NetworkOnly',
             },
             {

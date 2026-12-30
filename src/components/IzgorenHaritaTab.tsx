@@ -502,8 +502,16 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
   }, [reconciledInvoices, store.notebookJobs]);
 
   const dsi2026NetTotal = useMemo(
-    () => DEFAULT_DSI_PAYROLLS.reduce((s, e) => s + e.netAmount, 0),
+    () => DEFAULT_DSI_PAYROLLS.filter((e) => e.year === 2026).reduce((s, e) => s + e.netAmount, 0),
     []
+  );
+
+  const izgoren2025Income = useMemo(
+    () =>
+      store.incomeEntries
+        .filter((inc) => inc.dateIso.startsWith('2025'))
+        .reduce((s, inc) => s + inc.amount, 0),
+    [store.incomeEntries]
   );
 
   // 5) Comprehensive Annual Analysis (2026 / 2025 / All)
@@ -1213,6 +1221,7 @@ export function IzgorenHaritaTab({ cards, transactions }: IzgorenHaritaTabProps)
         <DsiGelirleriSection
           izgoren2026Income={incomeStats.total2026}
           izgoren2026PendingReceivables={izgoren2026PendingReceivables}
+          izgoren2025Income={izgoren2025Income}
         />
       ) : (
         <>

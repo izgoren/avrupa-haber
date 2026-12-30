@@ -123,6 +123,8 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
       { en: 'Isn’t the dentist a teacher? / Isn’t the nurse thin and shy?', tr: 'Dişçi öğretmen değil midir? / Hemşire ince ve utangaç değil midir?' },
       { en: 'The box is not thick and long. / The engineer isn’t serious and creative.', tr: 'Kutu kalın ve uzun değildir. / Mühendis ciddi ve yaratıcı değildir.' },
       { en: 'Isn’t the doctor intelligent and generous? / Isn’t the class sad and lazy?', tr: 'Doktor zeki ve cömert değil midir? / Sınıf üzgün ve tembel değil midir?' },
+      { en: 'Aren’t the fireman and the teacher handsome and tall? / The class isn’t a hospital.', tr: 'İtfaiyeci ile öğretmen yakışıklı ve uzun değil mi? / Sınıf hastane değildir.' },
+      { en: 'Am I not generous? / Is he an engineer?', tr: 'Ben cömert değil miyim? / O mühendis mi?' },
     ],
   },
   'week-04': {

@@ -933,6 +933,39 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       ],
       explanation: '32m: Sıfatların ("serious", "creative") önüne "a" gelmez; tekil öznede "isn’t" kullanılır.',
     },
+    {
+      kind: 'choice',
+      prompt: '"İtfaiyeci ile öğretmen yakışıklı ve uzun değil mi?" (34b) cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'Aren’t the fireman and the teacher handsome and tall?',
+      distractors: [
+        'Isn’t the fireman and the teacher handsome and tall?',
+        'Aren’t the fireman and the teacher handsome and long?',
+        'Are not the fireman and the teacher handsome and tall?',
+      ],
+      explanation: '34b: İki özne çoğul olduğundan bitişik olumsuz soru "Aren’t" ile başlar ve insan boyu için "tall" kullanılır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Sınıf hastane değildir." (34j) cümlesinin doğru İngilizce tercümesi hangisidir?',
+      correct: 'The class isn’t a hospital.',
+      distractors: [
+        'The class isn’t hospital.',
+        'The class aren’t a hospital.',
+        'Class is not an hospital.',
+      ],
+      explanation: '34j: Tekil özne "The class" ile "isn’t" kullanılır; sayılabilir tekil isim "hospital" önüne "a" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Ben cömert değil miyim?" (34p) cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'Am I not generous?',
+      distractors: [
+        'Amn’t I generous?',
+        'Am not I generous?',
+        'Isn’t I generous?',
+      ],
+      explanation: '34p: "am + not" için "amn’t" yoktur; ayrı yazılışta "Am I not generous?" (günlük bitişik konuşmada "Aren’t I generous?") kullanılır.',
+    },
   ];
 }
 
