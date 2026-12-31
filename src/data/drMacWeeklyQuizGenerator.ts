@@ -990,6 +990,39 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       ],
       explanation: '34p: "am + not" için "amn’t" yoktur; ayrı yazılışta "Am I not generous?" (günlük bitişik konuşmada "Aren’t I generous?") kullanılır.',
     },
+    {
+      kind: 'choice',
+      prompt: '"(Erkek) Kardeş ile (kız) kardeş zengin ve mutlu değildir." (35e) cümlesinin doğru İngilizcesi hangisidir?',
+      correct: 'The brother and the sister aren’t rich and happy.',
+      distractors: [
+        'The brother and the sister isn’t rich and happy.',
+        'The brother and the sister not are rich and happy.',
+        'Brother and sister aren’t a rich and happy.',
+      ],
+      explanation: '35e: İki özne ("the brother and the sister") çoğul olduğu için olumsuzda "aren’t / are not" kullanılır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Kutu, fırça değildir." (35h) cümlesinin doğru İngilizce karşılığı hangisidir?',
+      correct: 'The box isn’t a brush.',
+      distractors: [
+        'The box isn’t brush.',
+        'The box aren’t a brush.',
+        'The box not is a brush.',
+      ],
+      explanation: '35h: Tekil özne "The box" ile "isn’t" kullanılır; sayılabilir tekil isim yüklemi "brush" önüne "a" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Köy fakir ve cömert değil mi?" (35l) sorusunun doğru İngilizcesi hangisidir?',
+      correct: 'Isn’t the village poor and generous?',
+      distractors: [
+        'Aren’t the village poor and generous?',
+        'Is not the village poor and generous?',
+        'Isn’t the village a poor and generous?',
+      ],
+      explanation: '35l: Tekil özne "the village" ile bitişik olumsuz soru "Isn’t" ile başlar ve sıfatlar önüne "a" almaz.',
+    },
   ];
 }
 

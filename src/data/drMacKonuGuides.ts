@@ -533,6 +533,25 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         ruleRef: '305',
         explanation: '"Yes" cümle başında kullanılır ve ardından tam cümle gelir.',
       },
+      {
+        id: 'd3-7',
+        tr: '(Erkek) Kardeş ile (kız) kardeş zengin ve mutlu değildir.',
+        hint: 'İki özne = çoğul (aren’t)',
+        acceptedAnswers: [
+          'The brother and the sister are not rich and happy.',
+          "The brother and the sister aren't rich and happy.",
+        ],
+        ruleRef: '35e',
+        explanation: 'İki özne "and" ile bağlandığında çoğul olur ve "aren’t / are not" alır.',
+      },
+      {
+        id: 'd3-8',
+        tr: 'Kutu, fırça değildir.',
+        hint: 'brush = tekil isim ("a" unutma!)',
+        acceptedAnswers: ['The box is not a brush.', "The box isn't a brush."],
+        ruleRef: '35h',
+        explanation: 'Tekil sayılabilir isim yüklemi ("brush") önüne belirtisizlik eki "a" alır.',
+      },
     ],
     quickChecks: [
       {
