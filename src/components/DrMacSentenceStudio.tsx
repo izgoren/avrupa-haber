@@ -30,6 +30,7 @@ import {
   getEnglishAdjsForScope,
   getEnglishNounsForScope,
   getLessonExercises,
+  getWeekDayGroups,
   shuffleSentenceTokens,
   type ArabicBuilderPattern,
   type EnglishBuilderPattern,
@@ -502,12 +503,14 @@ export function DrMacSentenceStudio({
   const [weekScope, setWeekScope] = useState<SentenceWeekScope>(() =>
     isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3'
   );
+  const [dayScope, setDayScope] = useState<string>('tumu');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
   const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
   const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
 
   useEffect(() => {
     setWeekScope(isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3');
+    setDayScope('tumu');
   }, [isArabic]);
 
   const isCumulativeOrDict =
@@ -516,7 +519,17 @@ export function DrMacSentenceStudio({
     weekScope === 'kumulatif-1-2' ||
     weekScope === 'sozluk';
 
-  const exercises = useMemo(() => {
+  const dayGroups = useMemo(
+    () => getWeekDayGroups(variant, weekScope),
+    [variant, weekScope]
+  );
+
+  const activeDayGroup = useMemo(
+    () => (dayScope === 'tumu' ? null : dayGroups.find((g) => g.id === dayScope) || null),
+    [dayGroups, dayScope]
+  );
+
+  const rawWeekExercises = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
       return buildDictionaryExercises(variant, storeWords, cumulativeSeed);
     }
@@ -530,6 +543,11 @@ export function DrMacSentenceStudio({
     }
     return raw;
   }, [variant, weekScope, storeWords, cumulativeSeed]);
+
+  const exercises = useMemo(
+    () => (activeDayGroup ? activeDayGroup.exercises : rawWeekExercises),
+    [activeDayGroup, rawWeekExercises]
+  );
 
   const enNouns = useMemo(() => {
     if (weekScope === 'sozluk' && storeWords.length > 0) {
@@ -598,6 +616,7 @@ export function DrMacSentenceStudio({
 
   // Reset active exercise & align default words/pattern when switching weekScope
   useEffect(() => {
+    setDayScope('tumu');
     setExIndex(0);
     setPickedIndices([]);
     setCheckState('idle');
@@ -631,10 +650,11 @@ export function DrMacSentenceStudio({
     }
   }, [weekScope, isArabic, enNouns, enAdjs]);
 
-  const currentEx = exercises[exIndex] || exercises[0];
+  const safeExIndex = exercises.length > 0 ? Math.min(exIndex, exercises.length - 1) : 0;
+  const currentEx = exercises[safeExIndex] || exercises[0];
   const scrambled = useMemo(
-    () => shuffleSentenceTokens(currentEx.tokens, exIndex * 31 + shuffleNonce * 7),
-    [currentEx, exIndex, shuffleNonce]
+    () => shuffleSentenceTokens(currentEx.tokens, safeExIndex * 31 + shuffleNonce * 7),
+    [currentEx, safeExIndex, shuffleNonce]
   );
 
   const solvedCount = useMemo(
@@ -891,147 +911,211 @@ export function DrMacSentenceStudio({
     enPattern === 'negative-article';
 
   return (
-    <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 space-y-3 pb-safe">
-      {/* Handy Dropdown Week / Cumulative / Sözlük Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <select
-            aria-label="Hafta veya kümülatif ders seçiniz"
-            value={visibleWeekOptions.some((w) => w.id === weekScope) ? weekScope : visibleWeekOptions[0].id}
-            onChange={(e) => {
-              const next = e.target.value as SentenceWeekScope;
-              setWeekScope(next);
-              if (next === 'kumulatif-1-4' || next === 'kumulatif-1-3' || next === 'sozluk') {
-                setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
-              }
-            }}
-            className="h-8 max-w-full min-w-[210px] sm:min-w-[250px] px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
-          >
-            <optgroup label="Kümülatif Ders">
-              {visibleWeekOptions.filter((w) => w.group === 'kumulatif').map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Tekil Haftalar">
-              {visibleWeekOptions.filter((w) => w.group === 'tekil').map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Genel">
-              {visibleWeekOptions.filter((w) => w.group === 'genel').map((opt) => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.label} ({storeWords.length} kelime)
-                </option>
-              ))}
-            </optgroup>
-          </select>
-          {isCumulativeOrDict && (
-            <button
-              type="button"
-              onClick={() => {
-                setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
-                setExIndex(0);
-                setPickedIndices([]);
-                setCheckState('idle');
-              }}
-              aria-label="Cümleleri yeniden karıştır"
-              title="Cümleleri yeniden karıştır"
-              className="kindle-btn-active w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
-            >
-              <Shuffle className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-        <p className="text-[11px] sm:text-xs font-serif opacity-70 truncate">
-          {activeWeekMeta.videoTopic}
-        </p>
-      </div>
-
-      {/* Compact Single-Row Sub-Mode + Audio Gate */}
-      <div className="flex items-center justify-between gap-2">
-        <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
-          <button
-            type="button"
-            onClick={() => setSubMode('alistirma')}
-            className={`h-8 px-2.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-              subMode === 'alistirma' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
-            }`}
-          >
-            Alıştırma ({solvedCount}/{exercises.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubMode('serbest')}
-            className={`h-8 px-2.5 rounded-md text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-              subMode === 'serbest' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
-            }`}
-          >
-            <Sparkles className="w-3 h-3 shrink-0" />
-            <span>Serbest Kur</span>
-          </button>
-        </div>
-
-        <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setSentenceAutoFlow((v) => !v)}
-            aria-label={sentenceAutoFlow ? 'Cümle akışını durdur' : 'Cümle akışını başlat'}
-            title={
-              sentenceAutoFlow
-                ? `Cümle akışı açık (${autoSpeedSec} sn)`
-                : `Cümle akışını başlat (${autoSpeedSec} sn)`
-            }
-            className={`h-8 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-              sentenceAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
-            }`}
-          >
-            {sentenceAutoFlow ? (
-              <Pause className="w-3 h-3 shrink-0" />
-            ) : (
-              <Play className="w-3 h-3 shrink-0" />
-            )}
-            <span>Akış</span>
-          </button>
-          {onCycleAutoSpeed && (
-            <button
-              type="button"
-              onClick={onCycleAutoSpeed}
-              title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
-              className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
-            >
-              {autoSpeedSec} sn
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handleToggleStartAudio}
-            aria-pressed={audioStarted}
-            className={`h-8 px-2.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
-              audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
-            }`}
-          >
-            {audioStarted ? <Pause className="w-3 h-3 shrink-0" /> : <Play className="w-3 h-3 shrink-0" />}
-            <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* MODE 1: EXERCISE SENTENCE BUILDER */}
-      {subMode === 'alistirma' && (
-        <div className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-4">
-          {/* Header Meta */}
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <div className="flex items-center gap-1.5 font-serif opacity-75 tabular-nums truncate">
-              <span className="font-semibold">
-                {activeWeekMeta.label} · {exIndex + 1}/{exercises.length}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="truncate">{CATEGORY_LABELS[currentEx.category]}</span>
+    <div className="flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        <div className="w-full max-w-4xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4 space-y-2.5 sm:space-y-3">
+          {/* Handy Dropdown Week / Cumulative / Sözlük Selector */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <select
+                aria-label="Hafta veya kümülatif ders seçiniz"
+                value={visibleWeekOptions.some((w) => w.id === weekScope) ? weekScope : visibleWeekOptions[0].id}
+                onChange={(e) => {
+                  const next = e.target.value as SentenceWeekScope;
+                  setWeekScope(next);
+                  setDayScope('tumu');
+                  setExIndex(0);
+                  setPickedIndices([]);
+                  setCheckState('idle');
+                  if (next === 'kumulatif-1-4' || next === 'kumulatif-1-3' || next === 'sozluk') {
+                    setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                  }
+                }}
+                className="h-8 max-w-full min-w-[210px] sm:min-w-[250px] px-2.5 rounded-lg border border-slate-300 bg-white text-slate-900 font-serif text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-700 cursor-pointer"
+              >
+                <optgroup label="Kümülatif Ders">
+                  {visibleWeekOptions.filter((w) => w.group === 'kumulatif').map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Tekil Haftalar">
+                  {visibleWeekOptions.filter((w) => w.group === 'tekil').map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Genel">
+                  {visibleWeekOptions.filter((w) => w.group === 'genel').map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} ({storeWords.length} kelime)
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+              {isCumulativeOrDict && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCumulativeSeed((s) => s + 137 + (Date.now() % 97));
+                    setExIndex(0);
+                    setPickedIndices([]);
+                    setCheckState('idle');
+                  }}
+                  aria-label="Cümleleri yeniden karıştır"
+                  title="Cümleleri yeniden karıştır"
+                  className="kindle-btn-active w-8 h-8 rounded-lg inline-flex items-center justify-center transition-colors shrink-0 cursor-pointer"
+                >
+                  <Shuffle className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
+            <p className="text-[11px] sm:text-xs font-serif opacity-70 truncate">
+              {activeWeekMeta.videoTopic}
+            </p>
+          </div>
+
+          {/* Day Selector Strip for Single Weeks (1. Gün, 2. Gün, 3. Gün, 4. Gün, 5. Gün, Ders) */}
+          {dayGroups.length > 0 && subMode === 'alistirma' && (
+            <div
+              role="tablist"
+              aria-label="Haftanın günleri"
+              className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={dayScope === 'tumu'}
+                onClick={() => {
+                  setDayScope('tumu');
+                  setExIndex(0);
+                  setPickedIndices([]);
+                  setCheckState('idle');
+                }}
+                className={`h-8 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                  dayScope === 'tumu' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <span>Tümü</span>
+                <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                  ({rawWeekExercises.length})
+                </span>
+              </button>
+              {dayGroups.map((group) => {
+                const active = dayScope === group.id;
+                const groupSolved = group.exercises.filter((ex) => Boolean(solvedIds[ex.id])).length;
+                const allDone = groupSolved === group.exercises.length && group.exercises.length > 0;
+                return (
+                  <button
+                    key={group.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    title={group.label}
+                    onClick={() => {
+                      setDayScope(group.id);
+                      setExIndex(0);
+                      setPickedIndices([]);
+                      setCheckState('idle');
+                    }}
+                    className={`h-8 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                      active ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    <span>{group.shortLabel}</span>
+                    <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                      ({groupSolved > 0 ? `${groupSolved}/${group.exercises.length}` : group.exercises.length})
+                    </span>
+                    {allDone && <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Compact Wrap-Safe Sub-Mode + Audio Gate */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+            <div className="inline-flex items-center rounded-lg border border-black/10 p-0.5 bg-black/[0.03]">
+              <button
+                type="button"
+                onClick={() => setSubMode('alistirma')}
+                className={`h-8 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  subMode === 'alistirma' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                Alıştırma ({solvedCount}/{exercises.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setSubMode('serbest')}
+                className={`h-8 px-2 sm:px-2.5 rounded-md text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                  subMode === 'serbest' ? 'kindle-btn-active' : 'opacity-70 hover:opacity-100'
+                }`}
+              >
+                <Sparkles className="w-3 h-3 shrink-0" />
+                <span>Serbest</span>
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => setSentenceAutoFlow((v) => !v)}
+                aria-label={sentenceAutoFlow ? 'Cümle akışını durdur' : 'Cümle akışını başlat'}
+                title={
+                  sentenceAutoFlow
+                    ? `Cümle akışı açık (${autoSpeedSec} sn)`
+                    : `Cümle akışını başlat (${autoSpeedSec} sn)`
+                }
+                className={`h-8 px-2 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                  sentenceAutoFlow ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                {sentenceAutoFlow ? (
+                  <Pause className="w-3 h-3 shrink-0" />
+                ) : (
+                  <Play className="w-3 h-3 shrink-0" />
+                )}
+                <span>Akış</span>
+              </button>
+              {onCycleAutoSpeed && (
+                <button
+                  type="button"
+                  onClick={onCycleAutoSpeed}
+                  title="Kelime akış hızını değiştir (1 sn / 3 sn / 5 sn / 8 sn)"
+                  className="kindle-btn-secondary h-8 px-2 rounded-lg text-[11px] font-semibold tabular-nums whitespace-nowrap cursor-pointer"
+                >
+                  {autoSpeedSec} sn
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleToggleStartAudio}
+                aria-pressed={audioStarted}
+                className={`h-8 px-2.5 rounded-lg text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap cursor-pointer ${
+                  audioStarted ? 'kindle-btn-active' : 'kindle-btn-primary'
+                }`}
+              >
+                {audioStarted ? <Pause className="w-3 h-3 shrink-0" /> : <Play className="w-3 h-3 shrink-0" />}
+                <span>{audioStarted ? 'Durdur' : 'Başla'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* MODE 1: EXERCISE SENTENCE BUILDER */}
+          {subMode === 'alistirma' && currentEx && (
+            <div className="kindle-page rounded-2xl border p-4 sm:p-5 space-y-4">
+              {/* Header Meta */}
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-1.5 font-serif opacity-75 tabular-nums truncate">
+                  <span className="font-semibold">
+                    {activeDayGroup ? activeDayGroup.label : activeWeekMeta.label} · {safeExIndex + 1}/{exercises.length}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="truncate">{CATEGORY_LABELS[currentEx.category]}</span>
+                </div>
 
             <div className="inline-flex items-center rounded-lg border border-black/15 overflow-hidden h-7 shrink-0">
               <button
@@ -1200,71 +1284,6 @@ export function DrMacSentenceStudio({
               )}
             </div>
           )}
-
-          {/* Action Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => goExercise(exIndex - 1)}
-                aria-label="Önceki cümle"
-                className="kindle-btn-secondary min-h-[44px] min-w-[44px] px-3 rounded-xl inline-flex items-center justify-center cursor-pointer"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleHint}
-                disabled={checkState === 'correct'}
-                className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-50 cursor-pointer"
-              >
-                İpucu
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPickedIndices([]);
-                  setCheckState('idle');
-                  setShuffleNonce((n) => n + 1);
-                }}
-                className="kindle-btn-secondary min-h-[44px] px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Temizle</span>
-              </button>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {checkState === 'correct' ? (
-                <button
-                  type="button"
-                  onClick={() => goExercise(exIndex + 1)}
-                  className="kindle-btn-primary min-h-[44px] px-5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <span>Sonraki Cümle</span>
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleCheck}
-                  disabled={pickedIndices.length !== currentEx.tokens.length}
-                  className="kindle-btn-primary min-h-[44px] px-5 rounded-xl text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-45 cursor-pointer"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>Kontrol Et</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => goExercise(exIndex + 1)}
-                aria-label="Sonraki cümle"
-                className="kindle-btn-secondary min-h-[44px] min-w-[44px] px-3 rounded-xl inline-flex items-center justify-center cursor-pointer"
-              >
-                <ChevronRight className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -1655,6 +1674,74 @@ export function DrMacSentenceStudio({
                 )}
               </>
             )}
+          </div>
+        </div>
+      )}
+        </div>
+      </div>
+
+      {/* PINNED BOTTOM ACTION DOCK: Geri, İpucu, Temizle, Kontrol Et, İleri */}
+      {subMode === 'alistirma' && currentEx && (
+        <div className="shrink-0 kindle-bar border-t px-2.5 sm:px-6 py-2">
+          <div className="w-full max-w-4xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => goExercise(safeExIndex - 1)}
+              aria-label="Önceki cümle"
+              title="Önceki cümle"
+              className="kindle-btn-secondary min-h-[44px] w-10 sm:w-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleHint}
+              disabled={checkState === 'correct'}
+              className="kindle-btn-secondary min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold disabled:opacity-45 shrink-0 whitespace-nowrap cursor-pointer"
+            >
+              İpucu
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPickedIndices([]);
+                setCheckState('idle');
+                setShuffleNonce((n) => n + 1);
+              }}
+              className="kindle-btn-secondary min-h-[44px] px-2.5 sm:px-3.5 rounded-xl text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1 shrink-0 whitespace-nowrap cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+              <span>Temizle</span>
+            </button>
+            {checkState === 'correct' ? (
+              <button
+                type="button"
+                onClick={() => goExercise(safeExIndex + 1)}
+                className="kindle-btn-primary flex-1 sm:flex-none min-h-[44px] px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer"
+              >
+                <span>Sonraki</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={handleCheck}
+                disabled={pickedIndices.length !== currentEx.tokens.length}
+                className="kindle-btn-primary flex-1 sm:flex-none min-h-[44px] px-3 sm:px-5 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1 disabled:opacity-45 whitespace-nowrap cursor-pointer"
+              >
+                <Check className="w-4 h-4 shrink-0" />
+                <span>Kontrol Et</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => goExercise(safeExIndex + 1)}
+              aria-label="Sonraki cümle"
+              title="Sonraki cümle"
+              className="kindle-btn-secondary min-h-[44px] w-10 sm:w-11 rounded-xl inline-flex items-center justify-center shrink-0 cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}

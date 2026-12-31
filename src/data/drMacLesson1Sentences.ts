@@ -3279,6 +3279,143 @@ export function getLesson1Exercises(variant: DrMacDeckVariant): Lesson1SentenceE
   return getLessonExercises(variant, 'hafta-1');
 }
 
+export interface SentenceDayGroup {
+  id: string;
+  label: string;
+  shortLabel: string;
+  exercises: Lesson1SentenceExercise[];
+}
+
+function splitIntoEqualDays(items: Lesson1SentenceExercise[], dayCount: number): SentenceDayGroup[] {
+  if (items.length === 0) return [];
+  const count = Math.max(1, Math.min(dayCount, items.length));
+  const chunkSize = Math.ceil(items.length / count);
+  const groups: SentenceDayGroup[] = [];
+  for (let i = 0; i < count; i++) {
+    const slice = items.slice(i * chunkSize, (i + 1) * chunkSize);
+    if (slice.length > 0) {
+      groups.push({
+        id: `gun-${i + 1}`,
+        label: `${i + 1}. Gün`,
+        shortLabel: `${i + 1}. Gün`,
+        exercises: slice,
+      });
+    }
+  }
+  return groups;
+}
+
+/**
+ * Splits a single week's exercises into day-by-day groups (1. Gün, 2. Gün, ...).
+ * For 3. Hafta (English), preserves exact official homework sheets (31a–31o, 32a–32o, 33a–33m, 34a–34p, 35a–35o)
+ * including shared items (e.g., 31j/32k/33k/34k/35k and 31k/33l/35m) in their exact letter order.
+ */
+export function getWeekDayGroups(
+  variant: DrMacDeckVariant,
+  scope: SentenceWeekScope
+): SentenceDayGroup[] {
+  if (
+    scope === 'kumulatif-1-2' ||
+    scope === 'kumulatif-1-3' ||
+    scope === 'kumulatif-1-4' ||
+    scope === 'sozluk'
+  ) {
+    return [];
+  }
+
+  const raw = getLessonExercises(variant, scope);
+  if (raw.length === 0) return [];
+
+  if (variant === 'dr-mac-2') {
+    if (scope === 'hafta-2') return splitIntoEqualDays(raw, 2);
+    if (scope === 'hafta-4') return splitIntoEqualDays(raw, 2);
+    return splitIntoEqualDays(raw, 3);
+  }
+
+  if (scope === 'hafta-1') {
+    return splitIntoEqualDays(raw, 3);
+  }
+
+  if (scope === 'hafta-2') {
+    const day1 = raw.filter(
+      (ex) =>
+        ex.id.startsWith('en-l2-201-') ||
+        ex.id.startsWith('en-l2-202-') ||
+        ex.id.startsWith('en-l2-205-')
+    );
+    const day2 = raw.filter(
+      (ex) =>
+        ex.id.startsWith('en-l2-206-') ||
+        ex.id.startsWith('en-l2-tall-') ||
+        ex.id.startsWith('en-l2-long-')
+    );
+    const day3 = raw.filter(
+      (ex) =>
+        /^en-l2-0[1-5]$/.test(ex.id) || /^en-v2-(0[6-9]|10)$/.test(ex.id)
+    );
+    const usedIds = new Set([...day1, ...day2, ...day3].map((ex) => ex.id));
+    const day4 = raw.filter((ex) => !usedIds.has(ex.id));
+
+    return [
+      { id: 'gun-1', label: '1. Gün · 201–205', shortLabel: '1. Gün', exercises: day1 },
+      { id: 'gun-2', label: '2. Gün · 206 & tall/long', shortLabel: '2. Gün', exercises: day2 },
+      { id: 'gun-3', label: '3. Gün · Meslek & a/an', shortLabel: '3. Gün', exercises: day3 },
+      { id: 'gun-4', label: '4. Gün · Soru & Sıfatlar', shortLabel: '4. Gün', exercises: day4 },
+    ].filter((g) => g.exercises.length > 0);
+  }
+
+  if (scope === 'hafta-3') {
+    const byId = new Map(raw.map((ex) => [ex.id, ex]));
+    const sharedReady = byId.get('en-l3-12'); // 31j / 32k / 33k / 34k / 35k
+    const sharedYoung = byId.get('en-l3-31k'); // 31k / 33l / 35m
+
+    const buildDay = (
+      dayNum: number,
+      extras: { letter: string; ex: Lesson1SentenceExercise | undefined }[]
+    ): Lesson1SentenceExercise[] => {
+      const prefix = `en-l3-3${dayNum}`;
+      const tagged: { letter: string; ex: Lesson1SentenceExercise }[] = [];
+      for (const ex of raw) {
+        if (ex.id.startsWith(prefix)) {
+          const letter = ex.id.slice(prefix.length);
+          tagged.push({ letter, ex });
+        }
+      }
+      for (const extra of extras) {
+        if (extra.ex && !tagged.some((t) => t.ex.id === extra.ex!.id)) {
+          tagged.push({ letter: extra.letter, ex: extra.ex });
+        }
+      }
+      tagged.sort((a, b) => a.letter.localeCompare(b.letter));
+      return tagged.map((t) => t.ex);
+    };
+
+    const day1 = buildDay(1, [{ letter: 'j', ex: sharedReady }]);
+    const day2 = buildDay(2, [{ letter: 'k', ex: sharedReady }]);
+    const day3 = buildDay(3, [
+      { letter: 'k', ex: sharedReady },
+      { letter: 'l', ex: sharedYoung },
+    ]);
+    const day4 = buildDay(4, [{ letter: 'k', ex: sharedReady }]);
+    const day5 = buildDay(5, [
+      { letter: 'k', ex: sharedReady },
+      { letter: 'm', ex: sharedYoung },
+    ]);
+    const dersExamples = raw.filter((ex) => /^en-l3-\d{2}$/.test(ex.id));
+
+    return [
+      { id: 'gun-1', label: '1. Gün · 31a–31o', shortLabel: '1. Gün', exercises: day1 },
+      { id: 'gun-2', label: '2. Gün · 32a–32o', shortLabel: '2. Gün', exercises: day2 },
+      { id: 'gun-3', label: '3. Gün · 33a–33m', shortLabel: '3. Gün', exercises: day3 },
+      { id: 'gun-4', label: '4. Gün · 34a–34p', shortLabel: '4. Gün', exercises: day4 },
+      { id: 'gun-5', label: '5. Gün · 35a–35o', shortLabel: '5. Gün', exercises: day5 },
+      { id: 'ders', label: 'Ders Örnekleri · 301–305', shortLabel: 'Ders', exercises: dersExamples },
+    ].filter((g) => g.exercises.length > 0);
+  }
+
+  return splitIntoEqualDays(raw, 2);
+}
+
 /** Deterministic token shuffle that never returns the exact original order when length >= 2 */
 export function shuffleSentenceTokens(
   tokens: SentenceToken[],

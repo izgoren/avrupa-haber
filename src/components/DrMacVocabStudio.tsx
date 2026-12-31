@@ -2827,12 +2827,11 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Konusma / Kelime Testi, scrollable for Konu, Cumle, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Cumle / Konusma / Kelime Testi, scrollable for Konu, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'konu' ||
           mode === 'sozluk' ||
-          mode === 'cumle' ||
           mode === 'kurallar' ||
           mode === 'diyalog' ||
           mode === 'hikaye' ||
