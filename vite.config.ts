@@ -56,9 +56,15 @@ export default defineConfig(() => {
           ],
           shortcuts: [
             {
-              name: 'Günün Özeti',
-              short_name: 'Özet',
+              name: 'Ders Kütüphanesi',
+              short_name: 'Dersler',
               url: base,
+              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'Haberler & Özet',
+              short_name: 'Haberler',
+              url: `${base}?tab=ozet`,
               icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
             },
             {
@@ -71,12 +77,6 @@ export default defineConfig(() => {
               name: 'Namaz Vakitleri',
               short_name: 'Vakitler',
               url: `${base}?tab=vakitler`,
-              icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
-            },
-            {
-              name: 'AÖF Dersler',
-              short_name: 'Dersler',
-              url: `${base}?tab=ders`,
               icons: [{ src: `${base}icon-192-v3.png`, sizes: '192x192', type: 'image/png' }],
             },
           ],
@@ -203,6 +203,18 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(rootDir, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) {
+              return 'react-vendor';
+            }
+            return undefined;
+          },
+        },
       },
     },
     server: {

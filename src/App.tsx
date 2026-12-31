@@ -15,19 +15,33 @@ import {
   X,
 } from './components/Icons';
 import { AboutSheet, APP_VERSION, RELEASE_NOTES } from './components/AboutSheet';
-import { CommodityNewsSheet } from './components/CommodityNewsSheet';
-import { LiveTvPlayer } from './components/LiveTvPlayer';
-import { MarketsTickerBar } from './components/MarketsTickerBar';
-import { NewsDetailSheet } from './components/NewsDetailSheet';
-import { NewsReaderModal } from './components/NewsReaderModal';
+import { DersTab } from './components/DersTab';
 import { OfflineBanner } from './components/OfflineBanner';
-import { OverviewTab } from './components/OverviewTab';
 import { PrayerAlertBanner } from './components/PrayerAlertBanner';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { RecipeDetailSheet } from './components/RecipeDetailSheet';
 import type { CommodityTopicSelection } from './utils/commodities';
 
-const DersTab = lazy(() => import('./components/DersTab').then((m) => ({ default: m.DersTab })));
+const OverviewTab = lazy(() =>
+  import('./components/OverviewTab').then((m) => ({ default: m.OverviewTab }))
+);
+const MarketsTickerBar = lazy(() =>
+  import('./components/MarketsTickerBar').then((m) => ({ default: m.MarketsTickerBar }))
+);
+const LiveTvPlayer = lazy(() =>
+  import('./components/LiveTvPlayer').then((m) => ({ default: m.LiveTvPlayer }))
+);
+const NewsDetailSheet = lazy(() =>
+  import('./components/NewsDetailSheet').then((m) => ({ default: m.NewsDetailSheet }))
+);
+const CommodityNewsSheet = lazy(() =>
+  import('./components/CommodityNewsSheet').then((m) => ({ default: m.CommodityNewsSheet }))
+);
+const NewsReaderModal = lazy(() =>
+  import('./components/NewsReaderModal').then((m) => ({ default: m.NewsReaderModal }))
+);
+const RecipeDetailSheet = lazy(() =>
+  import('./components/RecipeDetailSheet').then((m) => ({ default: m.RecipeDetailSheet }))
+);
 const MarketsTab = lazy(() =>
   import('./components/MarketsTab').then((m) => ({ default: m.MarketsTab }))
 );
@@ -75,10 +89,10 @@ interface GeoCoords {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
-    if (typeof window === 'undefined') return 'ozet';
+    if (typeof window === 'undefined') return 'ders';
     const param = new URLSearchParams(window.location.search).get('tab');
     const valid: AppTab[] = ['ozet', 'piyasalar', 'vakitler', 'yemek', 'ders'];
-    return param && valid.includes(param as AppTab) ? (param as AppTab) : 'ozet';
+    return param && valid.includes(param as AppTab) ? (param as AppTab) : 'ders';
   });
   const [geoCoords, setGeoCoords] = useState<GeoCoords | null>(null);
   const [themeMode, setThemeMode] = useState<ThemeMode>(() => {
@@ -88,42 +102,24 @@ export default function App() {
     return 'light';
   });
 
-  // Overview & region news state (hydrated immediately from last verified snapshot in PWA mode)
-  const initialOverviewSnapshotRef = useRef(readCachedOverviewSnapshot());
-  const initialUsSnapshotRef = useRef(readCachedUsNewsSnapshot());
-  const [allNews, setAllNews] = useState<NewsItem[]>(
-    () => initialOverviewSnapshotRef.current?.allItems ?? []
-  );
-  const [europeNews, setEuropeNews] = useState<NewsItem[]>(
-    () => initialOverviewSnapshotRef.current?.europeItems ?? []
-  );
-  const [emlakNews, setEmlakNews] = useState<NewsItem[]>(
-    () => initialOverviewSnapshotRef.current?.emlakItems ?? []
-  );
-  const [countryNews, setCountryNews] = useState<NewsItem[]>(
-    () => initialOverviewSnapshotRef.current?.countryHighlights ?? []
-  );
-  const [overviewAgencies, setOverviewAgencies] = useState<string[]>(
-    () => initialOverviewSnapshotRef.current?.agencies ?? []
-  );
-  const [overviewLoading, setOverviewLoading] = useState<boolean>(
-    () => (initialOverviewSnapshotRef.current?.allItems?.length ?? 0) === 0
-  );
-  const [usNews, setUsNews] = useState<UsRegionalNewsItem[]>(
-    () => initialUsSnapshotRef.current
-  );
-  const [usNewsLoading, setUsNewsLoading] = useState<boolean>(
-    () => initialUsSnapshotRef.current.length === 0
-  );
+  // Overview & region news state (hydrated lazily only when Özet tab is opened)
+  const [allNews, setAllNews] = useState<NewsItem[]>([]);
+  const [europeNews, setEuropeNews] = useState<NewsItem[]>([]);
+  const [emlakNews, setEmlakNews] = useState<NewsItem[]>([]);
+  const [countryNews, setCountryNews] = useState<NewsItem[]>([]);
+  const [overviewAgencies, setOverviewAgencies] = useState<string[]>([]);
+  const [overviewLoading, setOverviewLoading] = useState<boolean>(false);
+  const [usNews, setUsNews] = useState<UsRegionalNewsItem[]>([]);
+  const [usNewsLoading, setUsNewsLoading] = useState<boolean>(false);
 
   // Markets state
   const [markets, setMarkets] = useState<MarketRates | null>(null);
-  const [marketsLoading, setMarketsLoading] = useState<boolean>(true);
+  const [marketsLoading, setMarketsLoading] = useState<boolean>(false);
   const [marketsError, setMarketsError] = useState<string | null>(null);
 
   // Prayer times state
   const [prayer, setPrayer] = useState<PrayerTimesResponse | null>(null);
-  const [prayerLoading, setPrayerLoading] = useState<boolean>(true);
+  const [prayerLoading, setPrayerLoading] = useState<boolean>(false);
   const [prayerError, setPrayerError] = useState<string | null>(null);
   const [geolocating, setGeolocating] = useState<boolean>(false);
   const [geoMessage, setGeoMessage] = useState<string | null>(null);
@@ -176,10 +172,14 @@ export default function App() {
     cycleRadio();
   }, [cycleRadio, tvOpen]);
 
-  // Battery-optimized clock: 0 ticks in background, 1s only on Vakitler tab, 30s on other tabs
+  // Battery-optimized clock: 0 ticks in Dersler & background, 1s only on Vakitler tab, 60s on other online tabs
   useEffect(() => {
+    if (activeTab === 'ders') {
+      return;
+    }
+
     let timer: number | null = null;
-    const tickMs = activeTab === 'vakitler' ? 1000 : 30_000;
+    const tickMs = activeTab === 'vakitler' ? 1000 : 60_000;
 
     const startClock = () => {
       if (timer !== null) {
@@ -215,13 +215,17 @@ export default function App() {
   }, [activeTab]);
 
   useEffect(() => {
+    if (activeTab === 'ders' || activeTab === 'ozet') {
+      setShowScrollTop(false);
+      return;
+    }
     const onScroll = () => {
       setShowScrollTop(window.scrollY > 180);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  }, [activeTab]);
 
   // Lock screen zoom (pinch, Safari gesture, Ctrl/Cmd + wheel, Ctrl/Cmd + +/-/0)
   useEffect(() => {
@@ -273,8 +277,17 @@ export default function App() {
     dismissAlert: dismissPrayerAlert,
   } = usePrayerNotifications({ prayer, now });
 
-  // Silently use GPS coordinates on load if user already granted permission previously
+  // Lazy on-demand tracking refs (zero network or GPS on cold boot in Dersler mode)
+  const loadedOverviewRef = useRef(false);
+  const loadedUsRef = useRef(false);
+  const loadedMarketsRef = useRef(false);
+  const loadedPrayerRef = useRef(false);
+  const checkedGeoRef = useRef(false);
+
+  // Silently use GPS coordinates ONLY after user opens an online tab (never wakes GPS in Dersler mode)
   useEffect(() => {
+    if (activeTab === 'ders' || checkedGeoRef.current) return;
+    checkedGeoRef.current = true;
     if (typeof navigator === 'undefined' || !navigator.permissions || !navigator.geolocation) return;
     navigator.permissions
       .query({ name: 'geolocation' })
@@ -290,7 +303,7 @@ export default function App() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [activeTab]);
 
   const cycleTheme = () => {
     setThemeMode((prev) => {
@@ -492,19 +505,56 @@ export default function App() {
     applyAppUpdate,
     checkAndApplyAppUpdate,
   } = useAppAutoUpdate({
+    activeTab,
     onRefreshNews: refreshNewsFeeds,
     onRefreshMarkets: () => fetchMarkets(true),
     onRefreshPrayer: () => fetchPrayer(geoCoordsRef.current),
   });
 
+  // Strict on-demand data loading: zero HTTP calls while in Dersler mode
   useEffect(() => {
-    fetchOverview(true).then(markUpdated);
-    fetchUsRegions(false);
-    fetchMarkets(false);
-  }, [fetchOverview, fetchUsRegions, fetchMarkets, markUpdated]);
+    if (activeTab === 'ders') {
+      setDersMounted(true);
+      return;
+    }
 
-  // Single gentle foreground recovery retry if cold start returned empty news
+    if (activeTab === 'ozet') {
+      if (!loadedOverviewRef.current) {
+        loadedOverviewRef.current = true;
+        const cachedOverview = readCachedOverviewSnapshot();
+        if (cachedOverview) {
+          if (cachedOverview.allItems?.length) setAllNews(cachedOverview.allItems);
+          if (cachedOverview.europeItems?.length) setEuropeNews(cachedOverview.europeItems);
+          if (cachedOverview.emlakItems?.length) setEmlakNews(cachedOverview.emlakItems);
+          if (cachedOverview.countryHighlights?.length) setCountryNews(cachedOverview.countryHighlights);
+          if (cachedOverview.agencies?.length) setOverviewAgencies(cachedOverview.agencies);
+        }
+        void fetchOverview(true).then(markUpdated);
+      }
+      if (!loadedUsRef.current) {
+        loadedUsRef.current = true;
+        const cachedUs = readCachedUsNewsSnapshot();
+        if (cachedUs.length > 0) setUsNews(cachedUs);
+        void fetchUsRegions(false);
+      }
+    }
+
+    if (!loadedMarketsRef.current) {
+      loadedMarketsRef.current = true;
+      void fetchMarkets(false);
+    } else if (activeTab === 'piyasalar') {
+      void refreshBistSilent();
+    }
+
+    if (!loadedPrayerRef.current) {
+      loadedPrayerRef.current = true;
+      void fetchPrayer(geoCoordsRef.current);
+    }
+  }, [activeTab, fetchOverview, fetchUsRegions, fetchMarkets, fetchPrayer, refreshBistSilent, markUpdated]);
+
+  // Single gentle foreground recovery retry if Özet returned empty news
   useEffect(() => {
+    if (activeTab !== 'ozet') return;
     if (allNews.length > 0 || overviewLoading) return;
     if (typeof navigator !== 'undefined' && !navigator.onLine) return;
     const retryTimer = window.setTimeout(() => {
@@ -513,20 +563,14 @@ export default function App() {
       }
     }, 10_000);
     return () => window.clearTimeout(retryTimer);
-  }, [allNews.length, overviewLoading, fetchOverview, markUpdated]);
+  }, [activeTab, allNews.length, overviewLoading, fetchOverview, markUpdated]);
 
+  // Re-fetch prayer times whenever user GPS coordinates become available
   useEffect(() => {
-    fetchPrayer(geoCoords);
+    if (!geoCoords) return;
+    loadedPrayerRef.current = true;
+    void fetchPrayer(geoCoords);
   }, [geoCoords, fetchPrayer]);
-
-  useEffect(() => {
-    if (activeTab === 'ders') {
-      setDersMounted(true);
-    }
-    if (activeTab === 'piyasalar') {
-      void refreshBistSilent();
-    }
-  }, [activeTab, refreshBistSilent]);
 
   // Foreground-only BIST refresh strictly on Piyasalar tab every 2 minutes (0 background data/battery)
   useEffect(() => {
@@ -643,11 +687,13 @@ export default function App() {
       {!isDersMode && (
         <div className="print:hidden shrink-0 w-full max-w-full overflow-x-clip">
           <OfflineBanner />
-          <MarketsTickerBar
-            markets={markets}
-            loading={marketsLoading}
-            onNavigateMarkets={() => handleNavigate('piyasalar')}
-          />
+          <Suspense fallback={<div className="h-9 bg-slate-50 dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800" />}>
+            <MarketsTickerBar
+              markets={markets}
+              loading={marketsLoading}
+              onNavigateMarkets={() => handleNavigate('piyasalar')}
+            />
+          </Suspense>
         </div>
       )}
       {/* Top Bar: Mobile Compact Header + Desktop 3-Zone Top Bar (Hidden in Dersler Kindle Mode) */}
@@ -880,7 +926,11 @@ export default function App() {
       )}
 
       {/* In-PWA TRT Haber Live TV Player */}
-      {!isDersMode && tvOpen && <LiveTvPlayer onClose={handleCloseTv} />}
+      {!isDersMode && tvOpen && (
+        <Suspense fallback={null}>
+          <LiveTvPlayer onClose={handleCloseTv} />
+        </Suspense>
+      )}
 
       {/* Main Content Container */}
       <main
@@ -919,97 +969,99 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'ozet' && (
-          <OverviewTab
-            allNews={allNews}
-            europeNews={europeNews}
-            emlakNews={emlakNews}
-            countryNews={countryNews}
-            agencies={overviewAgencies}
-            newsLoading={overviewLoading}
-            usNews={usNews}
-            usNewsLoading={usNewsLoading}
-            onRefreshNews={() => {
-              void refreshNewsFeeds().then(markUpdated);
-            }}
-            onRefreshUsNews={() => {
-              void fetchUsRegions(true);
-            }}
-            bursaData={null}
-            bursaLoading={false}
-            markets={markets}
-            marketsLoading={marketsLoading}
-            prayer={prayer}
-            prayerLoading={prayerLoading}
-            prayerNotifyEnabled={prayerNotifySettings.enabled}
-            onTogglePrayerNotifications={() => {
-              void togglePrayerNotifications();
-            }}
-            now={now}
-            lastUpdatedAt={lastUpdatedAt}
-            onNavigate={handleNavigate}
-            onSelectNews={setSelectedNews}
-            onOpenReader={handleOpenInReader}
-            onSelectDish={setSelectedDish}
-            onSelectCommodity={setSelectedCommodity}
-          />
+        {dersMounted && (
+          <div
+            className={activeTab === 'ders' ? 'h-full w-full overflow-hidden print:h-auto print:overflow-visible' : 'hidden'}
+            aria-hidden={activeTab !== 'ders'}
+          >
+            <DersTab isActive={activeTab === 'ders'} onExitDers={() => handleNavigate('ozet')} />
+          </div>
         )}
 
-        <Suspense
-          fallback={
-            <div className="py-12 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
-              Bölüm yükleniyor...
-            </div>
-          }
-        >
-          {activeTab === 'piyasalar' && (
-            <MarketsTab
-              markets={markets}
-              loading={marketsLoading}
-              error={marketsError}
-              onRefresh={async () => {
-                await fetchMarkets(true);
-                markUpdated();
-              }}
-              onSelectCommodity={setSelectedCommodity}
-            />
-          )}
+        {activeTab !== 'ders' && (
+          <Suspense
+            fallback={
+              <div className="py-12 text-center text-xs font-medium text-slate-500 dark:text-slate-400">
+                Bölüm yükleniyor...
+              </div>
+            }
+          >
+            {activeTab === 'ozet' && (
+              <OverviewTab
+                allNews={allNews}
+                europeNews={europeNews}
+                emlakNews={emlakNews}
+                countryNews={countryNews}
+                agencies={overviewAgencies}
+                newsLoading={overviewLoading}
+                usNews={usNews}
+                usNewsLoading={usNewsLoading}
+                onRefreshNews={() => {
+                  void refreshNewsFeeds().then(markUpdated);
+                }}
+                onRefreshUsNews={() => {
+                  void fetchUsRegions(true);
+                }}
+                bursaData={null}
+                bursaLoading={false}
+                markets={markets}
+                marketsLoading={marketsLoading}
+                prayer={prayer}
+                prayerLoading={prayerLoading}
+                prayerNotifyEnabled={prayerNotifySettings.enabled}
+                onTogglePrayerNotifications={() => {
+                  void togglePrayerNotifications();
+                }}
+                now={now}
+                lastUpdatedAt={lastUpdatedAt}
+                onNavigate={handleNavigate}
+                onSelectNews={setSelectedNews}
+                onOpenReader={handleOpenInReader}
+                onSelectDish={setSelectedDish}
+                onSelectCommodity={setSelectedCommodity}
+              />
+            )}
 
-          {activeTab === 'vakitler' && (
-            <PrayerTab
-              prayer={prayer}
-              loading={prayerLoading}
-              error={prayerError}
-              now={now}
-              geoCoords={geoCoords}
-              geolocating={geolocating}
-              onUseGeolocation={handleUseGeolocation}
-              onRetry={() => fetchPrayer(geoCoords)}
-              notifySettings={prayerNotifySettings}
-              notifyPermission={prayerNotifyPermission}
-              onToggleNotifications={() => {
-                void togglePrayerNotifications();
-              }}
-              onChangeLeadMinutes={setPrayerNotifyLeadMinutes}
-              onToggleSound={togglePrayerNotifySound}
-              onTogglePrayerItem={togglePrayerNotifyItem}
-              onSendTestNotification={(key, time) => {
-                void sendTestPrayerNotification(key, time);
-              }}
-            />
-          )}
+            {activeTab === 'piyasalar' && (
+              <MarketsTab
+                markets={markets}
+                loading={marketsLoading}
+                error={marketsError}
+                onRefresh={async () => {
+                  await fetchMarkets(true);
+                  markUpdated();
+                }}
+                onSelectCommodity={setSelectedCommodity}
+              />
+            )}
 
-          {activeTab === 'yemek' && <MealPlannerTab />}
+            {activeTab === 'vakitler' && (
+              <PrayerTab
+                prayer={prayer}
+                loading={prayerLoading}
+                error={prayerError}
+                now={now}
+                geoCoords={geoCoords}
+                geolocating={geolocating}
+                onUseGeolocation={handleUseGeolocation}
+                onRetry={() => fetchPrayer(geoCoords)}
+                notifySettings={prayerNotifySettings}
+                notifyPermission={prayerNotifyPermission}
+                onToggleNotifications={() => {
+                  void togglePrayerNotifications();
+                }}
+                onChangeLeadMinutes={setPrayerNotifyLeadMinutes}
+                onToggleSound={togglePrayerNotifySound}
+                onTogglePrayerItem={togglePrayerNotifyItem}
+                onSendTestNotification={(key, time) => {
+                  void sendTestPrayerNotification(key, time);
+                }}
+              />
+            )}
 
-          {dersMounted && (
-            <div
-              className={activeTab === 'ders' ? 'h-full w-full overflow-hidden print:h-auto print:overflow-visible' : 'hidden'}
-              aria-hidden={activeTab !== 'ders'}
-            >
-              <DersTab isActive={activeTab === 'ders'} onExitDers={() => handleNavigate('ozet')} />
-            </div>
-          )}
-        </Suspense>
+            {activeTab === 'yemek' && <MealPlannerTab />}
+          </Suspense>
+        )}
       </main>
 
       {/* Footer: Hakkımızda & İzgören Harita Copyright (Hidden in Dersler & Single-Screen Özet Mode) */}
@@ -1085,34 +1137,46 @@ export default function App() {
       </nav>
       )}
 
-      {/* Sheet, About & In-App Fullscreen Source Reader */}
+      {/* Sheet, About & In-App Fullscreen Source Reader (mounted strictly on demand) */}
       <div className="print:hidden">
-        <NewsDetailSheet
-          item={selectedNews}
-          onClose={() => setSelectedNews(null)}
-          onOpenReader={handleOpenInReader}
-        />
-        <CommodityNewsSheet
-          commodity={selectedCommodity}
-          allNews={allNews}
-          onClose={() => setSelectedCommodity(null)}
-          onSelectNews={(item) => {
-            setSelectedCommodity(null);
-            setSelectedNews(item);
-          }}
-        />
-        <NewsReaderModal
-          item={readerNews}
-          onClose={() => setReaderNews(null)}
-        />
-        <AboutSheet
-          open={aboutOpen}
-          onClose={() => setAboutOpen(false)}
-        />
-        <RecipeDetailSheet
-          dish={selectedDish}
-          onClose={() => setSelectedDish(null)}
-        />
+        <Suspense fallback={null}>
+          {selectedNews && (
+            <NewsDetailSheet
+              item={selectedNews}
+              onClose={() => setSelectedNews(null)}
+              onOpenReader={handleOpenInReader}
+            />
+          )}
+          {selectedCommodity && (
+            <CommodityNewsSheet
+              commodity={selectedCommodity}
+              allNews={allNews}
+              onClose={() => setSelectedCommodity(null)}
+              onSelectNews={(item) => {
+                setSelectedCommodity(null);
+                setSelectedNews(item);
+              }}
+            />
+          )}
+          {readerNews && (
+            <NewsReaderModal
+              item={readerNews}
+              onClose={() => setReaderNews(null)}
+            />
+          )}
+          {selectedDish && (
+            <RecipeDetailSheet
+              dish={selectedDish}
+              onClose={() => setSelectedDish(null)}
+            />
+          )}
+        </Suspense>
+        {aboutOpen && (
+          <AboutSheet
+            open={aboutOpen}
+            onClose={() => setAboutOpen(false)}
+          />
+        )}
 
         {updateNotesOpen && (
           <div

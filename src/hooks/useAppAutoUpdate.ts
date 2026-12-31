@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AppTab } from '../types';
 
 export const SW_UPDATE_EVENT = 'pusula-sw-update-available';
 
@@ -7,12 +8,14 @@ export interface SwUpdateDetail {
 }
 
 interface UseAppAutoUpdateOptions {
+  activeTab: AppTab;
   onRefreshNews: () => Promise<void> | void;
   onRefreshMarkets: () => Promise<void> | void;
   onRefreshPrayer: () => Promise<void> | void;
 }
 
 export function useAppAutoUpdate({
+  activeTab,
   onRefreshNews,
   onRefreshMarkets,
   onRefreshPrayer,
@@ -207,8 +210,15 @@ export function useAppAutoUpdate({
     }
   }, [appUpdateReady, applyAppUpdate, checkingAppUpdate, clearStaleNewsRuntimeCaches, markUpdated]);
 
-  // Foreground-only, battery & data-friendly updates (zero background polling)
+  // Foreground-only, tab-scoped, battery & data-friendly updates (zero polling in Dersler mode)
   useEffect(() => {
+    if (activeTab === 'ders') {
+      return;
+    }
+
+    const newsRelevant = activeTab === 'ozet';
+    const marketsRelevant = activeTab === 'ozet' || activeTab === 'piyasalar';
+
     const isSaveDataEnabled = (): boolean => {
       const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
       return Boolean(conn?.saveData);
@@ -227,7 +237,7 @@ export function useAppAutoUpdate({
     let prayerTimer: number | null = null;
     let lastOnlineRefreshAt = 0;
 
-    const getNewsIntervalMs = () => (lowBatteryMode ? 15 * 60 * 1000 : 5 * 60 * 1000);
+    const getNewsIntervalMs = () => (lowBatteryMode ? 15 * 60 * 1000 : 8 * 60 * 1000);
     const getMarketsIntervalMs = () => (lowBatteryMode ? 10 * 60 * 1000 : 5 * 60 * 1000);
 
     const clearForegroundTimers = () => {
@@ -249,21 +259,25 @@ export function useAppAutoUpdate({
       clearForegroundTimers();
       if (document.visibilityState !== 'visible' || isSaveDataEnabled()) return;
 
-      // Markets refresh only while visible (5 min normal, 10 min low-battery)
-      marketsTimer = window.setInterval(async () => {
-        if (!canAutoRefreshForeground()) return;
-        await Promise.resolve(marketsRef.current());
-        markUpdated();
-      }, getMarketsIntervalMs());
+      if (marketsRelevant) {
+        // Markets refresh only on Özet/Piyasalar while visible (5 min normal, 10 min low-battery)
+        marketsTimer = window.setInterval(async () => {
+          if (!canAutoRefreshForeground()) return;
+          await Promise.resolve(marketsRef.current());
+          markUpdated();
+        }, getMarketsIntervalMs());
+      }
 
-      // News feeds refresh regularly only while visible (5 min normal, 15 min low-battery)
-      newsTimer = window.setInterval(async () => {
-        if (!canAutoRefreshForeground()) return;
-        await Promise.resolve(newsRef.current());
-        markUpdated();
-      }, getNewsIntervalMs());
+      if (newsRelevant) {
+        // News feeds refresh only on Özet while visible (8 min normal, 15 min low-battery)
+        newsTimer = window.setInterval(async () => {
+          if (!canAutoRefreshForeground()) return;
+          await Promise.resolve(newsRef.current());
+          markUpdated();
+        }, getNewsIntervalMs());
+      }
 
-      // Prayer times check only while visible, every 60 minutes
+      // Prayer times check only while visible on online tabs, every 60 minutes
       prayerTimer = window.setInterval(async () => {
         if (!canAutoRefreshForeground()) return;
         await Promise.resolve(prayerRef.current());
@@ -302,7 +316,17 @@ export function useAppAutoUpdate({
 
     startForegroundTimers();
 
-    // Stop all timers immediately when hidden; refresh on return when stale >= 5 min (15 min in low battery)
+    const runTabScopedRefresh = async () => {
+      const tasks: Promise<unknown>[] = [];
+      if (newsRelevant) tasks.push(Promise.resolve(newsRef.current()));
+      if (marketsRelevant) tasks.push(Promise.resolve(marketsRef.current()));
+      if (activeTab === 'vakitler') tasks.push(Promise.resolve(prayerRef.current()));
+      if (tasks.length === 0) return;
+      await Promise.allSettled(tasks);
+      markUpdated();
+    };
+
+    // Stop all timers immediately when hidden; refresh active online tab on return when stale
     const handleVisibility = async () => {
       if (document.visibilityState !== 'visible') {
         clearForegroundTimers();
@@ -311,24 +335,16 @@ export function useAppAutoUpdate({
       startForegroundTimers();
       if (!canAutoRefreshForeground()) return;
       if (Date.now() - lastVisibilityScanRef.current < getNewsIntervalMs()) return;
-      await Promise.allSettled([
-        Promise.resolve(newsRef.current()),
-        Promise.resolve(marketsRef.current()),
-      ]);
-      markUpdated();
+      await runTabScopedRefresh();
     };
 
-    // Refresh automatically when network connectivity returns while app is visible
+    // Refresh active online tab automatically when network connectivity returns while visible
     const handleOnline = async () => {
       if (!canAutoRefreshForeground()) return;
       const now = Date.now();
       if (now - lastOnlineRefreshAt < 15_000) return;
       lastOnlineRefreshAt = now;
-      await Promise.allSettled([
-        Promise.resolve(newsRef.current()),
-        Promise.resolve(marketsRef.current()),
-      ]);
-      markUpdated();
+      await runTabScopedRefresh();
     };
 
     document.addEventListener('visibilitychange', handleVisibility);
@@ -343,7 +359,7 @@ export function useAppAutoUpdate({
         batteryObj.removeEventListener('chargingchange', syncBatteryState);
       }
     };
-  }, [markUpdated]);
+  }, [activeTab, markUpdated]);
 
   return {
     lastUpdatedAt,

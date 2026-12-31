@@ -119,8 +119,10 @@ if (import.meta.env.DEV) {
           .catch(() => {});
       };
 
-      // Check once on boot and at most once every 30 min when returning to foreground (no background interval)
-      triggerUpdateCheck(true);
+      // Defer initial SW update check by 8s so cold launch stays instant and zero-network
+      window.setTimeout(() => {
+        triggerUpdateCheck(false);
+      }, 8000);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type TouchEvent } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type TouchEvent } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -51,16 +51,37 @@ import {
   type DrMacWordEntry,
 } from '../utils/drMacVectorStore';
 import { DrMacWordVisual } from './DrMacWordVisual';
-import { DrMacSentenceStudio } from './DrMacSentenceStudio';
-import { DrMacCommunityRulesTab } from './DrMacCommunityRulesTab';
-import { DrMacVoiceCoach } from './DrMacVoiceCoach';
-import { DrMacWeeklyVideosTab } from './DrMacWeeklyVideosTab';
-import { DrMacWeeklyQuizTab } from './DrMacWeeklyQuizTab';
-import { DrMacSongsTab } from './DrMacSongsTab';
-import { DrMacDialoguesTab } from './DrMacDialoguesTab';
-import { DrMacStoriesTab } from './DrMacStoriesTab';
-import { DrMacWordMatchGame } from './DrMacWordMatchGame';
-import { DrMacKonuTab } from './DrMacKonuTab';
+
+const DrMacSentenceStudio = lazy(() =>
+  import('./DrMacSentenceStudio').then((m) => ({ default: m.DrMacSentenceStudio }))
+);
+const DrMacCommunityRulesTab = lazy(() =>
+  import('./DrMacCommunityRulesTab').then((m) => ({ default: m.DrMacCommunityRulesTab }))
+);
+const DrMacVoiceCoach = lazy(() =>
+  import('./DrMacVoiceCoach').then((m) => ({ default: m.DrMacVoiceCoach }))
+);
+const DrMacWeeklyVideosTab = lazy(() =>
+  import('./DrMacWeeklyVideosTab').then((m) => ({ default: m.DrMacWeeklyVideosTab }))
+);
+const DrMacWeeklyQuizTab = lazy(() =>
+  import('./DrMacWeeklyQuizTab').then((m) => ({ default: m.DrMacWeeklyQuizTab }))
+);
+const DrMacSongsTab = lazy(() =>
+  import('./DrMacSongsTab').then((m) => ({ default: m.DrMacSongsTab }))
+);
+const DrMacDialoguesTab = lazy(() =>
+  import('./DrMacDialoguesTab').then((m) => ({ default: m.DrMacDialoguesTab }))
+);
+const DrMacStoriesTab = lazy(() =>
+  import('./DrMacStoriesTab').then((m) => ({ default: m.DrMacStoriesTab }))
+);
+const DrMacWordMatchGame = lazy(() =>
+  import('./DrMacWordMatchGame').then((m) => ({ default: m.DrMacWordMatchGame }))
+);
+const DrMacKonuTab = lazy(() =>
+  import('./DrMacKonuTab').then((m) => ({ default: m.DrMacKonuTab }))
+);
 
 type StudyMode =
   | 'kart'
@@ -2866,40 +2887,48 @@ export function DrMacVocabStudio({
           <>
             {/* 1. EZBER (FIXED-SCREEN APP FOLIO OR FULL-SCREEN WORD MATCHING) */}
             {mode === 'kart' && kartMatchOpen && (
-              <DrMacWordMatchGame
-                words={activeDeck}
-                lessonTitle={
-                  activeLesson
-                    ? `Yeni kelimeler · ${activeLesson.title}`
-                    : prefs.activePack > 0
-                    ? `Yeni kelimeler · Paket ${prefs.activePack}`
-                    : 'Yeni kelimeler'
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center p-6 text-xs font-medium text-slate-500">
+                    Kelime eşleştirme yükleniyor…
+                  </div>
                 }
-                isArabic={isArabic}
-                kindleTheme={kindleTheme}
-                onSpeakWord={(word) =>
-                  void speakEnglish(word.speakText, 'normal', word.id, {
-                    userInitiated: true,
-                    lang: 'target',
-                  })
-                }
-                onSpeakSlow={(word) =>
-                  void speakEnglish(word.speakText, 'slow', word.id, {
-                    userInitiated: true,
-                    lang: 'target',
-                  })
-                }
-                onSpeakTurkish={(word) =>
-                  void speakEnglish(word.tr, 'normal', word.id, {
-                    userInitiated: true,
-                    lang: 'tr',
-                  })
-                }
-                onExit={() => {
-                  stopActiveAudio();
-                  setKartMatchOpen(false);
-                }}
-              />
+              >
+                <DrMacWordMatchGame
+                  words={activeDeck}
+                  lessonTitle={
+                    activeLesson
+                      ? `Yeni kelimeler · ${activeLesson.title}`
+                      : prefs.activePack > 0
+                      ? `Yeni kelimeler · Paket ${prefs.activePack}`
+                      : 'Yeni kelimeler'
+                  }
+                  isArabic={isArabic}
+                  kindleTheme={kindleTheme}
+                  onSpeakWord={(word) =>
+                    void speakEnglish(word.speakText, 'normal', word.id, {
+                      userInitiated: true,
+                      lang: 'target',
+                    })
+                  }
+                  onSpeakSlow={(word) =>
+                    void speakEnglish(word.speakText, 'slow', word.id, {
+                      userInitiated: true,
+                      lang: 'target',
+                    })
+                  }
+                  onSpeakTurkish={(word) =>
+                    void speakEnglish(word.tr, 'normal', word.id, {
+                      userInitiated: true,
+                      lang: 'tr',
+                    })
+                  }
+                  onExit={() => {
+                    stopActiveAudio();
+                    setKartMatchOpen(false);
+                  }}
+                />
+              </Suspense>
             )}
             {mode === 'kart' && !kartMatchOpen && (
               <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col justify-between w-full max-w-4xl mx-auto px-3 sm:px-6 py-2 sm:py-3.5 gap-2">
@@ -3843,53 +3872,69 @@ export function DrMacVocabStudio({
 
             {/* 2.5. CÜMLE KUR (1. VE 2. HAFTA KELİMELERİYLE CÜMLE KURMA STÜDYOSU) */}
             {mode === 'cumle' && (
-              <DrMacSentenceStudio
-                variant={variant}
-                storeWords={store.words}
-                audioStarted={audioStarted}
-                autoSpeedSec={prefs.autoSpeedSec}
-                onCycleAutoSpeed={cycleAutoSpeed}
-                onStartAudio={() => {
-                  unlockAudioSession();
-                  setAudioStarted(true);
-                }}
-                onStopAudio={() => {
-                  stopActiveAudio();
-                  setAudioStarted(false);
-                }}
-                onSpeakText={(text, lang, sentenceKey) => {
-                  void speakEnglish(text, lang === 'tr' ? 'normal' : prefs.voiceSpeed, undefined, {
-                    userInitiated: true,
-                    lang,
-                    sentenceKey,
-                  });
-                }}
-                speakingLang={speakingLang}
-                loadingVoiceLang={loadingVoiceLang}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center p-6 text-xs font-medium text-slate-500">
+                    Cümle stüdyosu yükleniyor…
+                  </div>
+                }
+              >
+                <DrMacSentenceStudio
+                  variant={variant}
+                  storeWords={store.words}
+                  audioStarted={audioStarted}
+                  autoSpeedSec={prefs.autoSpeedSec}
+                  onCycleAutoSpeed={cycleAutoSpeed}
+                  onStartAudio={() => {
+                    unlockAudioSession();
+                    setAudioStarted(true);
+                  }}
+                  onStopAudio={() => {
+                    stopActiveAudio();
+                    setAudioStarted(false);
+                  }}
+                  onSpeakText={(text, lang, sentenceKey) => {
+                    void speakEnglish(text, lang === 'tr' ? 'normal' : prefs.voiceSpeed, undefined, {
+                      userInitiated: true,
+                      lang,
+                      sentenceKey,
+                    });
+                  }}
+                  speakingLang={speakingLang}
+                  loadingVoiceLang={loadingVoiceLang}
+                />
+              </Suspense>
             )}
 
             {/* 2.6. KONUŞMA (GÜNLÜK SES KONTROLÜ + KONUŞMA İPUÇLARI + SESLİ SOR & CEVAP AL) */}
             {mode === 'konusma' && (
-              <DrMacVoiceCoach
-                variant={variant}
-                store={store}
-                lessons={lessons}
-                activeLessonId={prefs.activeLessonId}
-                activePack={prefs.activePack}
-                voiceSpeed={prefs.voiceSpeed}
-                onChangeVoiceSpeed={(speed) => setPrefs((p) => ({ ...p, voiceSpeed: speed }))}
-                onUnlockAudio={unlockAudioSession}
-                onStopAudio={stopActiveAudio}
-                onSpeakText={(text, lang, wordId) => {
-                  void speakEnglish(text, prefs.voiceSpeed, wordId, {
-                    userInitiated: true,
-                    lang,
-                  });
-                }}
-                speakingLang={speakingLang}
-                loadingVoiceLang={loadingVoiceLang}
-              />
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center p-6 text-xs font-medium text-slate-500">
+                    Konuşma stüdyosu yükleniyor…
+                  </div>
+                }
+              >
+                <DrMacVoiceCoach
+                  variant={variant}
+                  store={store}
+                  lessons={lessons}
+                  activeLessonId={prefs.activeLessonId}
+                  activePack={prefs.activePack}
+                  voiceSpeed={prefs.voiceSpeed}
+                  onChangeVoiceSpeed={(speed) => setPrefs((p) => ({ ...p, voiceSpeed: speed }))}
+                  onUnlockAudio={unlockAudioSession}
+                  onStopAudio={stopActiveAudio}
+                  onSpeakText={(text, lang, wordId) => {
+                    void speakEnglish(text, prefs.voiceSpeed, wordId, {
+                      userInitiated: true,
+                      lang,
+                    });
+                  }}
+                  speakingLang={speakingLang}
+                  loadingVoiceLang={loadingVoiceLang}
+                />
+              </Suspense>
             )}
 
             {/* 3. TEST (HAFTALIK KONU TESTİ + KELİME TESTİ) */}
@@ -3923,7 +3968,15 @@ export function DrMacVocabStudio({
                 </div>
 
                 {testSubMode === 'haftalik' ? (
-                  <DrMacWeeklyQuizTab variant={variant} />
+                  <Suspense
+                    fallback={
+                      <div className="flex-1 flex items-center justify-center p-6 text-xs font-medium text-slate-500">
+                        Test yükleniyor…
+                      </div>
+                    }
+                  >
+                    <DrMacWeeklyQuizTab variant={variant} />
+                  </Suspense>
                 ) : (
                   <div className="flex-1 min-h-0 h-full overflow-hidden flex flex-col items-center justify-center w-full max-w-3xl mx-auto px-3 sm:px-6 py-2.5 sm:py-4">
                     {!currentQuizWord ? (
@@ -4128,28 +4181,33 @@ export function DrMacVocabStudio({
               </>
             )}
 
-            {/* 4B. KONU SEKMESİ (İNTERAKTİF KONU ANLATIMI, ALIŞTIRMA & TUZAK TESTİ) */}
-            {mode === 'konu' && (
-              <DrMacKonuTab
-                variant={variant}
-                onJumpToMode={(target) => switchMode(target)}
-              />
+            {/* 4B–6. LAZY SUB-TABS (KONU, HAFTALAR, DİYALOG, HİKAYE, ŞARKILAR, KURALLAR) */}
+            {(mode === 'konu' ||
+              mode === 'haftalar' ||
+              mode === 'diyalog' ||
+              mode === 'hikaye' ||
+              (!isArabic && mode === 'sarkilar') ||
+              mode === 'kurallar') && (
+              <Suspense
+                fallback={
+                  <div className="flex-1 flex items-center justify-center p-6 text-xs font-medium text-slate-500">
+                    Bölüm yükleniyor…
+                  </div>
+                }
+              >
+                {mode === 'konu' && (
+                  <DrMacKonuTab
+                    variant={variant}
+                    onJumpToMode={(target) => switchMode(target)}
+                  />
+                )}
+                {mode === 'haftalar' && <DrMacWeeklyVideosTab variant={variant} />}
+                {mode === 'diyalog' && <DrMacDialoguesTab variant={variant} />}
+                {mode === 'hikaye' && <DrMacStoriesTab variant={variant} />}
+                {!isArabic && mode === 'sarkilar' && <DrMacSongsTab />}
+                {mode === 'kurallar' && <DrMacCommunityRulesTab variant={variant} />}
+              </Suspense>
             )}
-
-            {/* 5. HAFTALIK VİDEO DERSLERİ (DR.MAC1: 50 HAFTA · DR.MAC2: 1. KUR 25 HAFTA) */}
-            {mode === 'haftalar' && <DrMacWeeklyVideosTab variant={variant} />}
-
-            {/* 5A. DİYALOG SEKMESİ (DR.MAC1 & DR.MAC2) */}
-            {mode === 'diyalog' && <DrMacDialoguesTab variant={variant} />}
-
-            {/* 5A2. HİKAYE SEKMESİ — KÜMÜLATİF RESİMLİ & SESLİ HAFTALIK HİKAYELER */}
-            {mode === 'hikaye' && <DrMacStoriesTab variant={variant} />}
-
-            {/* 5B. ŞARKILAR SEKMESİ (SADECE DR.MAC1) */}
-            {!isArabic && mode === 'sarkilar' && <DrMacSongsTab />}
-
-            {/* 6. TOPLULUK KURALLARI (DR.MAC1 & DR.MAC2) */}
-            {mode === 'kurallar' && <DrMacCommunityRulesTab variant={variant} />}
 
             {/* 4. SÖZLÜK (KINDLE LEXICON BOOK) */}
             {mode === 'sozluk' && (
