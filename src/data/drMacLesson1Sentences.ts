@@ -1189,7 +1189,7 @@ export const DR_MAC1_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
     tr: 'Hazır değil misin?',
     target: 'Aren’t you ready?',
     tokens: [{ text: 'Aren’t' }, { text: 'you' }, { text: 'ready?' }],
-    grammarNote: '31j / 32k / 33k / 34k / 35k (Olumsuz Soru): "You" öznesiyle bitişik olumsuz soru "Aren’t you ready?" şeklinde kurulur.',
+    grammarNote: '31j / 32k / 33k / 34k / 35k / 36k (Olumsuz Soru): "You" öznesiyle bitişik olumsuz soru "Aren’t you ready?" şeklinde kurulur.',
     category: 'olumsuz-soru',
   },
   {
@@ -2085,6 +2085,238 @@ export const DR_MAC1_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
     ],
     grammarNote: '35o (Olumsuz Cümle): Tekil özne "The bus" + "isn’t" + sıfat ("interesting" = ilginç; sıfat önüne "an" gelmez).',
     category: 'olumsuz-cumle',
+  },
+  // 3. Hafta · 6. Gün Tercüme Alıştırmaları (36a–36o)
+  {
+    id: 'en-l3-36a',
+    week: 3,
+    tr: 'İşçi, öğretmen değil mi?',
+    target: 'Isn’t the worker a teacher?',
+    tokens: [
+      { text: 'Isn’t' },
+      { text: 'the' },
+      { text: 'worker' },
+      { text: 'a' },
+      { text: 'teacher?' },
+    ],
+    grammarNote: '36a (Olumsuz Soru — Meslek): Tekil özne ("the worker") ile bitişik olumsuz soru "Isn’t" ile başlar; tekil meslek yüklemi ("teacher") önüne "a" alır.',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36b',
+    week: 3,
+    tr: 'Balık ile sinek, hasta ve kötü değil mi?',
+    target: 'Aren’t the fish and the fly ill and bad?',
+    tokens: [
+      { text: 'Aren’t' },
+      { text: 'the' },
+      { text: 'fish' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'fly' },
+      { text: 'ill' },
+      { text: 'and' },
+      { text: 'bad?' },
+    ],
+    grammarNote: '36b (Çoğul Olumsuz Soru): "the fish and the fly" iki özne olduğundan çoğuldur ve olumsuz soru "Aren’t" ile başlar ("ill" = hasta).',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36c',
+    week: 3,
+    tr: 'Dişçi ile mühendis, zeki ve utangaç değil mi?',
+    target: 'Aren’t the dentist and the engineer intelligent and shy?',
+    tokens: [
+      { text: 'Aren’t' },
+      { text: 'the' },
+      { text: 'dentist' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'engineer' },
+      { text: 'intelligent' },
+      { text: 'and' },
+      { text: 'shy?' },
+    ],
+    grammarNote: '36c (Çoğul Olumsuz Soru): İki özne ("the dentist and the engineer") "and" ile bağlandığı için olumsuz soru "Aren’t" ile başlar ("intelligent" = zeki).',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36d',
+    week: 3,
+    tr: 'Evet, otobüs soğuk ve uzun.',
+    target: 'Yes, the bus is cold and long.',
+    tokens: [
+      { text: 'Yes,' },
+      { text: 'the' },
+      { text: 'bus' },
+      { text: 'is' },
+      { text: 'cold' },
+      { text: 'and' },
+      { text: 'long' },
+    ],
+    grammarNote: '36d (305 Olumlu Cümle): "Yes" cümle başında yer alır; otobüs yatay/genel uzunluk olduğu için "tall" yerine "long" kullanılır.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l3-36e',
+    week: 3,
+    tr: 'Hayır, kutu ile fırça iyi değil.',
+    target: 'No, the box and the brush aren’t good.',
+    tokens: [
+      { text: 'No,' },
+      { text: 'the' },
+      { text: 'box' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'brush' },
+      { text: 'aren’t' },
+      { text: 'good' },
+    ],
+    grammarNote: '36e (305 Çoğul Olumsuz): "No" başa gelir; iki özne ("the box and the brush") çoğul olduğu için "aren’t / are not" alır.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-36f',
+    week: 3,
+    tr: 'Doktor ile hemşire ince ve kısa değil mi?',
+    target: 'Aren’t the doctor and the nurse thin and short?',
+    tokens: [
+      { text: 'Aren’t' },
+      { text: 'the' },
+      { text: 'doctor' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'nurse' },
+      { text: 'thin' },
+      { text: 'and' },
+      { text: 'short?' },
+    ],
+    grammarNote: '36f (Çoğul Olumsuz Soru): İki özne ("the doctor and the nurse") çoğuldur; olumsuz soru "Aren’t" ile kurulur.',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36g',
+    week: 3,
+    tr: 'Yumurta kalın ve ilginç değil mi?',
+    target: 'Isn’t the egg thick and interesting?',
+    tokens: [
+      { text: 'Isn’t' },
+      { text: 'the' },
+      { text: 'egg' },
+      { text: 'thick' },
+      { text: 'and' },
+      { text: 'interesting?' },
+    ],
+    grammarNote: '36g (Olumsuz Soru): Tekil özne "the egg" ile bitişik olumsuz soru "Isn’t" ile başlar ("thick" = kalın, "interesting" = ilginç).',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36h',
+    week: 3,
+    tr: 'Barış güzel değil mi?',
+    target: 'Isn’t the peace beautiful?',
+    tokens: [
+      { text: 'Isn’t' },
+      { text: 'the' },
+      { text: 'peace' },
+      { text: 'beautiful?' },
+    ],
+    grammarNote: '36h (Olumsuz Soru): Çalışma kağıdı kalıbıyla "Isn’t the peace beautiful?" (soyut isim olarak "Isn’t peace beautiful?" de kullanılır).',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36i',
+    week: 3,
+    tr: 'Hastane bir sınıf mıdır?',
+    target: 'Is the hospital a class?',
+    tokens: [
+      { text: 'Is' },
+      { text: 'the' },
+      { text: 'hospital' },
+      { text: 'a' },
+      { text: 'class?' },
+    ],
+    grammarNote: '36i (2. Hafta Tekrar — Soru Cümlesi): Tekil özne "the hospital" ile soru "Is" ile başlar; tekil isim yüklemi "class" önüne "a" alır.',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l3-36j',
+    week: 3,
+    tr: 'Ev hanımı ciddi ve üzgün değildir.',
+    target: 'The housewife isn’t serious and sad.',
+    tokens: [
+      { text: 'The' },
+      { text: 'housewife' },
+      { text: 'isn’t' },
+      { text: 'serious' },
+      { text: 'and' },
+      { text: 'sad' },
+    ],
+    grammarNote: '36j (Olumsuz Cümle): Tekil özne "The housewife" olumsuzda "isn’t / is not" alır; sıfatlar önüne "a" almaz.',
+    category: 'olumsuz-cumle',
+  },
+  {
+    id: 'en-l3-36l',
+    week: 3,
+    tr: 'O mühendis mi?',
+    target: 'Is he an engineer?',
+    tokens: [
+      { text: 'Is' },
+      { text: 'he' },
+      { text: 'an' },
+      { text: 'engineer?' },
+    ],
+    grammarNote: '36l (2. Hafta Tekrar — Meslek Sorusu): Sesliyle başlayan "engineer" önünde "an" alır ("Is she an engineer?" de doğrudur).',
+    category: 'soru-cumlesi',
+  },
+  {
+    id: 'en-l3-36m',
+    week: 3,
+    tr: 'Öğretmen cömert ve yakışıklı değil mi?',
+    target: 'Isn’t the teacher generous and handsome?',
+    tokens: [
+      { text: 'Isn’t' },
+      { text: 'the' },
+      { text: 'teacher' },
+      { text: 'generous' },
+      { text: 'and' },
+      { text: 'handsome?' },
+    ],
+    grammarNote: '36m (Olumsuz Soru): Tekil özne "the teacher" ile bitişik olumsuz soru "Isn’t" ile başlar ("generous" = cömert, "handsome" = yakışıklı).',
+    category: 'olumsuz-soru',
+  },
+  {
+    id: 'en-l3-36n',
+    week: 3,
+    tr: 'Elma ile portakal iyidir.',
+    target: 'The apple and the orange are good.',
+    tokens: [
+      { text: 'The' },
+      { text: 'apple' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'orange' },
+      { text: 'are' },
+      { text: 'good' },
+    ],
+    grammarNote: '36n (Olumlu Tekrar — Çoğul): İki özne ("The apple and the orange") "and" ile bağlandığında çoğul olur ve "are" alır.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l3-36o',
+    week: 3,
+    tr: 'Hemşire yorgun ve yaratıcıdır.',
+    target: 'The nurse is tired and creative.',
+    tokens: [
+      { text: 'The' },
+      { text: 'nurse' },
+      { text: 'is' },
+      { text: 'tired' },
+      { text: 'and' },
+      { text: 'creative' },
+    ],
+    grammarNote: '36o (Olumlu Tekrar): Tekil özne "The nurse" ile "is" kullanılır; sıfatlar ("tired" = yorgun, "creative" = yaratıcı) önüne "a" almaz.',
+    category: 'isim-cumlesi',
   },
   {
     id: 'en-l3-01',
@@ -3307,8 +3539,8 @@ function splitIntoEqualDays(items: Lesson1SentenceExercise[], dayCount: number):
 
 /**
  * Splits a single week's exercises into day-by-day groups (1. Gün, 2. Gün, ...).
- * For 3. Hafta (English), preserves exact official homework sheets (31a–31o, 32a–32o, 33a–33m, 34a–34p, 35a–35o)
- * including shared items (e.g., 31j/32k/33k/34k/35k and 31k/33l/35m) in their exact letter order.
+ * For 3. Hafta (English), preserves exact official homework sheets (31a–31o, 32a–32o, 33a–33m, 34a–34p, 35a–35o, 36a–36o)
+ * including shared items (e.g., 31j/32k/33k/34k/35k/36k and 31k/33l/35m) in their exact letter order.
  */
 export function getWeekDayGroups(
   variant: DrMacDeckVariant,
@@ -3366,7 +3598,7 @@ export function getWeekDayGroups(
 
   if (scope === 'hafta-3') {
     const byId = new Map(raw.map((ex) => [ex.id, ex]));
-    const sharedReady = byId.get('en-l3-12'); // 31j / 32k / 33k / 34k / 35k
+    const sharedReady = byId.get('en-l3-12'); // 31j / 32k / 33k / 34k / 35k / 36k
     const sharedYoung = byId.get('en-l3-31k'); // 31k / 33l / 35m
 
     const buildDay = (
@@ -3401,6 +3633,7 @@ export function getWeekDayGroups(
       { letter: 'k', ex: sharedReady },
       { letter: 'm', ex: sharedYoung },
     ]);
+    const day6 = buildDay(6, [{ letter: 'k', ex: sharedReady }]);
     const dersExamples = raw.filter((ex) => /^en-l3-\d{2}$/.test(ex.id));
 
     return [
@@ -3409,6 +3642,7 @@ export function getWeekDayGroups(
       { id: 'gun-3', label: '3. Gün · 33a–33m', shortLabel: '3. Gün', exercises: day3 },
       { id: 'gun-4', label: '4. Gün · 34a–34p', shortLabel: '4. Gün', exercises: day4 },
       { id: 'gun-5', label: '5. Gün · 35a–35o', shortLabel: '5. Gün', exercises: day5 },
+      { id: 'gun-6', label: '6. Gün · 36a–36o', shortLabel: '6. Gün', exercises: day6 },
       { id: 'ders', label: 'Ders Örnekleri · 301–305', shortLabel: 'Ders', exercises: dersExamples },
     ].filter((g) => g.exercises.length > 0);
   }

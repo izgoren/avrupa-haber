@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   BookOpen,
+  Calculator,
   Calendar,
   Check,
   ChevronRight,
@@ -33,6 +34,9 @@ const SayacNameStudio = lazy(() =>
 );
 const OzelExpenseStudio = lazy(() =>
   import('./OzelExpenseStudio').then((m) => ({ default: m.OzelExpenseStudio }))
+);
+const HkgmFeeStudio = lazy(() =>
+  import('./HkgmFeeStudio').then((m) => ({ default: m.HkgmFeeStudio }))
 );
 const DersCourseWorkspace = lazy(() =>
   import('./DersCourseWorkspace').then((m) => ({ default: m.DersCourseWorkspace }))
@@ -75,7 +79,8 @@ export type CourseAccessGroupId =
   | 'dr-mac'
   | 'dr-mac-2'
   | 'sayac'
-  | 'ozel';
+  | 'ozel'
+  | 'hkgm';
 
 export interface CourseAccessGroupConfig {
   id: CourseAccessGroupId;
@@ -142,6 +147,13 @@ export const COURSE_ACCESS_GROUPS: CourseAccessGroupConfig[] = [
     passcode: OZEL_PASSCODE,
     defaultCourseId: 'genel-isletme',
   },
+  {
+    id: 'hkgm',
+    title: 'HKGM',
+    badge: 'HKGM',
+    departmentIds: [],
+    defaultCourseId: 'genel-isletme',
+  },
 ];
 
 export function getAccessGroupConfig(groupId: CourseAccessGroupId): CourseAccessGroupConfig {
@@ -163,7 +175,8 @@ function loadActiveAccessGroup(): CourseAccessGroupId | null {
       raw === 'dr-mac' ||
       raw === 'dr-mac-2' ||
       raw === 'sayac' ||
-      raw === 'ozel'
+      raw === 'ozel' ||
+      raw === 'hkgm'
     ) {
       return raw;
     }
@@ -448,7 +461,7 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 Kitaplık Seçin
               </p>
               <div className="grid grid-cols-2 gap-2.5 sm:gap-3.5">
-                {COURSE_ACCESS_GROUPS.filter((g) => g.id !== 'ozel').map((group) => {
+                {COURSE_ACCESS_GROUPS.filter((g) => g.id !== 'ozel' && g.id !== 'hkgm').map((group) => {
                   const isSelected = selectedGateGroup === group.id;
                   const requiresPasscode = Boolean(group.passcode);
                   return (
@@ -494,8 +507,22 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
                 })}
               </div>
 
-              {/* Discreet Fingerprint Access Button */}
-              <div className="pt-2 flex flex-col items-center justify-center">
+              {/* Discreet HKGM & Fingerprint Access Buttons */}
+              <div className="pt-2 flex items-center justify-center gap-8 sm:gap-10">
+                <button
+                  type="button"
+                  onClick={() => handleSelectGateGroup('hkgm')}
+                  aria-label="HKGM Ücret Hesabı aç"
+                  className="group flex flex-col items-center gap-1.5 cursor-pointer focus-visible:outline-none"
+                >
+                  <span className="w-14 h-14 rounded-full border-2 inline-flex items-center justify-center transition-all group-focus-visible:ring-2 group-focus-visible:ring-teal-700 kindle-btn-secondary hover:scale-105">
+                    <Calculator className="w-6 h-6" />
+                  </span>
+                  <span className="text-[11px] font-mono font-semibold tracking-wide text-slate-600">
+                    HKGM
+                  </span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => handleSelectGateGroup('ozel')}
@@ -645,6 +672,22 @@ export function DersTab({ isActive = true, onExitDers }: DersTabProps) {
         fallback={<StudioFallback kindleTheme={kindleTheme} label="Özel analiz paneli yükleniyor…" />}
       >
         <OzelExpenseStudio
+          onLock={handleLock}
+          onExitDers={onExitDers}
+          kindleTheme={kindleTheme}
+          onCycleKindleTheme={cycleKindleTheme}
+        />
+      </Suspense>
+    );
+  }
+
+  if (activeAccessGroup === 'hkgm') {
+    if (!isActive) return null;
+    return (
+      <Suspense
+        fallback={<StudioFallback kindleTheme={kindleTheme} label="HKGM Ücret Hesabı yükleniyor…" />}
+      >
+        <HkgmFeeStudio
           onLock={handleLock}
           onExitDers={onExitDers}
           kindleTheme={kindleTheme}

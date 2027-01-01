@@ -1023,6 +1023,39 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       ],
       explanation: '35l: Tekil özne "the village" ile bitişik olumsuz soru "Isn’t" ile başlar ve sıfatlar önüne "a" almaz.',
     },
+    {
+      kind: 'choice',
+      prompt: '"İşçi, öğretmen değil mi?" (36a) sorusunun doğru İngilizcesi hangisidir?',
+      correct: 'Isn’t the worker a teacher?',
+      distractors: [
+        'Isn’t the worker teacher?',
+        'Aren’t the worker a teacher?',
+        'Is not the worker a teacher?',
+      ],
+      explanation: '36a: Tekil özne "the worker" ile bitişik olumsuz soru "Isn’t" ile başlar ve tekil meslek yüklemi ("teacher") önüne "a" alır.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Dişçi ile mühendis, zeki ve utangaç değil mi?" (36c) sorusunun doğru İngilizcesi hangisidir?',
+      correct: 'Aren’t the dentist and the engineer intelligent and shy?',
+      distractors: [
+        'Isn’t the dentist and the engineer intelligent and shy?',
+        'Are not the dentist and the engineer intelligent and shy?',
+        'Aren’t the dentist and the engineer an intelligent and shy?',
+      ],
+      explanation: '36c: İki özne ("the dentist and the engineer") çoğul olduğu için bitişik olumsuz soru "Aren’t" ile başlar; sıfatlar önüne "a/an" almaz.',
+    },
+    {
+      kind: 'choice',
+      prompt: '"Hayır, kutu ile fırça iyi değil." (36e) cümlesinin doğru İngilizce karşılığı hangisidir?',
+      correct: 'No, the box and the brush aren’t good.',
+      distractors: [
+        'No, the box and the brush isn’t good.',
+        'No, the box and the brush not are good.',
+        'No, the box and the brush aren’t a good.',
+      ],
+      explanation: '36e: "No" cümle başında yer alır; iki özne ("the box and the brush") çoğul olduğundan "aren’t / are not" alır.',
+    },
   ];
 }
 

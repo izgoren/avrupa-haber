@@ -552,6 +552,25 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         ruleRef: '35h',
         explanation: 'Tekil sayılabilir isim yüklemi ("brush") önüne belirtisizlik eki "a" alır.',
       },
+      {
+        id: 'd3-9',
+        tr: 'İşçi, öğretmen değil mi?',
+        hint: 'Isn’t + özne + a + meslek?',
+        acceptedAnswers: ["Isn't the worker a teacher?", 'Is the worker not a teacher?'],
+        ruleRef: '36a',
+        explanation: 'Tekil özne ("the worker") ile bitişik olumsuz soru "Isn’t" ile başlar; tekil meslek ("teacher") önüne "a" alır.',
+      },
+      {
+        id: 'd3-10',
+        tr: 'Hayır, kutu ile fırça iyi değil.',
+        hint: 'No, ... aren’t ...',
+        acceptedAnswers: [
+          "No, the box and the brush aren't good.",
+          'No, the box and the brush are not good.',
+        ],
+        ruleRef: '36e',
+        explanation: '"No" başa gelir; iki özne "and" ile bağlandığı için çoğuldur ve "aren’t / are not" alır.',
+      },
     ],
     quickChecks: [
       {
