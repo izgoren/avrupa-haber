@@ -71,11 +71,18 @@ const WEEK_OPTIONS: {
   group: 'kumulatif' | 'tekil' | 'genel';
 }[] = [
   {
-    id: 'kumulatif-1-3',
-    label: 'Kümülatif: 1–3. Hafta',
-    heading: '1–3. Hafta (Kümülatif · 1., 2. ve 3. Video)',
-    videoTopic: 'İsim Cümlesi (the) + Belirtisizlik (a / an) + Soru + Olumsuz Cümle',
+    id: 'kumulatif-1-4',
+    label: 'Kümülatif: 1–4. Hafta',
+    heading: '1–4. Hafta (Kümülatif · 1–4. Video)',
+    videoTopic: 'İsim Cümlesi + a/an + Soru + Olumsuz + Çoğul Eki (-s) & Edatlar',
     group: 'kumulatif',
+  },
+  {
+    id: 'hafta-4',
+    label: '4. Hafta — Çoğul Eki (-s) & Edatlar',
+    heading: '4. Hafta (1. Kur · 4. Video)',
+    videoTopic: 'Çoğul Eki (-s / -es / -ies / -ves), Düzensiz Çoğullar ve Yer Edatları (401–409)',
+    group: 'tekil',
   },
   {
     id: 'hafta-3',
@@ -433,6 +440,47 @@ const EN_WORD_PHONETICS: Record<string, string> = {
   white: 'vayt',
   black: 'blek',
   brown: 'braun',
+  // 4. Hafta kelimeleri, çoğullar ve yer edatları
+  coffee: 'kofi',
+  button: 'batın',
+  screen: 'skriin',
+  file: 'fayl',
+  files: 'faylz',
+  university: 'yunivörsiti',
+  cat: 'ket',
+  dog: 'dog',
+  horse: 'hors',
+  bird: 'börd',
+  pencil: 'pensıl',
+  paper: 'peypır',
+  on: 'on',
+  in: 'in',
+  under: 'andır',
+  next: 'nekst',
+  to: 'tu',
+  out: 'aut',
+  of: 'ov',
+  with: 'vit',
+  sometimes: 'samtaymz',
+  children: 'çildrın',
+  men: 'men',
+  women: 'vimin',
+  people: 'piipıl',
+  mice: 'mays',
+  knives: 'nayvz',
+  wives: 'vayvz',
+  teachers: 'tiiçırz',
+  students: 'styudınts',
+  sisters: 'sistırz',
+  brothers: 'bradırz',
+  doctors: 'daktırz',
+  flowers: 'flauırz',
+  brushes: 'braşız',
+  boxes: 'baksız',
+  buses: 'basız',
+  cities: 'sitiz',
+  countries: 'kantriz',
+  stories: 'storiz',
 };
 
 function getEnglishWordPhonetic(word: string, nextWord?: string): string {
@@ -500,16 +548,14 @@ export function DrMacSentenceStudio({
   const isArabic = variant === 'dr-mac-2';
   const targetCode = isArabic ? 'AR' : 'EN';
 
-  const [weekScope, setWeekScope] = useState<SentenceWeekScope>(() =>
-    isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3'
-  );
+  const [weekScope, setWeekScope] = useState<SentenceWeekScope>('kumulatif-1-4');
   const [dayScope, setDayScope] = useState<string>('tumu');
   const [subMode, setSubMode] = useState<SubMode>('alistirma');
   const [cumulativeSeed, setCumulativeSeed] = useState<number>(() => (Date.now() % 90000) + 71);
   const [sentenceAutoFlow, setSentenceAutoFlow] = useState<boolean>(false);
 
   useEffect(() => {
-    setWeekScope(isArabic ? 'kumulatif-1-4' : 'kumulatif-1-3');
+    setWeekScope('kumulatif-1-4');
     setDayScope('tumu');
   }, [isArabic]);
 

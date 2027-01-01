@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ExternalLink,
+  FileText,
   Play,
   Search,
   X,
@@ -103,6 +104,7 @@ export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTa
     loadLastSelectedId(getStorageKeys(isArabic).last, allLessons)
   );
   const [playerActive, setPlayerActive] = useState<boolean>(false);
+  const [showPdf, setShowPdf] = useState<boolean>(false);
   const [filter, setFilter] = useState<WeekFilter>('kur-1');
   const [query, setQuery] = useState<string>('');
 
@@ -110,6 +112,7 @@ export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTa
     setWatched(loadWatchedIds(storageKeys.watched));
     setSelectedId(loadLastSelectedId(storageKeys.last, allLessons));
     setPlayerActive(false);
+    setShowPdf(false);
     setFilter('kur-1');
     setQuery('');
   }, [storageKeys, allLessons]);
@@ -189,6 +192,7 @@ export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTa
   const selectLesson = (lesson: DrMacWeeklyVideoLesson, openPlayer = false) => {
     setSelectedId(lesson.id);
     setPlayerActive(openPlayer);
+    setShowPdf(false);
   };
 
   const watchUrl = `https://www.youtube.com/watch?v=${activeLesson.videoId}&list=${playlistId}`;
@@ -378,16 +382,56 @@ export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTa
                 </button>
               </div>
 
-              <a
-                href={watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="min-h-[38px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
-              >
-                <span>YouTube&apos;da Aç</span>
-                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-              </a>
+              <div className="inline-flex flex-wrap items-center gap-1.5">
+                {activeNote?.sourcePdfUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPdf((prev) => !prev)}
+                    className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer ${
+                      showPdf ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                    }`}
+                  >
+                    <FileText className="w-3.5 h-3.5 shrink-0" />
+                    <span>{showPdf ? 'PDF Gizle' : 'Konu PDF'}</span>
+                  </button>
+                )}
+                <a
+                  href={watchUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[38px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <span>YouTube&apos;da Aç</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                </a>
+              </div>
             </div>
+
+            {activeNote?.sourcePdfUrl && showPdf && (
+              <div className="pt-2 border-t border-current/10 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-70">
+                    {activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
+                  </span>
+                  <a
+                    href={activeNote.sourcePdfUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-bold underline inline-flex items-center gap-1"
+                  >
+                    <span>Yeni Sekmede Aç</span>
+                    <ExternalLink className="w-3 h-3 shrink-0" />
+                  </a>
+                </div>
+                <div className="rounded-xl border border-current/20 overflow-hidden bg-white">
+                  <iframe
+                    src={activeNote.sourcePdfUrl}
+                    title={activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
+                    className="w-full h-[520px] border-0"
+                  />
+                </div>
+              </div>
+            )}
 
             {activeNote && (
               <div className="pt-3.5 border-t border-current/10 space-y-3">

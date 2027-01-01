@@ -52,6 +52,8 @@ export interface DrMacWeekKonuGuide {
   quickChecks: KonuCheckQuestion[];
   dialogueHint: string;
   songHint: string;
+  sourcePdfUrl?: string;
+  sourcePdfLabel?: string;
 }
 
 export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
@@ -613,6 +615,66 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         correctIndex: 0,
         explanation: '3. Hafta anahtar kalıbı: "Aren’t you ready?"',
       },
+      {
+        id: 'qc3-6',
+        prompt: 'Doğru kurulan olumsuz isim cümlesini seçiniz.',
+        options: [
+          'She is a doctor.',
+          'She is not a doctor.',
+          'She not is a doctor.',
+          'She no is a doctor.',
+        ],
+        correctIndex: 1,
+        explanation: 'Olumsuz isim cümlesi "Özne + am/is/are + not + yüklem" düzeniyle kurulur: "She is not a doctor."',
+      },
+      {
+        id: 'qc3-7',
+        prompt: 'Hangi cümle yanlıştır?',
+        options: [
+          'I am not young.',
+          'She is not a nurse.',
+          'They are not serious.',
+          'We are no generous.',
+        ],
+        correctIndex: 3,
+        explanation: 'Cümle içinde olumsuzluk "no" ile değil "not" ile yapılır: "We are not generous."',
+      },
+      {
+        id: 'qc3-8',
+        prompt: 'Verilen cümleyi olumsuz soru cümlesine çeviriniz: "The bus is near."',
+        options: [
+          'The bus is not near?',
+          "Isn't the bus near?",
+          'Is the bus near?',
+          'Is not the bus near?',
+        ],
+        correctIndex: 1,
+        explanation: 'Kural 304: Bitişik olumsuz soruda "Isn’t" cümle başına gelir: "Isn’t the bus near?"',
+      },
+      {
+        id: 'qc3-9',
+        prompt: 'Aşağıdaki cümlelerden hangisi anlam olarak mantıklıdır?',
+        options: [
+          'The rich sister is poor.',
+          'The child is not old.',
+          'İkisi de mantıklıdır.',
+          'İkisi de mantıksızdır.',
+        ],
+        correctIndex: 1,
+        explanation: '"Zengin kız kardeş fakirdir." çelişkilidir; "Çocuk yaşlı değildir." ("The child is not old.") anlamca mantıklıdır.',
+      },
+      {
+        id: 'qc3-10',
+        prompt: 'Bu cümledeki hatayı düzeltmek için ne yapılmalıdır? "The nurse not is intelligent."',
+        options: [
+          '"not" kelimesi "no" olarak değiştirilmelidir.',
+          '"is" ve "not" kelimeleri yer değiştirmelidir.',
+          '"is" kelimesi "are" olarak değiştirilmelidir.',
+          '"intelligent" ve "is" kelimeleri yer değiştirmelidir.',
+        ],
+        correctIndex: 1,
+        explanation: 'Olumsuz isim cümlesinde "not" yardımcı fiilden ("is") hemen sonra gelmelidir: "The nurse is not intelligent."',
+      },
     ],
     dialogueHint: '3. Hafta Diyalog: How old are you? — I’m twenty years old. And you? — I’m twenty one.',
     songHint: 'Madonna · Like A Prayer (3. Hafta): "I hear your voice / It’s like an angel sighing..."',
@@ -639,25 +701,27 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
       tr: 'Yalanların kısa bacakları vardır.',
       label: '4. Hafta Atasözü',
     },
+    sourcePdfUrl: '/assets/aistudio/when_40_konu_df1af462.pdf',
+    sourcePdfLabel: '4. Hafta Orijinal Konu PDF',
     rules: [
       {
         id: 'r-401-403',
         code: '401–403',
         title: 'Düzenli Çoğul Yazım Kuralları (-s / -es / -ies)',
         mantik:
-          'Çoğu kelime doğrudan "-s" alır. Ancak okunuşu kolaylaştırmak için sonu z, s, sh, x (ve ch) ile bitenlere "-es", ünsüz + "y" ile bitenlere ise "y" düşürülüp "-ies" eklenir.',
+          'Çoğu kelime doğrudan "-s" alır. Ancak okunuşu kolaylaştırmak için sonu z, s, sh, x (ve ch) ile bitenlere "-es", sonu "y" ile bitenlere ise "y" harfi "ie"ye dönüştürülüp "-s" (-ies) eklenir.',
         table: {
           caption: 'Çoğul Yazım Kuralları Özeti',
           headers: ['Kural', 'Kural Şartı', 'Örnekler'],
           rows: [
-            ['401 (-s)', 'Genel kelimeler', 'book → books, flower → flowers, garden → gardens, school → schools'],
+            ['401 (-s)', 'Genel kelimeler', 'book → books, flower → flowers, garden → gardens, school → schools, hospital → hospitals'],
             ['402 (-es)', 'Sonu z, s, sh, x (ch) ile bitenler', 'brush → brushes, box → boxes, bus → buses, class → classes'],
-            ['403 (-ies)', 'Ünsüz + "y" ile bitenler', 'city → cities, story → stories, baby → babies, country → countries'],
+            ['403 (-ies)', 'Ünsüz + "y" ile bitenler (y → ie + s)', 'city → cities, story → stories, baby → babies, country → countries'],
             ['407 (-ves)', 'Sonu "-fe" ile bitenler (f → v)', 'knife → knives, wife → wives'],
           ],
         },
         examples: [
-          { en: 'I am a teacher. → We are teachers.', tr: 'Ben öğretmenim. → Biz öğretmeniz.' },
+          { en: 'I am a teacher. → We are teachers.', tr: 'Ben bir öğretmenim. → Biz öğretmenleriz.' },
           { en: 'box → boxes • city → cities • knife → knives', tr: 'kutular • şehirler • bıçaklar' },
         ],
       },
@@ -733,27 +797,42 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
       {
         id: 'r-409',
         code: '409',
-        title: 'Dolaylı Tümleç Edatları (in, on, under, next to, out of)',
+        title: 'Dolaylı Tümleç Edatları (in, on, under, next to, out of, with)',
         mantik:
-          'Yer bildiren edatlar İngilizcede ismin ÖNÜNE gelir ("on the car"), Türkçeye ise genelde isim tamlamasıyla ("arabanın üstünde") çevrilir. "in" hem "içinde" hem "-de / -da" anlamı verir ("in the hospital" = hastanede).',
+          'Dolaylı tümleç edatları İngilizcede ismin ÖNÜNE gelir ("on the car"), Türkçeye ise genelde isim tamlaması şeklinde ("arabanın üstünde") çevrilir. "in" edatında ister isim tamlamasıyla ("evin içinde"), ister normal "-de/-da" ("evde") şeklinde tercüme edebilirsin.',
         table: {
-          caption: 'Temel Yer Edatları',
+          caption: 'Temel Dolaylı Tümleç Edatları (4. Hafta)',
           headers: ['Edat', 'Örnek', 'Türkçe Çevirisi'],
           rows: [
-            ['in', 'in the house / in the car', 'evde (evin içinde) / arabada (arabanın içinde)'],
-            ['on', 'on the book / on the car', 'kitabın üstünde / arabanın üstünde'],
-            ['under', 'under the book / under the cat', 'kitabın altında / kedinin altında'],
-            ['next to', 'next to the book', 'kitabın yanında'],
-            ['out of', 'out of the house', 'evin dışında / dışına'],
+            ['on', 'on the car / on the book', 'arabanın üstünde / kitabın üzerinde'],
+            ['under', 'under the car / under the book', 'arabanın altında / kitabın altında'],
+            ['next to', 'next to the cat / next to the book', 'kedinin yanında / kitabın yanında'],
+            ['in', 'in the car / in the house', 'arabada (arabanın içinde) / evde (evin içinde)'],
+            ['out of', 'out of the house', 'evin dışında, dışına'],
+            ['with', 'with Tom', 'Tom ile beraber'],
           ],
         },
         examples: [
-          { en: 'The book is on the car.', tr: 'Kitap arabanın üstündedir.' },
-          { en: 'The cat is in the house.', tr: 'Kedi evdedir (evin içindedir).' },
+          { en: 'The book is on the car.', tr: 'Kitap arabanın üstünde.' },
+          { en: 'The cat is in the house.', tr: 'Kedi evin içinde / Kedi evde.' },
+          { en: 'next to the cat • under the car', tr: 'kedinin yanında • arabanın altında' },
         ],
+        pitfall:
+          'İngilizceden tercüme ederken "araba üstü" denmez; isim tamlaması şeklinde "arabanın üstünde" denir. "in" edatı ise hem "arabada" hem "arabanın içinde" diye çevrilebilir.',
       },
     ],
     drills: [
+      {
+        id: 'd4-0',
+        tr: 'çiçekler, bahçeler, okullar, hastaneler',
+        hint: '401 kuralı: sonuna "-s" ekle (virgülle ayırarak yaz)',
+        acceptedAnswers: [
+          'flowers, gardens, schools, hospitals',
+          'flowers gardens schools hospitals',
+        ],
+        ruleRef: '401',
+        explanation: 'Kural 401: flower → flowers, garden → gardens, school → schools, hospital → hospitals.',
+      },
       {
         id: 'd4-1',
         tr: 'sınıflar',
@@ -771,10 +850,18 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         explanation: 'Ünsüz + "y" ile biten "country" kelimesinde y → ies olur: countries.',
       },
       {
+        id: 'd4-2b',
+        tr: 'tembeller (403 -y → -ies yazım alıştırması)',
+        hint: 'lazy → y düşer, ie + s eklenir (403)',
+        acceptedAnswers: ['lazies', 'lazy people'],
+        ruleRef: '403',
+        explanation: 'Ders kâğıdı 403 alıştırması: "lazy" sonunda "y" olduğu için yazım pratiği olarak "lazies" verilir (cümlede sıfat yüklem ise Kural 404 gereği tekil kalır: "They are lazy.").',
+      },
+      {
         id: 'd4-3',
         tr: 'Erkek kardeşler öğretmendir.',
         hint: 'İsim yüklem de çoğul olur!',
-        acceptedAnswers: ['The brothers are teachers.'],
+        acceptedAnswers: ['The brothers are teachers.', 'Brothers are teachers.'],
         ruleRef: '404',
         explanation: 'Özne çoğul ("The brothers") + "are" + isim yüklem çoğul ("teachers").',
       },
@@ -782,14 +869,14 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         id: 'd4-4',
         tr: 'Erkek kardeşler uzaktır.',
         hint: 'Sıfat yüklem tekil kalır!',
-        acceptedAnswers: ['The brothers are far.'],
+        acceptedAnswers: ['The brothers are far.', 'Brothers are far.'],
         ruleRef: '404',
         explanation: '"far" sıfat olduğu için çoğul eki almaz.',
       },
       {
         id: 'd4-5',
         tr: '(Belirli) çocuklar uzaktır.',
-        hint: 'düzensiz çoğul: children',
+        hint: 'düzensiz çoğul: children + belirli "the"',
         acceptedAnswers: ['The children are far.'],
         ruleRef: '406 & 408',
         explanation: 'Belirli çoğul özne "the" alır ve "child" düzensiz olarak "children" olur.',
@@ -811,12 +898,28 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         explanation: 'Yer edatı ismin önüne gelir: on the apple.',
       },
       {
-        id: 'd4-8',
-        tr: 'köpeğin altında',
+        id: 'd4-7b',
+        tr: 'elmanın altında',
         hint: 'under + the + ...',
-        acceptedAnswers: ['under the dog'],
+        acceptedAnswers: ['under the apple'],
         ruleRef: '409',
-        explanation: '"altında" = under → under the dog.',
+        explanation: '"altında" = under → under the apple.',
+      },
+      {
+        id: 'd4-8',
+        tr: 'köpeğin yanında',
+        hint: 'next to + the + ...',
+        acceptedAnswers: ['next to the dog'],
+        ruleRef: '409',
+        explanation: '"yanında" = next to → next to the dog.',
+      },
+      {
+        id: 'd4-8b',
+        tr: 'elmada / elmanın içinde',
+        hint: 'in + the + ...',
+        acceptedAnswers: ['in the apple'],
+        ruleRef: '409',
+        explanation: '"in" edatı hem "-de/-da" (elmada) hem "içinde" (elmanın içinde) anlamı verir: in the apple.',
       },
       {
         id: 'd4-9',
@@ -896,9 +999,21 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
         correctIndex: 0,
         explanation: 'Kural 409: under = altında, on = üstünde, in = içinde/-de, out of = dışında.',
       },
+      {
+        id: 'qc4-6',
+        prompt: '"köpeğin yanında" ve "kedinin yanında" terkiplerinin doğru İngilizcesi hangisidir?',
+        options: [
+          'next to the dog / next to the cat',
+          'under the dog / under the cat',
+          'out of the dog / out of the cat',
+          'with the dog / on the cat',
+        ],
+        correctIndex: 0,
+        explanation: 'Kural 409: "yanında" anlamı "next to" edatıyla kurulur (next to the dog / next to the cat).',
+      },
     ],
     dialogueHint: '4. Hafta Diyalog: Where are you from? — I am from Karabük. And you? — I am from İstanbul.',
-    songHint: 'Madonna · Like A Prayer (4. Hafta): "Like a child / You whisper softly to me..."',
+    songHint: 'Europe · The Final Countdown (4. Hafta): "We’re headin’ for Venus (Venus) / And still we stand tall..."',
   },
 
   // =========================================================================

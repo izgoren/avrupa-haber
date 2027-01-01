@@ -122,6 +122,56 @@ export const DR_MAC_BUILTIN_SONGS: DrMacSong[] = [
     ],
   },
   {
+    id: 'song-week-04',
+    week: 4,
+    group: 'haftalik',
+    badge: '4. Hafta · 3. Bölüm',
+    title: 'The Final Countdown (3. Bölüm · 4. Hafta)',
+    artist: 'Europe',
+    bpm: 112,
+    beatsPerMeasure: 4,
+    beatStyle: 'rock',
+    youtubeId: '9jK-NcRmVcw',
+    youtubeUrl: 'https://www.youtube.com/results?search_query=Europe+The+Final+Countdown+Lyrics',
+    note: '4. Hafta güncel konu PDF şarkı ezberi: Ritimle birlikte telaffuzları takip ederek tüm kıtayı akıcı söyleyin.',
+    lines: [
+      {
+        en: "We're headin' for Venus (Venus)",
+        speakText: "We're heading for Venus, Venus",
+        tr: "Venüs'e doğru gidiyoruz (Venüs)",
+      },
+      {
+        en: 'And still we stand tall',
+        tr: 'Ve hala dimdik ayaktayız',
+      },
+      {
+        en: "Cause maybe they've seen us",
+        tr: 'Çünkü belki bizi görmüşlerdir',
+      },
+      {
+        en: 'And welcome us all, yeah',
+        tr: 'Ve hepimizi karşılarlar, evet',
+      },
+      {
+        en: 'With so many light years to go',
+        tr: 'Gidilecek çok ışık yılı varken',
+      },
+      {
+        en: 'And things to be found (to be found)',
+        speakText: 'And things to be found, to be found',
+        tr: 'Ve keşfedilecek şeyler varken (keşfedilecek)',
+      },
+      {
+        en: "I'm sure that we all miss her so",
+        tr: 'Eminim hepimiz onu çok özleyeceğiz',
+      },
+      {
+        en: "It's the final countdown",
+        tr: 'Bu son geri sayım',
+      },
+    ],
+  },
+  {
     id: 'song-like-a-prayer-w1',
     week: 1,
     group: 'haftalik',

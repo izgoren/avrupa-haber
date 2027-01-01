@@ -30,6 +30,7 @@ interface RawQuestion {
   compareB?: string;
   correct: string;
   distractors: string[];
+  fixedTailOptions?: string[];
   explanation: string;
 }
 
@@ -311,6 +312,63 @@ function generateWeek1(rng: () => number): RawQuestion[] {
       'The teacher is the old. / The child is the old.',
     ],
     explanation: 'Kurallar 101–103: Özneler belirli ("the" alır), ardından "is" gelir, sıfat yüklemler belirsiz olur.',
+  });
+
+  const w1Logic = pick([
+    {
+      correct: 'The garden is clean.',
+      distractors: ['The old child is young.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+      explanation: '"The old child is young." (Yaşlı çocuk gençtir) anlamca çelişkilidir; "The garden is clean." mantıklıdır.',
+    },
+    {
+      correct: 'İkisi de mantıksızdır.',
+      distractors: ['The rich sister is poor.', 'The cold coffee is hot.', 'İkisi de mantıklıdır.'],
+      explanation: 'Zengin birinin fakir, soğuk kahvenin sıcak olması anlamca çelişkilidir; ikisi de mantıksızdır.',
+    },
+    {
+      correct: 'İkisi de mantıklıdır.',
+      distractors: ['The child is young.', 'The house is big.', 'İkisi de mantıksızdır.'],
+      explanation: '"Çocuk gençtir." ve "Ev büyüktür." cümlelerinin ikisi de anlamca tutarlı ve mantıklıdır.',
+    },
+  ], rng);
+  qs.push({
+    kind: 'choice',
+    prompt: 'Aşağıdaki cümlelerden hangisi anlam olarak mantıklıdır?',
+    correct: w1Logic.correct,
+    distractors: w1Logic.distractors,
+    fixedTailOptions: ['İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+    explanation: w1Logic.explanation,
+  });
+
+  const w1Fix = pick([
+    {
+      quote: '"The teacher old is."',
+      correct: '"is" ve "old" kelimeleri yer değiştirmelidir.',
+      distractors: [
+        '"is" kelimesi "are" olarak değiştirilmelidir.',
+        '"The" kelimesi cümleden kaldırılmalıdır.',
+        '"old" kelimesinin önüne "a" eklenmelidir.',
+      ],
+      explanation: 'İngilizce isim cümlesinde yardımcı fiil ("is") özneden hemen sonra, sıfattan önce gelir: "The teacher is old."',
+    },
+    {
+      quote: '"The books is new."',
+      correct: '"is" kelimesi "are" olarak değiştirilmelidir.',
+      distractors: [
+        '"The" kelimesi kaldırılmalıdır.',
+        '"new" kelimesi "news" yapılmalıdır.',
+        '"is" ve "new" kelimeleri yer değiştirmelidir.',
+      ],
+      explanation: '"The books" çoğul özne olduğu için "is" yerine "are" kullanılmalıdır: "The books are new."',
+    },
+  ], rng);
+  qs.push({
+    kind: 'error',
+    prompt: 'Bu cümledeki hatayı düzeltmek için ne yapılmalıdır?',
+    quote: w1Fix.quote,
+    correct: w1Fix.correct,
+    distractors: w1Fix.distractors,
+    explanation: w1Fix.explanation,
   });
 
   return qs;
@@ -696,6 +754,70 @@ function generateWeek2(rng: () => number): RawQuestion[] {
     explanation: '206: "They" çoğul öznesiyle isim cümlesi sorusu "Are" ile başlar.',
   });
 
+  // 17. Hata düzeltme (2. Hafta: a/an, soru sırası, sıfat önüne "a" tuzağı)
+  const w2Fix = pick([
+    {
+      quote: '"He is a engineer."',
+      correct: '"a" kelimesi "an" olarak değiştirilmelidir.',
+      distractors: [
+        '"is" kelimesi "are" olarak değiştirilmelidir.',
+        '"a" kelimesi "the" olarak değiştirilmelidir.',
+        '"He" ve "is" kelimeleri yer değiştirmelidir.',
+      ],
+      explanation: '203 Ses Uyumu: "engineer" sesli harfle başladığı için önünde "a" değil "an" kullanılır: "He is an engineer."',
+    },
+    {
+      quote: '"She is a intelligent."',
+      correct: 'Sıfatın önündeki "a" kelimesi kaldırılmalıdır.',
+      distractors: [
+        '"is" kelimesi "are" olarak değiştirilmelidir.',
+        '"a" kelimesi "the" olarak değiştirilmelidir.',
+        '"She" ve "is" yer değiştirmelidir.',
+      ],
+      explanation: '201: "intelligent" tek başına sıfattır; sıfat yüklemlerin önüne "a/an" getirilmez: "She is intelligent."',
+    },
+    {
+      quote: '"You are a doctor?"',
+      correct: '"Are" yardımcı fiili cümlenin başına alınmalıdır.',
+      distractors: [
+        '"a" kelimesi "an" olarak değiştirilmelidir.',
+        '"are" kelimesi "is" olarak değiştirilmelidir.',
+        'Başına "Do" kelimesi eklenmelidir.',
+      ],
+      explanation: '206: İsim cümlesini soru yapmak için yardımcı fiil ("Are") öznenin başına alınır: "Are you a doctor?"',
+    },
+  ], rng);
+  qs.push({
+    kind: 'error',
+    prompt: 'Bu cümledeki hatayı düzeltmek için ne yapılmalıdır?',
+    quote: w2Fix.quote,
+    correct: w2Fix.correct,
+    distractors: w2Fix.distractors,
+    explanation: w2Fix.explanation,
+  });
+
+  // 18. Anlam mantığı (2. Hafta kelimeleri)
+  const w2Logic = pick([
+    {
+      correct: 'The doctor is in the hospital.',
+      distractors: ['The tall man is short.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+      explanation: 'Uzun adamın kısa olması çelişkilidir; doktorun hastanede olması anlamca mantıklıdır.',
+    },
+    {
+      correct: 'The apple is a fruit.',
+      distractors: ['The cold class is hot.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+      explanation: 'Soğuk sınıfın sıcak olması çelişkilidir; "The apple is a fruit." mantıklıdır.',
+    },
+  ], rng);
+  qs.push({
+    kind: 'choice',
+    prompt: 'Aşağıdaki cümlelerden hangisi anlam olarak mantıklıdır?',
+    correct: w2Logic.correct,
+    distractors: w2Logic.distractors,
+    fixedTailOptions: ['İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+    explanation: w2Logic.explanation,
+  });
+
   return qs;
 }
 
@@ -1056,13 +1178,319 @@ function generateWeek3(rng: () => number): RawQuestion[] {
       ],
       explanation: '36e: "No" cümle başında yer alır; iki özne ("the box and the brush") çoğul olduğundan "aren’t / are not" alır.',
     },
+    // --- Dr. MAC 3. Hafta Sınav Tarzı Sorular (Olumsuz İsim Cümlesi, "no" Tuzağı, Olumsuz Soru, Anlam Mantığı, Hata Düzeltme) ---
+    ...(() => {
+      const negNominalSet = pick([
+        {
+          correct: 'She is not a doctor.',
+          distractors: ['She is a doctor.', 'She not is a doctor.', 'She no is a doctor.'],
+          explanation: 'Olumsuz isim cümlesi "Özne + am/is/are + not + yüklem" düzeniyle kurulur; "no is" veya "not is" yanlıştır.',
+        },
+        {
+          correct: 'He is not an engineer.',
+          distractors: ['He is an engineer.', 'He not is an engineer.', 'He no is an engineer.'],
+          explanation: 'Olumsuz isim cümlesinde "not" eki mutlaka "is" yardımcı fiilinden hemen sonra gelir: "He is not an engineer."',
+        },
+        {
+          correct: 'They are not teachers.',
+          distractors: ['They are teachers.', 'They not are teachers.', 'They no are teachers.'],
+          explanation: 'Çoğul öznede olumsuz isim cümlesi "They are not..." şeklinde kurulur; "not" yerine "no" ya da "not are" kullanılamaz.',
+        },
+        {
+          correct: 'The nurse is not tired.',
+          distractors: ['The nurse is tired.', 'The nurse not is tired.', 'The nurse no is tired.'],
+          explanation: '"not" yardımcı fiilden ("is") hemen sonra yer alır; "not is" ve "no is" dizilimleri yanlıştır.',
+        },
+        {
+          correct: 'I am not a student.',
+          distractors: ['I am a student.', 'I not am a student.', 'I no am a student.'],
+          explanation: '"I" öznesiyle olumsuz isim cümlesi "I am not..." biçiminde kurulur.',
+        },
+      ], rng);
+
+      const noVsNotErrorSet = pick([
+        {
+          correct: 'We are no generous.',
+          distractors: ['I am not young.', 'She is not a nurse.', 'They are not serious.'],
+          explanation: 'Cümle içinde olumsuzluk "no" ile değil "not" ile yapılır: "We are not generous." ("No" yalnızca cümle başında kullanılır.)',
+        },
+        {
+          correct: 'He is no a dentist.',
+          distractors: ['I am not tired.', 'The bus is not near.', 'We are not lazy.'],
+          explanation: 'Yardımcı fiilden sonra "no" değil "not" getirilir: "He is not a dentist."',
+        },
+        {
+          correct: 'They are no creative.',
+          distractors: ['She is not shy.', 'The box is not thick.', 'I am not poor.'],
+          explanation: 'İsim cümlelerinde sıfatları olumsuz yapmak için "no" değil "not" kullanılır: "They are not creative."',
+        },
+        {
+          correct: 'The hospital is no far.',
+          distractors: ['The fireman is not sad.', 'You are not old.', 'We are not rich.'],
+          explanation: '"is no far" yanlıştır; doğrusu "The hospital is not far." olmalıdır.',
+        },
+      ], rng);
+
+      const negQuestionTransform = pick([
+        {
+          quote: '"The bus is near."',
+          correct: "Isn't the bus near?",
+          distractors: ['The bus is not near?', 'Is the bus near?', 'Is not the bus near?'],
+          explanation: 'Olumsuz soru kurarken bitişik "Isn’t" cümle başına alınır: "Isn’t the bus near?" (Ayrı yazılırsa "not" özneden sonra gelir: "Is the bus not near?").',
+        },
+        {
+          quote: '"The nurse is tired."',
+          correct: "Isn't the nurse tired?",
+          distractors: ['The nurse is not tired?', 'Is the nurse tired?', 'Is not the nurse tired?'],
+          explanation: 'Tekil özne "the nurse" ile bitişik olumsuz soru "Isn’t the nurse tired?" şeklinde kurulur.',
+        },
+        {
+          quote: '"We are generous."',
+          correct: "Aren't we generous?",
+          distractors: ['We are not generous?', 'Are we generous?', 'Are not we generous?'],
+          explanation: 'Çoğul "we" öznesiyle bitişik olumsuz soru "Aren’t we generous?" biçiminde kurulur.',
+        },
+        {
+          quote: '"The garden is clean."',
+          correct: "Isn't the garden clean?",
+          distractors: ['The garden is not clean?', 'Is the garden clean?', 'Is not the garden clean?'],
+          explanation: '"The garden is clean." cümlesinin olumsuz sorusu "Isn’t the garden clean?" olur.',
+        },
+        {
+          quote: '"They are serious."',
+          correct: "Aren't they serious?",
+          distractors: ['They are not serious?', 'Are they serious?', 'Are not they serious?'],
+          explanation: '"They are serious." cümlesini olumsuz soru yapmak için "Aren’t" öznenin başına alınır.',
+        },
+      ], rng);
+
+      const logicalSensePool = pickMany([
+        {
+          correct: 'The child is not old.',
+          distractors: ['The rich sister is poor.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: '"Zengin kız kardeş fakirdir." çelişkilidir; "Çocuk yaşlı değildir." ("The child is not old.") anlam olarak mantıklıdır.',
+        },
+        {
+          correct: 'The fish is not a bus.',
+          distractors: ['The tall fireman is short.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: '"Uzun itfaiyeci kısadır." çelişkilidir; "Balık otobüs değildir." anlam olarak mantıklıdır.',
+        },
+        {
+          correct: 'The happy worker is not sad.',
+          distractors: ['The thick box is thin.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: '"Kalın kutu incedir." çelişkilidir; "Mutlu işçi üzgün değildir." anlamca mantıklıdır.',
+        },
+        {
+          correct: 'The young brother is not old.',
+          distractors: ['The poor village is rich.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: '"Fakir köy zengindir." çelişkilidir; "Genç erkek kardeş yaşlı değildir." anlamca mantıklıdır.',
+        },
+        {
+          correct: 'İkisi de mantıklıdır.',
+          distractors: ['The child is not old.', 'The class is not a hospital.', 'İkisi de mantıksızdır.'],
+          explanation: '"Çocuk yaşlı değildir." ve "Sınıf hastane değildir." cümlelerinin ikisi de anlam bakımından mantıklıdır.',
+        },
+        {
+          correct: 'İkisi de mantıksızdır.',
+          distractors: ['The rich sister is poor.', 'The cold house is hot.', 'İkisi de mantıklıdır.'],
+          explanation: 'Zengin birinin fakir olması da soğuk bir evin sıcak olması da kendi içinde çelişkilidir; ikisi de mantıksızdır.',
+        },
+        {
+          correct: 'The box is not a brush.',
+          distractors: ['The clean garden is dirty.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: '"Temiz bahçe kirlidir." çelişkilidir; "Kutu fırça değildir." anlam olarak mantıklıdır.',
+        },
+      ], 2, rng);
+
+      const errorFixPool = pickMany([
+        {
+          quote: '"The nurse not is intelligent."',
+          correct: '"is" ve "not" kelimeleri yer değiştirmelidir.',
+          distractors: [
+            '"not" kelimesi "no" olarak değiştirilmelidir.',
+            '"is" kelimesi "are" olarak değiştirilmelidir.',
+            '"intelligent" ve "is" kelimeleri yer değiştirmelidir.',
+          ],
+          explanation: 'Olumsuz isim cümlesinde "not" yardımcı fiilden hemen sonra gelmelidir: "The nurse is not intelligent."',
+        },
+        {
+          quote: '"We are no generous."',
+          correct: '"no" kelimesi "not" olarak değiştirilmelidir.',
+          distractors: [
+            '"are" kelimesi "is" olarak değiştirilmelidir.',
+            '"are" ve "no" kelimeleri yer değiştirmelidir.',
+            '"generous" kelimesinin önüne "a" eklenmelidir.',
+          ],
+          explanation: 'Yardımcı fiili olumsuz yapmak için "no" değil "not" kullanılır: "We are not generous."',
+        },
+        {
+          quote: '"Is not the bus near?"',
+          correct: '"not" kelimesi özneden sonra yazılmalı veya "Isn\'t" şeklinde kısaltılmalıdır.',
+          distractors: [
+            '"Is" kelimesi "Are" olarak değiştirilmelidir.',
+            '"not" kelimesi "no" olarak değiştirilmelidir.',
+            '"near" kelimesinin önüne "a" eklenmelidir.',
+          ],
+          explanation: 'Kural 304: Olumsuz soruda "Is not + özne" yanlıştır; "Isn\'t the bus near?" ya da "Is the bus not near?" olmalıdır.',
+        },
+        {
+          quote: '"I amn\'t tired."',
+          correct: '"amn\'t" yerine "am not" (veya "I\'m not") kullanılmalıdır.',
+          distractors: [
+            '"I" kelimesi "He" olarak değiştirilmelidir.',
+            '"tired" kelimesinin önüne "a" eklenmelidir.',
+            '"amn\'t" cümlenin başına alınmalıdır.',
+          ],
+          explanation: 'İngilizcede "amn\'t" şeklinde bir kısaltma yoktur; doğrusu "I am not tired." veya "I\'m not tired." olur.',
+        },
+        {
+          quote: '"The brother and the sister isn\'t serious."',
+          correct: '"isn\'t" kelimesi "aren\'t" olarak değiştirilmelidir.',
+          distractors: [
+            '"serious" kelimesinin önüne "a" eklenmelidir.',
+            '"isn\'t" ve "serious" kelimeleri yer değiştirmelidir.',
+            '"and" kelimesi cümleden kaldırılmalıdır.',
+          ],
+          explanation: '"The brother and the sister" iki kişilik çoğul özne olduğu için "isn\'t" yerine "aren\'t" kullanılmalıdır.',
+        },
+        {
+          quote: '"The fireman is not dentist."',
+          correct: '"dentist" kelimesinin önüne "a" belirtisizlik eki eklenmelidir.',
+          distractors: [
+            '"is" kelimesi "are" olarak değiştirilmelidir.',
+            '"not" kelimesi "no" olarak değiştirilmelidir.',
+            '"is" ve "not" kelimeleri yer değiştirmelidir.',
+          ],
+          explanation: 'Tekil meslek isimleri yüklem olduğunda belirtisizlik eki alır: "The fireman is not a dentist."',
+        },
+        {
+          quote: '"The engineer isn\'t a creative."',
+          correct: 'Sıfatın ("creative") önündeki "a" eki kaldırılmalıdır.',
+          distractors: [
+            '"a" eki "an" olarak değiştirilmelidir.',
+            '"isn\'t" kelimesi "aren\'t" olarak değiştirilmelidir.',
+            '"The" kelimesi cümleden kaldırılmalıdır.',
+          ],
+          explanation: '"creative" tek başına sıfattır; sıfat yüklemlerin önüne "a/an" gelmez: "The engineer isn\'t creative."',
+        },
+      ], 2, rng);
+
+      const extras: RawQuestion[] = [
+        {
+          kind: 'choice',
+          prompt: 'Doğru kurulan olumsuz isim cümlesini seçiniz.',
+          correct: negNominalSet.correct,
+          distractors: negNominalSet.distractors,
+          explanation: negNominalSet.explanation,
+        },
+        {
+          kind: 'error',
+          prompt: 'Hangi cümle yanlıştır?',
+          correct: noVsNotErrorSet.correct,
+          distractors: noVsNotErrorSet.distractors,
+          explanation: noVsNotErrorSet.explanation,
+        },
+        {
+          kind: 'transform',
+          prompt: 'Verilen cümleyi olumsuz soru cümlesine çeviriniz.',
+          quote: negQuestionTransform.quote,
+          correct: negQuestionTransform.correct,
+          distractors: negQuestionTransform.distractors,
+          explanation: negQuestionTransform.explanation,
+        },
+        ...logicalSensePool.map((item): RawQuestion => ({
+          kind: 'choice',
+          prompt: 'Aşağıdaki cümlelerden hangisi anlam olarak mantıklıdır?',
+          correct: item.correct,
+          distractors: item.distractors,
+          fixedTailOptions: ['İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: item.explanation,
+        })),
+        ...errorFixPool.map((item): RawQuestion => ({
+          kind: 'error',
+          prompt: 'Bu cümledeki hatayı düzeltmek için ne yapılmalıdır?',
+          quote: item.quote,
+          correct: item.correct,
+          distractors: item.distractors,
+          explanation: item.explanation,
+        })),
+      ];
+      return extras;
+    })(),
   ];
 }
 
 function generateWeek4(rng: () => number): RawQuestion[] {
-  const tEs = pick(THINGS.filter((t) => t.plural.endsWith('es') && !t.plural.endsWith('ies')), rng);
+  const esPool = THINGS.filter((t) => /(?:s|sh|ch|x|z)$/.test(t.en));
+  const tEs = pick(esPool, rng);
   const tIes = pick(THINGS.filter((t) => t.plural.endsWith('ies')), rng);
   const tS = pick(THINGS.filter((t) => !t.plural.endsWith('es')), rng);
+
+  const prepQuiz = pick([
+    {
+      prompt: '"kedinin yanında" ve "köpeğin yanında" ifadelerinin doğru İngilizcesi hangisidir?',
+      correct: 'next to the cat / next to the dog',
+      distractors: [
+        'under the cat / under the dog',
+        'on the cat / on the dog',
+        'in the cat / in the dog',
+      ],
+      explanation: 'Kural 409: "next to" edatı "yanında" anlamı verir ve Türkçeye isim tamlaması şeklinde çevrilir: next to the cat (kedinin yanında), next to the dog (köpeğin yanında).',
+    },
+    {
+      prompt: '"elmanın üstünde", "elmanın altında" ve "elmada / elmanın içinde" terkiplerinin doğru sırası hangisidir?',
+      correct: 'on the apple / under the apple / in the apple',
+      distractors: [
+        'in the apple / under the apple / on the apple',
+        'on the apple / next to the apple / out of the apple',
+        'under the apple / on the apple / in the apple',
+      ],
+      explanation: 'Kural 409: "on" üstünde, "under" altında, "in" ise hem "-de/-da" hem de "içinde" anlamında tercüme edilebilir.',
+    },
+    {
+      prompt: '"evin dışında" ve "Tom ile beraber" ifadelerinin doğru İngilizcesi hangisidir?',
+      correct: 'out of the house / with Tom',
+      distractors: [
+        'in the house / next to Tom',
+        'under the house / on Tom',
+        'out of house / with the Tom',
+      ],
+      explanation: '4. Hafta yeni kelimeleri: "out of" (dışında, dışına) → out of the house; "with" (ile beraber) → with Tom.',
+    },
+  ], rng);
+
+  const vocabQuiz = pick([
+    {
+      prompt: '4. Hafta atasözü "Yalanların kısa bacakları vardır." cümlesinin İngilizcesi hangisidir?',
+      correct: 'Lies have short legs.',
+      distractors: [
+        'Lies are short legs.',
+        'The lie has long legs.',
+        'Lies have small hands.',
+      ],
+      explanation: '4. Hafta atasözü: "Lies have short legs." (Yalanların kısa bacakları vardır.)',
+    },
+    {
+      prompt: 'Aşağıdaki 4. Hafta kelime eşleştirmelerinden hangisi tamamen doğrudur?',
+      correct: 'button → düğme / screen → ekran / file → dosya / paper → kağıt',
+      distractors: [
+        'button → ekran / screen → dosya / file → kağıt / paper → düğme',
+        'button → düğme / screen → kitap / file → kahve / paper → kalem',
+        'button → masa / screen → ekran / file → at / paper → kağıt',
+      ],
+      explanation: '4. Hafta kelimeleri: button (düğme, tuş), screen (ekran), file (dosya), paper (kağıt), coffee (kahve), sometimes (bazen).',
+    },
+    {
+      prompt: '4. Hafta alıştırmalarındaki "çiçekler, bahçeler, okullar, hastaneler, sınıflar, ülkeler" kelimelerinin doğru çoğulları hangisidir?',
+      correct: 'flowers, gardens, schools, hospitals, classes, countries',
+      distractors: [
+        'flowers, gardens, schools, hospitals, classs, countrys',
+        'floweres, gardenes, schooles, hospitales, classes, countries',
+        'flowers, gardens, schools, hospitals, classes, countryies',
+      ],
+      explanation: 'Kurallar 401–403: Genel isimler "-s" (flowers, gardens, schools, hospitals), s/sh/x bitişleri "-es" (classes), ünsüz+y bitişleri "-ies" (countries) alır.',
+    },
+  ], rng);
 
   return [
     {
@@ -1070,14 +1498,14 @@ function generateWeek4(rng: () => number): RawQuestion[] {
       prompt: `"${tEs.en}" kelimesinin doğru çoğul hali hangisidir?`,
       correct: tEs.plural,
       distractors: [`${tEs.en}s`, `${tEs.en}ies`, `a ${tEs.plural}`],
-      explanation: 'Sonu s, sh, ch, x, o ile biten isimler çoğul olurken "-es" alır.',
+      explanation: 'Kural 402: Sonu z, s, sh, ch, x gibi harflerle biten isimler çoğul olurken "-es" alır.',
     },
     {
       kind: 'choice',
       prompt: `"${tIes.en}" kelimesinin doğru çoğul hali hangisidir?`,
       correct: tIes.plural,
-      distractors: [`${tIes.en}s`, `${tIes.en}es`, `${tIes.en.slice(0, -1)}ys`],
-      explanation: 'Ünsüz + "y" ile biten isimlerde "y" düşer ve "-ies" eklenir.',
+      distractors: [`${tIes.en}s`, `${tIes.en}es`, `a ${tIes.plural}`],
+      explanation: 'Kural 403: Ünsüz + "y" ile biten isimlerde "y" harfi "ie"ye dönüşür ve "-ies" eklenir.',
     },
     {
       kind: 'error',
@@ -1088,7 +1516,7 @@ function generateWeek4(rng: () => number): RawQuestion[] {
         `Two ${tEs.plural} are heavy.`,
         'The children are happy.',
       ],
-      explanation: 'Çoğul isimlerin önünde "a / an" belirtisizlik eki kullanılmaz.',
+      explanation: 'Kural 406: Çoğul isimlerin önünde asla "a / an" belirtisizlik eki kullanılmaz.',
     },
     {
       kind: 'transform',
@@ -1100,7 +1528,7 @@ function generateWeek4(rng: () => number): RawQuestion[] {
         `The ${tS.en} are ${tS.adj}s.`,
         `A ${tS.plural} are ${tS.adj}.`,
       ],
-      explanation: 'İsim çoğul olduğunda "is" -> "are" olur; İngilizcede sıfatlar çoğul "-s" almaz.',
+      explanation: 'Kural 404: İsim çoğul olduğunda "is" → "are" olur; İngilizcede sıfatlar çoğul "-s" almaz.',
     },
     {
       kind: 'blank',
@@ -1108,18 +1536,18 @@ function generateWeek4(rng: () => number): RawQuestion[] {
       quote: '"Those ___ are very clever."',
       correct: 'children',
       distractors: ['childs', 'childrens', 'child'],
-      explanation: '"child" düzensiz bir isimdir; çoğulu "children" olur.',
+      explanation: 'Kural 408: "child" düzensiz bir isimdir; çoğulu "children" olur.',
     },
     {
       kind: 'choice',
       prompt: 'Düzensiz çoğul eşleştirmelerinden hangisi tamamen doğrudur?',
-      correct: 'man → men / woman → women / child → children',
+      correct: 'man → men / woman → women / person → people / child → children',
       distractors: [
-        'man → mans / woman → womans / child → childs',
-        'man → mens / woman → women / child → children',
-        'man → men / woman → womans / child → childrens',
+        'man → mans / woman → womans / person → persons / child → childs',
+        'man → mens / woman → women / person → peoples / child → children',
+        'man → men / woman → womans / person → people / child → childrens',
       ],
-      explanation: 'Düzensiz çoğullar "-s" almadan kök değişimiyle çoğul yapılır.',
+      explanation: 'Kural 408: Düzensiz çoğullar "-s" almadan kök değişimiyle çoğul yapılır (man→men, woman→women, person→people, child→children).',
     },
     {
       kind: 'error',
@@ -1130,7 +1558,7 @@ function generateWeek4(rng: () => number): RawQuestion[] {
         'The buses are crowded.',
         'The boxes are on the floor.',
       ],
-      explanation: 'İngilizcede sıfatlar ("red") çoğul isimlerle kullanılsa bile "-s" almaz.',
+      explanation: 'Kural 404: İngilizcede sıfatlar ("red") çoğul isimlerle kullanılsa bile "-s" almaz.',
     },
     {
       kind: 'blank',
@@ -1154,12 +1582,12 @@ function generateWeek4(rng: () => number): RawQuestion[] {
     {
       kind: 'compare',
       prompt: 'Aşağıdaki (a) ve (b) cümlelerinin farkı nedir?',
-      compareA: 'a) "The children are far."',
-      compareB: 'b) "Children are far."',
-      correct: '(a) belirli çocuklardan, (b) genel/belirsiz olarak çocuklardan bahseder.',
+      compareA: 'a) "The teachers are intelligent."',
+      compareB: 'b) "Teachers are intelligent."',
+      correct: '(a) belirli öğretmenlerden, (b) genel/belirsiz olarak öğretmenlerden bahseder.',
       distractors: [
-        '(b) cümlesi yanlıştır çünkü "A children" yazılmalıdır.',
-        'Her iki cümle de tekil çocuktan bahseder.',
+        '(b) cümlesi yanlıştır çünkü "A teachers" yazılmalıdır.',
+        'Her iki cümle de tekil öğretmenden bahseder.',
         '(a) olumsuz, (b) olumlu cümledir.',
       ],
       explanation: 'Kural 406: Çoğul özne belirli ise "the" alır, belirsiz ise ne "the" ne "a" alır (çoğullar asla "a" almaz).',
@@ -1173,7 +1601,7 @@ function generateWeek4(rng: () => number): RawQuestion[] {
         'knife → knives / wife → wives / mouse → mices / tooth → teeths',
         'knife → knifes / wife → wives / mouse → mice / tooth → toothes',
       ],
-      explanation: 'Kurallar 407–408: -fe bitişlerinde f→v olur (knives, wives); düzensiz çoğullarda mouse→mice, tooth→teeth, foot→feet, fish→fish kullanılır.',
+      explanation: 'Kurallar 407–408: -fe bitişlerinde f→v olur (knives, wives); düzensiz çoğullarda mouse→mice, tooth→teeth, foot→feet, fish→fish, louse→lice kullanılır.',
     },
     {
       kind: 'choice',
@@ -1186,6 +1614,86 @@ function generateWeek4(rng: () => number): RawQuestion[] {
       ],
       explanation: 'Kural 409: "in" (-de / içinde), "on" (üstünde), "under" (altında), "next to" (yanında), "out of" (dışında).',
     },
+    {
+      kind: 'choice',
+      prompt: prepQuiz.prompt,
+      correct: prepQuiz.correct,
+      distractors: prepQuiz.distractors,
+      explanation: prepQuiz.explanation,
+    },
+    {
+      kind: 'choice',
+      prompt: vocabQuiz.prompt,
+      correct: vocabQuiz.correct,
+      distractors: vocabQuiz.distractors,
+      explanation: vocabQuiz.explanation,
+    },
+    ...(() => {
+      const w4Fix = pick([
+        {
+          quote: '"The childs are happy."',
+          correct: '"childs" kelimesi düzensiz çoğul olan "children" ile değiştirilmelidir.',
+          distractors: [
+            '"are" kelimesi "is" olarak değiştirilmelidir.',
+            '"happy" kelimesi "happies" yapılmalıdır.',
+            '"The" kelimesi "A" olarak değiştirilmelidir.',
+          ],
+          explanation: '"child" düzensiz bir isimdir; çoğulu "childs" değil "children" olur: "The children are happy."',
+        },
+        {
+          quote: '"They are a teachers."',
+          correct: 'Çoğul ismin önündeki "a" eki kaldırılmalıdır.',
+          distractors: [
+            '"are" kelimesi "is" olarak değiştirilmelidir.',
+            '"a" eki "an" olarak değiştirilmelidir.',
+            '"teachers" kelimesinin sonuna "-es" eklenmelidir.',
+          ],
+          explanation: 'Kural 406: Çoğul isimlerin önüne asla "a / an" belirtisizlik eki gelmez: "They are teachers."',
+        },
+        {
+          quote: '"The boxes are heavies."',
+          correct: '"heavies" kelimesi tekil sıfat olan "heavy" biçiminde yazılmalıdır.',
+          distractors: [
+            '"are" kelimesi "is" olarak değiştirilmelidir.',
+            '"boxes" kelimesi "boxs" olarak değiştirilmelidir.',
+            '"The" kelimesi kaldırılmalıdır.',
+          ],
+          explanation: 'Kural 404: İngilizcede sıfatlar çoğul özneyle kullanılsa bile "-s / -ies" çoğul eki almaz: "The boxes are heavy."',
+        },
+      ], rng);
+
+      const w4Logic = pick([
+        {
+          correct: 'The children are not old.',
+          distractors: ['The rich doctors are poor.', 'İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: 'Zengin doktorların fakir olması çelişkilidir; "Çocuklar yaşlı değildir." anlamca mantıklıdır.',
+        },
+        {
+          correct: 'İkisi de mantıklıdır.',
+          distractors: ['The nurses are in the hospital.', 'The buses are not fish.', 'İkisi de mantıksızdır.'],
+          explanation: 'Hemşirelerin hastanede olması da otobüslerin balık olmaması da anlamca mantıklıdır (fish düzensiz çoğuldur).',
+        },
+      ], rng);
+
+      return [
+        {
+          kind: 'error' as const,
+          prompt: 'Bu cümledeki hatayı düzeltmek için ne yapılmalıdır?',
+          quote: w4Fix.quote,
+          correct: w4Fix.correct,
+          distractors: w4Fix.distractors,
+          explanation: w4Fix.explanation,
+        },
+        {
+          kind: 'choice' as const,
+          prompt: 'Aşağıdaki cümlelerden hangisi anlam olarak mantıklıdır?',
+          correct: w4Logic.correct,
+          distractors: w4Logic.distractors,
+          fixedTailOptions: ['İkisi de mantıklıdır.', 'İkisi de mantıksızdır.'],
+          explanation: w4Logic.explanation,
+        },
+      ];
+    })(),
   ];
 }
 
@@ -4739,7 +5247,17 @@ function finalizeQuestion(
   const uniqueDistractors = Array.from(
     new Set(raw.distractors.filter((d) => d.trim() !== raw.correct.trim()))
   ).slice(0, 3);
-  const options = shuffle([raw.correct, ...uniqueDistractors], rng);
+  const allCandidates = [raw.correct, ...uniqueDistractors];
+
+  let options: string[];
+  if (raw.fixedTailOptions && raw.fixedTailOptions.length > 0) {
+    const tailSet = new Set(raw.fixedTailOptions);
+    const head = allCandidates.filter((opt) => !tailSet.has(opt));
+    const tail = raw.fixedTailOptions.filter((opt) => allCandidates.includes(opt));
+    options = [...shuffle(head, rng), ...tail];
+  } else {
+    options = shuffle(allCandidates, rng);
+  }
   const correctIndex = options.indexOf(raw.correct);
 
   return {

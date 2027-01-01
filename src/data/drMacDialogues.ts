@@ -166,8 +166,8 @@ export const DR_MAC_BUILTIN_DIALOGUES: DrMacDialogue[] = [
       },
       { speaker: 'A', en: "I'm twenty one.", tr: 'Ben yirmi birim.' },
       { speaker: 'A', en: 'Where are you from?', tr: 'Nerelisin?' },
-      { speaker: 'B', en: 'I am from Karabük. And you?', tr: 'Karabüklüyüm. Ya sen?' },
-      { speaker: 'A', en: 'I am from İstanbul.', tr: 'İstanbulluyum.' },
+      { speaker: 'B', en: 'I am from Karabük. And you?', tr: 'Karabüklüyüm.' },
+      { speaker: 'A', en: 'I am from İstanbul.', tr: 'Ben İstanbulluyum.' },
     ],
   },
   {

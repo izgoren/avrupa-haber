@@ -35,7 +35,7 @@ export interface Lesson1SentenceExercise {
 
 export interface EnglishNounItem {
   id: string;
-  week: 1 | 2 | 3;
+  week: 1 | 2 | 3 | 4;
   word: string;
   tr: string;
   trPredicateSubject: string;
@@ -174,6 +174,27 @@ export const DR_MAC1_WEEK3_ADJS: EnglishAdjItem[] = [
   { id: 'creative', week: 3, word: 'creative', tr: 'yaratıcı', trPredicate: 'yaratıcıdır', trQuestionPredicate: 'yaratıcı mıdır', trYouPredicate: 'yaratıcısın' },
 ];
 
+// =============================================================================
+// DR.MAC 1 (İNGİLİZCE) — 1. KUR 4. HAFTA KELİMELERİ (Çoğul Eki -s & Yer Edatları)
+// 4. Video Konusu: Çoğul Eki (-s), Düzensiz Çoğullar ve Dolaylı Tümleç Edatları (401–409)
+// =============================================================================
+
+export const DR_MAC1_WEEK4_NOUNS: EnglishNounItem[] = [
+  { id: 'coffee', week: 4, word: 'coffee', tr: 'kahve', trPredicateSubject: 'Kahve', trPredicateNoun: 'kahvedir', trQuestionSuffix: 'kahve midir' },
+  { id: 'button', week: 4, word: 'button', tr: 'düğme, tuş', trPredicateSubject: 'Düğme', trPredicateNoun: 'düğmedir', trQuestionSuffix: 'düğme midir' },
+  { id: 'screen', week: 4, word: 'screen', tr: 'ekran', trPredicateSubject: 'Ekran', trPredicateNoun: 'ekrandır', trQuestionSuffix: 'ekran mıdır' },
+  { id: 'file', week: 4, word: 'file', tr: 'dosya', trPredicateSubject: 'Dosya', trPredicateNoun: 'dosyadır', trQuestionSuffix: 'dosya mıdır' },
+  { id: 'university', week: 4, word: 'university', tr: 'üniversite', trPredicateSubject: 'Üniversite', trPredicateNoun: 'üniversitedir', trQuestionSuffix: 'üniversite midir' },
+  { id: 'cat', week: 4, word: 'cat', tr: 'kedi', trPredicateSubject: 'Kedi', trPredicateNoun: 'kedidir', trQuestionSuffix: 'kedi midir' },
+  { id: 'dog', week: 4, word: 'dog', tr: 'köpek', trPredicateSubject: 'Köpek', trPredicateNoun: 'köpektir', trQuestionSuffix: 'köpek midir' },
+  { id: 'horse', week: 4, word: 'horse', tr: 'at', trPredicateSubject: 'At', trPredicateNoun: 'attır', trQuestionSuffix: 'at mıdır' },
+  { id: 'bird', week: 4, word: 'bird', tr: 'kuş', trPredicateSubject: 'Kuş', trPredicateNoun: 'kuştur', trQuestionSuffix: 'kuş mudur' },
+  { id: 'pen', week: 4, word: 'pen', tr: 'kalem', trPredicateSubject: 'Kalem', trPredicateNoun: 'kalemdir', trQuestionSuffix: 'kalem midir' },
+  { id: 'paper', week: 4, word: 'paper', tr: 'kağıt', trPredicateSubject: 'Kağıt', trPredicateNoun: 'kağıttır', trQuestionSuffix: 'kağıt mıdır' },
+  { id: 'book', week: 4, word: 'book', tr: 'kitap', trPredicateSubject: 'Kitap', trPredicateNoun: 'kitaptır', trQuestionSuffix: 'kitap mıdır' },
+  { id: 'car', week: 4, word: 'car', tr: 'araba', trPredicateSubject: 'Araba', trPredicateNoun: 'arabadır', trQuestionSuffix: 'araba mıdır' },
+];
+
 export const DR_MAC1_NOUNS: EnglishNounItem[] = [...DR_MAC1_WEEK1_NOUNS];
 export const DR_MAC1_ADJS: EnglishAdjItem[] = [...DR_MAC1_WEEK1_ADJS];
 
@@ -181,8 +202,17 @@ export function getEnglishNounsForScope(scope: SentenceWeekScope): EnglishNounIt
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_NOUNS;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_NOUNS;
   if (scope === 'hafta-3') return DR_MAC1_WEEK3_NOUNS;
+  if (scope === 'hafta-4') return DR_MAC1_WEEK4_NOUNS;
   if (scope === 'kumulatif-1-2') return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS];
-  return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS, ...DR_MAC1_WEEK3_NOUNS];
+  if (scope === 'kumulatif-1-3') {
+    return [...DR_MAC1_WEEK1_NOUNS, ...DR_MAC1_WEEK2_NOUNS, ...DR_MAC1_WEEK3_NOUNS];
+  }
+  return [
+    ...DR_MAC1_WEEK1_NOUNS,
+    ...DR_MAC1_WEEK2_NOUNS,
+    ...DR_MAC1_WEEK3_NOUNS,
+    ...DR_MAC1_WEEK4_NOUNS,
+  ];
 }
 
 export function getEnglishAdjsForScope(scope: SentenceWeekScope): EnglishAdjItem[] {
@@ -2491,11 +2521,317 @@ export const DR_MAC1_WEEK3_EXERCISES: Lesson1SentenceExercise[] = [
   },
 ];
 
+export const DR_MAC1_WEEK4_EXERCISES: Lesson1SentenceExercise[] = [
+  // Kurallar 401–404: Çoğul eki (-s / -es / -ies) ve İsim vs Sıfat Yüklem
+  {
+    id: 'en-l4-01',
+    week: 4,
+    tr: 'Biz öğretmenleriz.',
+    target: 'We are teachers.',
+    tokens: [{ text: 'We' }, { text: 'are' }, { text: 'teachers' }],
+    grammarNote: 'Kural 401: Özne çoğul ("We") olduğunda isim yüklem de "-s" alarak çoğul olur ve "a" düşer.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-02',
+    week: 4,
+    tr: 'Kız kardeş öğrencidir.',
+    target: 'The sister is a student.',
+    tokens: [{ text: 'The' }, { text: 'sister' }, { text: 'is' }, { text: 'a' }, { text: 'student' }],
+    grammarNote: 'Kural 404 (Tekil karşılaştırma): Tekil özne + "is" + "a student".',
+    category: 'belirtisizlik-eki',
+  },
+  {
+    id: 'en-l4-03',
+    week: 4,
+    tr: 'Kız kardeşler öğrencidir.',
+    target: 'The sisters are students.',
+    tokens: [{ text: 'The' }, { text: 'sisters' }, { text: 'are' }, { text: 'students' }],
+    grammarNote: 'Kural 404: "öğrenci" isim olduğu için özne çoğulken İngilizcede çoğul ("students") kullanılır.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-04',
+    week: 4,
+    tr: 'Kız kardeşler uzundur.',
+    target: 'The sisters are tall.',
+    tokens: [{ text: 'The' }, { text: 'sisters' }, { text: 'are' }, { text: 'tall' }],
+    grammarNote: 'Kural 404: "tall" sıfat olduğu için özne çoğul olsa da tekil kalır ("talls" olmaz).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-05',
+    week: 4,
+    tr: 'Erkek kardeşler öğretmendir.',
+    target: 'The brothers are teachers.',
+    tokens: [{ text: 'The' }, { text: 'brothers' }, { text: 'are' }, { text: 'teachers' }],
+    grammarNote: 'Kural 404 Alıştırma: Özne çoğul ("The brothers") → isim yüklem de çoğul ("teachers").',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-06',
+    week: 4,
+    tr: 'Erkek kardeşler uzaktır.',
+    target: 'The brothers are far.',
+    tokens: [{ text: 'The' }, { text: 'brothers' }, { text: 'are' }, { text: 'far' }],
+    grammarNote: 'Kural 404 Alıştırma: "far" sıfattır; çoğul öznede asla "-s" almaz.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-07',
+    week: 4,
+    tr: 'Fırçalar ve kutular temizdir.',
+    target: 'The brushes and the boxes are clean.',
+    tokens: [
+      { text: 'The' },
+      { text: 'brushes' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'boxes' },
+      { text: 'are' },
+      { text: 'clean' },
+    ],
+    grammarNote: 'Kural 402: Sonu sh, x, s, z ile biten kelimeler çoğulda "-es" alır (brush→brushes, box→boxes).',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-l4-08',
+    week: 4,
+    tr: 'Otobüsler yakındır.',
+    target: 'The buses are near.',
+    tokens: [{ text: 'The' }, { text: 'buses' }, { text: 'are' }, { text: 'near' }],
+    grammarNote: 'Kural 402: "bus" sonu "s" ile bittiği için çoğulu "buses" olur.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-09',
+    week: 4,
+    tr: 'Şehirler ve ülkeler eskidir.',
+    target: 'The cities and the countries are old.',
+    tokens: [
+      { text: 'The' },
+      { text: 'cities' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'countries' },
+      { text: 'are' },
+      { text: 'old' },
+    ],
+    grammarNote: 'Kural 403: Ünsüz + "y" ile biten kelimelerde "y" → "ie" + "s" olur (city→cities, country→countries).',
+    category: 'baglacli',
+  },
+  {
+    id: 'en-l4-10',
+    week: 4,
+    tr: 'Hikayeler ilginçtir.',
+    target: 'The stories are interesting.',
+    tokens: [{ text: 'The' }, { text: 'stories' }, { text: 'are' }, { text: 'interesting' }],
+    grammarNote: 'Kural 403: "story" → "stories"; "interesting" sıfattır, tekil kalır.',
+    category: 'isim-cumlesi',
+  },
+  // Kurallar 405–408: Belirli/Belirsiz Çoğul, -fe ve Düzensiz Çoğullar
+  {
+    id: 'en-l4-11',
+    week: 4,
+    tr: '(Belirli) Çiçekler temizdir.',
+    target: 'The flowers are clean.',
+    tokens: [{ text: 'The' }, { text: 'flowers' }, { text: 'are' }, { text: 'clean' }],
+    grammarNote: 'Kural 406: Çoğul özne belirli ise başına "the" eklenir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-12',
+    week: 4,
+    tr: '(Genel olarak) Çiçekler temizdir.',
+    target: 'Flowers are clean.',
+    tokens: [{ text: 'Flowers' }, { text: 'are' }, { text: 'clean' }],
+    grammarNote: 'Kural 406: Belirsiz/genel çoğul öznede "the" de "a" da kullanılmaz; çoğullar asla "a" almaz.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-13',
+    week: 4,
+    tr: '(Belirli) Öğretmenler zekidir.',
+    target: 'The teachers are intelligent.',
+    tokens: [{ text: 'The' }, { text: 'teachers' }, { text: 'are' }, { text: 'intelligent' }],
+    grammarNote: 'Kural 406: Belirli çoğul özne ("The teachers") + "are" + sıfat ("intelligent").',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-14',
+    week: 4,
+    tr: '(Genel olarak) Öğretmenler zekidir.',
+    target: 'Teachers are intelligent.',
+    tokens: [{ text: 'Teachers' }, { text: 'are' }, { text: 'intelligent' }],
+    grammarNote: 'Kural 406: Genel/belirsiz çoğul özne eksiz ("Teachers") başlar.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-15',
+    week: 4,
+    tr: '(Belirli) Çocuklar uzaktır.',
+    target: 'The children are far.',
+    tokens: [{ text: 'The' }, { text: 'children' }, { text: 'are' }, { text: 'far' }],
+    grammarNote: 'Kural 406 & 408: Belirli çoğul ("the") + düzensiz çoğul ("child → children").',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-16',
+    week: 4,
+    tr: '(Genel olarak) Çocuklar uzaktır.',
+    target: 'Children are far.',
+    tokens: [{ text: 'Children' }, { text: 'are' }, { text: 'far' }],
+    grammarNote: 'Kural 406 & 408: Genel çoğul öznede "the" yok, "a" yok: "Children are far."',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-17',
+    week: 4,
+    tr: 'Bıçaklar temizdir.',
+    target: 'The knives are clean.',
+    tokens: [{ text: 'The' }, { text: 'knives' }, { text: 'are' }, { text: 'clean' }],
+    grammarNote: 'Kural 407: Sonu "-fe" ile biten kelimelerde "f" harfi "v"ye dönüşür (knife → knives, wife → wives).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-18',
+    week: 4,
+    tr: 'Adamlar ve kadınlar doktordur.',
+    target: 'The men and the women are doctors.',
+    tokens: [
+      { text: 'The' },
+      { text: 'men' },
+      { text: 'and' },
+      { text: 'the' },
+      { text: 'women' },
+      { text: 'are' },
+      { text: 'doctors' },
+    ],
+    grammarNote: 'Kural 408 & 404: Düzensiz çoğullar (man→men, woman→women) + çoğul isim yüklem ("doctors").',
+    category: 'baglacli',
+  },
+  // Kural 409: Dolaylı Tümleç Edatları & 4. Hafta Yeni Kelimeler
+  {
+    id: 'en-l4-19',
+    week: 4,
+    tr: 'Kitap arabanın üstünde.',
+    target: 'The book is on the car.',
+    tokens: [{ text: 'The' }, { text: 'book' }, { text: 'is' }, { text: 'on' }, { text: 'the' }, { text: 'car' }],
+    grammarNote: 'Kural 409 Ders Örneği: "on the car" Türkçeye isim tamlamasıyla "arabanın üstünde" diye çevrilir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-20',
+    week: 4,
+    tr: 'Kedi evin içinde. (Kedi evde.)',
+    target: 'The cat is in the house.',
+    tokens: [{ text: 'The' }, { text: 'cat' }, { text: 'is' }, { text: 'in' }, { text: 'the' }, { text: 'house' }],
+    grammarNote: 'Kural 409 Ders Örneği: "in" edatı hem "evin içinde" hem "evde" şeklinde tercüme edilebilir.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-21',
+    week: 4,
+    tr: 'Doktor hastanede.',
+    target: 'The doctor is in the hospital.',
+    tokens: [{ text: 'The' }, { text: 'doctor' }, { text: 'is' }, { text: 'in' }, { text: 'the' }, { text: 'hospital' }],
+    grammarNote: 'Kural 409 Alıştırma: "in the hospital" = hastanede / hastanenin içinde.',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-22',
+    week: 4,
+    tr: 'Kuş arabanın üstünde.',
+    target: 'The bird is on the car.',
+    tokens: [{ text: 'The' }, { text: 'bird' }, { text: 'is' }, { text: 'on' }, { text: 'the' }, { text: 'car' }],
+    grammarNote: 'Kural 409 Alıştırma: bird (kuş) + is + on the car (arabanın üstünde).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-23',
+    week: 4,
+    tr: 'Köpek kedinin yanında.',
+    target: 'The dog is next to the cat.',
+    tokens: [
+      { text: 'The' },
+      { text: 'dog' },
+      { text: 'is' },
+      { text: 'next' },
+      { text: 'to' },
+      { text: 'the' },
+      { text: 'cat' },
+    ],
+    grammarNote: 'Kural 409: "next to" = yanında ("next to the cat" = kedinin yanında).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-24',
+    week: 4,
+    tr: 'At evin dışında.',
+    target: 'The horse is out of the house.',
+    tokens: [
+      { text: 'The' },
+      { text: 'horse' },
+      { text: 'is' },
+      { text: 'out' },
+      { text: 'of' },
+      { text: 'the' },
+      { text: 'house' },
+    ],
+    grammarNote: '4. Hafta Kelimeleri: horse (at), out of the house (evin dışında).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-25',
+    week: 4,
+    tr: 'Kalem kitabın altında.',
+    target: 'The pen is under the book.',
+    tokens: [{ text: 'The' }, { text: 'pen' }, { text: 'is' }, { text: 'under' }, { text: 'the' }, { text: 'book' }],
+    grammarNote: '4. Hafta Kelimeleri: pen/pencil (kalem), under the book (kitabın altında).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-26',
+    week: 4,
+    tr: 'Kahve kağıdın üzerinde.',
+    target: 'The coffee is on the paper.',
+    tokens: [{ text: 'The' }, { text: 'coffee' }, { text: 'is' }, { text: 'on' }, { text: 'the' }, { text: 'paper' }],
+    grammarNote: '4. Hafta Kelimeleri: coffee (kahve), paper (kağıt), on (üzerinde).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-27',
+    week: 4,
+    tr: 'Dosyalar ekranın üzerinde.',
+    target: 'The files are on the screen.',
+    tokens: [{ text: 'The' }, { text: 'files' }, { text: 'are' }, { text: 'on' }, { text: 'the' }, { text: 'screen' }],
+    grammarNote: '4. Hafta Kelimeleri: file → files (dosyalar), screen (ekran).',
+    category: 'isim-cumlesi',
+  },
+  {
+    id: 'en-l4-28',
+    week: 4,
+    tr: 'Öğrenciler üniversitede.',
+    target: 'The students are in the university.',
+    tokens: [
+      { text: 'The' },
+      { text: 'students' },
+      { text: 'are' },
+      { text: 'in' },
+      { text: 'the' },
+      { text: 'university' },
+    ],
+    grammarNote: '4. Hafta Kelimeleri: university (üniversite), in (-de / içinde).',
+    category: 'isim-cumlesi',
+  },
+];
+
 export const DR_MAC1_EXERCISES: Lesson1SentenceExercise[] = [
   ...DR_MAC1_WEEK1_EXERCISES,
   ...DR_MAC1_WEEK2_EXERCISES,
   ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
   ...DR_MAC1_WEEK3_EXERCISES,
+  ...DR_MAC1_WEEK4_EXERCISES,
 ];
 
 // =============================================================================
@@ -3497,11 +3833,20 @@ export function getLessonExercises(
   if (scope === 'hafta-1') return DR_MAC1_WEEK1_EXERCISES;
   if (scope === 'hafta-2') return DR_MAC1_WEEK2_EXERCISES;
   if (scope === 'hafta-3') return DR_MAC1_WEEK3_EXERCISES;
+  if (scope === 'hafta-4') return DR_MAC1_WEEK4_EXERCISES;
   if (scope === 'kumulatif-1-2') {
     return [
       ...DR_MAC1_WEEK1_EXERCISES,
       ...DR_MAC1_WEEK2_EXERCISES,
       ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
+    ];
+  }
+  if (scope === 'kumulatif-1-3') {
+    return [
+      ...DR_MAC1_WEEK1_EXERCISES,
+      ...DR_MAC1_WEEK2_EXERCISES,
+      ...DR_MAC1_COMBINED_EXTRA_EXERCISES,
+      ...DR_MAC1_WEEK3_EXERCISES,
     ];
   }
   return DR_MAC1_EXERCISES;
@@ -3644,6 +3989,14 @@ export function getWeekDayGroups(
       { id: 'gun-5', label: '5. Gün · 35a–35o', shortLabel: '5. Gün', exercises: day5 },
       { id: 'gun-6', label: '6. Gün · 36a–36o', shortLabel: '6. Gün', exercises: day6 },
       { id: 'ders', label: 'Ders Örnekleri · 301–305', shortLabel: 'Ders', exercises: dersExamples },
+    ].filter((g) => g.exercises.length > 0);
+  }
+
+  if (scope === 'hafta-4') {
+    return [
+      { id: 'gun-1', label: '1. Gün · 401–404 Çoğullar', shortLabel: '1. Gün', exercises: raw.slice(0, 10) },
+      { id: 'gun-2', label: '2. Gün · 405–408 Belirli & Düzensiz', shortLabel: '2. Gün', exercises: raw.slice(10, 18) },
+      { id: 'gun-3', label: '3. Gün · 409 Edatlar & Kelimeler', shortLabel: '3. Gün', exercises: raw.slice(18) },
     ].filter((g) => g.exercises.length > 0);
   }
 

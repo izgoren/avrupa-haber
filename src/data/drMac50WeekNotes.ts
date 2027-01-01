@@ -21,6 +21,8 @@ export interface DrMacWeeklyLessonNote {
   rules?: DrMacWeeklyLessonRuleItem[];
   examples: DrMacWeeklyLessonExample[];
   exercises?: DrMacWeeklyLessonExercise[];
+  sourcePdfUrl?: string;
+  sourcePdfLabel?: string;
 }
 
 export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
@@ -258,28 +260,31 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
       },
       {
         code: '409',
-        title: 'Dolaylı Tümleç Edatları (in, on, under, next to, out of)',
+        title: 'Dolaylı Tümleç Edatları (in, on, under, next to, out of, with)',
         detail:
-          'Yer bildiren edatlar Türkçeye genelde isim tamlamasıyla çevrilir: on the car (arabanın üstünde), under the car (arabanın altında), under the cat (kedinin altında). "in" edatı hem tamlamayla hem "-de/-da" ile çevrilebilir: in the car (arabada / arabanın içinde).',
+          'Dolaylı tümleç edatları Türkçeye genelde isim tamlaması şeklinde çevrilir: on the car (arabanın üstünde), under the car (arabanın altında), next to the cat (kedinin yanında), out of the house (evin dışında/dışına), with Tom (Tom ile beraber). "in" edatı hem tamlamayla hem "-de/-da" ile çevrilebilir: in the car (arabada / arabanın içinde).',
       },
     ],
+    sourcePdfUrl: '/assets/aistudio/when_40_konu_df1af462.pdf',
+    sourcePdfLabel: '4. Hafta Orijinal Konu PDF',
     examples: [
       { en: 'The sister is a student. → The sisters are students.', tr: 'Kız kardeş öğrencidir. → Kız kardeşler öğrencidir (isim yüklem çoğul).' },
       { en: 'The sisters are tall.', tr: 'Kız kardeşler uzundur (sıfat yüklem tekil kalır).' },
       { en: 'The flowers are clean. / Flowers are clean.', tr: '(Belirli) Çiçekler temizdir. / (Genel) Çiçekler temizdir.' },
+      { en: 'The teachers are intelligent. / Teachers are intelligent.', tr: '(Belirli) Öğretmenler zekidir. / (Genel) Öğretmenler zekidir.' },
       { en: 'knife → knives • man → men • child → children • tooth → teeth', tr: 'Düzensiz ve -fe çoğul dönüşümleri.' },
-      { en: 'The book is on the car. / The cat is in the house.', tr: 'Kitap arabanın üstündedir. / Kedi evdedir (evin içindedir).' },
+      { en: 'The book is on the car. / The cat is in the house.', tr: 'Kitap arabanın üstünde. / Kedi evde (evin içinde).' },
       { en: 'Lies have short legs.', tr: 'Yalanların kısa bacakları vardır. (4. Hafta Atasözü)' },
     ],
     exercises: [
       { tr: 'çiçekler / bahçeler / okullar / hastaneler', en: 'flowers / gardens / schools / hospitals', note: '401 · Temel -s kuralı' },
       { tr: 'sınıflar', en: 'classes', note: '402 · -s ile bittiği için -es eklenir' },
-      { tr: 'ülkeler', en: 'countries', note: '403 · ünsüz + y → -ies' },
+      { tr: 'ülkeler / tembeller', en: 'countries / lazies', note: '403 · y → ie + s yazım pratiği' },
       { tr: 'Erkek kardeşler öğretmendir.', en: 'The brothers are teachers.', note: '404 · İsim yüklem de çoğul olur' },
       { tr: 'Erkek kardeşler uzaktır.', en: 'The brothers are far.', note: '404 · Sıfat yüklem tekil kalır' },
       { tr: '(Belirli) çocuklar uzaktır.', en: 'The children are far.', note: '406 & 408 · Belirli çoğul + düzensiz "children"' },
       { tr: 'Çocuklar uzaktır. (genel)', en: 'Children are far.', note: '406 · Belirsiz çoğulda "the" ve "a" yok' },
-      { tr: 'elmanın üstünde / elmanın altında / köpeğin altında / elmada', en: 'on the apple / under the apple / under the dog / in the apple', note: '409 · Yer edatları' },
+      { tr: 'elmanın üstünde / elmanın altında / köpeğin yanında / elmada', en: 'on the apple / under the apple / next to the dog / in the apple', note: '409 · Dolaylı tümleç edatları' },
       { tr: 'Doktor hastanede.', en: 'The doctor is in the hospital.', note: '409 · "in" = -de / içinde' },
       { tr: 'Kuş arabanın üstünde.', en: 'The bird is on the car.', note: '409 · "on" = üstünde' },
     ],
