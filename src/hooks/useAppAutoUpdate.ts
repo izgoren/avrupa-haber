@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppTab } from '../types';
+import { checkRemoteBuildVersion, forceRefreshToLatestBuild } from '../utils/pwaUpdate';
 
 export const SW_UPDATE_EVENT = 'pusula-sw-update-available';
 
@@ -117,19 +118,7 @@ export function useAppAutoUpdate({
       await applySwUpdateRef.current();
       return;
     }
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg?.waiting) {
-          reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-          window.setTimeout(() => window.location.reload(), 400);
-          return;
-        }
-      } catch {
-        // fall through to reload
-      }
-    }
-    window.location.reload();
+    await forceRefreshToLatestBuild();
   }, [clearStaleNewsRuntimeCaches]);
 
   const checkAndApplyAppUpdate = useCallback(async () => {
@@ -150,6 +139,7 @@ export function useAppAutoUpdate({
     try {
       await clearStaleNewsRuntimeCaches();
 
+      const remoteCheckPromise = checkRemoteBuildVersion();
       const dataRefresh = Promise.allSettled([
         Promise.resolve(newsRef.current()),
         Promise.resolve(marketsRef.current()),
@@ -161,6 +151,7 @@ export function useAppAutoUpdate({
         try {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg) {
+            let swActivated = false;
             await reg.update().catch(() => {});
             if (!reg.waiting && reg.installing) {
               await new Promise<void>((resolve) => {
@@ -169,9 +160,13 @@ export function useAppAutoUpdate({
                   resolve();
                   return;
                 }
-                const timeout = window.setTimeout(resolve, 3000);
+                const timeout = window.setTimeout(resolve, 6000);
                 installing.addEventListener('statechange', () => {
-                  if (installing.state === 'installed' || installing.state === 'redundant') {
+                  if (installing.state === 'activated') {
+                    swActivated = true;
+                    window.clearTimeout(timeout);
+                    resolve();
+                  } else if (installing.state === 'installed' || installing.state === 'redundant') {
                     window.clearTimeout(timeout);
                     resolve();
                   }
@@ -189,10 +184,23 @@ export function useAppAutoUpdate({
               }
               return;
             }
+
+            if (swActivated) {
+              swUpdateApplied = true;
+              window.location.reload();
+              return;
+            }
           }
         } catch {
           // ignore SW check errors
         }
+      }
+
+      const remoteCheck = await remoteCheckPromise;
+      if (remoteCheck.hasNewBuild) {
+        swUpdateApplied = true;
+        await forceRefreshToLatestBuild();
+        return;
       }
 
       await dataRefresh;

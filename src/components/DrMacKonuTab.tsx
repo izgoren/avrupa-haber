@@ -505,44 +505,51 @@ export function DrMacKonuTab({ variant = 'dr-mac', onJumpToMode }: DrMacKonuTabP
                   ))}
                 </div>
 
-                {activeGuide.sourcePdfUrl && (
-                  <div className="pt-2 border-t border-current/10 space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowSourcePdf((prev) => !prev)}
-                        className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                          showSourcePdf ? 'kindle-btn-active' : 'kindle-btn-secondary'
-                        }`}
-                      >
-                        <FileText className="w-3.5 h-3.5 shrink-0" />
-                        <span>
-                          {showSourcePdf
-                            ? 'Ders PDF’ini Gizle'
-                            : activeGuide.sourcePdfLabel || 'Orijinal Konu PDF’ini Görüntüle'}
-                        </span>
-                      </button>
-                      <a
-                        href={activeGuide.sourcePdfUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="min-h-[38px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
-                      >
-                        <span>PDF Yeni Sekmede Aç</span>
-                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-                      </a>
-                    </div>
-                    {showSourcePdf && (
-                      <div className="rounded-xl border border-current/20 overflow-hidden bg-white">
-                        <iframe
-                          src={activeGuide.sourcePdfUrl}
-                          title={activeGuide.sourcePdfLabel || `${activeGuide.week}. Hafta Konu PDF`}
-                          className="w-full h-[540px] sm:h-[680px] border-0"
-                        />
+                {activeGuide.sourcePdfUrl && (() => {
+                  const base = import.meta.env.BASE_URL || '/';
+                  const normalizedBase = base.endsWith('/') ? base.slice(0, -1) : base;
+                  const resolvedPdfUrl = activeGuide.sourcePdfUrl.startsWith('/')
+                    ? `${normalizedBase}${activeGuide.sourcePdfUrl}`
+                    : activeGuide.sourcePdfUrl;
+                  return (
+                    <div className="pt-2 border-t border-current/10 space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowSourcePdf((prev) => !prev)}
+                          className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            showSourcePdf ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                          }`}
+                        >
+                          <FileText className="w-3.5 h-3.5 shrink-0" />
+                          <span>
+                            {showSourcePdf
+                              ? 'Ders PDF’ini Gizle'
+                              : activeGuide.sourcePdfLabel || 'Orijinal Konu PDF’ini Görüntüle'}
+                          </span>
+                        </button>
+                        <a
+                          href={resolvedPdfUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[38px] px-3 rounded-xl border kindle-btn-secondary text-xs font-bold inline-flex items-center gap-1.5"
+                        >
+                          <span>PDF Yeni Sekmede Aç</span>
+                          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                        </a>
                       </div>
-                    )}
-                  </div>
-                )}
+                      {showSourcePdf && (
+                        <div className="rounded-xl border border-current/20 overflow-hidden bg-white">
+                          <iframe
+                            src={resolvedPdfUrl}
+                            title={activeGuide.sourcePdfLabel || `${activeGuide.week}. Hafta Konu PDF`}
+                            className="w-full h-[540px] sm:h-[680px] border-0"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </section>
 
               {/* Step-by-Step Numbered Rule Cards */}

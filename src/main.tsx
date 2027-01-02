@@ -3,6 +3,7 @@ import {registerSW} from 'virtual:pwa-register';
 import App from './App.tsx';
 import {APP_VERSION} from './components/AboutSheet';
 import {SW_UPDATE_EVENT} from './hooks/useAppAutoUpdate';
+import {checkRemoteBuildVersion, forceRefreshToLatestBuild} from './utils/pwaUpdate';
 import './index.css';
 
 const INSTALLED_VERSION_KEY = 'pusula_installed_version';
@@ -81,24 +82,26 @@ if (import.meta.env.DEV) {
     window.location.reload();
   });
 
+  const notifyUpdateAvailable = (applyUpdate: () => Promise<void>) => {
+    window.dispatchEvent(
+      new CustomEvent(SW_UPDATE_EVENT, {
+        detail: { applyUpdate },
+      })
+    );
+  };
+
   const updateSW = registerSW({
     immediate: true,
     onNeedRefresh() {
       // Auto-activate the new Service Worker immediately so installed PWAs never stay stuck on old builds
       void updateSW(true).catch(() => {});
-      window.dispatchEvent(
-        new CustomEvent(SW_UPDATE_EVENT, {
-          detail: {
-            applyUpdate: () => updateSW(true),
-          },
-        })
-      );
+      notifyUpdateAvailable(() => updateSW(true));
     },
     onRegisteredSW(_swUrl, registration) {
       if (!registration) return;
 
       let lastSwCheckAt = 0;
-      const SW_CHECK_MIN_INTERVAL_MS = 30 * 60 * 1000;
+      const SW_CHECK_MIN_INTERVAL_MS = 3 * 60 * 1000;
 
       const triggerUpdateCheck = (force = false) => {
         if (!navigator.onLine) return;
@@ -117,17 +120,28 @@ if (import.meta.env.DEV) {
             }
           })
           .catch(() => {});
+
+        void checkRemoteBuildVersion().then((remote) => {
+          if (remote.hasNewBuild) {
+            notifyUpdateAvailable(() => forceRefreshToLatestBuild());
+            void registration.update().catch(() => {});
+          }
+        });
       };
 
-      // Defer initial SW update check by 8s so cold launch stays instant and zero-network
+      // Quick initial update check 2s after launch so installed PWAs pick up GitHub Pages updates promptly
       window.setTimeout(() => {
         triggerUpdateCheck(false);
-      }, 8000);
+      }, 2000);
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
           triggerUpdateCheck(false);
         }
+      });
+
+      window.addEventListener('online', () => {
+        triggerUpdateCheck(true);
       });
     },
   });

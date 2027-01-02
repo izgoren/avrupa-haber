@@ -1,7 +1,8 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, type Plugin} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
 
 function normalizeBasePath(raw?: string): string {
@@ -9,15 +10,57 @@ function normalizeBasePath(raw?: string): string {
   return stripped ? `/${stripped}/` : '/';
 }
 
+function readPackageVersion(rootDir: string): string {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.resolve(rootDir, 'package.json'), 'utf-8')) as {
+      version?: string;
+    };
+    return pkg.version || '2.9.2';
+  } catch {
+    return '2.9.2';
+  }
+}
+
+function emitVersionManifestPlugin(version: string, buildId: string): Plugin {
+  const payload = JSON.stringify(
+    {
+      version,
+      buildId,
+      builtAt: new Date().toISOString(),
+    },
+    null,
+    2
+  );
+
+  return {
+    name: 'emit-version-manifest',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: payload,
+      });
+    },
+  };
+}
+
 export default defineConfig(() => {
   const base = normalizeBasePath(process.env.VITE_BASE_PATH);
   const rootDir = import.meta.dirname;
+  const appVersion = readPackageVersion(rootDir);
+  const buildId =
+    (process.env.GITHUB_SHA || '').trim().slice(0, 12) ||
+    `${appVersion}-${Date.now().toString(36)}`;
 
   return {
     base,
+    define: {
+      __APP_BUILD_ID__: JSON.stringify(buildId),
+    },
     plugins: [
       react(),
       tailwindcss(),
+      emitVersionManifestPlugin(appVersion, buildId),
       VitePWA({
         registerType: 'autoUpdate',
         manifest: {
@@ -85,12 +128,46 @@ export default defineConfig(() => {
           skipWaiting: true,
           clientsClaim: true,
           cleanupOutdatedCaches: true,
-          maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           navigateFallback: `${base}index.html`,
-          navigateFallbackDenylist: [/\/api\//, /\/audio\//],
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,webp,woff,woff2}'],
-          globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**'],
+          navigateFallbackDenylist: [/\/api\//, /\/audio\//, /\/docs\//, /version\.json$/i],
+          // Keep precache lean (JS/CSS/HTML + app icons only) so mobile PWA updates install fast and reliably
+          globPatterns: ['**/*.{js,css,html,ico,woff,woff2}', 'icon-*.png', 'apple-touch-icon*.png'],
+          globIgnores: ['assets/aistudio/**', '_tmp_verify/**', 'audio/**', 'docs/**', 'version.json'],
           runtimeCaching: [
+            {
+              urlPattern: /\/version\.json(?:\?.*)?$/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /\/docs\/.*\.pdf(?:\?.*)?$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'app-docs-pdf-cache-v1',
+                networkTimeoutSeconds: 8,
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
+              urlPattern: /\.(?:png|jpg|jpeg|webp|svg)(?:\?.*)?$/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'app-images-cache-v1',
+                expiration: {
+                  maxEntries: 180,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /\/audio\/drmac[a-z0-9.-]*\.(?:json|mp3)$/i,
               handler: 'CacheFirst',

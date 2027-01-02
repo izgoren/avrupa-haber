@@ -9,7 +9,7 @@ export type LihkabPeriod = '2026-guncel' | '2026-ilk' | '2025';
 export type FractionalRule = 'proportional' | 'ceil';
 
 export const HKMO_2027_1_PDF_URL =
-  '/assets/aistudio/e29c6d86217c1ba64964e9b26b6a345d_63f2e3bf.pdf';
+  '/docs/hkmo-2027-1-ucret-cetveli.pdf';
 export const HKMO_2027_1_PDF_TITLE =
   'HKMO Mühendislik Hizmetleri Ücret Cetveli & Yöresel Katsayılar 2027/1 (01.01.2027–30.06.2027)';
 
@@ -28,7 +28,7 @@ export const LIHKAB_PERIOD_DOCS: Record<LihkabPeriod, LihkabPeriodDoc> = {
     shortLabel: '2026 Güncel',
     title: 'Lisanslı Büro Hizmet Ücretleri — 2026 Güncel',
     subtitle: '2026 Güncel Tarife · 4 sayfa (KDV dâhil)',
-    pdfUrl: '/assets/aistudio/2790ee17c36f47da9bad065662b018f5_eaf35176.pdf',
+    pdfUrl: '/docs/tkgm-lihkab-2026-guncel.pdf',
     downloadName: 'TKGM-LIHKAB-2026-Guncel-Hizmet-Ucretleri.pdf',
   },
   '2026-ilk': {
@@ -36,7 +36,7 @@ export const LIHKAB_PERIOD_DOCS: Record<LihkabPeriod, LihkabPeriodDoc> = {
     shortLabel: '2026/1',
     title: 'Lisanslı Büro Hizmet Ücretleri — 2026/1',
     subtitle: '2026 İlk Tarife · 4 sayfa (KDV dâhil)',
-    pdfUrl: '/assets/aistudio/3ab61fb3e3474a63bdb5e09147fdd9d5_60f369c5.pdf',
+    pdfUrl: '/docs/tkgm-lihkab-2026-1.pdf',
     downloadName: 'TKGM-LIHKAB-2026-1-Hizmet-Ucretleri.pdf',
   },
   '2025': {
@@ -44,7 +44,7 @@ export const LIHKAB_PERIOD_DOCS: Record<LihkabPeriod, LihkabPeriodDoc> = {
     shortLabel: '2025',
     title: 'Lisanslı Büro Hizmet Ücretleri — 2025',
     subtitle: '2025 Tarifesi · 4 sayfa (KDV dâhil)',
-    pdfUrl: '/assets/aistudio/4cb27bd08e804b599f67807132f9a50e_589791f6.pdf',
+    pdfUrl: '/docs/tkgm-lihkab-2025.pdf',
     downloadName: 'TKGM-LIHKAB-2025-Hizmet-Ucretleri.pdf',
   },
 };

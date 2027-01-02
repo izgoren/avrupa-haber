@@ -265,7 +265,7 @@ export const DR_MAC_50_WEEK_NOTES: Record<string, DrMacWeeklyLessonNote> = {
           'Dolaylı tümleç edatları Türkçeye genelde isim tamlaması şeklinde çevrilir: on the car (arabanın üstünde), under the car (arabanın altında), next to the cat (kedinin yanında), out of the house (evin dışında/dışına), with Tom (Tom ile beraber). "in" edatı hem tamlamayla hem "-de/-da" ile çevrilebilir: in the car (arabada / arabanın içinde).',
       },
     ],
-    sourcePdfUrl: '/assets/aistudio/when_40_konu_df1af462.pdf',
+    sourcePdfUrl: '/docs/drmac-hafta-04-konu.pdf',
     sourcePdfLabel: '4. Hafta Orijinal Konu PDF',
     examples: [
       { en: 'The sister is a student. → The sisters are students.', tr: 'Kız kardeş öğrencidir. → Kız kardeşler öğrencidir (isim yüklem çoğul).' },

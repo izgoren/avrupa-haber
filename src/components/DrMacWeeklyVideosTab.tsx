@@ -407,31 +407,38 @@ export function DrMacWeeklyVideosTab({ variant = 'dr-mac' }: DrMacWeeklyVideosTa
               </div>
             </div>
 
-            {activeNote?.sourcePdfUrl && showPdf && (
-              <div className="pt-2 border-t border-current/10 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-70">
-                    {activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
-                  </span>
-                  <a
-                    href={activeNote.sourcePdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-xs font-bold underline inline-flex items-center gap-1"
-                  >
-                    <span>Yeni Sekmede Aç</span>
-                    <ExternalLink className="w-3 h-3 shrink-0" />
-                  </a>
+            {activeNote?.sourcePdfUrl && showPdf && (() => {
+              const base = import.meta.env.BASE_URL || '/';
+              const normalizedBase = base.endsWith('/') ? base.slice(0, -1) : base;
+              const resolvedPdfUrl = activeNote.sourcePdfUrl.startsWith('/')
+                ? `${normalizedBase}${activeNote.sourcePdfUrl}`
+                : activeNote.sourcePdfUrl;
+              return (
+                <div className="pt-2 border-t border-current/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider opacity-70">
+                      {activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
+                    </span>
+                    <a
+                      href={resolvedPdfUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs font-bold underline inline-flex items-center gap-1"
+                    >
+                      <span>Yeni Sekmede Aç</span>
+                      <ExternalLink className="w-3 h-3 shrink-0" />
+                    </a>
+                  </div>
+                  <div className="rounded-xl border border-current/20 overflow-hidden bg-white">
+                    <iframe
+                      src={resolvedPdfUrl}
+                      title={activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
+                      className="w-full h-[520px] border-0"
+                    />
+                  </div>
                 </div>
-                <div className="rounded-xl border border-current/20 overflow-hidden bg-white">
-                  <iframe
-                    src={activeNote.sourcePdfUrl}
-                    title={activeNote.sourcePdfLabel || `${activeLesson.week}. Hafta Konu PDF`}
-                    className="w-full h-[520px] border-0"
-                  />
-                </div>
-              </div>
-            )}
+              );
+            })()}
 
             {activeNote && (
               <div className="pt-3.5 border-t border-current/10 space-y-3">

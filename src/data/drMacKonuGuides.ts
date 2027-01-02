@@ -701,7 +701,7 @@ export const DR_MAC_KONU_GUIDES: DrMacWeekKonuGuide[] = [
       tr: 'Yalanların kısa bacakları vardır.',
       label: '4. Hafta Atasözü',
     },
-    sourcePdfUrl: '/assets/aistudio/when_40_konu_df1af462.pdf',
+    sourcePdfUrl: '/docs/drmac-hafta-04-konu.pdf',
     sourcePdfLabel: '4. Hafta Orijinal Konu PDF',
     rules: [
       {
