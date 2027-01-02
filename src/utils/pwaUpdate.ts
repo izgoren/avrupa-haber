@@ -48,7 +48,10 @@ export async function clearWorkboxAndRuntimeCaches(): Promise<void> {
           (name) =>
             name.startsWith('workbox-precache') ||
             name.includes('api-data-cache') ||
-            name.includes('news-api-cache')
+            name.includes('news-api-cache') ||
+            name.startsWith('course-vectors-cache') ||
+            name.startsWith('drmac-audio-index-cache') ||
+            name.startsWith('drmac-audio-pack-cache')
         )
         .map((name) => caches.delete(name))
     );

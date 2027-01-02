@@ -90,8 +90,21 @@ export async function loadDrMacVectorStore(
 
   const dataPath = variant === 'dr-mac-2' ? 'data/vectors/dr-mac-2.json' : 'data/vectors/dr-mac.json';
   const label = variant === 'dr-mac-2' ? 'Dr.Mac2 Arapça' : 'Dr.Mac';
+  const buildId = typeof __APP_BUILD_ID__ === 'string' && __APP_BUILD_ID__ ? __APP_BUILD_ID__ : '';
+  const baseUrl = withBaseUrl(dataPath);
+  const versionedUrl = buildId ? `${baseUrl}?v=${encodeURIComponent(buildId)}` : baseUrl;
 
-  const promise = fetch(withBaseUrl(dataPath))
+  const fetchFreshOrCached = async (): Promise<Response> => {
+    try {
+      const res = await fetch(versionedUrl, { cache: 'no-cache' });
+      if (res.ok) return res;
+    } catch {
+      // fall back to unversioned URL when offline on an older cache entry
+    }
+    return fetch(baseUrl);
+  };
+
+  const promise = fetchFreshOrCached()
     .then(async (res) => {
       if (!res.ok) {
         throw new Error(`${label} kelime vektör verisi yüklenemedi (${res.status}).`);

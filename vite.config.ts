@@ -169,10 +169,25 @@ export default defineConfig(() => {
               },
             },
             {
-              urlPattern: /\/audio\/drmac[a-z0-9.-]*\.(?:json|mp3)$/i,
+              urlPattern: /\/audio\/drmac[a-z0-9.-]*\.json(?:\?.*)?$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'drmac-audio-index-cache-v1',
+                networkTimeoutSeconds: 5,
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/audio\/drmac[a-z0-9.-]*\.mp3(?:\?.*)?$/i,
               handler: 'CacheFirst',
               options: {
-                cacheName: 'drmac-audio-pack-cache-v9',
+                cacheName: 'drmac-audio-pack-cache-v10',
                 expiration: {
                   maxEntries: 30,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
@@ -199,12 +214,13 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /\/data\/vectors\/.*\.json$/i,
-              handler: 'CacheFirst',
+              urlPattern: /\/data\/vectors\/.*\.json(?:\?.*)?$/i,
+              handler: 'NetworkFirst',
               options: {
-                cacheName: 'course-vectors-cache-v2',
+                cacheName: 'course-vectors-cache-v3',
+                networkTimeoutSeconds: 5,
                 expiration: {
-                  maxEntries: 20,
+                  maxEntries: 25,
                   maxAgeSeconds: 60 * 60 * 24 * 30,
                 },
                 cacheableResponse: {

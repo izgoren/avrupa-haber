@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import { X } from './Icons';
 import { TurkishFlagLogo } from './TurkishFlagLogo';
 
-export const APP_VERSION = '2.9.2';
+export const APP_VERSION = '2.9.3';
 
 // Sadece ilgili güncellenen birim için çok kısa not eklenir.
 export const RELEASE_NOTES: string[] = [
-  'HKGM/LİHKAB ücret hesaplama, Dr. MAC 4. Hafta güncel konusu ve hızlı PWA güncelleme sistemi eklendi.',
+  'Dr. MAC 1. Kur Oyun sekmesi eklendi; 4. ve 5. ders kelime/akış/ezber verilerinin önbellekten taze güncellenmesi düzeltildi.',
 ];
 
 interface AboutSheetProps {

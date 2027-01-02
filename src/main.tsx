@@ -7,7 +7,9 @@ import {checkRemoteBuildVersion, forceRefreshToLatestBuild} from './utils/pwaUpd
 import './index.css';
 
 const INSTALLED_VERSION_KEY = 'pusula_installed_version';
+const INSTALLED_BUILD_KEY = 'pusula_installed_build_id';
 const SW_RELOAD_TS_KEY = 'pusula_sw_reload_ts';
+const CURRENT_BUILD_ID = typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : '';
 const LEGACY_NEWS_CACHE_KEYS = [
   'pusula_fb_overview_v1',
   'pusula_fb_bursa_v1',
@@ -23,14 +25,21 @@ const LEGACY_NEWS_CACHE_KEYS = [
   'pusula_news_us_v2',
 ];
 
-// Clear stale news & runtime caches whenever a new app version boots in PWA mode
+// Clear stale news, vector JSON & audio caches whenever a new app version or GitHub build boots
 try {
   const prevVersion = localStorage.getItem(INSTALLED_VERSION_KEY);
-  if (prevVersion !== APP_VERSION) {
+  const prevBuildId = localStorage.getItem(INSTALLED_BUILD_KEY);
+  const isNewRelease =
+    prevVersion !== APP_VERSION || (Boolean(CURRENT_BUILD_ID) && prevBuildId !== CURRENT_BUILD_ID);
+
+  if (isNewRelease) {
     for (const key of LEGACY_NEWS_CACHE_KEYS) {
       localStorage.removeItem(key);
     }
     localStorage.setItem(INSTALLED_VERSION_KEY, APP_VERSION);
+    if (CURRENT_BUILD_ID) {
+      localStorage.setItem(INSTALLED_BUILD_KEY, CURRENT_BUILD_ID);
+    }
     if (typeof caches !== 'undefined') {
       caches
         .keys()
@@ -41,14 +50,32 @@ try {
                 (name) =>
                   name.includes('api-data-cache') ||
                   name.includes('news-api-cache') ||
-                  (name.startsWith('course-vectors-cache') && name !== 'course-vectors-cache-v2') ||
-                  (name.startsWith('drmac-audio-pack-cache-') && name !== 'drmac-audio-pack-cache-v9')
+                  name.startsWith('course-vectors-cache') ||
+                  name.startsWith('drmac-audio-index-cache') ||
+                  (name.startsWith('drmac-audio-pack-cache-') && name !== 'drmac-audio-pack-cache-v10')
               )
               .map((name) => caches.delete(name))
           )
         )
         .catch(() => {});
     }
+  } else if (typeof caches !== 'undefined') {
+    // Always purge retired v1/v2 vector caches that served stale dr-mac.json via CacheFirst
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names
+            .filter(
+              (name) =>
+                name === 'course-vectors-cache-v1' ||
+                name === 'course-vectors-cache-v2' ||
+                name === 'drmac-audio-pack-cache-v9'
+            )
+            .map((name) => caches.delete(name))
+        )
+      )
+      .catch(() => {});
   }
 } catch {
   // ignore storage errors in restricted contexts

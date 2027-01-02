@@ -103,7 +103,13 @@ export function useAppAutoUpdate({
         const names = await caches.keys();
         await Promise.all(
           names
-            .filter((name) => name.includes('api-data-cache') || name.includes('news-api-cache'))
+            .filter(
+              (name) =>
+                name.includes('api-data-cache') ||
+                name.includes('news-api-cache') ||
+                name.startsWith('course-vectors-cache') ||
+                name.startsWith('drmac-audio-index-cache')
+            )
             .map((name) => caches.delete(name))
         );
       } catch {

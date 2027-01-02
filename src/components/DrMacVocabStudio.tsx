@@ -419,8 +419,11 @@ function getAudioPackPrefix(variant: DrMacDeckVariant, audioLang: AudioLang = 't
 }
 
 async function fetchWithAudioFallback(relativePath: string): Promise<Response | null> {
+  const buildId = typeof __APP_BUILD_ID__ === 'string' && __APP_BUILD_ID__ ? __APP_BUILD_ID__ : '';
+  const primary = withBaseUrl(relativePath);
+  const versioned = buildId ? `${primary}?v=${encodeURIComponent(buildId)}` : primary;
   const candidates = Array.from(
-    new Set([withBaseUrl(relativePath), `./${relativePath.replace(/^\/+/, '')}`])
+    new Set([versioned, primary, `./${relativePath.replace(/^\/+/, '')}`])
   );
   for (const url of candidates) {
     try {
