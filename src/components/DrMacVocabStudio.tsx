@@ -11,6 +11,7 @@ import {
   Eye,
   EyeOff,
   FileText,
+  Gamepad2,
   Home,
   LayoutGrid,
   ListChecks,
@@ -82,6 +83,9 @@ const DrMacWordMatchGame = lazy(() =>
 const DrMacKonuTab = lazy(() =>
   import('./DrMacKonuTab').then((m) => ({ default: m.DrMacKonuTab }))
 );
+const DrMacKur1GameTab = lazy(() =>
+  import('./DrMacKur1GameTab').then((m) => ({ default: m.DrMacKur1GameTab }))
+);
 
 type StudyMode =
   | 'kart'
@@ -89,6 +93,7 @@ type StudyMode =
   | 'akis'
   | 'cumle'
   | 'konusma'
+  | 'oyun'
   | 'diyalog'
   | 'hikaye'
   | 'haftalar'
@@ -2658,18 +2663,21 @@ export function DrMacVocabStudio({
       nextMode === 'diyalog' ||
       nextMode === 'hikaye' ||
       nextMode === 'haftalar' ||
-      nextMode === 'sarkilar'
+      nextMode === 'sarkilar' ||
+      nextMode === 'oyun'
     ) {
       setAudioStarted(false);
     }
   };
 
   const moreModes: StudyMode[] = isArabic
-    ? ['test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'kurallar']
-    : ['test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'sarkilar', 'kurallar'];
+    ? ['oyun', 'test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'kurallar']
+    : ['oyun', 'test', 'sozluk', 'haftalar', 'diyalog', 'hikaye', 'sarkilar', 'kurallar'];
   const isMoreModeActive = moreModes.includes(mode);
   const moreTabLabel =
-    mode === 'test'
+    mode === 'oyun'
+      ? 'Oyun'
+      : mode === 'test'
       ? 'Test'
       : mode === 'sozluk'
       ? 'Sözlük'
@@ -2765,6 +2773,7 @@ export function DrMacVocabStudio({
               { id: 'akis', label: 'Akış' },
               { id: 'cumle', label: 'Cümle' },
               { id: 'konusma', label: 'Konuşma' },
+              { id: 'oyun', label: 'Oyun' },
               { id: 'diyalog', label: 'Diyalog' },
               { id: 'hikaye', label: 'Hikaye' },
               { id: 'haftalar', label: isArabic ? '43 Hafta' : '50 Hafta' },
@@ -2838,6 +2847,7 @@ export function DrMacVocabStudio({
         mode !== 'hikaye' &&
         mode !== 'haftalar' &&
         mode !== 'sarkilar' &&
+        mode !== 'oyun' &&
         !(mode === 'kart' && kartMatchOpen) &&
         !(mode === 'test' && testSubMode === 'haftalik') && (
           <div className="shrink-0 h-[2px] w-full bg-slate-200/70">
@@ -2848,10 +2858,11 @@ export function DrMacVocabStudio({
           </div>
         )}
 
-      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Cumle / Konusma / Kelime Testi, scrollable for Konu, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
+      {/* MAIN STAGE: Locked to viewport for Ezber / Akis / Cumle / Konusma / Kelime Testi, scrollable for Konu, Oyun, Diyalog, Hikaye, 50 Hafta / 1. Kur, Sarkilar, Haftalık Test, Sozluk, Eşleştirme & Kurallar */}
       <main
         className={`flex-1 min-h-0 overflow-x-hidden flex flex-col ${
           mode === 'konu' ||
+          mode === 'oyun' ||
           mode === 'sozluk' ||
           mode === 'kurallar' ||
           mode === 'diyalog' ||
@@ -4181,8 +4192,9 @@ export function DrMacVocabStudio({
               </>
             )}
 
-            {/* 4B–6. LAZY SUB-TABS (KONU, HAFTALAR, DİYALOG, HİKAYE, ŞARKILAR, KURALLAR) */}
+            {/* 4B–6. LAZY SUB-TABS (KONU, OYUN, HAFTALAR, DİYALOG, HİKAYE, ŞARKILAR, KURALLAR) */}
             {(mode === 'konu' ||
+              mode === 'oyun' ||
               mode === 'haftalar' ||
               mode === 'diyalog' ||
               mode === 'hikaye' ||
@@ -4199,6 +4211,18 @@ export function DrMacVocabStudio({
                   <DrMacKonuTab
                     variant={variant}
                     onJumpToMode={(target) => switchMode(target)}
+                  />
+                )}
+                {mode === 'oyun' && (
+                  <DrMacKur1GameTab
+                    variant={variant}
+                    store={store}
+                    onSpeakWord={(word) =>
+                      void speakEnglish(word.speakText, 'normal', word.id, {
+                        userInitiated: true,
+                        lang: 'target',
+                      })
+                    }
                   />
                 )}
                 {mode === 'haftalar' && <DrMacWeeklyVideosTab variant={variant} />}
@@ -4561,6 +4585,16 @@ export function DrMacVocabStudio({
           />
           <div className="kindle-page relative z-10 mx-2 mb-[62px] rounded-2xl border shadow-2xl p-2 space-y-1">
             <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={() => switchMode('oyun')}
+                className={`h-11 px-3 rounded-xl text-xs font-semibold inline-flex items-center gap-2 cursor-pointer ${
+                  mode === 'oyun' ? 'kindle-btn-active' : 'kindle-btn-secondary'
+                }`}
+              >
+                <Gamepad2 className="w-4 h-4 shrink-0" />
+                <span>Oyun</span>
+              </button>
               <button
                 type="button"
                 onClick={() => switchMode('test')}
